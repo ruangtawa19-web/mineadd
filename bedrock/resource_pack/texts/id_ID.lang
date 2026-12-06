@@ -1,0 +1,8 @@
+pack.name=Mineadd: Prolog Dungeon
+pack.description=Prototipe prolog dungeon
+item.mineadd:wand_beginner.name=Tongkat Pemula
+entity.mineadd:companion_aria.name=Aria
+entity.mineadd:gravewarden.name=Gravewarden
+entity.mineadd:fx_magic_circle.name=Lingkaran Sihir
+item.spawn_egg.entity.mineadd:companion_aria.name=Telur Spawn Aria
+item.spawn_egg.entity.mineadd:gravewarden.name=Telur Spawn Gravewarden

@@ -1,0 +1,33 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "mineadd:fx_magic_circle",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "component_groups": {
+      "mineadd:despawn": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "components": {
+      "minecraft:type_family": { "family": ["mineadd_fx", "inanimate"] },
+      "minecraft:collision_box": { "width": 0.1, "height": 0.1 },
+      "minecraft:physics": { "has_gravity": false, "has_collision": false },
+      "minecraft:pushable": { "is_pushable": false, "is_pushable_by_piston": false },
+      "minecraft:damage_sensor": { "triggers": { "cause": "all", "deals_damage": "no" } },
+      "minecraft:health": { "value": 1, "max": 1 },
+      "minecraft:timer": {
+        "looping": false,
+        "time": 6,
+        "time_down_event": { "event": "mineadd:despawn", "target": "self" }
+      }
+    },
+    "events": {
+      "mineadd:despawn": {
+        "add": { "component_groups": ["mineadd:despawn"] }
+      }
+    }
+  }
+}

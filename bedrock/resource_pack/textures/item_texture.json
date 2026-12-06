@@ -1,0 +1,7 @@
+{
+  "resource_pack_name": "mineadd",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "mineadd_wand_beginner": { "textures": "textures/items/wand_beginner" }
+  }
+}

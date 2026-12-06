@@ -1,0 +1,14 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "mineadd:fx_magic_circle",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/mineadd/magic_circle" },
+      "geometry": { "default": "geometry.mineadd.magic_circle" },
+      "scripts": { "animate": ["spin"] },
+      "animations": { "spin": "animation.mineadd.magic_circle.spin" },
+      "render_controllers": ["controller.render.mineadd.simple"]
+    }
+  }
+}

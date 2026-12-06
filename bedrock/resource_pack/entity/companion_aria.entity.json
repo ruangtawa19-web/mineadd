@@ -1,0 +1,26 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "mineadd:companion_aria",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/mineadd/aria" },
+      "geometry": { "default": "geometry.humanoid.custom" },
+      "scripts": {
+        "scale": "0.9375",
+        "initialize": ["v.gliding_speed_value = 1.0;"],
+        "pre_animation": [
+          "v.tcos0 = (math.cos(q.modified_distance_moved * 38.17) * q.modified_move_speed / v.gliding_speed_value) * 57.3;"
+        ],
+        "animate": ["look_at_target", "move", "bob"]
+      },
+      "animations": {
+        "look_at_target": "animation.humanoid.look_at_target.default",
+        "move": "animation.humanoid.move",
+        "bob": "animation.humanoid.bob"
+      },
+      "render_controllers": ["controller.render.mineadd.simple"],
+      "spawn_egg": { "base_color": "#6e32aa", "overlay_color": "#f0c85a" }
+    }
+  }
+}
