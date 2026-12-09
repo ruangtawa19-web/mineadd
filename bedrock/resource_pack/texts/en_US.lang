@@ -1,0 +1,8 @@
+pack.name=Mineadd: Prolog Dungeon
+pack.description=Dungeon prologue prototype
+item.mineadd:wand_beginner.name=Beginner Wand
+entity.mineadd:companion_aria.name=Aria
+entity.mineadd:gravewarden.name=Gravewarden
+entity.mineadd:fx_magic_circle.name=Magic Circle
+item.spawn_egg.entity.mineadd:companion_aria.name=Spawn Aria
+item.spawn_egg.entity.mineadd:gravewarden.name=Spawn Gravewarden

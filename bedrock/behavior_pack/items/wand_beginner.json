@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "mineadd:wand_beginner",
+      "menu_category": { "category": "equipment" }
+    },
+    "components": {
+      "minecraft:icon": "mineadd_wand_beginner",
+      "minecraft:display_name": { "value": "item.mineadd:wand_beginner.name" },
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.mineadd.magic_circle.spin": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [0, "q.life_time * 60", 0],
+          "scale": ["math.min(q.life_time * 1.5, 1.0)", 1.0, "math.min(q.life_time * 1.5, 1.0)"]
+        }
+      }
+    }
+  }
+}
