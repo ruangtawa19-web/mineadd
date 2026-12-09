@@ -1,0 +1,495 @@
+import { gridSize } from "./gen/recipe.js";
+import { KINDS, emptyProject, exportFiles, generateAll, normalizeProject } from "./project.js";
+import { SCHEMAS } from "./schema.js";
+import { json, slug } from "./util.js";
+import { loadProject, saveProject } from "./store.js";
+import { makeZip } from "./zip.js";
+
+const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
+const COMMON_ITEMS = [
+  "minecraft:stick", "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:diamond", "minecraft:amethyst_shard",
+  "minecraft:redstone", "minecraft:lapis_lazuli", "minecraft:blaze_rod", "minecraft:ender_pearl", "minecraft:string",
+  "minecraft:leather", "minecraft:planks", "minecraft:cobblestone", "minecraft:wheat", "minecraft:carrot",
+  "minecraft:potato", "minecraft:beef", "minecraft:egg", "minecraft:sugar", "minecraft:raw_iron", "minecraft:glowstone_dust",
+];
+
+const state = {
+  project: emptyProject(),
+  search: { npcs: "", items: "", recipes: "" },
+  tab: "npcs",
+  selected: { npcs: 0, items: 0, recipes: 0 },
+  previewFile: 0,
+};
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, attrs = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (k === "class") node.className = v;
+    else if (v === true) node.setAttribute(k, "");
+    else node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) if (c != null) node.append(c);
+  return node;
+};
+
+// ---------------- penyimpanan ----------------
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await saveProject(state.project);
+      setStatus("Tersimpan otomatis di browser ini.");
+    } catch (err) {
+      setStatus(`Gagal simpan otomatis (${err?.name ?? "error"}). Pakai tombol Simpan proyek supaya tidak hilang.`, true);
+    }
+  }, 600);
+}
+
+function setStatus(text, bad = false) {
+  const s = $("#status");
+  s.textContent = text;
+  s.classList.toggle("bad", bad);
+}
+
+// ---------------- akses field "a.b" ----------------
+function getPath(obj, path) {
+  return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+function setPath(obj, path, value) {
+  const keys = path.split(".");
+  let o = obj;
+  for (const k of keys.slice(0, -1)) o = o[k] ??= {};
+  o[keys[keys.length - 1]] = value;
+}
+
+function currentEntry() {
+  const list = state.project[state.tab];
+  return list?.[state.selected[state.tab]];
+}
+
+// ---------------- render utama ----------------
+function render() {
+  for (const b of document.querySelectorAll("[data-tab]")) b.classList.toggle("active", b.dataset.tab === state.tab);
+  $("#namespace").value = state.project.namespace;
+  const main = $("#main");
+  main.replaceChildren();
+  if (state.tab === "export") return renderExport(main);
+  main.append(renderList(), el("div", { class: "editor" }, renderForm(), el("div", { id: "preview" })));
+  renderPreview();
+}
+
+function renderList() {
+  const kind = state.tab;
+  const list = state.project[kind];
+  const schema = SCHEMAS[kind];
+  const ul = el("ul", { class: "entries" });
+  const q = state.search[kind].trim().toLowerCase();
+  let shown = 0;
+  let matched = 0;
+  list.forEach((e, i) => {
+    const title = schema.title(e);
+    if (q && !`${title} ${e.id ?? ""}`.toLowerCase().includes(q)) return;
+    matched++;
+    if (shown >= LIST_LIMIT && i !== state.selected[kind]) return;
+    shown++;
+    ul.append(
+      el(
+        "li",
+        { class: i === state.selected[kind] ? "sel" : "" },
+        el("button", { class: "entry", onclick: () => select(i) }, title),
+        el("button", { class: "icon", title: "Duplikat", onclick: () => duplicate(i) }, "⧉"),
+        el("button", { class: "icon danger", title: "Hapus", onclick: () => remove(i) }, "✕"),
+      ),
+    );
+  });
+  const search = el("input", {
+    type: "search",
+    id: "search",
+    placeholder: `Cari ${KINDS[kind].label} (${list.length})`,
+    value: state.search[kind],
+    oninput: (ev) => {
+      state.search[kind] = ev.target.value;
+      const side = renderList();
+      $(".sidebar").replaceWith(side);
+      const s = $("#search");
+      s.focus();
+      s.setSelectionRange(s.value.length, s.value.length);
+    },
+  });
+  const more = matched > shown ? el("p", { class: "muted" }, `${matched - shown} lagi tidak ditampilkan. Persempit pencarian.`) : null;
+  return el(
+    "aside",
+    { class: "sidebar" },
+    el("button", { class: "primary", id: "add", onclick: add }, `+ Tambah ${KINDS[kind].label}`),
+    list.length ? search : null,
+    list.length ? ul : el("p", { class: "muted" }, `Belum ada ${KINDS[kind].label}.`),
+    more,
+  );
+}
+
+function select(i) {
+  state.selected[state.tab] = i;
+  state.previewFile = 0;
+  render();
+}
+function add() {
+  const list = state.project[state.tab];
+  list.push(structuredClone(SCHEMAS[state.tab].defaults));
+  select(list.length - 1);
+  save();
+}
+function duplicate(i) {
+  const list = state.project[state.tab];
+  const copy = structuredClone(list[i]);
+  copy.id = copy.id ? `${copy.id}_salin` : "";
+  list.splice(i + 1, 0, copy);
+  select(i + 1);
+  save();
+}
+function remove(i) {
+  const list = state.project[state.tab];
+  const name = SCHEMAS[state.tab].title(list[i]);
+  if (!window.confirm(`Hapus "${name}"?`)) return;
+  list.splice(i, 1);
+  state.selected[state.tab] = Math.max(0, Math.min(i, list.length - 1));
+  render();
+  save();
+}
+
+// ---------------- form ----------------
+function renderForm() {
+  const entry = currentEntry();
+  const form = el("form", { class: "form", onsubmit: (ev) => ev.preventDefault() });
+  if (!entry) {
+    form.append(el("p", { class: "muted" }, "Pilih atau tambah entri di kiri."));
+    return form;
+  }
+  for (const section of SCHEMAS[state.tab].sections) {
+    if (section.show && !section.show(entry)) continue;
+    const fs = el("fieldset", {}, el("legend", {}, section.title));
+    for (const f of section.fields) {
+      if (f.show && !f.show(entry)) continue;
+      fs.append(renderField(entry, f));
+    }
+    form.append(fs);
+  }
+  return form;
+}
+
+function onEdit(rerenderForm = false) {
+  save();
+  if (rerenderForm) render();
+  else {
+    renderPreview();
+    // judul di daftar ikut berubah
+    const li = document.querySelector(".entries li.sel .entry");
+    if (li) li.textContent = SCHEMAS[state.tab].title(currentEntry());
+  }
+}
+
+function renderField(entry, f) {
+  const id = `f-${f.key.replace(/\./g, "-")}`;
+  const value = getPath(entry, f.key);
+  const help = f.help ? el("small", { class: "help" }, f.help) : null;
+  let input;
+
+  switch (f.type) {
+    case "text":
+    case "number":
+    case "color":
+      input = el("input", {
+        id,
+        type: f.type,
+        value: value ?? "",
+        placeholder: f.placeholder,
+        min: f.min,
+        max: f.max,
+        step: f.step ?? (f.type === "number" ? "any" : undefined),
+        list: f.key === "tameItem" || f.key === "resultItem" || f.key === "input" ? "item-ids" : undefined,
+        oninput: (ev) => {
+          const v = f.type === "number" ? (ev.target.value === "" ? "" : Number(ev.target.value)) : ev.target.value;
+          if (f.autoId) {
+            const idInput = $("#f-id");
+            const prevAuto = slug(getPath(entry, f.key));
+            if (idInput && (!entry.id || entry.id === prevAuto)) {
+              entry.id = slug(v);
+              idInput.value = entry.id;
+            }
+          }
+          setPath(entry, f.key, v);
+          onEdit();
+        },
+      });
+      break;
+    case "textarea":
+      input = el("textarea", { id, rows: 5, oninput: (ev) => (setPath(entry, f.key, ev.target.value), onEdit()) });
+      input.value = value ?? "";
+      break;
+    case "select":
+      input = el(
+        "select",
+        { id, onchange: (ev) => (setPath(entry, f.key, ev.target.value), onEdit(true)) },
+        f.options.map(([v, label]) => el("option", { value: v, selected: v === value }, label)),
+      );
+      break;
+    case "checkbox":
+      return el(
+        "div",
+        { class: "field check" },
+        el("label", {}, el("input", { id, type: "checkbox", checked: Boolean(value), onchange: (ev) => (setPath(entry, f.key, ev.target.checked), onEdit(true)) }), " ", f.label),
+        help,
+      );
+    case "multi": {
+      const cur = new Set(value ?? []);
+      input = el(
+        "div",
+        { class: "multi", id },
+        f.options.map(([v, label]) =>
+          el(
+            "label",
+            {},
+            el("input", {
+              type: "checkbox",
+              checked: cur.has(v),
+              onchange: (ev) => {
+                ev.target.checked ? cur.add(v) : cur.delete(v);
+                setPath(entry, f.key, [...cur]);
+                onEdit();
+              },
+            }),
+            " ",
+            label,
+          ),
+        ),
+      );
+      break;
+    }
+    case "file": {
+      const info = value?.name ? el("span", { class: "muted" }, ` ${value.name} `) : null;
+      const clear = value ? el("button", { type: "button", class: "icon danger", onclick: () => (setPath(entry, f.key, null), onEdit(true)) }, "hapus") : null;
+      const thumb = value?.dataUrl ? el("img", { class: "thumb", src: value.dataUrl, alt: "" }) : null;
+      input = el(
+        "div",
+        { class: "filebox" },
+        el("input", {
+          id,
+          type: "file",
+          accept: f.accept,
+          onchange: async (ev) => {
+            const file = ev.target.files?.[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+              setStatus(`File ${file.name} lebih dari 2 MB, terlalu besar untuk disimpan di proyek.`, true);
+              return;
+            }
+            const data = f.read === "text" ? await file.text() : await readDataUrl(file);
+            setPath(entry, f.key, f.read === "text" ? { name: file.name, text: data } : { name: file.name, dataUrl: data });
+            onEdit(true);
+          },
+        }),
+        thumb,
+        info,
+        clear,
+      );
+      break;
+    }
+    case "grid":
+      input = renderGrid(entry, id);
+      break;
+    default:
+      input = el("span", {}, `field ${f.type}?`);
+  }
+  return el("div", { class: "field" }, el("label", { for: id }, f.label), input, help);
+}
+
+function readDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+function renderGrid(entry, id) {
+  const size = gridSize(entry);
+  entry.grid ??= [];
+  const table = el("table", { class: `grid g${size}`, id });
+  for (let y = 0; y < size; y++) {
+    const tr = el("tr");
+    for (let x = 0; x < size; x++) {
+      const v = entry.grid[y]?.[x] ?? "";
+      tr.append(
+        el(
+          "td",
+          {},
+          el("input", {
+            value: v,
+            list: "item-ids",
+            "aria-label": `baris ${y + 1} kolom ${x + 1}`,
+            "data-x": x,
+            "data-y": y,
+            oninput: (ev) => {
+              entry.grid[y] ??= [];
+              entry.grid[y][x] = ev.target.value.trim();
+              onEdit();
+            },
+          }),
+        ),
+      );
+    }
+    table.append(tr);
+  }
+  const clear = el("button", { type: "button", onclick: () => ((entry.grid = []), onEdit(true)) }, "Kosongkan pola");
+  return el("div", {}, table, clear);
+}
+
+// ---------------- pratinjau ----------------
+function renderPreview() {
+  const box = $("#preview");
+  if (!box) return;
+  const entry = currentEntry();
+  box.replaceChildren();
+  updateDatalist();
+  if (!entry) return;
+  const res = KINDS[state.tab].gen(entry, state.project);
+  const msgs = el("div", { class: "msgs" });
+  for (const e of res.errors) msgs.append(el("p", { class: "err" }, "✕ ", e));
+  for (const w of res.warnings) msgs.append(el("p", { class: "warn" }, "! ", w));
+  box.append(el("h3", {}, "Hasil"), msgs);
+  if (res.errors.length) return;
+  if (state.previewFile >= res.files.length) state.previewFile = 0;
+  const tabs = el(
+    "div",
+    { class: "filetabs" },
+    res.files.map((f, i) =>
+      el("button", { type: "button", class: i === state.previewFile ? "active" : "", onclick: () => ((state.previewFile = i), renderPreview()) }, f.path.split("/").pop()),
+    ),
+  );
+  const f = res.files[state.previewFile];
+  const content = typeof f.content === "string" ? f.content : `(file biner, ${f.content.length} byte)`;
+  box.append(
+    tabs,
+    el("div", { class: "path" }, `bedrock/${f.path}`, " ", typeof f.content === "string" ? el("button", { type: "button", onclick: () => copy(content) }, "Salin") : null),
+    el("pre", { class: "code" }, content),
+  );
+  for (const s of res.snippets) {
+    box.append(el("div", { class: "path" }, `Tempel ke ${s.target}`, " ", el("button", { type: "button", onclick: () => copy(s.text) }, "Salin")), el("pre", { class: "code small" }, s.text));
+  }
+}
+
+function updateDatalist() {
+  const dl = $("#item-ids");
+  const ids = [...state.project.items.filter((i) => i.id).map((i) => `${state.project.namespace}:${i.id}`), ...COMMON_ITEMS];
+  dl.replaceChildren(...ids.map((v) => el("option", { value: v })));
+}
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("Disalin.");
+  } catch {
+    setStatus("Browser menolak akses clipboard. Blok teks lalu salin manual.", true);
+  }
+}
+
+// ---------------- ekspor ----------------
+function renderExport(main) {
+  const result = generateAll(state.project);
+  const box = el("section", { class: "export" });
+  box.append(el("h2", {}, "Ekspor"));
+  for (const e of result.projectErrors) box.append(el("p", { class: "err" }, "✕ ", e));
+  const table = el("table", { class: "problems" }, el("tr", {}, el("th", {}, "Jenis"), el("th", {}, "ID"), el("th", {}, "Status")));
+  for (const p of result.problems) {
+    const status = p.errors.length
+      ? el("span", { class: "err" }, `✕ ${p.errors.join(" ")}`)
+      : p.warnings.length
+        ? el("span", { class: "warn" }, `! ${p.warnings.length} peringatan`)
+        : el("span", { class: "ok" }, "✓ siap");
+    table.append(el("tr", {}, el("td", {}, p.label), el("td", {}, p.id), el("td", {}, status)));
+  }
+  box.append(result.problems.length ? table : el("p", { class: "muted" }, "Belum ada konten."));
+
+  const blocked = result.projectErrors.length > 0;
+  const skipped = result.problems.filter((p) => p.errors.length).length;
+  const files = blocked ? [] : exportFiles(state.project, result);
+  box.append(
+    el("p", {}, `${result.files.length} file add-on akan dibuat.`, skipped ? ` ${skipped} entri dilewati karena error.` : ""),
+    el("button", { class: "primary", id: "download-zip", disabled: blocked || !result.files.length, onclick: () => downloadZip(files) }, "Unduh .zip"),
+    el(
+      "p",
+      { class: "muted" },
+      "Isi zip: folder bedrock/ (salin ke repo, timpa/ tambah file), TEMPEL_MANUAL.md (baris yang harus ditempel ke file bersama seperti .lang), dan file proyek untuk dibuka lagi.",
+    ),
+    el("ul", { class: "filelist" }, files.map((f) => el("li", {}, f.path))),
+  );
+  main.append(box);
+}
+
+function downloadBlob(blob, name) {
+  const a = el("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+}
+
+function downloadZip(files) {
+  const bytes = makeZip(files);
+  downloadBlob(new Blob([bytes], { type: "application/zip" }), `${state.project.namespace}-generated.zip`);
+  setStatus(`Zip diunduh (${files.length} file).`);
+}
+
+// ---------------- tombol atas ----------------
+function init() {
+  for (const b of document.querySelectorAll("[data-tab]")) {
+    b.addEventListener("click", () => {
+      state.tab = b.dataset.tab;
+      state.previewFile = 0;
+      render();
+    });
+  }
+  $("#namespace").addEventListener("input", (ev) => {
+    state.project.namespace = ev.target.value.trim();
+    save();
+    if (state.tab === "export") render();
+    else renderPreview();
+  });
+  $("#save-project").addEventListener("click", () => {
+    downloadBlob(new Blob([json(state.project)], { type: "application/json" }), "mineadd-generator-project.json");
+  });
+  $("#open-project").addEventListener("change", async (ev) => {
+    const file = ev.target.files?.[0];
+    if (!file) return;
+    try {
+      state.project = normalizeProject(JSON.parse(await file.text()));
+      state.selected = { npcs: 0, items: 0, recipes: 0 };
+      save();
+      render();
+      setStatus(`Proyek ${file.name} dibuka.`);
+    } catch {
+      setStatus("File proyek tidak bisa dibaca (bukan JSON yang valid).", true);
+    }
+    ev.target.value = "";
+  });
+  $("#reset").addEventListener("click", () => {
+    if (!window.confirm("Hapus semua isi proyek di browser ini? Simpan proyek dulu kalau masih perlu.")) return;
+    state.project = emptyProject();
+    state.selected = { npcs: 0, items: 0, recipes: 0 };
+    save();
+    render();
+  });
+  setStatus("Memuat proyek…");
+  loadProject()
+    .then((p) => {
+      if (p) state.project = normalizeProject(p);
+      setStatus("Siap.");
+    })
+    .catch(() => setStatus("Penyimpanan browser tidak bisa dibuka (mode privat?). Pakai Simpan/Buka proyek manual.", true))
+    .finally(render);
+}
+
+init();
