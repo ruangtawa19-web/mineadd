@@ -3,9 +3,9 @@ name: Web generator
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "bedrock/**", ".github/workflows/web.yml"]
   pull_request:
-    paths: ["web/**", ".github/workflows/web.yml"]
+    paths: ["web/**", "bedrock/**", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test web/test/generators.test.mjs
+      - run: node --test web/test/generators.test.mjs bedrock/test/recipe_logic.test.mjs
+      - name: Cek tipe script add-on
+        working-directory: bedrock
+        run: npm ci && npm run check
 
   # Butuh Settings > Pages > Source: "GitHub Actions" (sekali saja).
   deploy:

@@ -141,6 +141,33 @@ test("generateAll: namespace minecraft ditolak", () => {
   assert.ok(generateAll({ ...emptyProject(), namespace: "minecraft" }).projectErrors.length);
 });
 
+test("Index: NPC dan resep grid masuk daftar, resep vanilla tidak", async () => {
+  const p = {
+    ...emptyProject(),
+    npcs: [{ id: "lyra", name: "Lyra" }],
+    recipes: [
+      { id: "a", type: "grid", station: "arcane_table_5", grid: [["minecraft:diamond"]], resultItem: "x" },
+      { id: "b", type: "shaped", grid: [["minecraft:stick"]], resultItem: "x" },
+    ],
+  };
+  const out = generateAll(p);
+  const ci = out.files.find((f) => f.path.endsWith("data/companions/index.js")).content;
+  const ri = out.files.find((f) => f.path.endsWith("data/recipes/index.js")).content;
+  assert.match(ci, /import \{ COMPANION_LYRA \} from "\.\/lyra\.js";/);
+  assert.match(ci, /COMPANIONS = \[COMPANION_LYRA\]/);
+  assert.match(ri, /import r0 from "\.\/a\.js";/);
+  assert.doesNotMatch(ri, /b\.js/);
+});
+
+test("Kontrak dengan add-on: resep grid hasil generator lolos validasi runtime bedrock", async () => {
+  const logic = await import("../../bedrock/behavior_pack/scripts/lib/recipe_logic.js");
+  const grid = [["minecraft:diamond", "", "minecraft:diamond"], ["", "minecraft:stick", ""]];
+  const res = generateRecipe({ id: "x", type: "grid", station: "arcane_table_7", grid, resultItem: "pedang", resultCount: 1 }, P);
+  const mod = await import("data:text/javascript," + encodeURIComponent(res.files[0].content));
+  assert.deepEqual(logic.validateRecipe(mod.default), []);
+  assert.deepEqual([...logic.requiredItems(mod.default)], [["minecraft:diamond", 2], ["minecraft:stick", 1]]);
+});
+
 test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const p = emptyProject();
   for (let i = 0; i < 3000; i++) {
@@ -152,7 +179,7 @@ test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const files = exportFiles(p, out);
   const zip = makeZip(files);
   const ms = Date.now() - t0;
-  assert.equal(out.files.length, 3000 * 3 + 3000);
+  assert.equal(out.files.length, 3000 * 3 + 3000 + 2);
   assert.ok(zip.length > 0);
   assert.ok(ms < 15000, `terlalu lambat: ${ms} ms`);
 });

@@ -38,8 +38,10 @@ Centang "nama bone humanoid" hanya kalau bone-nya memang `head`, `body`, `rightA
 ## Batasan yang perlu diketahui
 
 - File hasil belum pernah dites di dalam Minecraft oleh generator ini; tes di game tetap perlu.
-- Data skill NPC dan resep custom 5x5/7x7 baru berupa **data**. Add-on masih butuh script
-  pembacanya (loop skill generik dan crafting lewat form UI). Itu pekerjaan di `bedrock/`.
+- Ekspor juga menulis `scripts/data/companions/index.js` dan `scripts/data/recipes/index.js`.
+  Dua file ini **ditimpa** tiap ekspor, jadi proyek generator adalah sumber kebenaran: NPC/resep
+  yang tidak ada di proyek akan hilang dari add-on setelah ekspor berikutnya.
+- Di game, resep 5x5/7x7 tidak memakai posisi: form UI cuma mengecek jumlah bahan di inventory.
 - Ultimate showcase belum ada generatornya: tiap ultimate masih kode tangan di `showcase.js`.
 - Penyimpanan hanya di browser yang dipakai. Ganti browser/perangkat atau hapus data situs =
   proyek hilang, kecuali sudah disimpan pakai **Simpan proyek**.
@@ -47,7 +49,7 @@ Centang "nama bone humanoid" hanya kalau bone-nya memang `head`, `body`, `rightA
 ## Tes
 
 ```
-node --test web/test/generators.test.mjs
+node --test web/test/generators.test.mjs bedrock/test/recipe_logic.test.mjs
 ```
 
 Tes membandingkan hasil generator NPC default dengan `companion_aria.json` buatan tangan

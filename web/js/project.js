@@ -51,6 +51,12 @@ export function generateAll(project) {
     }
   }
 
+  // File index supaya script add-on bisa memuat semua data (Bedrock tidak bisa "baca isi folder").
+  const companions = out.files.filter((f) => /^behavior_pack\/scripts\/data\/companions\/[a-z0-9_]+\.js$/.test(f.path));
+  const recipes = out.files.filter((f) => /^behavior_pack\/scripts\/data\/recipes\/[a-z0-9_]+\.js$/.test(f.path));
+  out.files.push({ path: "behavior_pack/scripts/data/companions/index.js", content: companionIndex(companions) });
+  out.files.push({ path: "behavior_pack/scripts/data/recipes/index.js", content: recipeIndex(recipes) });
+
   // Bentrok path antar jenis (misal item & NPC menulis file yang sama)
   const paths = new Map();
   for (const f of out.files) {
@@ -58,6 +64,27 @@ export function generateAll(project) {
     paths.set(f.path, true);
   }
   return out;
+}
+
+const HEADER = "// Dibuat oleh Mineadd Generator. File ini DITIMPA setiap ekspor, jangan edit manual.\n";
+const baseName = (path) => path.split("/").pop().replace(/\.js$/, "");
+
+function companionIndex(files) {
+  const ids = files.map((f) => baseName(f.path));
+  return (
+    HEADER +
+    ids.map((id) => `import { COMPANION_${id.toUpperCase()} } from "./${id}.js";\n`).join("") +
+    `\nexport const COMPANIONS = [${ids.map((id) => `COMPANION_${id.toUpperCase()}`).join(", ")}];\n`
+  );
+}
+
+function recipeIndex(files) {
+  const ids = files.map((f) => baseName(f.path));
+  return (
+    HEADER +
+    ids.map((id, i) => `import r${i} from "./${id}.js";\n`).join("") +
+    `\nexport const RECIPES = [${ids.map((_, i) => `r${i}`).join(", ")}];\n`
+  );
 }
 
 /** Gabungkan snippet per file tujuan jadi satu dokumen panduan. */
