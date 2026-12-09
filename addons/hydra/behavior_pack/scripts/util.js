@@ -1,0 +1,133 @@
+import { GameMode, MolangVariableMap, Player } from "@minecraft/server";
+import { IDS } from "./config.js";
+
+export const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+export const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+export const scale = (v, s) => ({ x: v.x * s, y: v.y * s, z: v.z * s });
+export const length = (v) => Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+export const distance = (a, b) => length(sub(a, b));
+export function normalize(v) {
+  const len = length(v);
+  return len === 0 ? { x: 0, y: 0, z: 0 } : scale(v, 1 / len);
+}
+export const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+
+/** Titik tengah badan entity (bukan kaki). */
+export function center(entity) {
+  const l = entity.location;
+  return { x: l.x, y: l.y + 0.9, z: l.z };
+}
+
+/** Ubah offset lokal (x = kiri, z = depan) jadi posisi dunia, mengikuti arah hadap tubuh. */
+export function localToWorld(origin, yawDeg, offset) {
+  const t = (yawDeg * Math.PI) / 180;
+  const fwd = { x: -Math.sin(t), z: Math.cos(t) };
+  const left = { x: Math.cos(t), z: Math.sin(t) };
+  return {
+    x: origin.x + offset.x * left.x + offset.z * fwd.x,
+    y: origin.y + offset.y,
+    z: origin.z + offset.x * left.z + offset.z * fwd.z,
+  };
+}
+
+/** Sudut yaw Minecraft (derajat) dari a menghadap b. */
+export function yawTo(a, b) {
+  return (Math.atan2(-(b.x - a.x), b.z - a.z) * 180) / Math.PI;
+}
+
+/** Sudut pitch Minecraft (positif = menunduk) dari a ke b. */
+export function pitchTo(a, b) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  return (-Math.atan2(b.y - a.y, Math.sqrt(dx * dx + dz * dz)) * 180) / Math.PI;
+}
+
+export function wrapDeg(d) {
+  let r = d % 360;
+  if (r > 180) r -= 360;
+  if (r < -180) r += 360;
+  return r;
+}
+
+export function isAlive(entity) {
+  return !!entity && entity.isValid;
+}
+
+export function health(entity) {
+  return /** @type {import("@minecraft/server").EntityHealthComponent | undefined} */ (
+    entity.getComponent("minecraft:health")
+  );
+}
+
+export function hpRatio(entity) {
+  const h = health(entity);
+  if (!h) return 1;
+  return h.currentValue / Math.max(1, h.effectiveMax);
+}
+
+/** Target sah: pemain survival/adventure, atau entity yang pernah melukai hydra. */
+export function isValidTarget(entity, threat) {
+  if (!isAlive(entity)) return false;
+  if (entity instanceof Player) {
+    const mode = entity.getGameMode();
+    return mode === GameMode.Survival || mode === GameMode.Adventure;
+  }
+  if (entity.typeId === IDS.body || entity.typeId === IDS.head) return false;
+  return threat.has(entity.id);
+}
+
+export function playLayered(dimension, ids, location, volume = 1, pitch = 1) {
+  for (const id of ids) {
+    try {
+      dimension.playSound(id, location, { volume, pitch });
+    } catch {
+      // sound tidak ada di versi game ini: abaikan
+    }
+  }
+}
+
+/** Partikel berwarna. Warna dikirim lewat variable.color ke file partikel. */
+export function tinted(dimension, id, location, color) {
+  try {
+    const vars = new MolangVariableMap();
+    vars.setColorRGBA("variable.color", color);
+    dimension.spawnParticle(id, location, vars);
+  } catch {
+    // chunk belum ter-load: aman diabaikan
+  }
+}
+
+export function tintedLine(dimension, id, a, b, color, step = 0.7) {
+  const dir = sub(b, a);
+  const len = length(dir);
+  const n = normalize(dir);
+  for (let d = 0; d <= len; d += step) tinted(dimension, id, add(a, scale(n, d)), color);
+}
+
+export function tintedRing(dimension, id, c, radius, color, count = 16) {
+  for (let i = 0; i < count; i++) {
+    const t = (i / count) * Math.PI * 2;
+    tinted(dimension, id, { x: c.x + Math.cos(t) * radius, y: c.y, z: c.z + Math.sin(t) * radius }, color);
+  }
+}
+
+export function actionBar(dimension, location, text, range = 48) {
+  for (const p of dimension.getPlayers({ location, maxDistance: range })) {
+    try {
+      p.onScreenDisplay.setActionBar(text);
+    } catch {
+      // pemain keluar di tengah jalan
+    }
+  }
+}
+
+export function safe(label, fn) {
+  try {
+    return fn();
+  } catch (e) {
+    console.warn(`[hydra] ${label}: ${e}`);
+    return undefined;
+  }
+}

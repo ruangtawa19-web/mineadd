@@ -1,0 +1,4 @@
+entity.mineadd:hydra.name=Hydra Tujuh Kepala
+entity.mineadd:hydra_head.name=Kepala Hydra
+item.spawn_egg.entity.mineadd:hydra.name=Telur Spawn Hydra Tujuh Kepala
+action.interact.mineadd_burn=Bakar Leher

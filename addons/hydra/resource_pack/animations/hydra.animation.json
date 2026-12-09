@@ -1,0 +1,110 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.mineadd.hydra.walk": {
+   "loop": true,
+   "bones": {
+    "leg_fl": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leg_br": {
+     "rotation": [
+      "math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leg_fr": {
+     "rotation": [
+      "-math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "leg_bl": {
+     "rotation": [
+      "-math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra.tail": {
+   "loop": true,
+   "bones": {
+    "tail": {
+     "rotation": [
+      -8,
+      "math.sin(query.life_time * 50) * 10",
+      0
+     ]
+    },
+    "tail2": {
+     "rotation": [
+      6,
+      "math.sin(query.life_time * 50 - 40) * 14",
+      0
+     ]
+    },
+    "tail3": {
+     "rotation": [
+      6,
+      "math.sin(query.life_time * 50 - 80) * 18",
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.look": {
+   "loop": true,
+   "bones": {
+    "head": {
+     "rotation": [
+      "query.property('mineadd:pitch')",
+      "query.property('mineadd:yaw')",
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.idle": {
+   "loop": true,
+   "bones": {
+    "neck": {
+     "rotation": [
+      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 3",
+      "math.sin(query.life_time * 40 + query.property('mineadd:element') * 37) * 6",
+      0
+     ]
+    },
+    "head": {
+     "position": [
+      0,
+      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 0.6",
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.cast": {
+   "loop": true,
+   "bones": {
+    "jaw": {
+     "rotation": [
+      "query.property('mineadd:cast') * 32",
+      0,
+      0
+     ]
+    },
+    "head": {
+     "scale": "1 + query.property('mineadd:cast') * 0.08"
+    }
+   }
+  }
+ }
+}

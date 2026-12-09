@@ -1,0 +1,38 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "mineadd:hydra_head",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "ignis": "textures/entity/hydra/head_ignis",
+    "glacies": "textures/entity/hydra/head_glacies",
+    "fulgur": "textures/entity/hydra/head_fulgur",
+    "venenum": "textures/entity/hydra/head_venenum",
+    "terra": "textures/entity/hydra/head_terra",
+    "aqua": "textures/entity/hydra/head_aqua",
+    "umbra": "textures/entity/hydra/head_umbra"
+   },
+   "geometry": {
+    "default": "geometry.mineadd.hydra_head"
+   },
+   "animations": {
+    "look": "animation.mineadd.hydra_head.look",
+    "idle": "animation.mineadd.hydra_head.idle",
+    "cast": "animation.mineadd.hydra_head.cast"
+   },
+   "scripts": {
+    "animate": [
+     "look",
+     "idle",
+     "cast"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.mineadd.hydra_head"
+   ]
+  }
+ }
+}

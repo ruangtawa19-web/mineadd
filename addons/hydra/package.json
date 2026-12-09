@@ -1,0 +1,14 @@
+{
+  "name": "mineadd-hydra",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Add-on Hydra tujuh kepala (Bedrock). node_modules cuma untuk cek tipe, tidak ikut ke game.",
+  "scripts": {
+    "check": "tsc -p jsconfig.json",
+    "build": "python3 tools/build_mcaddon.py"
+  },
+  "devDependencies": {
+    "@minecraft/server": "2.0.0",
+    "typescript": "^5.9.0"
+  }
+}
