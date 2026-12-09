@@ -25,21 +25,30 @@ jobs:
         run: npm ci && npm run check
 
   # Butuh Settings > Pages > Source: "GitHub Actions" (sekali saja).
-  deploy:
+  # Pola dua job (build lalu deploy) mengikuti template resmi GitHub Pages.
+  build:
     if: github.event_name != 'pull_request'
     needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
       id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
       - id: deployment
         uses: actions/deploy-pages@v4
