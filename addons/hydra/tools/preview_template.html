@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview Hydra Tujuh Kepala</title>
+<meta name="claude:search" content="Preview 3D model Hydra tujuh kepala untuk add-on Minecraft Bedrock, langsung di browser. Model, tekstur, dan animasi dibaca dari file resource pack asli. Bisa diputar, dizoom, dijalankan, dan tiap kepala bisa diputus, dibakar, atau disuruh merapal sihir.">
+<style>
+/* VOICE: bengkel modder, tenang dan teknis
+   IDEA: meja kerja Blockbench, model di tengah, kontrol di samping
+   PICTURE: hydra 3D yang hidup, mengisi hampir seluruh layar
+   COLOUR and TYPE: malam rawa hijau gelap, aksen ungu Umbra; Inter
+   LAYOUT: kanvas penuh, panel kontrol kanan (bawah di HP) */
+:root{color-scheme:dark;--bg:#0f1712;--panel:#16211a;--line:#2a3a2f;--ink:#e6efe8;--dim:#9db3a3;--acc:#a46be8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100%}
+#view{position:relative}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:12px;top:10px;font-size:13px;color:var(--dim);pointer-events:none}
+.hud b{color:var(--ink);font-size:17px;display:block}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:14px}
+h2{font-size:13px;color:var(--dim);font-weight:600;margin:16px 0 8px}
+h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-size:13px;color:var(--ink);background:#223027;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:36px;cursor:pointer}
+button:hover{border-color:#47604f}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.head{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+.head .name{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:6px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.head .row button{padding:6px 8px;min-height:32px;font-size:12px}
+label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin-top:6px}
+input[type=range]{flex:1;accent-color:var(--acc)}
+.note{font-size:12px;color:var(--dim);margin-top:14px}
+@media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:58vh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="view"><div class="hud"><b>Hydra Tujuh Kepala</b>Seret untuk memutar, scroll atau cubit untuk zoom.</div></div>
+  <aside>
+    <h2>Animasi</h2>
+    <div class="row">
+      <button id="play" aria-pressed="true">Animasi jalan</button>
+      <button id="walk" aria-pressed="false">Berjalan</button>
+      <button id="auto" aria-pressed="true">Kepala otomatis</button>
+    </div>
+    <label>Kecepatan <input id="speed" type="range" min="0" max="2" step="0.1" value="1"></label>
+    <h2>Kepala</h2>
+    <div id="heads"></div>
+    <p class="note">Model, tekstur, dan animasi dibaca langsung dari file resource pack (geo, animation, render controller). Partikel sihir dan suara belum ditampilkan di preview ini.</p>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const DATA = /*DATA*/null;
+{
+const D2R = Math.PI / 180;
+const M = {
+  sin: (d) => Math.sin(d * D2R), cos: (d) => Math.cos(d * D2R), abs: Math.abs, floor: Math.floor, ceil: Math.ceil,
+  round: Math.round, sqrt: Math.sqrt, pow: Math.pow, min: Math.min, max: Math.max, mod: (a, b) => a % b,
+  clamp: (v, a, b) => Math.max(a, Math.min(b, v)), lerp: (a, b, t) => a + (b - a) * t,
+  random: (a, b) => a + Math.random() * (b - a),
+};
+const cache = new Map();
+// Molang sederhana -> fungsi JS. Cukup untuk ekspresi yang dipakai add-on ini.
+function molang(src) {
+  if (typeof src === "number") return () => src;
+  if (cache.has(src)) return cache.get(src);
+  const js = String(src).toLowerCase()
+    .replace(/query\.property\(\s*'([^']+)'\s*\)/g, (_, k) => `P(${JSON.stringify(k)})`)
+    .replace(/math\./g, "M.").replace(/(?:query|q)\.(\w+)/g, "Q.$1").replace(/(?:variable|v)\.(\w+)/g, "V.$1");
+  let fn;
+  try { fn = new Function("M", "Q", "P", "V", `return (${js});`); } catch (e) { console.warn("molang", src, e); fn = () => 0; }
+  const f = (ctx) => { try { return +fn(M, ctx.Q, ctx.P, ctx.V) || 0; } catch { return 0; } };
+  cache.set(src, f);
+  return f;
+}
+
+function loadTexture(dataUrl) {
+  const t = new THREE.TextureLoader().load(dataUrl);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  return t;
+}
+const mats = new Map();
+function material(key) {
+  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ map: loadTexture(DATA.textures[key]), alphaTest: 0.5 }));
+  return mats.get(key);
+}
+
+// Geometry Bedrock -> objek three.js. Satuan piksel; root diskala 1/16.
+function buildModel(geo) {
+  const desc = geo.description;
+  const W = desc.texture_width, H = desc.texture_height;
+  const root = new THREE.Group();
+  const bones = {};
+  for (const b of geo.bones) {
+    const g = new THREE.Group();
+    const pivot = b.pivot || [0, 0, 0];
+    const parent = b.parent ? bones[b.parent] : null;
+    const pp = parent ? parent.pivot : [0, 0, 0];
+    g.position.set(pivot[0] - pp[0], pivot[1] - pp[1], pivot[2] - pp[2]);
+    g.rotation.order = "ZYX";
+    const r = b.rotation || [0, 0, 0];
+    const base = { pos: g.position.clone(), rot: new THREE.Euler(-r[0] * D2R, -r[1] * D2R, r[2] * D2R, "ZYX") };
+    g.rotation.copy(base.rot);
+    for (const c of b.cubes || []) {
+      const box = new THREE.BoxGeometry(c.size[0] || 0.01, c.size[1] || 0.01, c.size[2] || 0.01);
+      const uv = box.attributes.uv;
+      const order = ["east", "west", "up", "down", "south", "north"];
+      order.forEach((face, fi) => {
+        const f = c.uv && c.uv[face];
+        if (!f) return;
+        const [u0, v0] = f.uv, [us, vs] = f.uv_size;
+        for (let k = 0; k < 4; k++) {
+          const i = fi * 4 + k;
+          const du = uv.getX(i), dv = uv.getY(i);
+          uv.setXY(i, (u0 + du * us) / W, 1 - (v0 + (1 - dv) * vs) / H);
+        }
+      });
+      const mesh = new THREE.Mesh(box);
+      const center = [c.origin[0] + c.size[0] / 2, c.origin[1] + c.size[1] / 2, c.origin[2] + c.size[2] / 2];
+      if (c.rotation) {
+        const cp = c.pivot || c.origin;
+        const holder = new THREE.Group();
+        holder.position.set(cp[0] - pivot[0], cp[1] - pivot[1], cp[2] - pivot[2]);
+        holder.rotation.order = "ZYX";
+        holder.rotation.set(-c.rotation[0] * D2R, -c.rotation[1] * D2R, c.rotation[2] * D2R);
+        mesh.position.set(center[0] - cp[0], center[1] - cp[1], center[2] - cp[2]);
+        holder.add(mesh);
+        g.add(holder);
+      } else {
+        mesh.position.set(center[0] - pivot[0], center[1] - pivot[1], center[2] - pivot[2]);
+        g.add(mesh);
+      }
+    }
+    (parent ? parent.obj : root).add(g);
+    bones[b.name] = { obj: g, pivot, base };
+  }
+  root.scale.setScalar(1 / 16);
+  return { root, bones };
+}
+
+function setMaterial(model, mat) {
+  model.root.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; } });
+}
+
+function wildcard(pattern, name) {
+  return new RegExp("^" + pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$").test(name);
+}
+
+function animate(model, animNames, ctx) {
+  for (const n in model.bones) {
+    const b = model.bones[n];
+    b.obj.position.copy(b.base.pos);
+    b.obj.rotation.copy(b.base.rot);
+    b.obj.scale.set(1, 1, 1);
+  }
+  for (const an of animNames) {
+    const anim = DATA.animations[an];
+    if (!anim) continue;
+    for (const bn in anim.bones || {}) {
+      const b = model.bones[bn];
+      if (!b) continue;
+      const ch = anim.bones[bn];
+      const v3 = (x) => (Array.isArray(x) ? x : [x, x, x]).map((e) => molang(e)(ctx));
+      if (ch.rotation !== undefined) {
+        const [x, y, z] = v3(ch.rotation);
+        b.obj.rotation.set(b.obj.rotation.x - x * D2R, b.obj.rotation.y - y * D2R, b.obj.rotation.z + z * D2R);
+      }
+      if (ch.position !== undefined) {
+        const [x, y, z] = v3(ch.position);
+        b.obj.position.x -= x; b.obj.position.y += y; b.obj.position.z += z;
+      }
+      if (ch.scale !== undefined) {
+        const [x, y, z] = v3(ch.scale);
+        b.obj.scale.set(x, y, z);
+      }
+    }
+  }
+}
+
+function applyVisibility(model, rc, ctx) {
+  for (const n in model.bones) model.bones[n].obj.visible = true;
+  for (const rule of rc.part_visibility || []) {
+    for (const pat in rule) {
+      const on = molang(rule[pat])(ctx) !== 0 || rule[pat] === true;
+      for (const n in model.bones) if (wildcard(pat, n)) model.bones[n].obj.visible = rule[pat] === true ? true : on;
+    }
+  }
+}
+
+function textureKeyFor(entity, rc, ctx) {
+  const t = rc.textures[0];
+  const m = /^Array\.(\w+)\[(.+)\]$/i.exec(t);
+  if (m) {
+    const arr = rc.arrays.textures["Array." + m[1]] || rc.arrays.textures["array." + m[1]];
+    const idx = Math.max(0, Math.min(arr.length - 1, Math.floor(molang(m[2])(ctx))));
+    return entity.textures[arr[idx].replace(/^Texture\./i, "")];
+  }
+  return entity.textures[t.replace(/^Texture\./i, "")];
+}
+
+// ---------------------------------------------------------------- scene
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1712);
+scene.fog = new THREE.Fog(0x0f1712, 30, 70);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+camera.position.set(-14, 11, -18);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 5, -2);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xcfe8d8, 0x223322, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+sun.position.set(-8, 16, -10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x2c4430 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(80, 80, 0x3d5c43, 0x34503a);
+grid.position.y = 0.01;
+scene.add(grid);
+
+const bodyEnt = DATA.entities.body, headEnt = DATA.entities.head;
+const bodyRC = DATA.render_controllers[bodyEnt.render_controllers[0]];
+const headRC = DATA.render_controllers[headEnt.render_controllers[0]];
+const body = buildModel(DATA.geometry[bodyEnt.geometry.default]);
+setMaterial(body, material(bodyEnt.textures.default));
+const hydra = new THREE.Group();
+hydra.add(body.root);
+scene.add(hydra);
+
+const state = { stumps: 0, burnt: 0, rage: 0, walk: false, auto: true, play: true, speed: 1, t: 0, dist: 0 };
+const heads = DATA.heads.map((h, i) => {
+  const m = buildModel(DATA.geometry[headEnt.geometry.default]);
+  const seat = DATA.seats[i];
+  m.root.position.set(-seat[0], seat[1], -seat[2]);
+  hydra.add(m.root);
+  return { ...h, model: m, yaw: 0, pitch: 0, cast: 0, castUntil: 0, texKey: null };
+});
+
+// target palsu yang mengelilingi hydra, untuk mode kepala otomatis
+const dummy = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.8, 0.6), new THREE.MeshLambertMaterial({ color: 0xd8b26a }));
+scene.add(dummy);
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize);
+ro.observe(view);
+
+// ---------------------------------------------------------------- panel
+const list = document.getElementById("heads");
+list.innerHTML = heads.map((h, i) => `
+  <div class="head" data-i="${i}">
+    <div class="name"><span class="dot" style="background:${h.css}"></span>${h.name} <span style="color:var(--dim);font-weight:400">${h.title}</span></div>
+    <div class="row">
+      <button data-act="cast">Rapal</button>
+      <button data-act="cut" aria-pressed="false">Putus</button>
+      <button data-act="burn" aria-pressed="false">Bakar leher</button>
+    </div>
+    <label>Noleh <input data-act="yaw" type="range" min="-80" max="80" value="0"></label>
+    <label>Nunduk <input data-act="pitch" type="range" min="-50" max="60" value="0"></label>
+  </div>`).join("");
+list.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const i = +btn.closest(".head").dataset.i;
+  const bit = 1 << i;
+  const act = btn.dataset.act;
+  if (act === "cast") heads[i].castUntil = state.t + 0.75;
+  if (act === "cut") { state.stumps ^= bit; if (state.stumps & bit) state.burnt &= ~bit; }
+  if (act === "burn") { if (state.stumps & bit || state.burnt & bit) { state.burnt ^= bit; state.stumps &= ~bit; } }
+  syncButtons();
+});
+list.addEventListener("input", (e) => {
+  const inp = e.target;
+  const i = +inp.closest(".head").dataset.i;
+  heads[i][inp.dataset.act] = +inp.value;
+  setPressed("auto", (state.auto = false));
+});
+function setPressed(id, v) { document.getElementById(id).setAttribute("aria-pressed", String(v)); }
+function syncButtons() {
+  document.querySelectorAll(".head").forEach((el, i) => {
+    el.querySelector('[data-act=cut]').setAttribute("aria-pressed", String(!!(state.stumps & (1 << i)) || !!(state.burnt & (1 << i))));
+    el.querySelector('[data-act=burn]').setAttribute("aria-pressed", String(!!(state.burnt & (1 << i))));
+  });
+}
+for (const id of ["play", "walk", "auto"]) {
+  document.getElementById(id).addEventListener("click", () => { state[id] = !state[id]; setPressed(id, state[id]); });
+}
+document.getElementById("speed").addEventListener("input", (e) => (state.speed = +e.target.value));
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(0.05, clock.getDelta()) * (state.play ? state.speed : 0);
+  state.t += dt;
+  if (state.walk) state.dist += dt * 2.2;
+  const a = state.t * 0.5;
+  dummy.position.set(Math.sin(a) * 9, 0.9, -Math.cos(a) * 9 - 2);
+
+  const bodyCtx = {
+    Q: { life_time: state.t, modified_distance_moved: state.dist, modified_move_speed: state.walk ? 1 : 0 },
+    P: (k) => ({ "mineadd:stumps": state.stumps, "mineadd:burnt": state.burnt, "mineadd:rage": state.rage }[k] ?? 0),
+    V: {},
+  };
+  animate(body, bodyEnt.scripts.animate.map((n) => bodyEnt.animations[n]), bodyCtx);
+  applyVisibility(body, bodyRC, bodyCtx);
+
+  heads.forEach((h, i) => {
+    const gone = (state.stumps | state.burnt) & (1 << i);
+    h.model.root.visible = !gone;
+    if (gone) return;
+    if (state.auto) {
+      const hp = new THREE.Vector3();
+      h.model.root.getWorldPosition(hp);
+      hp.y += 0.6;
+      const dx = dummy.position.x - hp.x, dz = dummy.position.z - hp.z, dy = dummy.position.y + 0.5 - hp.y;
+      // yaw Minecraft relatif ke arah hadap tubuh (depan model = -Z)
+      const yawWorld = Math.atan2(-dx, dz) / D2R;
+      let rel = yawWorld - 180;
+      rel = ((rel + 540) % 360) - 180;
+      h.yaw = Math.max(-80, Math.min(80, rel));
+      h.pitch = Math.max(-50, Math.min(60, -Math.atan2(dy, Math.hypot(dx, dz)) / D2R));
+      if (Math.random() < dt * 0.25) h.castUntil = state.t + 0.75;
+    }
+    h.cast = state.t < h.castUntil ? 1 : 0;
+    const ctx = {
+      Q: { life_time: state.t + i * 0.37 },
+      P: (k) => ({ "mineadd:element": i, "mineadd:yaw": h.yaw, "mineadd:pitch": h.pitch, "mineadd:cast": h.cast }[k] ?? 0),
+      V: {},
+    };
+    const key = textureKeyFor(headEnt, headRC, ctx);
+    if (key !== h.texKey) { setMaterial(h.model, material(key)); h.texKey = key; }
+    animate(h.model, headEnt.scripts.animate.map((n) => headEnt.animations[n]), ctx);
+  });
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+resize();
+frame();
+window.__ready = true;
+}
+</script>
+</body>
+</html>

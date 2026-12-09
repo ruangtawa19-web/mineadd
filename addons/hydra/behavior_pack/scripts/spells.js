@@ -220,7 +220,7 @@ function voidPulse(ctx) {
   const dim = head.dimension;
   const c = hydra.body.location;
   playLayered(dim, SFX.void, c, 3, 0.7);
-  for (let r = 2; r <= 14; r += 3) later(r / 2, () => tintedRing(dim, PARTICLES.mist, { x: c.x, y: c.y + 1, z: c.z }, r, color(slot), 12 + r * 2));
+  for (let r = 2; r <= 14; r += 4) later(r / 2, () => tintedRing(dim, PARTICLES.spark, { x: c.x, y: c.y + 0.6, z: c.z }, r, color(slot), 8 + r));
   let any = false;
   for (const e of enemies) {
     if (!isAlive(e) || distance(e.location, c) > 14) continue;

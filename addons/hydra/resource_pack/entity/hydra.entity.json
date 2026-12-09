@@ -14,12 +14,14 @@
    },
    "animations": {
     "walk": "animation.mineadd.hydra.walk",
-    "tail": "animation.mineadd.hydra.tail"
+    "tail": "animation.mineadd.hydra.tail",
+    "breathe": "animation.mineadd.hydra.idle_body"
    },
    "scripts": {
     "animate": [
      "walk",
-     "tail"
+     "tail",
+     "breathe"
     ]
    },
    "render_controllers": [

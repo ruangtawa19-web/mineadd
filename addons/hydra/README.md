@@ -42,12 +42,18 @@ Perilaku tambahan:
 
 Ini sengaja meniru mitos Hydra Lerna (Herakles membakar leher supaya kepala tidak tumbuh lagi, dan satu kepala abadi). Bedanya, di mitos satu kepala putus tumbuh jadi dua. Di sini tetap satu karena jumlah seat tubuh tetap 7.
 
+## Preview tanpa Minecraft
+
+`python3 tools/build_preview.py` membuat `dist/preview.html`. Buka di browser (butuh internet untuk memuat three.js). Model, tekstur, animasi, dan render controller dibaca dari `resource_pack/`, jadi yang terlihat sama dengan file yang dipakai game. Bisa diputar, dizoom, mode berjalan, dan tiap kepala bisa diputus, dibakar, atau disuruh merapal. Partikel dan suara belum ikut.
+
+Model diubah lewat `tools/gen_assets.py` (posisi seat, leher, kepala, tubuh), lalu jalankan lagi `build_preview.py`.
+
 ## Angka penyeimbang
 
 Semua ada di `behavior_pack/scripts/config.js` (waktu tumbuh, cooldown, jarak pandang, warna). HP ada di file entity.
 
 ## Yang masih placeholder / belum pasti
 
-- **Model dan tekstur** dibuat otomatis oleh `tools/gen_assets.py` (kotak-kotak + noise). Ganti dengan model Blockbench kalau sudah ada. Nama bone yang dipakai animasi: `neck`, `head`, `jaw` (kepala) dan `leg_*`, `tail*`, `stump_N`, `burnt_N` (tubuh).
+- **Model dan tekstur** dibuat otomatis oleh `tools/gen_assets.py` (kotak-kotak + noise). Ganti dengan model Blockbench kalau sudah ada. Nama bone yang dipakai animasi: `neck`, `head`, `jaw` (kepala; animasi `pose` memutar dan memanjangkan leher per elemen supaya menyambung ke tubuh) dan `leg_*`, `tail*`, `stump_N`, `burnt_N` (tubuh).
 - **Sound** memakai sound vanilla yang ditumpuk.
 - **Belum dites di game.** Kode lolos cek tipe dan semua JSON valid, tapi posisi seat, arah putaran kepala, dan ukuran partikel kemungkinan perlu disetel setelah dilihat langsung. Yang paling mungkin meleset: (1) kepala melayang terlalu tinggi/rendah dari leher, (2) kepala menoleh ke arah kebalikan (tinggal balik tanda `mineadd:yaw` di animasi), (3) potongan leher tidak tepat di bawah kepala.

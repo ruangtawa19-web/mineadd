@@ -21,10 +21,12 @@
    "animations": {
     "look": "animation.mineadd.hydra_head.look",
     "idle": "animation.mineadd.hydra_head.idle",
-    "cast": "animation.mineadd.hydra_head.cast"
+    "cast": "animation.mineadd.hydra_head.cast",
+    "pose": "animation.mineadd.hydra_head.pose"
    },
    "scripts": {
     "animate": [
+     "pose",
      "look",
      "idle",
      "cast"

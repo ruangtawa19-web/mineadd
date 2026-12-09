@@ -57,6 +57,42 @@
       "math.sin(query.life_time * 50 - 80) * 18",
       0
      ]
+    },
+    "tail4": {
+     "rotation": [
+      4,
+      "math.sin(query.life_time * 50 - 120) * 22",
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra.idle_body": {
+   "loop": true,
+   "bones": {
+    "torso": {
+     "position": [
+      0,
+      "math.sin(query.life_time * 90) * 0.4",
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.pose": {
+   "loop": true,
+   "bones": {
+    "neck": {
+     "rotation": [
+      "(query.property('mineadd:element') == 0 ? 10.582 : (query.property('mineadd:element') == 1 ? 10.582 : (query.property('mineadd:element') == 2 ? 18.219 : (query.property('mineadd:element') == 3 ? 18.219 : (query.property('mineadd:element') == 4 ? 21.542 : (query.property('mineadd:element') == 5 ? 21.542 : 14.408)))))) + math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 2",
+      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 3",
+      "(query.property('mineadd:element') == 0 ? -38.063 : (query.property('mineadd:element') == 1 ? 38.063 : (query.property('mineadd:element') == 2 ? -21.682 : (query.property('mineadd:element') == 3 ? 21.682 : (query.property('mineadd:element') == 4 ? -9.278 : (query.property('mineadd:element') == 5 ? 9.278 : -0.000)))))) + math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 1.5"
+     ],
+     "scale": [
+      1,
+      "(query.property('mineadd:element') == 0 ? 1.078 : (query.property('mineadd:element') == 1 ? 1.078 : (query.property('mineadd:element') == 2 ? 1.300 : (query.property('mineadd:element') == 3 ? 1.300 : (query.property('mineadd:element') == 4 ? 1.500 : (query.property('mineadd:element') == 5 ? 1.500 : 1.712))))))",
+      1
+     ]
     }
    }
   },
@@ -75,17 +111,10 @@
   "animation.mineadd.hydra_head.idle": {
    "loop": true,
    "bones": {
-    "neck": {
-     "rotation": [
-      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 3",
-      "math.sin(query.life_time * 40 + query.property('mineadd:element') * 37) * 6",
-      0
-     ]
-    },
     "head": {
      "position": [
       0,
-      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 0.6",
+      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 0.5",
       0
      ]
     }
