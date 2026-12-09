@@ -1,0 +1,94 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "mineadd:companion_aria",
+      "is_spawnable": true,
+      "is_summonable": true
+    },
+    "component_groups": {
+      "mineadd:tamed": {
+        "minecraft:is_tamed": {},
+        "minecraft:behavior.follow_owner": {
+          "priority": 6,
+          "speed_multiplier": 1.1,
+          "start_distance": 8,
+          "stop_distance": 3
+        },
+        "minecraft:behavior.owner_hurt_by_target": { "priority": 2 },
+        "minecraft:behavior.owner_hurt_target": { "priority": 3 }
+      }
+    },
+    "components": {
+      "minecraft:type_family": { "family": ["mineadd_companion", "mob"] },
+      "minecraft:health": { "value": 120, "max": 120 },
+      "minecraft:attack": { "damage": 6 },
+      "minecraft:collision_box": { "width": 0.6, "height": 1.8 },
+      "minecraft:movement": { "value": 0.3 },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_damage_blocks": true,
+        "can_open_doors": true
+      },
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": { "is_pushable": true, "is_pushable_by_piston": true },
+      "minecraft:persistent": {},
+      "minecraft:nameable": { "always_show": true, "allow_name_tag_renaming": false },
+      "minecraft:tameable": {
+        "probability": 1.0,
+        "tame_items": "minecraft:diamond",
+        "tame_event": { "event": "mineadd:on_tame", "target": "self" }
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "on_damage": {
+              "filters": {
+                "any_of": [
+                  { "test": "is_family", "subject": "other", "value": "player" },
+                  { "test": "is_family", "subject": "other", "value": "mineadd_companion" }
+                ]
+              }
+            },
+            "deals_damage": "no"
+          },
+          { "cause": "fall", "deals_damage": "no" }
+        ]
+      },
+      "minecraft:behavior.float": { "priority": 0 },
+      "minecraft:behavior.melee_box_attack": {
+        "priority": 4,
+        "speed_multiplier": 1.2,
+        "track_target": true
+      },
+      "minecraft:behavior.hurt_by_target": {
+        "priority": 1,
+        "entity_types": {
+          "filters": { "test": "is_family", "subject": "other", "value": "monster" }
+        }
+      },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 5,
+        "must_see": true,
+        "reselect_targets": true,
+        "within_radius": 16,
+        "entity_types": [
+          {
+            "filters": { "test": "is_family", "subject": "other", "value": "monster" },
+            "max_dist": 16
+          }
+        ]
+      },
+      "minecraft:behavior.look_at_player": { "priority": 8, "look_distance": 8 },
+      "minecraft:behavior.random_look_around": { "priority": 9 }
+    },
+    "events": {
+      "mineadd:on_tame": {
+        "add": { "component_groups": ["mineadd:tamed"] }
+      }
+    }
+  }
+}

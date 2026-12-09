@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Mineadd: Prolog Dungeon (BP)",
+    "description": "Prototipe tahap 1: companion Aria, ultimate showcase, dungeon kecil.",
+    "uuid": "094d13aa-843c-4598-b49a-c682ae1d2b04",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "0199a736-811c-4fbd-b362-dcb631ae503b",
+      "version": [0, 1, 0]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "506b936a-0e26-413a-b670-01ae223fbc63",
+      "entry": "scripts/main.js",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.0.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" },
+    { "uuid": "64ab357d-39ae-4fdb-bbe8-c13645a505ca", "version": [0, 1, 0] }
+  ]
+}

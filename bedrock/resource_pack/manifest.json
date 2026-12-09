@@ -1,0 +1,20 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Mineadd: Prolog Dungeon (RP)",
+    "description": "Aset placeholder untuk prototipe prolog dungeon.",
+    "uuid": "64ab357d-39ae-4fdb-bbe8-c13645a505ca",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "050dc66c-479a-408f-8728-3f604124cb27",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    { "uuid": "094d13aa-843c-4598-b49a-c682ae1d2b04", "version": [0, 1, 0] }
+  ]
+}
