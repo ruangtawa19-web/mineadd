@@ -2,7 +2,7 @@
  "format_version": "1.21.60",
  "minecraft:item": {
   "description": {
-   "identifier": "mineadd:tome_umbra",
+   "identifier": "mineadd:staff_arcane",
    "menu_category": {
     "category": "equipment"
    }
@@ -10,17 +10,18 @@
   "components": {
    "minecraft:icon": {
     "textures": {
-     "default": "mineadd_tome_umbra"
+     "default": "mineadd_staff_arcane"
     }
    },
    "minecraft:display_name": {
-    "value": "§dKitab Bayangan"
+    "value": "§dTongkat Arcane"
    },
    "minecraft:max_stack_size": 1,
+   "minecraft:hand_equipped": true,
    "minecraft:glint": true,
    "minecraft:use_modifiers": {
     "use_duration": 3600,
-    "movement_modifier": 0.5
+    "movement_modifier": 0.6
    },
    "minecraft:use_animation": "bow"
   }

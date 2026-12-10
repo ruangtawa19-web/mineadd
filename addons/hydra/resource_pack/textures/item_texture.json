@@ -2,26 +2,20 @@
  "resource_pack_name": "mineadd_hydra",
  "texture_name": "atlas.items",
  "texture_data": {
-  "mineadd_tome_ignis": {
-   "textures": "textures/items/mineadd_tome_ignis"
+  "mineadd_staff_kayu": {
+   "textures": "textures/items/mineadd_staff_kayu"
   },
-  "mineadd_tome_glacies": {
-   "textures": "textures/items/mineadd_tome_glacies"
+  "mineadd_staff_besi": {
+   "textures": "textures/items/mineadd_staff_besi"
   },
-  "mineadd_tome_fulgur": {
-   "textures": "textures/items/mineadd_tome_fulgur"
+  "mineadd_staff_kristal": {
+   "textures": "textures/items/mineadd_staff_kristal"
   },
-  "mineadd_tome_venenum": {
-   "textures": "textures/items/mineadd_tome_venenum"
+  "mineadd_staff_arcane": {
+   "textures": "textures/items/mineadd_staff_arcane"
   },
-  "mineadd_tome_terra": {
-   "textures": "textures/items/mineadd_tome_terra"
-  },
-  "mineadd_tome_aqua": {
-   "textures": "textures/items/mineadd_tome_aqua"
-  },
-  "mineadd_tome_umbra": {
-   "textures": "textures/items/mineadd_tome_umbra"
+  "mineadd_staff_legenda": {
+   "textures": "textures/items/mineadd_staff_legenda"
   }
  }
 }

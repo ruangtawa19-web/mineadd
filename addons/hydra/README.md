@@ -107,34 +107,59 @@ Tiap skill tubuh punya animasi sendiri (property `mineadd:act` 6..10): Lompatan 
 
 Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).
 
-## Sihir player: 7 kitab sihir
+## Sihir player: tongkat sihir
 
-`behavior_pack/scripts/player_magic.js`, item & resep dibuat `tools/gen_tomes.py`. Resep (meja crafting, tanpa pola): buku + 2 bahan elemen + amethyst shard + diamond. Bahan: Api = blaze powder, Es = packed ice, Petir = copper ingot, Racun = spider eye, Bumi = obsidian, Air = prismarine shard, Bayangan = ender pearl. Atau `/give @s mineadd:tome_ignis` (dst).
+`behavior_pack/scripts/player_magic.js`. Item, ikon, dan resep dibuat oleh `tools/gen_staffs.py`.
 
-| Cara | Sihir | Mana |
-|---|---|---|
-| Ketuk | sihir 1 (cepat) | 12 |
-| Jongkok + ketuk | sihir 2 (area) | 30 |
-| Tahan 1,5 dtk lalu lepas | ULTIMATE | 100 (penuh) |
-| Ketuk sambil menatap ke bawah | menu semua sihir dari kitab yang dibawa | - |
+### 5 tongkat
 
-Mana 0-100 terisi 5/detik, bar mana tampil saat memegang kitab. Tidak ada friendly fire ke pemain lain. Damage sihir ke kepala Hydra tetap kena sisik kristal (separuh), jadi titik lemah tetap penting.
+Tiap tongkat dibuat dari tongkat sebelumnya, jadi tongkat bisa di-upgrade. Resepnya tanpa pola, di meja crafting. Bisa juga lewat `/give @s mineadd:staff_kayu` (begitu juga untuk `besi`, `kristal`, `arcane`, dan `legenda`).
 
-| Kitab | Sihir 1 | Sihir 2 | Ultimate |
-|---|---|---|---|
-| Api | Bola Api | Hujan Meteor | Matahari Jatuh (meteor ~24 blok) |
-| Es | Tombak Es | Badai Salju | Zaman Es (beku radius 24) |
-| Petir | Sambaran | Rantai Petir (6 lompatan) | Penghakiman Langit (15 sambaran) |
-| Racun | Bola Asam | Kabut Racun | Rawa Maut |
-| Bumi | Lempar Batu | Gempa | Hantaman Gunung (batu ~28 blok) |
-| Air | Peluru Air | Mata Air Penyembuh (pemain sekitar) | Tsunami (lebar 36, tinggi 16) |
-| Bayangan | Tombak Bayangan | Langkah Bayangan (teleport 24 blok) | Lubang Hitam |
+| Tongkat | Resep | Kerusakan | Biaya mana | Cooldown | Isi mana | Kelas tertinggi |
+|---|---|---|---|---|---|---|
+| Kayu | 2 stick + amethyst shard + lapis | ×1 | ×1 | ×1 | ×1 | C |
+| Besi | Tongkat Kayu + 3 iron ingot + redstone | ×1,3 | ×0,9 | ×0,9 | ×1,2 | B |
+| Kristal | Tongkat Besi + 3 amethyst shard + 2 gold ingot | ×1,7 | ×0,8 | ×0,8 | ×1,4 | A |
+| Arcane | Tongkat Kristal + 2 diamond + ender eye + blaze rod | ×2,2 | ×0,65 | ×0,7 | ×1,7 | S |
+| Legenda | Tongkat Arcane + netherite ingot + nether star + echo shard | ×3 | ×0,45 | ×0,55 | ×2,2 | SS + Legendaris |
 
-Menu masih berupa daftar tombol berikon (server-ui ActionFormData). Roda bulat seperti emote butuh JSON UI yang rawan rusak tiap update, belum dibuat.
+### Kontrol
+
+| Cara | Hasil |
+|---|---|
+| Ketuk | Rapal sihir aktif (kelas C, B, A) |
+| Tahan 1,5 dtk lalu lepas | Kelas S (Ultimate) |
+| Tahan 2,5 dtk lalu lepas | Kelas SS (Super Ultimate) |
+| Tahan 5 dtk lalu lepas | Legendaris |
+| Jongkok + ketuk | Menu: pilih elemen, lalu pilih sihir (yang di atas batas tongkat terkunci) |
+
+Mana 0-100. Bar mana dan sihir aktif tampil saat memegang tongkat. Tidak ada friendly fire ke pemain lain.
+
+Kalau sihir mengenai badan Hydra (badan kebal selama masih punya kepala), 60% kerusakannya merambat ke kepala terdekat. Jarak kena dihitung dari ukuran kepala/badan yang sebenarnya. Sisik kristal tetap memotong separuh kerusakan sihir bertipe `magic`.
+
+### 35 sihir (7 elemen × 5 kelas)
+
+Kerusakan dasar di titik tengah kira-kira 10 (C), 16 (B), 25 (A), 60 (S), dan 90-170 (SS). Angka ini dikali pengali tongkat.
+
+| Elemen | C | B | A | S | SS | Bekas di tanah |
+|---|---|---|---|---|---|---|
+| Api | Bola Api | Semburan Api | Hujan Meteor | Matahari Jatuh | Kiamat Surya | gosong (arang, magma), kawah |
+| Es | Tombak Es | Duri Es | Badai Salju | Zaman Es | Musim Dingin Abadi | beku, air jadi es, duri es mencuat |
+| Petir | Sambaran | Tombak Petir | Rantai Petir | Penghakiman Langit | Murka Dewa Petir | kaca petir, kawah |
+| Racun | Bola Asam | Semprotan Racun | Kabut Racun | Rawa Maut | Wabah Hitam | sculk, lumpur, lubang |
+| Bumi | Lempar Batu | Duri Bumi | Gempa | Hantaman Gunung | Runtuhnya Gunung | tanah terangkat, cincin gunung, kawah |
+| Air | Peluru Air | Pusaran Air | Mata Air Penyembuh | Tsunami | Banjir Bandang | tanah terkikis (lumpur, lubang) |
+| Bayangan | Tombak Bayangan | Rantai Bayangan | Langkah Bayangan | Lubang Hitam | Gerhana Abadi | crying obsidian, kawah dalam |
+
+### Sihir Legendaris: Runtuhnya Tujuh Langit
+
+Ketujuh elemen menembak dari tujuh lingkaran di langit, lalu sebuah bintang putih jatuh. Kerusakannya 10.000 di tengah dan masih sekitar 4.000 di tepi radius 40. Angka ini tidak dikali tongkat. Syaratnya: Tongkat Legenda, mana penuh, ditahan 5 detik, dan cooldown 10 menit. Sesudahnya perapal terkena weakness, slowness, dan hunger selama 30 detik.
+
+Catatan: 10.000 cukup untuk memusnahkan semua kepala Hydra yang terkena. Badannya tetap kebal, dan kepala yang lehernya belum dibakar akan tumbuh lagi.
 
 ## Bekas kehancuran
 
-Setiap sihir besar dan serangan tubuh meninggalkan bekas sementara di tanah: hangus dan magma (Ignis), es (Glacies), obsidian gosong (Fulgur), sculk dan lumpur (Venenum), batu retak (Terra, gigitan, hentakan), lumpur dan prismarine (Aqua), crying obsidian (Umbra). Bekas pulih sendiri sekitar 25 detik kemudian. Blok tidak pernah dihancurkan, jadi tidak ada item yang jatuh. Yang diubah hanya blok alam sederhana yang di atasnya kosong (tanaman, peti, dan bangunan tidak disentuh). Maksimal 600 blok berubah sekaligus. Kalau dunia ditutup sebelum pulih, sisanya dipulihkan saat dunia dibuka lagi. Ubah daftar blok di `behavior_pack/scripts/scar.js`.
+Setiap sihir besar dan serangan tubuh meninggalkan bekas sementara di tanah: hangus dan magma (Ignis), es (Glacies), obsidian gosong (Fulgur), sculk dan lumpur (Venenum), batu retak (Terra, gigitan, hentakan), lumpur dan prismarine (Aqua), crying obsidian (Umbra). Sihir player juga bisa membuat kawah (`crater`, tanah sementara jadi udara), tanah terangkat (`raise`, gundukan/duri/cincin), dan membekukan air diam. Bekas pulih sendiri sekitar 25 detik kemudian. Blok tidak pernah dihancurkan, jadi tidak ada item yang jatuh. Yang diubah hanya blok alam sederhana yang di atasnya kosong (tanaman, peti, dan bangunan tidak disentuh). Maksimal 1800 blok berubah sekaligus. Lubang tidak ditutup kembali selama masih ada makhluk di dalamnya. Kalau dunia ditutup sebelum pulih, sisanya dipulihkan saat dunia dibuka lagi. Ubah daftar blok di `behavior_pack/scripts/scar.js`.
 
 ## Preview tanpa Minecraft
 

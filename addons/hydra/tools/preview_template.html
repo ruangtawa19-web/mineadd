@@ -979,17 +979,20 @@ const mcPlayer = mkEnt({
   onScreenDisplay: { setActionBar() {}, setTitle() {} },
 });
 const pdim = Object.create(mcDim);
-pdim.getEntities = () => [mcBody];
+pdim.getEntities = (o) => (o?.type === "mineadd:hydra_head" ? mcHeads.filter((_, i) => alive(i)) : [mcBody]);
 Object.defineProperty(mcPlayer, "dimension", { value: pdim });
 const ps = document.getElementById("pspells");
-ps.innerHTML = HydraSkills.PLAYER_NAMES.map((names, s) => `<div class="row">${names.map((n, k) => `<button data-s="${s}" data-k="${k}">${k === 2 ? "<b>" + n + "</b>" : n}</button>`).join("")}</div>`).join("");
+const CLS = ["C", "B", "A", "S", "SS"];
+ps.innerHTML = HydraSkills.PLAYER_NAMES.map((names, s) => `<div class="row">${names.map((n, k) => `<button data-s="${s}" data-k="${k}" title="Kelas ${CLS[k]}">${k >= 3 ? "<b>" + CLS[k] + " " + n + "</b>" : CLS[k] + " " + n}</button>`).join("")}</div>`).join("")
+  + `<div class="row"><button data-s="-1" data-k="0"><b>LEGENDA ${HydraSkills.LEGEND.name}</b></button></div>`;
 ps.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const s = +b.dataset.s, k = +b.dataset.k;
+  if (s < 0) { showSkill(`Pemain: ${HydraSkills.LEGEND.name}`); try { HydraSkills.legendSpell(mcPlayer); } catch (err) { console.error(err); } return; }
   showSkill(`Pemain: ${HydraSkills.PLAYER_NAMES[s][k]}`);
   try { HydraSkills.PLAYER_SPELLS[s][k](mcPlayer); } catch (err) { console.error(err); }
 });
-window.__pspell = (s, k) => HydraSkills.PLAYER_SPELLS[s][k](mcPlayer);
+window.__pspell = (s, k) => (s < 0 ? HydraSkills.legendSpell(mcPlayer) : HydraSkills.PLAYER_SPELLS[s][k](mcPlayer));
 const bs = document.getElementById("bodyskills");
 bs.innerHTML = HydraSkills.BODY_SKILLS.map((sk, k) => `<button data-k="${k}">${sk.name}</button>`).join("");
 bs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) castBodySkill(+b.dataset.k); });

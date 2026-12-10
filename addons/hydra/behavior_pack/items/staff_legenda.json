@@ -2,7 +2,7 @@
  "format_version": "1.21.60",
  "minecraft:item": {
   "description": {
-   "identifier": "mineadd:tome_ignis",
+   "identifier": "mineadd:staff_legenda",
    "menu_category": {
     "category": "equipment"
    }
@@ -10,17 +10,18 @@
   "components": {
    "minecraft:icon": {
     "textures": {
-     "default": "mineadd_tome_ignis"
+     "default": "mineadd_staff_legenda"
     }
    },
    "minecraft:display_name": {
-    "value": "§dKitab Api"
+    "value": "§6Tongkat Legenda"
    },
    "minecraft:max_stack_size": 1,
+   "minecraft:hand_equipped": true,
    "minecraft:glint": true,
    "minecraft:use_modifiers": {
     "use_duration": 3600,
-    "movement_modifier": 0.5
+    "movement_modifier": 0.6
    },
    "minecraft:use_animation": "bow"
   }

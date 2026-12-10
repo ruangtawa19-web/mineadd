@@ -6,7 +6,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const out = await build({
   // skill tambahan + sihir utama + skill kedua + kombo: semua kode asli
   stdin: {
-    contents: 'export * from "./skills3.js"; export { SPELLS, SKILLS2, COMBOS, charge } from "./spells.js"; export { invoke } from "./giant.js"; export { SPELLS as PLAYER_SPELLS, SPELL_NAMES as PLAYER_NAMES } from "./player_magic.js";',
+    contents: 'export * from "./skills3.js"; export { SPELLS, SKILLS2, COMBOS, charge } from "./spells.js"; export { invoke } from "./giant.js"; export { SPELLS as PLAYER_SPELLS, SPELL_NAMES as PLAYER_NAMES, LEGEND, legendSpell } from "./player_magic.js";',
     resolveDir: path.join(here, "..", "behavior_pack", "scripts"),
   },
   bundle: true,

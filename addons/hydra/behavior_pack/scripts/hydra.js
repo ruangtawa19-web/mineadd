@@ -348,6 +348,16 @@ function look(h, slot, head, target) {
     const to = { x: target.location.x, y: target.location.y + 1, z: target.location.z };
     yaw = clamp(wrapDeg(yawTo(from, to) - h.body.getRotation().y), -80, 80);
     pitch = clamp(pitchTo(from, to), -50, 85); // kepala setinggi puluhan blok perlu menunduk tajam
+    // Target di punggung atau di belakang tubuh: jangan tekuk leher ke belakang (semua kepala jadi
+    // menumpuk di tengah). Kepala tetap menghadap depan, cukup menunduk sedikit.
+    const by = (h.body.getRotation().y * Math.PI) / 180;
+    const rx = target.location.x - h.body.location.x;
+    const rz = target.location.z - h.body.location.z;
+    const ahead = -Math.sin(by) * rx + Math.cos(by) * rz; // jarak ke depan tubuh
+    if (ahead < 3 * SCALE) {
+      yaw = clamp(yaw, -25, 25);
+      pitch = clamp(pitch, -20, 30);
+    }
   }
   // kirim ke klien hanya kalau berubah cukup jauh (hemat jaringan)
   const key = Math.round(yaw / 4) * 1000 + Math.round(pitch / 4);

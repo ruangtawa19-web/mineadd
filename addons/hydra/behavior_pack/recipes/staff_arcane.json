@@ -1,0 +1,36 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:recipe_shapeless": {
+  "description": {
+   "identifier": "mineadd:recipe_staff_arcane"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "ingredients": [
+   {
+    "item": "mineadd:staff_kristal"
+   },
+   {
+    "item": "minecraft:diamond"
+   },
+   {
+    "item": "minecraft:diamond"
+   },
+   {
+    "item": "minecraft:ender_eye"
+   },
+   {
+    "item": "minecraft:blaze_rod"
+   }
+  ],
+  "result": {
+   "item": "mineadd:staff_arcane"
+  },
+  "unlock": [
+   {
+    "item": "mineadd:staff_kristal"
+   }
+  ]
+ }
+}

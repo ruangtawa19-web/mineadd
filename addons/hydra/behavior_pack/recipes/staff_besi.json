@@ -1,0 +1,36 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:recipe_shapeless": {
+  "description": {
+   "identifier": "mineadd:recipe_staff_besi"
+  },
+  "tags": [
+   "crafting_table"
+  ],
+  "ingredients": [
+   {
+    "item": "mineadd:staff_kayu"
+   },
+   {
+    "item": "minecraft:iron_ingot"
+   },
+   {
+    "item": "minecraft:iron_ingot"
+   },
+   {
+    "item": "minecraft:iron_ingot"
+   },
+   {
+    "item": "minecraft:redstone"
+   }
+  ],
+  "result": {
+   "item": "mineadd:staff_besi"
+  },
+  "unlock": [
+   {
+    "item": "mineadd:staff_kayu"
+   }
+  ]
+ }
+}
