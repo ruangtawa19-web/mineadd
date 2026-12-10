@@ -8,16 +8,14 @@ import { renderSpells, disposeSpellPreview } from "./spells_ui.js";
 import { json, slug } from "./util.js";
 import { applyEntryAnswer, entryPrompt } from "./ask_entry.js";
 import { confirmDialog } from "./dialog.js";
+import { allItems, openItemPicker } from "./item_picker.js";
+import { renderCatalog } from "./catalog_ui.js";
+import { BUNDLE_KINDS, applyBundle, bundlePrompt } from "./gen/bundle.js";
+import { parseDropLine } from "./gen/mob.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 
 const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
-const COMMON_ITEMS = [
-  "minecraft:stick", "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:diamond", "minecraft:amethyst_shard",
-  "minecraft:redstone", "minecraft:lapis_lazuli", "minecraft:blaze_rod", "minecraft:ender_pearl", "minecraft:string",
-  "minecraft:leather", "minecraft:planks", "minecraft:cobblestone", "minecraft:wheat", "minecraft:carrot",
-  "minecraft:potato", "minecraft:beef", "minecraft:egg", "minecraft:sugar", "minecraft:raw_iron", "minecraft:glowstone_dust",
-];
 
 const state = {
   project: emptyProject(),
@@ -112,6 +110,7 @@ function render() {
   main.replaceChildren();
   main.removeAttribute("data-pane");
   if (state.tab === "export") return renderExport(main);
+  if (state.tab === "catalog") return renderCatalog(main, { project: state.project, el, copy, state });
   if (state.tab === "spells") {
     return renderSpells(main, {
       cfg: () => state.project.spells,
@@ -223,6 +222,7 @@ function renderForm() {
   const entry = currentEntry();
   const form = el("form", { class: "form", onsubmit: (ev) => ev.preventDefault() });
   if (!entry) {
+    if (BUNDLE_KINDS.includes(state.tab)) form.append(renderAskBox(null));
     form.append(el("p", { class: "muted" }, "Pilih atau tambah entri di kiri."));
     return form;
   }
@@ -244,11 +244,51 @@ function renderAskBox(entry) {
   const kind = state.tab;
   const req = el("textarea", { rows: 2, placeholder: "Contoh: goblin gua kecil yang cepat, takut cahaya, drop emas sedikit" });
   const msg = el("div", { class: "msgs" });
-  const btn = el("button", { type: "button", class: "primary" }, "Minta Claude");
-  const box = el("fieldset", { class: "askbox", hidden: true }, el("legend", {}, "Minta Claude"), req, btn, msg);
+  const btn = el("button", { type: "button", class: "primary" }, BUNDLE_KINDS.includes(kind) ? "Isi form ini" : "Minta Claude");
+  const full = BUNDLE_KINDS.includes(kind)
+    ? el("button", { type: "button", title: "Claude membuat entri BARU lengkap dengan item, resep, suara, model, dan sihir" }, "Buat lengkap baru")
+    : null;
+  const box = el(
+    "fieldset",
+    { class: "askbox", hidden: true },
+    el("legend", {}, "Minta Claude"),
+    req,
+    el("div", { class: "row" }, entry ? btn : null, full),
+    full ? el("small", { class: "help" }, "Isi form ini = ubah entri yang sedang dibuka. Buat lengkap baru = entri baru + item drop/bahan, resep, suara, model, sihir sekaligus.") : null,
+    msg,
+  );
   claudeCapability("sample")().then((sample) => {
     if (!sample) return;
     box.hidden = false;
+    if (full)
+      full.onclick = async () => {
+        if (!req.value.trim()) {
+          msg.replaceChildren(el("p", { class: "warn" }, "Tulis dulu permintaannya, misal: naga tanah yang lambat tapi keras."));
+          return;
+        }
+        full.disabled = btn.disabled = true;
+        msg.replaceChildren(el("p", { class: "muted" }, "Claude sedang merancang paket lengkap… (bisa 20-60 detik)"));
+        try {
+          const ids = buildSpells(state.project.spells).map((s) => s.id);
+          const out = await sample(bundlePrompt(kind, req.value, state.project, ids), { modelTier: "default", cache: false });
+          const res = applyBundle(kind, out.text, state.project, new Set(ids));
+          stampEntries(state.project);
+          state.selected[kind] = state.project[kind].indexOf(res.main);
+          save();
+          render();
+          const count = (k) => res.created.filter((c) => c.kind === k).length;
+          setStatus(`Dibuat: ${res.main.name}, ${count("items")} item baru, ${count("recipes")} resep, ${count("sfx")} suara. Cek tiap tab sebelum ekspor.`);
+          const box2 = document.querySelector(".askbox .msgs");
+          box2?.replaceChildren(
+            el("p", {}, `✓ ${res.main.name} dibuat. Ikut dibuat:`),
+            el("ul", { class: "bundle-list" }, res.created.map((c) => el("li", {}, `${KINDS[c.kind]?.label ?? c.kind}: ${c.name}`))),
+            ...res.notes.map((n) => el("p", { class: "muted" }, n)),
+          );
+        } catch (e) {
+          msg.replaceChildren(el("p", { class: "err" }, "✕ ", e?.code === "rate_limited" ? "Terlalu sering, tunggu sebentar." : e?.code === "not_granted" ? "Izin bertanya ke Claude ditolak." : `Gagal: ${e?.message ?? e}`));
+          full.disabled = btn.disabled = false;
+        }
+      };
     btn.onclick = async () => {
       if (!req.value.trim()) return;
       btn.disabled = true;
@@ -303,7 +343,7 @@ function renderField(entry, f) {
         min: f.min,
         max: f.max,
         step: f.step ?? (f.type === "number" ? "any" : undefined),
-        list: f.key === "tameItem" || f.key === "resultItem" || f.key === "input" ? "item-ids" : undefined,
+        list: ITEM_FIELDS.has(f.key) ? "item-ids" : undefined,
         oninput: (ev) => {
           const v = f.type === "number" ? (ev.target.value === "" ? "" : Number(ev.target.value)) : ev.target.value;
           if (f.autoId) {
@@ -318,6 +358,16 @@ function renderField(entry, f) {
           onEdit();
         },
       });
+      if (ITEM_FIELDS.has(f.key)) {
+        const field = input;
+        input = el("div", { class: "pickrow" }, field, el("button", { type: "button", onclick: async () => {
+          const v = await openItemPicker(state.project, field.value);
+          if (!v) return;
+          field.value = v;
+          setPath(entry, f.key, v);
+          onEdit();
+        } }, "Pilih…"));
+      }
       break;
     case "textarea":
       input = el("textarea", { id, rows: 5, oninput: (ev) => (setPath(entry, f.key, ev.target.value), onEdit()) });
@@ -380,6 +430,9 @@ function renderField(entry, f) {
       input = el("div", {}, chips, pick);
       break;
     }
+    case "drops":
+      input = renderDrops(entry, f.key, id);
+      break;
     case "parts":
       input = renderParts(entry);
       break;
@@ -632,6 +685,47 @@ async function update3d() {
   }
 }
 
+const ITEM_FIELDS = new Set(["tameItem", "resultItem", "input"]);
+
+/** Editor drop: baris item + jumlah + peluang. Disimpan sebagai teks "item min-max peluang%" per baris. */
+function renderDrops(entry, key, id) {
+  const rows = String(entry[key] ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => parseDropLine(l) ?? { item: l, min: 1, max: 1, chance: 1, bad: true });
+  const names = new Map(allItems(state.project).map((it) => [it.id, it.name]));
+  const write = () => {
+    entry[key] = rows.map((r) => `${r.item} ${r.min === r.max ? r.min : `${r.min}-${r.max}`}${r.chance < 1 ? ` ${Math.round(r.chance * 1000) / 10}%` : ""}`).join("\n");
+    onEdit();
+  };
+  const box = el("div", { class: "drops", id });
+  const draw = () => {
+    box.replaceChildren(
+      ...rows.map((r, i) =>
+        el(
+          "div",
+          { class: "droprow" },
+          el("button", { type: "button", class: "dropitem", onclick: async () => {
+            const v = await openItemPicker(state.project, r.item);
+            if (v) ((r.item = v), write(), draw());
+          } }, el("span", {}, names.get(r.item) ?? (r.bad ? "baris tidak terbaca" : "item tidak dikenal")), el("small", {}, r.item)),
+          el("label", {}, "jumlah ", el("input", { type: "number", min: 0, max: 64, value: r.min, "aria-label": "jumlah minimal", oninput: (ev) => ((r.min = Math.max(0, Number(ev.target.value) || 0)), (r.max = Math.max(r.max, r.min)), write()) }),
+            "–", el("input", { type: "number", min: 0, max: 64, value: r.max, "aria-label": "jumlah maksimal", oninput: (ev) => ((r.max = Math.max(r.min, Number(ev.target.value) || 0)), write()) })),
+          el("label", {}, "peluang ", el("input", { type: "number", min: 1, max: 100, value: Math.round(r.chance * 1000) / 10, "aria-label": "peluang persen", oninput: (ev) => ((r.chance = Math.min(100, Math.max(0.1, Number(ev.target.value) || 100)) / 100), write()) }), "%"),
+          el("button", { type: "button", class: "icon danger", title: "Hapus", onclick: () => (rows.splice(i, 1), write(), draw()) }, "✕"),
+        ),
+      ),
+      el("button", { type: "button", onclick: async () => {
+        const v = await openItemPicker(state.project, "");
+        if (v) (rows.push({ item: v, min: 1, max: 1, chance: 1 }), write(), draw());
+      } }, "+ Tambah drop"),
+    );
+  };
+  draw();
+  return box;
+}
+
 function renderGrid(entry, id) {
   const size = gridSize(entry);
   entry.grid ??= [];
@@ -702,8 +796,10 @@ function renderPreview() {
 
 function updateDatalist() {
   const dl = $("#item-ids");
-  const ids = [...state.project.items.filter((i) => i.id).map((i) => `${state.project.namespace}:${i.id}`), ...COMMON_ITEMS];
-  dl.replaceChildren(...ids.map((v) => el("option", { value: v })));
+  const key = state.project.items.map((i) => i.id + i.name).join("|");
+  if (dl.dataset.key === key) return;
+  dl.dataset.key = key;
+  dl.replaceChildren(...allItems(state.project).map((it) => el("option", { value: it.id, label: it.name })));
 }
 
 async function copy(text) {

@@ -183,7 +183,7 @@ test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const files = exportFiles(p, out);
   const zip = makeZip(files);
   const ms = Date.now() - t0;
-  assert.equal(out.files.length, 3000 * 3 + 3000 + 4 + 9 + 66 + 15); // + 4 index + 9 file sihir + 66 partikel sihir (35 json, 30 png, fx.js) + 15 suara sihir (14 wav + sound_definitions)
+  assert.equal(out.files.length, 3000 * 3 + 3000 * 2 + 4 + 9 + 66 + 15); // item = json + ikon otomatis; + 4 index + 9 file sihir + 66 partikel sihir (35 json, 30 png, fx.js) + 15 suara sihir (14 wav + sound_definitions)
   assert.ok(zip.length > 0);
   assert.ok(ms < 15000, `terlalu lambat: ${ms} ms`);
 });
@@ -483,4 +483,88 @@ test("penyimpanan: entri sebelum tersambung digabung tanpa menimpa", async () =>
   const local = { mobs: [{ _uid: "a", name: "lokal" }, { _uid: "b", name: "baru" }] };
   assert.equal(mergeLocalEntries(loaded, local), 1);
   assert.deepEqual(loaded.mobs.map((e) => e.name), ["lama", "baru"]);
+});
+
+test("Buat lengkap: mob naga tanah + item, resep, suara, sihir", async () => {
+  const { applyBundle, bundlePrompt } = await import("../js/gen/bundle.js");
+  const { emptyProject, generateAll } = await import("../js/project.js");
+  const { buildSpells } = await import("../js/gen/spell.js");
+  const p = emptyProject();
+  p.items.push({ id: "sisik_naga", name: "Sisik lama" });
+  const ids = buildSpells(p.spells).map((s) => s.id);
+  const prompt = bundlePrompt("mobs", "naga tanah", p, ids);
+  assert.match(prompt, /terra/);
+  const answer = "```json\n" + JSON.stringify({
+    main: { name: "Naga Tanah", id: "naga_tanah", rank: "minibos", health: 300, attack: 12, speed: 0.2, eggBase: "#6b4a2b", eggOverlay: "#3f7a2a", autoTemplate: "naga", personality: "pendendam", hacker: 1 },
+    items: [
+      { name: "Sisik Naga", id: "sisik_naga", kind: "material", iconShape: "sisik", iconColor: "#7a5a33" },
+      { name: "Jantung Bumi", id: "jantung_bumi", kind: "material", iconShape: "hati", iconColor: "#a0522d", glint: true },
+    ],
+    drops: [{ item: "mineadd:sisik_naga", min: 2, max: 5, chance: 100 }, { item: "jantung_bumi", min: 1, max: 1, chance: 25 }, { item: "minecraft:bone", min: 0, max: 3, chance: 50 }],
+    recipes: [
+      { id: "zirah_sisik", type: "shaped", grid: [["mineadd:sisik_naga", "", "mineadd:sisik_naga"], ["mineadd:sisik_naga", "mineadd:sisik_naga", "mineadd:sisik_naga"]], resultItem: "minecraft:iron_chestplate", resultCount: 1 },
+      { id: "tongkat_bumi", type: "shapeless", ingredients: "jantung_bumi\nminecraft:stick x2", resultItem: "mineadd:jantung_bumi", resultCount: 1 },
+    ],
+    sounds: { ambient: { name: "Raung naga", preset: "raung", freq: 120 }, hurt: { preset: "bumi" }, death: { preset: "tidak_ada" } },
+    spells: ["terra.ledakan.A", "terra.hujan.S", "palsu.bola.C"],
+    phases: [{ hp: 40, spells: ["terra.pusaran.SS"] }],
+  }) + "\n```";
+  const res = applyBundle("mobs", answer, p, new Set(ids));
+  const mob = res.main;
+  assert.equal(mob.id, "naga_tanah");
+  assert.equal(mob.model, "auto");
+  assert.equal(mob.autoTemplate, "naga");
+  assert.equal(mob.hacker, undefined);
+  assert.equal(p.items.length, 3);
+  assert.equal(p.items[1].id, "sisik_naga_2", "id bentrok diberi akhiran");
+  assert.match(mob.drops, /^mineadd:sisik_naga_2 2-5$/m);
+  assert.match(mob.drops, /^mineadd:jantung_bumi 1 25%$/m);
+  assert.equal(mob.spells, "terra.ledakan.A, terra.hujan.S");
+  assert.equal(mob.phases, "40%: terra.pusaran.SS");
+  assert.ok(res.notes.some((n) => n.includes("1 sihir")));
+  assert.deepEqual([mob.soundAmbient, mob.soundHurt, mob.soundDeath], ["naga_tanah_ambient", "naga_tanah_hurt", "naga_tanah_death"]);
+  assert.equal(p.sfx.find((s) => s.id === "naga_tanah_death").preset, "ledakan");
+  assert.equal(p.recipes[0].grid[0][0], "mineadd:sisik_naga_2");
+  assert.match(p.recipes[1].ingredients, /^mineadd:jantung_bumi\nminecraft:stick x2$/);
+  // semuanya bisa diekspor tanpa error
+  const out = generateAll(p);
+  const bad = out.problems.filter((x) => x.errors.length);
+  assert.deepEqual(bad, []);
+  const paths = out.files.map((f) => f.path);
+  assert.ok(paths.includes("resource_pack/textures/items/jantung_bumi.png"));
+  const sounds = JSON.parse(out.files.find((f) => f.path === "resource_pack/sounds.json").content);
+  assert.equal(sounds.entity_sounds.entities["mineadd:naga_tanah"].events.hurt, "mineadd.naga_tanah_hurt");
+  const loot = JSON.parse(out.files.find((f) => f.path.endsWith("loot_tables/entities/mineadd/naga_tanah.json")).content);
+  assert.equal(loot.pools.length, 3);
+});
+
+test("Buat lengkap: item dan NPC", async () => {
+  const { applyBundle } = await import("../js/gen/bundle.js");
+  const { emptyProject, generateAll } = await import("../js/project.js");
+  const p = emptyProject();
+  applyBundle("items", { main: { name: "Pedang Batu Bara", kind: "wand", iconShape: "tongkat", iconColor: "#333333" }, items: [{ name: "Inti Bara", iconShape: "permata" }], recipes: [{ type: "furnace", input: "minecraft:coal_block", resultItem: "inti_bara" }] }, p, new Set());
+  assert.deepEqual(p.items.map((i) => i.id), ["inti_bara", "pedang_batu_bara"]);
+  assert.equal(p.recipes[0].resultItem, "mineadd:inti_bara");
+  const r = applyBundle("npcs", { main: { name: "Penjaga Hutan", autoTemplate: "golem", tameItem: "inti_bara", skill: { name: "Akar", damage: 5 } }, sounds: { hurt: { preset: "pukul" } } }, p, new Set());
+  assert.equal(r.main.tameItem, "mineadd:inti_bara");
+  assert.equal(r.main.skill.intervalTicks, 100);
+  const out = generateAll(p);
+  assert.deepEqual(out.problems.filter((x) => x.errors.length), []);
+});
+
+test("ikon item otomatis 16x16 dan katalog vanilla", async () => {
+  const { itemIcon, ICON_SHAPES } = await import("../js/gen/icon.js");
+  for (const [k, v] of Object.entries(ICON_SHAPES)) {
+    assert.equal(v.rows.length, 16, k);
+    for (const r of v.rows) assert.equal(r.length, 16, `${k}: ${r}`);
+  }
+  const png = itemIcon("sisik", "#6b4a2b");
+  assert.deepEqual([...png.slice(1, 4)].map((c) => String.fromCharCode(c)).join(""), "PNG");
+  const { VANILLA_ITEMS, VANILLA_MOBS, VANILLA_PARTICLE_IDS } = await import("../js/data/vanilla_items.js");
+  assert.ok(VANILLA_ITEMS.length > 1500 && VANILLA_MOBS.length > 100 && VANILLA_PARTICLE_IDS.length > 100);
+  const { allItems, searchItems } = await import("../js/item_picker.js");
+  const list = allItems({ namespace: "mineadd", items: [{ id: "sisik_naga", name: "Sisik Naga" }] });
+  assert.equal(searchItems(list, "tulang").hits[0].id, "minecraft:bone");
+  assert.equal(searchItems(list, "", 10, "own").total, 1);
+  assert.ok(searchItems(list, "stone", 500, "block").hits.every((x) => x.block));
 });

@@ -5,7 +5,7 @@ import { MODEL_DEFAULTS, generateModel } from "./gen/model.js";
 import { generateRecipe } from "./gen/recipe.js";
 import { generateVfx, vfxIndex } from "./gen/vfx.js";
 import { spellFxFiles, spellSfxFiles } from "./gen/spellfx.js";
-import { generateSfx, soundDefinitions } from "./gen/sfx.js";
+import { entitySoundsJson, generateSfx, soundDefinitions } from "./gen/sfx.js";
 import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
 import { ID_RE, json } from "./util.js";
 
@@ -100,6 +100,15 @@ export function generateAll(project) {
   if (!sp.errors.length) out.files.push(...spellFxFiles(project.spells, project.namespace), ...spellSfxFiles(project.spells, project.namespace));
   if ((project.sfx ?? []).length)
     out.files.push({ path: "resource_pack/sounds/sound_definitions.json", content: JSON.stringify(soundDefinitions(project.sfx, project.namespace), null, 2) + "\n" });
+
+  // Suara entity (mob/NPC) -> resource_pack/sounds.json
+  const ents = [
+    ...(project.mobs ?? []).filter((m) => m.id).map((m) => ({ fullId: `${project.namespace}:${m.id}`, ambient: m.soundAmbient, hurt: m.soundHurt, death: m.soundDeath })),
+    ...(project.npcs ?? []).filter((m) => m.id).map((m) => ({ fullId: `${project.namespace}:companion_${m.id}`, ambient: m.soundAmbient, hurt: m.soundHurt, death: m.soundDeath })),
+  ];
+  const es = entitySoundsJson(ents, project.sfx, project.namespace);
+  if (es.missing.length) out.problems.push({ kind: "sfx", label: "Suara entity", id: "sounds.json", errors: [], warnings: es.missing });
+  if (es.json) out.files.push({ path: "resource_pack/sounds.json", content: JSON.stringify(es.json, null, 2) + "\n" });
 
   // Bentrok path antar jenis (misal item & NPC menulis file yang sama)
   const paths = new Map();

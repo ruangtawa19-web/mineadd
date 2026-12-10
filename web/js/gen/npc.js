@@ -27,6 +27,9 @@ export const NPC_DEFAULTS = {
   animFile: null, // { name, text } .animation.json dari Blockbench
   humanoidBones: false, // true kalau model custom pakai nama bone standar (head, body, rightArm, ...)
   textureFile: null, // { name, dataUrl } png
+  soundAmbient: "",
+  soundHurt: "",
+  soundDeath: "",
   skill: {
     name: "",
     intervalTicks: 100,

@@ -38,6 +38,9 @@ export const MOB_DEFAULTS = {
     herdMin: 1,
     herdMax: 3,
   },
+  soundAmbient: "",
+  soundHurt: "",
+  soundDeath: "",
   spells: "", // id sihir dari Spell Generator, pisah koma (contoh: ignis.bola.C)
   spellIntervalTicks: 100,
   // Pola dari Hydra: cara memilih target, fase per HP, ketahanan

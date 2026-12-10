@@ -198,3 +198,25 @@ export function soundDefinitions(list, ns, extra = {}) {
   }
   return { format_version: "1.14.0", sound_definitions: defs };
 }
+
+/**
+ * sounds.json: suara entity (diam/sakit/mati) dari pilihan SFX di mob/NPC. File ini DITIMPA tiap ekspor.
+ * entries: [{ fullId, ambient, hurt, death }] dengan nilai = id SFX proyek. Mengembalikan null kalau kosong.
+ */
+export function entitySoundsJson(entries, sfxList, ns) {
+  const have = new Set((sfxList ?? []).map((s) => s.id).filter(Boolean));
+  const entities = {};
+  const missing = [];
+  for (const e of entries) {
+    const events = {};
+    for (const ev of ["ambient", "hurt", "death"]) {
+      const id = e[ev];
+      if (!id) continue;
+      if (!have.has(id)) missing.push(`${e.fullId} ${ev}: SFX "${id}" tidak ada di tab SFX`);
+      else events[ev] = sfxEventName(ns, id);
+    }
+    if (Object.keys(events).length) entities[e.fullId] = { volume: 1, pitch: [0.9, 1.1], events };
+  }
+  if (!Object.keys(entities).length) return { json: null, missing };
+  return { json: { entity_sounds: { entities } }, missing };
+}

@@ -6,6 +6,8 @@ import { NPC_DEFAULTS } from "./gen/npc.js";
 import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, WAVES, applySfxPreset } from "./gen/sfx.js";
 import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
+import { ICON_SHAPES } from "./gen/icon.js";
+import { VANILLA_PARTICLE_IDS } from "./data/vanilla_items.js";
 
 /** Salin model otomatis ke tab Model, lalu entri ini memakai model itu. */
 function copyAutoModel(entry, project) {
@@ -22,6 +24,15 @@ function copyAutoModel(entry, project) {
 }
 
 /** Pilihan model diisi dari proyek saat form digambar (lihat app.js: options boleh fungsi). */
+const sfxOptions = (project) => [["", "— tanpa suara —"], ...(project?.sfx ?? []).filter((x) => x.id).map((x) => [x.id, x.name || x.id])];
+const soundSection = {
+  title: "Suara (dari tab SFX)",
+  fields: [
+    { key: "soundAmbient", label: "Suara diam / mengaum", type: "select", options: sfxOptions },
+    { key: "soundHurt", label: "Suara kena pukul", type: "select", options: sfxOptions },
+    { key: "soundDeath", label: "Suara mati", type: "select", options: sfxOptions },
+  ],
+};
 const modelOptions = (project) => [["", "— pilih —"], ...(project?.models ?? []).filter((m) => m.id).map((m) => [m.id, m.name || m.id])];
 
 export const SCHEMAS = {
@@ -125,7 +136,7 @@ export const SCHEMAS = {
       },
       {
         title: "Partikel vanilla tambahan",
-        fields: [{ key: "extras", label: "Ikut dimunculkan bersama efek ini", type: "extras", options: Object.entries(VANILLA_PARTICLES) }],
+        fields: [{ key: "extras", label: "Ikut dimunculkan bersama efek ini", type: "extras", options: [...Object.entries(VANILLA_PARTICLES), ...VANILLA_PARTICLE_IDS.filter(([id, ok]) => ok && !VANILLA_PARTICLES["minecraft:" + id]).map(([id]) => ["minecraft:" + id, id.replace(/_/g, " ")])] }],
       },
     ],
   },
@@ -216,6 +227,7 @@ export const SCHEMAS = {
           { key: "textureFile", label: "Tekstur .png", type: "file", accept: "image/png", read: "dataUrl", help: "Kosongkan kalau model dari generator (teksturnya ikut dibuat)." },
         ],
       },
+      soundSection,
       {
         title: "Skill kecil (otomatis berkala)",
         fields: [
@@ -277,9 +289,10 @@ export const SCHEMAS = {
           { key: "textureFile", label: "Tekstur .png", type: "file", accept: "image/png", read: "dataUrl", help: "Kosongkan kalau model dari generator (teksturnya ikut dibuat)." },
         ],
       },
+      soundSection,
       {
         title: "Drop",
-        fields: [{ key: "drops", label: "Satu per baris: item jumlah peluang", type: "textarea", help: "Contoh: minecraft:bone 0-2 50%  (tanpa % = selalu)" }],
+        fields: [{ key: "drops", label: "Item yang dijatuhkan", type: "drops", help: "Pilih dari semua item Minecraft atau item buatanmu (tab Item)." }],
       },
       {
         title: "Spawn alami",
@@ -340,7 +353,10 @@ export const SCHEMAS = {
           },
           { key: "stackSize", label: "Maks stack", type: "number", min: 1, max: 64, show: (e) => e.kind !== "wand" },
           { key: "glint", label: "Berkilau (efek enchant)", type: "checkbox" },
-          { key: "textureFile", label: "Ikon .png (16x16)", type: "file", accept: "image/png", read: "dataUrl" },
+          { key: "iconShape", label: "Ikon otomatis: bentuk", type: "select", options: Object.entries(ICON_SHAPES).map(([k, v]) => [k, v.label]), show: (e) => !e.textureFile },
+          { key: "iconColor", label: "Ikon otomatis: warna utama", type: "color", show: (e) => !e.textureFile },
+          { key: "iconColor2", label: "Ikon otomatis: warna sisi gelap (opsional)", type: "color", show: (e) => !e.textureFile },
+          { key: "textureFile", label: "Atau upload ikon .png (16x16)", type: "file", accept: "image/png", read: "dataUrl" },
         ],
       },
       {
