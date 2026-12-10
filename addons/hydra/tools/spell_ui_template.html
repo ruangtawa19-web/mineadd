@@ -17,10 +17,10 @@ html,body{margin:0;height:100%;background:#0d0b14;color:#eee;font:14px/1.4 syste
 #wheel.on{display:block}
 #wheel .bg{position:absolute;left:50%;top:50%;width:calc(226*var(--g));height:calc(226*var(--g));transform:translate(-50%,-50%);opacity:.9;image-rendering:auto}
 #wheel .lbl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;white-space:pre-line}
-.slot{position:absolute;left:50%;top:50%;width:calc(46*var(--g));height:calc(46*var(--g));margin:calc(-23*var(--g)) 0 0 calc(-23*var(--g));border:0;padding:0;background:center/100% 100% no-repeat;cursor:pointer;color:#fff}
-.slot img{position:absolute;left:50%;top:50%;width:calc(20*var(--g));height:calc(20*var(--g));transform:translate(-50%,calc(-50% - 6*var(--g)));image-rendering:pixelated}
-.slot span{position:absolute;left:50%;top:50%;width:calc(54*var(--g));transform:translate(-50%,calc(-50% + 12*var(--g)));font-size:calc(5*var(--g));line-height:1.1;text-align:center;white-space:pre-line}
-.close{position:absolute;left:50%;top:50%;width:calc(30*var(--g));height:calc(14*var(--g));margin:calc(15*var(--g)) 0 0 calc(-15*var(--g));border:0;background:center/100% 100% no-repeat;color:#fff;font-size:calc(8*var(--g));cursor:pointer}
+.slot{position:absolute;left:50%;top:50%;width:calc(58*var(--g));height:calc(58*var(--g));margin:calc(-29*var(--g)) 0 0 calc(-29*var(--g));border:0;padding:0;background:center/100% 100% no-repeat;cursor:pointer;color:#fff}
+.slot img{position:absolute;left:50%;top:50%;width:calc(24*var(--g));height:calc(24*var(--g));transform:translate(-50%,calc(-50% - 7*var(--g)));image-rendering:pixelated}
+.slot span{position:absolute;left:50%;top:50%;width:calc(62*var(--g));transform:translate(-50%,calc(-50% + 14*var(--g)));font-size:calc(6*var(--g));line-height:1.1;text-align:center;white-space:pre-line}
+.close{position:absolute;left:50%;top:50%;width:calc(30*var(--g));height:calc(14*var(--g));margin:calc(17*var(--g)) 0 0 calc(-15*var(--g));border:0;background:center/100% 100% no-repeat;color:#fff;font-size:calc(8*var(--g));cursor:pointer}
 #bar{position:absolute;left:50%;bottom:calc(30*var(--g));transform:translateX(-50%);font-size:calc(7*var(--g));white-space:nowrap;z-index:2;pointer-events:none}
 #hotbar{position:absolute;left:50%;bottom:calc(4*var(--g));transform:translateX(-50%);display:flex;gap:0;z-index:2}
 #hotbar div{width:calc(20*var(--g));height:calc(20*var(--g));background:rgba(0,0,0,.45);border:calc(var(--g)) solid #3a3a3a;display:grid;place-items:center}
@@ -78,13 +78,13 @@ const ICON = (p) => DATA.icons[p] ?? "";
 // form dari openSpellUI() asli digambar di sini sesuai server_form.json
 globalThis.__MCFORM = (form) => new Promise((resolve) => {
   const w = $("#wheel");
-  const eight = form.t.includes("§p§w§r");
-  const ring = eight ? DATA.ring8 : DATA.ring6;
+  const ring = DATA.cells;
   const title = form.t.replace("§p§w§r", "").replace("§p§v§r", "");
   let h = `<img class="bg" alt="" src="${ICON("textures/ui/mineadd_wheel")}">`;
-  h += `<div class="lbl px" style="font-size:calc(5.6*var(--g));margin-top:calc(-6*var(--g));width:calc(92*var(--g))">${mcText(form.b).replace(/\n/g, "<br>")}</div>`;
+  h += `<div class="lbl px" style="font-size:calc(4.8*var(--g));margin-top:calc(-8*var(--g));width:calc(64*var(--g))">${mcText(form.b).replace(/\n/g, "<br>")}</div>`;
   h += `<div class="lbl px" style="font-size:calc(8*var(--g));margin-top:calc(-124*var(--g))">${mcText(title)}</div>`;
   form.buttons.forEach((b, i) => {
+    if (!b.text) return; // tombol kosong disembunyikan (sel tengah dll)
     const [x, y] = ring[i];
     h += `<button class="slot px" data-i="${i}" style="left:calc(50% + ${x}*var(--g));top:calc(50% + ${y}*var(--g));background-image:url(${ICON("textures/ui/mineadd_slot")})"><img alt="" src="${ICON(b.icon)}"><span>${mcText(b.text).replace(/\n/g, "<br>")}</span></button>`;
   });

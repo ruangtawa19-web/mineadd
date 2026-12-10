@@ -795,6 +795,50 @@ const TAP = 6; // tick: lebih singkat dari ini = ketuk
 const WHEEL8 = "§p§w§r";
 const WHEEL6 = "§p§v§r";
 
+// Roda = grid 3x3 di server_form.json; tombol ke-i jatuh di sel ke-i (kiri-atas ke kanan-bawah).
+// Sel tengah (4) kosong untuk info mana. Urutan searah jarum jam mulai atas.
+const CELLS8 = [1, 2, 5, 8, 7, 6, 3, 0]; // 7 elemen + Legendaris
+const CELLS6 = [1, 2, 5, 8, 7, 3]; // C, B, A, S, SS, Kembali (Kembali di kiri)
+/**
+ * Isi 9 tombol sesuai sel; sel tanpa isi = tombol teks kosong (disembunyikan JSON UI).
+ * @param {ActionFormData} form @param {[string, string?][]} items @param {number[]} cells
+ * @returns {Record<number, number>} sel -> indeks item
+ */
+function layout(form, items, cells) {
+  /** @type {Record<number, number>} */
+  const map = {};
+  items.forEach((_, i) => (map[cells[i]] = i));
+  for (let c = 0; c < 9; c++) {
+    const i = map[c];
+    if (i === undefined) form.button("");
+    else if (items[i][1]) form.button(items[i][0], items[i][1]);
+    else form.button(items[i][0]);
+  }
+  return map;
+}
+
+/**
+ * Tampilkan form; kalau pemain masih "sibuk" (baru melepas tongkat, layar lain terbuka) coba lagi
+ * sampai ~3 dtk. Dulu error ditelan diam-diam, jadi layar bisa tidak muncul tanpa tanda apa pun.
+ * @param {any} p @param {ActionFormData} form @param {(r: any) => void} done
+ */
+function showForm(p, form, done, tries = 0) {
+  form.show(p).then((r) => {
+    if (r.canceled) {
+      if (String(r.cancelationReason) === "UserBusy" && tries < 15) {
+        system.runTimeout(() => isAlive(p) && showForm(p, form, done, tries + 1), 4);
+      } else if (String(r.cancelationReason) === "UserBusy") {
+        p.onScreenDisplay.setActionBar("§cLayar sihir gagal dibuka (pemain sibuk). Coba ketuk lagi.");
+      }
+      return;
+    }
+    done(r);
+  }).catch((e) => {
+    console.warn(`[mineadd] layar sihir error: ${e}`);
+    p.onScreenDisplay.setActionBar(`§cLayar sihir error: ${String(e).slice(0, 60)}`);
+  });
+}
+
 /**
  * Roda sihir, 2 langkah: roda elemen (7 elemen + Legendaris), lalu roda kelas (C, B, A, S, SS + Kembali).
  * Ketuk kelas C/B/A = langsung rapal; S/SS/Legendaris = jadi sihir aktif, lalu tahan tongkat.
@@ -807,18 +851,21 @@ export function openSpellUI(p, tier) {
   const form = new ActionFormData()
     .title(`${WHEEL8}§l${st.name}`)
     .body(`§bMana ${m}\n§7Aktif:\n§e${nameOf(cur.el, cur.rank)}`);
-  KEYS.forEach((k, i) => form.button(`${i === cur.el && cur.rank < 5 ? "§e" : ""}${EL_NAMES[i]}`, `textures/items/mineadd_el_${k}`));
   const legendOpen = tier >= 4;
-  form.button(legendOpen ? "§cLegendaris" : "§8Legendaris", legendOpen ? "textures/items/mineadd_sp_legend" : "textures/items/mineadd_lock");
-  form.show(/** @type {any} */ (p)).then((r) => {
-    if (r.canceled || r.selection === undefined) return;
-    if (r.selection === 7) {
+  /** @type {[string, string?][]} */
+  const items = KEYS.map((k, i) => [`${i === cur.el && cur.rank < 5 ? "§e" : ""}${EL_NAMES[i]}`, `textures/items/mineadd_el_${k}`]);
+  items.push([legendOpen ? "§cLegendaris" : "§8Legendaris", legendOpen ? "textures/items/mineadd_sp_legend" : "textures/items/mineadd_lock"]);
+  const cellOf = layout(form, items, CELLS8);
+  showForm(p, form, (r) => {
+    const sel = cellOf[r.selection ?? -1];
+    if (sel === undefined) return;
+    if (sel === 7) {
       if (!legendOpen) return p.onScreenDisplay.setActionBar("§cTerkunci: butuh Tongkat Legenda");
       p.setDynamicProperty(PICK, LEGEND_PICK);
       return p.onScreenDisplay.setActionBar(`§c§l${LEGEND.name} §r§7aktif: tahan tongkat 5 dtk lalu lepas`);
     }
-    openClassWheel(p, tier, r.selection);
-  }).catch(() => {});
+    openClassWheel(p, tier, sel);
+  });
 }
 
 function openClassWheel(p, tier, el) {
@@ -827,17 +874,21 @@ function openClassWheel(p, tier, el) {
   const cds = cooldown.get(p.id) ?? [];
   const now = system.currentTick;
   const form = new ActionFormData().title(`${WHEEL6}§l${EL_NAMES[el]}`).body(`§bMana ${Math.floor(mana(p))}\n§7pilih kelas`);
+  /** @type {[string, string?][]} */
+  const items = [];
   for (let rank = 0; rank < 5; rank++) {
     const open = rank + 1 <= st.rank;
     const cd = (cds[el * 5 + rank] ?? 0) > now;
     const color = !open ? "§8" : cur.el === el && cur.rank === rank ? "§e" : cd ? "§7" : "§f";
-    form.button(`${color}${RANK_NAMES[rank].slice(6)}\n${SPELL_NAMES[el][rank]}`, open ? `textures/items/mineadd_sp_${KEYS[el]}_${rank}` : "textures/items/mineadd_lock");
+    items.push([`${color}${RANK_NAMES[rank].slice(6)}\n${SPELL_NAMES[el][rank]}`, open ? `textures/items/mineadd_sp_${KEYS[el]}_${rank}` : "textures/items/mineadd_lock"]);
   }
-  form.button("§7Kembali", `textures/items/mineadd_el_${KEYS[el]}`);
-  form.show(/** @type {any} */ (p)).then((r) => {
-    if (r.canceled || r.selection === undefined) return;
-    if (r.selection === 5) return openSpellUI(p, tier);
-    const rank = r.selection;
+  items.push(["§7Kembali", `textures/items/mineadd_el_${KEYS[el]}`]);
+  const cellOf = layout(form, items, CELLS6);
+  showForm(p, form, (r) => {
+    const sel = cellOf[r.selection ?? -1];
+    if (sel === undefined) return;
+    if (sel === 5) return openSpellUI(p, tier);
+    const rank = sel;
     if (rank + 1 > st.rank) return p.onScreenDisplay.setActionBar(`§cTerkunci: butuh ${STAFFS[rank].name}`);
     p.setDynamicProperty(PICK, el * 5 + rank);
     if (rank >= 3) {
@@ -846,7 +897,7 @@ function openClassWheel(p, tier, el) {
       return;
     }
     cast(p, tier, el, rank);
-  }).catch(() => {});
+  });
 }
 
 // ---------------------------------------------------------------- pilih sihir (tahan + geser)
@@ -995,7 +1046,10 @@ export function startPlayerMagic() {
     const p = /** @type {import("@minecraft/server").Player} */ (source);
     if (!st.moved) {
       // ketuk = buka layar sihir; tahan sebentar = rapal sihir aktif (S/SS/Legendaris harus penuh)
-      if (t < TAP) return openSpellUI(p, st.tier);
+      if (t < TAP) {
+        p.onScreenDisplay.setActionBar("§7membuka layar sihir...");
+        return openSpellUI(p, st.tier);
+      }
       const { el, rank } = picked(p);
       if (rank >= 3 && t < holdOf(rank)) {
         p.onScreenDisplay.setActionBar(`§7Tahan ${holdOf(rank) / 20} dtk untuk ${nameOf(el, rank)}, atau tahan + geser untuk memilih sihir`);
@@ -1021,6 +1075,13 @@ export function startPlayerMagic() {
       aimDir.delete(p.id);
     }
   };
+  // cadangan kalau ketuk tongkat tidak terbaca: /scriptevent mineadd:sihir (butuh cheat)
+  system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+    if (id !== "mineadd:sihir" || sourceEntity?.typeId !== "minecraft:player") return;
+    const p = /** @type {import("@minecraft/server").Player} */ (sourceEntity);
+    const held = safe("held", () => p.getComponent("minecraft:inventory")?.container?.getItem(p.selectedSlotIndex));
+    openSpellUI(p, Math.max(0, held ? tierOf(held) : 0));
+  });
   world.afterEvents.itemReleaseUse.subscribe(release);
   world.afterEvents.itemStopUse.subscribe(release);
 

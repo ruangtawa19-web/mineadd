@@ -38,10 +38,11 @@ def main():
         im.save(buf, "JPEG", quality=80)
         bg = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
     form = json.load(open(os.path.join(RP, "ui", "server_form.json"), encoding="utf-8"))
-    ring8 = [list(c.values())[0]["offset"] for c in form["mineadd_ring8"]["controls"]]
-    ring6 = [list(c.values())[0]["offset"] for c in form["mineadd_ring6"]["controls"]]
+    # roda = grid 3x3 (mineadd_wheel.grid); tombol ke-i di sel ke-i
+    cell = form["mineadd_cell"]["size"][0]
+    cells = [[(c % 3 - 1) * cell, (c // 3 - 1) * cell] for c in range(9)]
     bundle = subprocess.run(["node", os.path.join(HERE, "bundle_ui_preview.mjs")], check=True, capture_output=True, text=True).stdout
-    data = {"icons": icons, "bg": bg, "ring8": ring8, "ring6": ring6}
+    data = {"icons": icons, "bg": bg, "cells": cells}
     html = open(os.path.join(HERE, "spell_ui_template.html"), encoding="utf-8").read()
     html = html.replace("/*DATA*/null", json.dumps(data)).replace("/*BUNDLE*/", bundle)
     out = os.path.join(ROOT, "dist", "spell_ui_preview.html")
