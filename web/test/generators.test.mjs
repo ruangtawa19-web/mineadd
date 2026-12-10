@@ -1,4 +1,4 @@
-// Jalankan: node --test web/test/
+// Jalankan: node --test web/test/generators.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -8,6 +8,7 @@ import { generateRecipe, trimGrid } from "../js/gen/recipe.js";
 import { generateMob, parseDropLine } from "../js/gen/mob.js";
 import { applySpellImport, buildSpells, defaultSpellConfig, extractJson, generateSpellFiles, syncCombos } from "../js/gen/spell.js";
 import { pickAnimations } from "../js/gen/visual.js";
+import { MODEL_DEFAULTS, TEMPLATES, applyTemplate, buildModel } from "../js/gen/model.js";
 import { emptyProject, exportFiles, generateAll, normalizeProject } from "../js/project.js";
 import { crc32, makeZip } from "../js/zip.js";
 
@@ -343,4 +344,34 @@ test("Minta Claude: jawaban diterapkan hanya ke field yang ada & valid", async (
   assert.equal(e.health, 45);
   assert.equal(e.rank, undefined, "pilihan di luar daftar ditolak");
   assert.equal(e.textureFile, undefined);
+});
+
+test("model: semua template x detail menghasilkan geo valid, bone unik, PNG valid", () => {
+  for (const t of Object.keys(TEMPLATES)) {
+    for (const detail of ["biasa", "tinggi", "bos"]) {
+      const spec = applyTemplate({ ...structuredClone(MODEL_DEFAULTS), id: "uji_" + t, name: "Uji" }, t);
+      spec.detail = detail;
+      const m = buildModel(spec);
+      assert.deepEqual(m.errors, [], `${t}/${detail}`);
+      const g = m.geo["minecraft:geometry"][0];
+      const names = g.bones.map((b) => b.name);
+      assert.equal(new Set(names).size, names.length, `bone unik ${t}/${detail}`);
+      for (const b of g.bones) if (b.parent) assert.ok(names.includes(b.parent), `parent ada ${t}`);
+      for (const b of g.bones) for (const c of b.cubes ?? []) assert.ok(!c.rotation, "kubus tanpa rotasi (gaya kotak)");
+      const png = Buffer.from(typeof m.png === "string" ? m.png.split(",")[1] : m.png, typeof m.png === "string" ? "base64" : undefined);
+      assert.equal(png.subarray(1, 4).toString(), "PNG");
+    }
+  }
+});
+
+test("mob: model dari generator jadi geo + png + animasi", () => {
+  const spec = applyTemplate({ ...structuredClone(MODEL_DEFAULTS), id: "naga_x", name: "Naga" }, "naga");
+  const project = { ...emptyProject(), models: [spec] };
+  const res = generateMob({ name: "Naga Mob", id: "naga_mob", model: "gen", modelRef: "naga_x" }, project, { models: new Map([["naga_x", spec]]) });
+  assert.deepEqual(res.errors, []);
+  const paths = res.files.map((f) => f.path);
+  assert.ok(paths.some((p) => p.endsWith(".geo.json")));
+  assert.ok(paths.some((p) => p.endsWith(".png")));
+  const bad = generateMob({ name: "X", id: "x", model: "gen", modelRef: "tidak_ada" }, project, { models: new Map() });
+  assert.ok(bad.errors.length > 0);
 });

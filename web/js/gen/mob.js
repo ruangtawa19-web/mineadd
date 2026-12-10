@@ -1,6 +1,7 @@
 // Generator mob musuh: entity BP + client entity + loot table + spawn rules (+ data skill sihir).
 import { ID_RE, REF_RE, clamp, isHex, json, jsString, langText, num, ref } from "../util.js";
-import { visualFiles } from "./visual.js";
+import { modelAsUpload } from "./model.js";
+import { resolveGenModel, visualFiles } from "./visual.js";
 
 export const MOB_DEFAULTS = {
   id: "",
@@ -18,6 +19,7 @@ export const MOB_DEFAULTS = {
   eggBase: "#3b2a4a",
   eggOverlay: "#c0392b",
   model: "humanoid",
+  modelRef: "", // id model dari tab Model (kalau model = "gen")
   geoFile: null,
   animFile: null,
   humanoidBones: false,
@@ -144,7 +146,7 @@ export function generateMob(input, project, ctx = {}) {
       content: json({ format_version: "1.21.90", "minecraft:entity": { description: { identifier: fullId, is_spawnable: true, is_summonable: true }, components } }),
     },
   ];
-  const vis = visualFiles({ ...m, scale }, { ns, fileId: m.id, fullId, label: "mob" });
+  const vis = visualFiles({ ...resolveGenModel(m, ctx.models, modelAsUpload, errors, warnings), scale }, { ns, fileId: m.id, fullId, label: "mob" });
   errors.push(...vis.errors);
   warnings.push(...vis.warnings);
   files.push(vis.client, ...vis.files);

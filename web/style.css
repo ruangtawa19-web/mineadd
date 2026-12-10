@@ -53,7 +53,8 @@ legend { color: var(--accent); padding: 0 6px; }
 .grid.g3 input { width: 140px; }
 .grid.g5 input { width: 92px; }
 .grid.g7 input { width: 66px; }
-#preview { min-width: 0; position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow: auto; }
+.side { position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow: auto; }
+#preview { min-width: 0; }
 #preview h3 { margin: 0 0 6px; }
 .msgs p { margin: 3px 0; font-size: 13px; }
 .err { color: var(--err); }
@@ -75,7 +76,7 @@ footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1p
   main { flex-direction: column; }
   .sidebar { width: auto; max-height: 260px; border-right: 0; border-bottom: 1px solid var(--line); }
   .editor { grid-template-columns: 1fr; }
-  #preview { position: static; max-height: none; }
+  .side { position: static; max-height: none; }
   .actions { margin-left: 0; }
 }
 .spells { padding: 12px 16px; flex: 1; min-width: 0; }
@@ -97,3 +98,11 @@ footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1p
 .modal-box p { flex-basis: 100%; margin: 0 0 8px; }
 body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
 .askbox textarea { margin-bottom: 6px; }
+.side { min-width: 0; }
+#view3d { margin-bottom: 12px; }
+#view3d h3, #preview h3 { margin: 0 0 6px; }
+.stage { min-height: 240px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0d0b12; display: grid; place-items: center; }
+.stage canvas.viewer { display: block; max-width: 100%; touch-action: none; }
+.animbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; }
+.animbar button { font-size: 13px; padding: 4px 10px; }
+.parts input { width: 56px !important; }

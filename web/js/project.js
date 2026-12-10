@@ -1,6 +1,7 @@
 import { generateItem } from "./gen/item.js";
 import { generateNpc } from "./gen/npc.js";
 import { generateMob } from "./gen/mob.js";
+import { MODEL_DEFAULTS, generateModel } from "./gen/model.js";
 import { generateRecipe } from "./gen/recipe.js";
 import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
 import { ID_RE, json } from "./util.js";
@@ -8,7 +9,7 @@ import { ID_RE, json } from "./util.js";
 export const PROJECT_VERSION = 1;
 
 export function emptyProject() {
-  return { version: PROJECT_VERSION, namespace: "mineadd", npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
+  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
 }
 
 /** Rapikan proyek hasil import supaya field yang hilang tidak bikin crash. */
@@ -22,6 +23,7 @@ export function normalizeProject(p) {
     items: Array.isArray(p.items) ? p.items : [],
     recipes: Array.isArray(p.recipes) ? p.recipes : [],
     mobs: Array.isArray(p.mobs) ? p.mobs : [],
+    models: Array.isArray(p.models) ? p.models : [],
     spells: normalizeSpells(p.spells),
   };
 }
@@ -41,6 +43,7 @@ function normalizeSpells(sp) {
 }
 
 export const KINDS = {
+  models: { label: "Model", gen: generateModel },
   npcs: { label: "NPC", gen: generateNpc },
   mobs: { label: "Mob", gen: generateMob },
   items: { label: "Item", gen: generateItem },
@@ -57,10 +60,11 @@ export function generateAll(project) {
   if (project.namespace === "minecraft") out.projectErrors.push('Namespace tidak boleh "minecraft".');
 
   const spellIds = new Set(buildSpells(project.spells).map((s) => s.id));
+  const models = modelMap(project);
   for (const [kind, { label, gen }] of Object.entries(KINDS)) {
     const seen = new Set();
     for (const entry of project[kind]) {
-      const res = gen(entry, project, { spellIds });
+      const res = gen(entry, project, { spellIds, models });
       const errors = [...res.errors];
       if (entry.id && seen.has(entry.id)) errors.push(`ID "${entry.id}" dipakai lebih dari sekali.`);
       seen.add(entry.id);
@@ -112,6 +116,11 @@ function recipeIndex(files) {
     ids.map((id, i) => `import r${i} from "./${id}.js";\n`).join("") +
     `\nexport const RECIPES = [${ids.map((_, i) => `r${i}`).join(", ")}];\n`
   );
+}
+
+/** id model -> spesifikasi lengkap (dipakai mob/NPC yang memilih "Dari generator model"). */
+export function modelMap(project) {
+  return new Map((project.models ?? []).filter((m) => m.id).map((m) => [m.id, { ...MODEL_DEFAULTS, ...m }]));
 }
 
 /** Gabungkan snippet per file tujuan jadi satu dokumen panduan. */

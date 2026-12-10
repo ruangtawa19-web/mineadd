@@ -1,5 +1,6 @@
 import { ID_RE, clamp, constName, isHex, json, jsString, langText, num, ref } from "../util.js";
-import { dataUrlToBytes, readGeoIdentifier, visualFiles } from "./visual.js";
+import { modelAsUpload } from "./model.js";
+import { dataUrlToBytes, readGeoIdentifier, resolveGenModel, visualFiles } from "./visual.js";
 
 export { dataUrlToBytes, readGeoIdentifier };
 
@@ -19,6 +20,7 @@ export const NPC_DEFAULTS = {
   // "humanoid" = pakai geometry.humanoid.custom bawaan game (skin ala Steve)
   // "custom"   = pakai .geo.json hasil Blockbench yang di-upload
   model: "humanoid",
+  modelRef: "", // id model dari tab Model (kalau model = "gen")
   geoFile: null, // { name, text } kalau model custom
   animFile: null, // { name, text } .animation.json dari Blockbench
   humanoidBones: false, // true kalau model custom pakai nama bone standar (head, body, rightArm, ...)
@@ -37,7 +39,7 @@ export const NPC_DEFAULTS = {
  * @param {typeof NPC_DEFAULTS} input
  * @param {{namespace: string}} project
  */
-export function generateNpc(input, project) {
+export function generateNpc(input, project, ctx = {}) {
   const ns = project.namespace;
   const n = { ...NPC_DEFAULTS, ...input, skill: { ...NPC_DEFAULTS.skill, ...(input.skill ?? {}) } };
   const errors = [];
@@ -59,7 +61,7 @@ export function generateNpc(input, project) {
   const base = `companion_${n.id}`;
 
   // ---------- model, animasi, tekstur ----------
-  const vis = visualFiles({ ...n, scale }, { ns, fileId: base, fullId, label: "NPC" });
+  const vis = visualFiles({ ...resolveGenModel(n, ctx.models, modelAsUpload, errors, warnings), scale }, { ns, fileId: base, fullId, label: "NPC" });
   errors.push(...vis.errors);
   warnings.push(...vis.warnings);
   // path file lama tetap: model/tekstur pakai id pendek

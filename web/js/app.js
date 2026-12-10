@@ -1,6 +1,7 @@
+import { COLOR_KEYS, PART_TYPES, applyTemplate, buildModel } from "./gen/model.js";
 import { gridSize } from "./gen/recipe.js";
 import { buildSpells } from "./gen/spell.js";
-import { KINDS, emptyProject, exportFiles, generateAll, normalizeProject } from "./project.js";
+import { KINDS, emptyProject, exportFiles, generateAll, modelMap, normalizeProject } from "./project.js";
 import { SCHEMAS } from "./schema.js";
 import { renderSpells } from "./spells_ui.js";
 import { json, slug } from "./util.js";
@@ -19,9 +20,9 @@ const COMMON_ITEMS = [
 
 const state = {
   project: emptyProject(),
-  search: { npcs: "", mobs: "", items: "", recipes: "" },
+  search: { models: "", npcs: "", mobs: "", items: "", recipes: "" },
   tab: "npcs",
-  selected: { npcs: 0, mobs: 0, items: 0, recipes: 0 },
+  selected: { models: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 },
   previewFile: 0,
 };
 
@@ -111,7 +112,9 @@ function render() {
       sample: claudeCapability("sample"),
     });
   }
-  main.append(renderList(), el("div", { class: "editor" }, renderForm(), el("div", { id: "preview" })));
+  const has3d = ["models", "mobs", "npcs"].includes(state.tab);
+  main.append(renderList(), el("div", { class: "editor" }, renderForm(), el("div", { class: "side" }, has3d ? el("div", { id: "view3d" }) : null, el("div", { id: "preview" }))));
+  if (has3d) schedule3d(0);
   renderPreview();
 }
 
@@ -254,6 +257,7 @@ function renderAskBox(entry) {
 
 function onEdit(rerenderForm = false) {
   save();
+  if (["models", "mobs", "npcs"].includes(state.tab)) schedule3d();
   if (rerenderForm) render();
   else {
     renderPreview();
@@ -305,8 +309,29 @@ function renderField(entry, f) {
       input = el(
         "select",
         { id, onchange: (ev) => (setPath(entry, f.key, ev.target.value), onEdit(true)) },
+        (typeof f.options === "function" ? f.options(state.project) : f.options).map(([v, label]) => el("option", { value: v, selected: v === value }, label)),
+      );
+      break;
+    case "template":
+      input = el(
+        "select",
+        {
+          id,
+          onchange: async (ev) => {
+            const v = ev.target.value;
+            if (entry.parts?.length && !(await confirmDialog("Ganti template? Badan dan bagian yang sudah diatur akan ditimpa.", "Ya, ganti"))) {
+              ev.target.value = value;
+              return;
+            }
+            applyTemplate(entry, v);
+            onEdit(true);
+          },
+        },
         f.options.map(([v, label]) => el("option", { value: v, selected: v === value }, label)),
       );
+      break;
+    case "parts":
+      input = renderParts(entry);
       break;
     case "checkbox":
       return el(
@@ -387,6 +412,98 @@ function readDataUrl(file) {
   });
 }
 
+function renderParts(entry) {
+  entry.parts ??= [];
+  const colorOpts = [["main", "utama"], ["second", "kedua"], ["accent", "aksen"]];
+  const num = (p, k, min, max) =>
+    el("input", { type: "number", min, max, value: p[k], oninput: (ev) => ((p[k] = Number(ev.target.value)), onEdit()) });
+  const t = el("table", { class: "ptable parts" }, el("tr", {}, ["Bagian", "Jumlah", "Ruas", "Lebar", "Tinggi", "Panjang", "Warna", ""].map((h) => el("th", {}, h))));
+  entry.parts.forEach((p, i) => {
+    t.append(
+      el(
+        "tr",
+        {},
+        el("td", {}, el("select", { onchange: (ev) => ((p.type = ev.target.value), onEdit()) }, Object.entries(PART_TYPES).map(([k, l]) => el("option", { value: k, selected: k === p.type }, l)))),
+        el("td", {}, num(p, "count", 0, 16)),
+        el("td", {}, num(p, "seg", 1, 12)),
+        el("td", {}, num(p, "w", 1, 64)),
+        el("td", {}, num(p, "h", 1, 64)),
+        el("td", {}, num(p, "d", 1, 64)),
+        el("td", {}, el("select", { onchange: (ev) => ((p.color = ev.target.value), onEdit()) }, colorOpts.map(([k, l]) => el("option", { value: k, selected: k === p.color }, l)))),
+        el("td", {}, el("button", { type: "button", class: "icon danger", title: "Hapus", onclick: () => (entry.parts.splice(i, 1), onEdit(true)) }, "✕")),
+      ),
+    );
+  });
+  const addBtn = el("button", { type: "button", onclick: () => (entry.parts.push({ type: "duri", count: 3, seg: 1, w: 2, h: 3, d: 2, color: "accent" }), onEdit(true)) }, "+ Bagian");
+  return el("div", {}, el("div", { class: "tablewrap" }, t), addBtn);
+}
+
+// ---------------- pratinjau 3D ----------------
+let viewer3d;
+let timer3d;
+let anim3d = "";
+function schedule3d(delay = 600) {
+  clearTimeout(timer3d);
+  timer3d = setTimeout(update3d, delay);
+}
+
+/** Data model untuk pratinjau dari entri yang sedang dibuka (atau null). */
+function previewSource(entry) {
+  if (!entry) return null;
+  if (state.tab === "models") {
+    const m = buildModel({ ...SCHEMAS.models.defaults, ...entry, id: entry.id || "pratinjau" });
+    return m.errors.length ? { error: m.errors.join(" ") } : { geo: m.geo, png: m.png, anim: m.anim, info: m.stats };
+  }
+  if (entry.model === "gen") {
+    const spec = modelMap(state.project).get(entry.modelRef);
+    if (!spec) return { error: "Pilih model dari tab Model untuk melihat pratinjau." };
+    const m = buildModel(spec);
+    if (m.errors.length) return { error: m.errors.join(" ") };
+    return { geo: m.geo, png: entry.textureFile?.dataUrl ?? m.png, anim: m.anim, info: m.stats };
+  }
+  if (entry.model === "custom" && entry.geoFile?.text) {
+    if (!entry.textureFile?.dataUrl) return { error: "Upload tekstur .png untuk melihat pratinjau." };
+    try {
+      return { geo: JSON.parse(entry.geoFile.text), png: entry.textureFile.dataUrl, anim: entry.animFile?.text ? JSON.parse(entry.animFile.text) : undefined };
+    } catch {
+      return { error: "File model/animasi bukan JSON yang valid." };
+    }
+  }
+  return { error: "Pratinjau 3D tersedia untuk model dari generator model atau model Blockbench + tekstur." };
+}
+
+async function update3d() {
+  const box = $("#view3d");
+  if (!box) return;
+  viewer3d?.dispose();
+  viewer3d = undefined;
+  const src = previewSource(currentEntry());
+  const stage = el("div", { class: "stage" });
+  const bar = el("div", { class: "animbar" });
+  box.replaceChildren(el("h3", {}, "Pratinjau 3D"), stage, bar);
+  if (!src || src.error) {
+    stage.append(el("p", { class: "muted" }, src?.error ?? "Pilih atau tambah entri."));
+    return;
+  }
+  stage.append(el("p", { class: "muted" }, "Memuat penampil…"));
+  try {
+    const { showModel } = await import("./preview3d.js");
+    viewer3d = await showModel(stage, { geo: src.geo, png: src.png, anim: src.anim });
+    const label = (n) => (n.endsWith(".idle") ? "Diam" : n.endsWith(".walk") ? "Jalan" : n.endsWith(".attack") ? "Serang" : n.split(".").pop());
+    const btns = [["", "Pose"], ...viewer3d.animations.map((n) => [n, label(n)])];
+    const draw = () =>
+      bar.replaceChildren(
+        ...btns.map(([n, l]) => el("button", { type: "button", class: n === anim3d ? "active" : "", onclick: () => ((anim3d = n), viewer3d?.play(n), draw()) }, l)),
+        src.info ? el("span", { class: "muted" }, ` ${src.info.cubes} kubus · tekstur ${src.info.texture}`) : null,
+      );
+    if (!viewer3d.animations.includes(anim3d)) anim3d = "";
+    viewer3d.play(anim3d);
+    draw();
+  } catch (e) {
+    stage.replaceChildren(el("p", { class: "err" }, String(e?.message ?? e)));
+  }
+}
+
 function renderGrid(entry, id) {
   const size = gridSize(entry);
   entry.grid ??= [];
@@ -429,12 +546,12 @@ function renderPreview() {
   updateDatalist();
   if (!entry) return;
   const spellIds = state.tab === "mobs" ? new Set(buildSpells(state.project.spells).map((s) => s.id)) : undefined;
-  const res = KINDS[state.tab].gen(entry, state.project, { spellIds });
+  const res = KINDS[state.tab].gen(entry, state.project, { spellIds, models: modelMap(state.project) });
   const msgs = el("div", { class: "msgs" });
   for (const e of res.errors) msgs.append(el("p", { class: "err" }, "✕ ", e));
   for (const w of res.warnings) msgs.append(el("p", { class: "warn" }, "! ", w));
   box.append(el("h3", {}, "Hasil"), msgs);
-  if (res.errors.length) return;
+  if (res.errors.length || !res.files.length) return;
   if (state.previewFile >= res.files.length) state.previewFile = 0;
   const tabs = el(
     "div",
@@ -556,7 +673,7 @@ function init() {
     if (!file) return;
     try {
       state.project = stampEntries(normalizeProject(JSON.parse(await file.text())));
-      state.selected = { npcs: 0, mobs: 0, items: 0, recipes: 0 };
+      state.selected = { models: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
       save();
       render();
       setStatus(`Proyek ${file.name} dibuka.`);
@@ -568,7 +685,7 @@ function init() {
   $("#reset").addEventListener("click", async () => {
     if (!(await confirmDialog("Hapus semua isi proyek? Simpan proyek dulu kalau masih perlu.", "Ya, reset"))) return;
     state.project = stampEntries(emptyProject());
-    state.selected = { npcs: 0, mobs: 0, items: 0, recipes: 0 };
+    state.selected = { models: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
     save();
     render();
   });

@@ -1,10 +1,45 @@
 // Deskripsi form tiap jenis konten. app.js membangun form dari sini.
 import { ITEM_DEFAULTS } from "./gen/item.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./gen/mob.js";
+import { DETAILS, MODEL_DEFAULTS, PATTERNS, TEMPLATES } from "./gen/model.js";
 import { NPC_DEFAULTS } from "./gen/npc.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
 
+/** Pilihan model diisi dari proyek saat form digambar (lihat app.js: options boleh fungsi). */
+const modelOptions = (project) => [["", "— pilih —"], ...(project?.models ?? []).filter((m) => m.id).map((m) => [m.id, m.name || m.id])];
+
 export const SCHEMAS = {
+  models: {
+    defaults: MODEL_DEFAULTS,
+    title: (e) => e.name || e.id || "Model baru",
+    sections: [
+      {
+        title: "Model kotak-kotak",
+        fields: [
+          { key: "name", label: "Nama", type: "text", placeholder: "Golem Batu", autoId: true },
+          { key: "id", label: "ID", type: "text" },
+          { key: "template", label: "Mulai dari template", type: "template", options: Object.entries(TEMPLATES).map(([k, t]) => [k, t.label]), help: "Mengganti template menimpa badan & bagian." },
+          { key: "detail", label: "Detail", type: "select", options: Object.entries(DETAILS) },
+          { key: "pattern", label: "Pola tekstur", type: "select", options: Object.entries(PATTERNS) },
+          { key: "main", label: "Warna utama", type: "color" },
+          { key: "second", label: "Warna kedua", type: "color" },
+          { key: "accent", label: "Warna aksen (tanduk, duri, zirah)", type: "color" },
+          { key: "eye", label: "Warna mata", type: "color" },
+          { key: "seed", label: "Variasi pola (angka acak)", type: "number", min: 1 },
+        ],
+      },
+      {
+        title: "Badan (piksel, 16 = 1 blok)",
+        fields: [
+          { key: "body.w", label: "Lebar", type: "number", min: 2, max: 64 },
+          { key: "body.h", label: "Tinggi", type: "number", min: 2, max: 64 },
+          { key: "body.d", label: "Panjang", type: "number", min: 2, max: 96 },
+          { key: "body.upright", label: "Badan tegak (seperti manusia)", type: "checkbox" },
+        ],
+      },
+      { title: "Bagian tubuh", fields: [{ key: "parts", label: "Tambah, hapus, atau ubah bagian. Ruas = jumlah segmen (leher, ekor, tentakel).", type: "parts" }] },
+    ],
+  },
   npcs: {
     defaults: NPC_DEFAULTS,
     title: (e) => e.name || e.id || "NPC baru",
@@ -38,10 +73,12 @@ export const SCHEMAS = {
             label: "Model",
             type: "select",
             options: [
-              ["humanoid", "Humanoid bawaan (bentuk skin pemain)"],
+              ["humanoid", "Humanoid bawaan"],
+              ["gen", "Dari generator model (tab Model)"],
               ["custom", "Model sendiri dari Blockbench (.geo.json)"],
             ],
           },
+          { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },
           { key: "animFile", label: "Animasi .animation.json (opsional)", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom", help: "Dari Blockbench. Nama animasi berisi idle / walk / attack dipakai otomatis." },
           {
@@ -52,7 +89,7 @@ export const SCHEMAS = {
             help: "Centang hanya kalau benar. Kalau salah, animasi jalan tidak jalan atau error di content log.",
           },
           { key: "scale", label: "Skala", type: "number", min: 0.1, max: 10, step: 0.0625 },
-          { key: "textureFile", label: "Tekstur .png", type: "file", accept: "image/png", read: "dataUrl" },
+          { key: "textureFile", label: "Tekstur .png", type: "file", accept: "image/png", read: "dataUrl", help: "Kosongkan kalau model dari generator (teksturnya ikut dibuat)." },
         ],
       },
       {
@@ -99,12 +136,17 @@ export const SCHEMAS = {
       {
         title: "Model & tekstur",
         fields: [
-          { key: "model", label: "Model", type: "select", options: [["humanoid", "Humanoid bawaan"], ["custom", "Model sendiri dari Blockbench (.geo.json)"]] },
+          { key: "model", label: "Model", type: "select", options: [
+              ["humanoid", "Humanoid bawaan"],
+              ["gen", "Dari generator model (tab Model)"],
+              ["custom", "Model sendiri dari Blockbench (.geo.json)"],
+            ] },
+          { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },
           { key: "animFile", label: "Animasi .animation.json (opsional)", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom", help: "Nama animasi berisi idle / walk / attack dipakai otomatis." },
           { key: "humanoidBones", label: "Model pakai nama bone humanoid", type: "checkbox", show: (e) => e.model === "custom" && !e.animFile },
           { key: "scale", label: "Skala", type: "number", min: 0.1, max: 20, step: 0.1 },
-          { key: "textureFile", label: "Tekstur .png", type: "file", accept: "image/png", read: "dataUrl" },
+          { key: "textureFile", label: "Tekstur .png", type: "file", accept: "image/png", read: "dataUrl", help: "Kosongkan kalau model dari generator (teksturnya ikut dibuat)." },
         ],
       },
       {
