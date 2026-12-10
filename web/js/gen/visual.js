@@ -1,0 +1,135 @@
+// Bagian tampilan yang dipakai bersama NPC dan mob: model Blockbench, animasi, tekstur, client entity.
+import { json } from "../util.js";
+
+/** Ambil identifier geometry dari file .geo.json (format 1.12+ dan format lama 1.8). */
+export function readGeoIdentifier(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { error: "File model bukan JSON yang valid." };
+  }
+  const list = data["minecraft:geometry"];
+  if (Array.isArray(list) && list[0]?.description?.identifier) {
+    if (list.length > 1) {
+      return { id: list[0].description.identifier, warning: "File model berisi lebih dari 1 geometry, yang dipakai cuma yang pertama." };
+    }
+    return { id: list[0].description.identifier };
+  }
+  const legacy = Object.keys(data).find((k) => k.startsWith("geometry."));
+  if (legacy) return { id: legacy.split(":")[0], warning: "Model format lama (1.8). Disarankan export ulang dari Blockbench sebagai Bedrock Entity terbaru." };
+  return { error: "Tidak menemukan identifier geometry di file model." };
+}
+
+/** Daftar nama animasi dari .animation.json Blockbench. */
+export function readAnimations(text) {
+  try {
+    const data = JSON.parse(text);
+    return Object.keys(data.animations ?? {});
+  } catch {
+    return null;
+  }
+}
+
+/** Pilih animasi diam/jalan/serang dari nama (Blockbench bebas memberi nama). */
+export function pickAnimations(names) {
+  const find = (...words) => names.find((n) => words.some((w) => n.toLowerCase().includes(w)));
+  return { idle: find("idle", "diam"), walk: find("walk", "move", "jalan", "run"), attack: find("attack", "serang", "bite") };
+}
+
+export function dataUrlToBytes(dataUrl) {
+  const b64 = String(dataUrl).split(",")[1] ?? "";
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/**
+ * File model/animasi/tekstur + client entity.
+ * @param {object} n  entri (model, geoFile, animFile, humanoidBones, textureFile, scale, eggBase, eggOverlay)
+ * @param {{ns: string, fileId: string, fullId: string, label: string}} o
+ */
+export function visualFiles(n, o) {
+  const errors = [];
+  const warnings = [];
+  const files = [];
+  let geometryId = "geometry.humanoid.custom";
+  let animated = true;
+  let custom = null;
+
+  if (n.model === "custom") {
+    if (!n.geoFile?.text) {
+      errors.push("Model custom dipilih tapi file .geo.json belum di-upload.");
+    } else {
+      const geo = readGeoIdentifier(n.geoFile.text);
+      if (geo.error) errors.push(geo.error);
+      if (geo.warning) warnings.push(geo.warning);
+      if (geo.id) geometryId = geo.id;
+      files.push({ path: `resource_pack/models/entity/${o.fileId}.geo.json`, content: n.geoFile.text });
+    }
+    animated = Boolean(n.humanoidBones);
+    if (n.animFile?.text) {
+      const names = readAnimations(n.animFile.text);
+      if (!names) errors.push("File animasi bukan JSON yang valid.");
+      else {
+        custom = pickAnimations(names);
+        files.push({ path: `resource_pack/animations/${o.fileId}.animation.json`, content: n.animFile.text });
+        if (!custom.idle && !custom.walk) warnings.push(`Animasi tidak dikenali (${names.join(", ") || "kosong"}). Beri nama yang mengandung idle / walk / attack di Blockbench.`);
+        animated = false;
+      }
+    } else if (!animated) {
+      warnings.push(`Model custom tanpa animasi: ${o.label} akan kaku. Upload .animation.json dari Blockbench (nama berisi idle/walk/attack), atau pakai nama bone humanoid.`);
+    }
+  }
+
+  if (n.textureFile?.dataUrl) {
+    files.push({ path: `resource_pack/textures/entity/${o.ns}/${o.fileId}.png`, content: dataUrlToBytes(n.textureFile.dataUrl) });
+  } else {
+    warnings.push(`Tekstur belum di-upload. Siapkan sendiri di resource_pack/textures/entity/${o.ns}/${o.fileId}.png, kalau tidak ${o.label} tampil ungu-hitam.`);
+  }
+
+  const scale = String(n.scale);
+  const desc = {
+    identifier: o.fullId,
+    materials: { default: "entity_alphatest" },
+    textures: { default: `textures/entity/${o.ns}/${o.fileId}` },
+    geometry: { default: geometryId },
+    scripts: { scale },
+    render_controllers: [`controller.render.${o.ns}.simple`],
+    spawn_egg: { base_color: n.eggBase, overlay_color: n.eggOverlay },
+  };
+  if (animated) {
+    desc.scripts = {
+      scale,
+      initialize: ["v.gliding_speed_value = 1.0;"],
+      pre_animation: [
+        "v.tcos0 = (math.cos(q.modified_distance_moved * 38.17) * q.modified_move_speed / v.gliding_speed_value) * 57.3;",
+      ],
+      animate: ["look_at_target", "move", "bob"],
+    };
+    desc.animations = {
+      look_at_target: "animation.humanoid.look_at_target.default",
+      move: "animation.humanoid.move",
+      bob: "animation.humanoid.bob",
+    };
+  } else if (custom) {
+    desc.animations = {};
+    const animate = [];
+    if (custom.idle) {
+      desc.animations.idle = custom.idle;
+      animate.push("idle");
+    }
+    if (custom.walk) {
+      desc.animations.walk = custom.walk;
+      animate.push({ walk: "q.modified_move_speed * 4" });
+    }
+    if (custom.attack) {
+      desc.animations.attack = custom.attack;
+      animate.push({ attack: "v.attack_time" });
+    }
+    desc.scripts = { scale, animate };
+  }
+  const client = { path: `resource_pack/entity/${o.fileId}.entity.json`, content: json({ format_version: "1.10.0", "minecraft:client_entity": { description: desc } }) };
+  return { files, client, errors, warnings };
+}

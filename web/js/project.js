@@ -1,12 +1,14 @@
 import { generateItem } from "./gen/item.js";
 import { generateNpc } from "./gen/npc.js";
+import { generateMob } from "./gen/mob.js";
 import { generateRecipe } from "./gen/recipe.js";
+import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
 import { ID_RE, json } from "./util.js";
 
 export const PROJECT_VERSION = 1;
 
 export function emptyProject() {
-  return { version: PROJECT_VERSION, namespace: "mineadd", npcs: [], items: [], recipes: [] };
+  return { version: PROJECT_VERSION, namespace: "mineadd", npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
 }
 
 /** Rapikan proyek hasil import supaya field yang hilang tidak bikin crash. */
@@ -19,11 +21,28 @@ export function normalizeProject(p) {
     npcs: Array.isArray(p.npcs) ? p.npcs : [],
     items: Array.isArray(p.items) ? p.items : [],
     recipes: Array.isArray(p.recipes) ? p.recipes : [],
+    mobs: Array.isArray(p.mobs) ? p.mobs : [],
+    spells: normalizeSpells(p.spells),
   };
+}
+
+function normalizeSpells(sp) {
+  const d = defaultSpellConfig();
+  if (!sp || typeof sp !== "object") return d;
+  const out = {
+    elements: Array.isArray(sp.elements) && sp.elements.length ? sp.elements : d.elements,
+    shapes: Array.isArray(sp.shapes) && sp.shapes.length ? sp.shapes : d.shapes,
+    classes: Array.isArray(sp.classes) && sp.classes.length ? sp.classes : d.classes,
+    combos: Array.isArray(sp.combos) ? sp.combos : d.combos,
+    rules: { ...d.rules, ...(sp.rules ?? {}) },
+    overrides: sp.overrides && typeof sp.overrides === "object" ? sp.overrides : {},
+  };
+  return syncCombos(out);
 }
 
 export const KINDS = {
   npcs: { label: "NPC", gen: generateNpc },
+  mobs: { label: "Mob", gen: generateMob },
   items: { label: "Item", gen: generateItem },
   recipes: { label: "Resep", gen: generateRecipe },
 };
@@ -37,10 +56,11 @@ export function generateAll(project) {
   }
   if (project.namespace === "minecraft") out.projectErrors.push('Namespace tidak boleh "minecraft".');
 
+  const spellIds = new Set(buildSpells(project.spells).map((s) => s.id));
   for (const [kind, { label, gen }] of Object.entries(KINDS)) {
     const seen = new Set();
     for (const entry of project[kind]) {
-      const res = gen(entry, project);
+      const res = gen(entry, project, { spellIds });
       const errors = [...res.errors];
       if (entry.id && seen.has(entry.id)) errors.push(`ID "${entry.id}" dipakai lebih dari sekali.`);
       seen.add(entry.id);
@@ -56,6 +76,13 @@ export function generateAll(project) {
   const recipes = out.files.filter((f) => /^behavior_pack\/scripts\/data\/recipes\/[a-z0-9_]+\.js$/.test(f.path));
   out.files.push({ path: "behavior_pack/scripts/data/companions/index.js", content: companionIndex(companions) });
   out.files.push({ path: "behavior_pack/scripts/data/recipes/index.js", content: recipeIndex(recipes) });
+  const mobs = out.files.filter((f) => /^behavior_pack\/scripts\/data\/mobs\/[a-z0-9_]+\.js$/.test(f.path));
+  out.files.push({ path: "behavior_pack/scripts/data/mobs/index.js", content: recipeIndex(mobs).replace("RECIPES", "MOBS") });
+
+  // Sihir: file di addons/sihir (path dari root repo, bukan bedrock/)
+  const sp = generateSpellFiles(project.spells);
+  out.problems.push({ kind: "spells", label: "Sihir", id: `${sp.count} sihir`, errors: sp.errors, warnings: sp.warnings });
+  out.files.push(...sp.files);
 
   // Bentrok path antar jenis (misal item & NPC menulis file yang sama)
   const paths = new Map();
@@ -106,7 +133,7 @@ export function mergeGuide(snippets) {
 
 /** Daftar file akhir untuk zip: semua di bawah bedrock/, plus panduan dan file proyek. */
 export function exportFiles(project, result) {
-  const files = result.files.map((f) => ({ path: `bedrock/${f.path}`, content: f.content }));
+  const files = result.files.map((f) => ({ path: f.root ? f.path : `bedrock/${f.path}`, content: f.content }));
   if (result.snippets.length) files.push({ path: "TEMPEL_MANUAL.md", content: mergeGuide(result.snippets) });
   files.push({ path: "mineadd-generator-project.json", content: json(project) });
   return files;

@@ -5,7 +5,10 @@ import { test } from "node:test";
 import { generateItem } from "../js/gen/item.js";
 import { generateNpc, readGeoIdentifier } from "../js/gen/npc.js";
 import { generateRecipe, trimGrid } from "../js/gen/recipe.js";
-import { emptyProject, exportFiles, generateAll } from "../js/project.js";
+import { generateMob, parseDropLine } from "../js/gen/mob.js";
+import { applySpellImport, buildSpells, defaultSpellConfig, extractJson, generateSpellFiles, syncCombos } from "../js/gen/spell.js";
+import { pickAnimations } from "../js/gen/visual.js";
+import { emptyProject, exportFiles, generateAll, normalizeProject } from "../js/project.js";
 import { crc32, makeZip } from "../js/zip.js";
 
 const P = { namespace: "mineadd" };
@@ -179,11 +182,142 @@ test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const files = exportFiles(p, out);
   const zip = makeZip(files);
   const ms = Date.now() - t0;
-  assert.equal(out.files.length, 3000 * 3 + 3000 + 2);
+  assert.equal(out.files.length, 3000 * 3 + 3000 + 3 + 9); // + 3 index + 9 file sihir
   assert.ok(zip.length > 0);
   assert.ok(ms < 15000, `terlalu lambat: ${ms} ms`);
 });
 
 test("crc32 cocok dengan nilai standar", () => {
   assert.equal(crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
+});
+
+// ---------------- mob ----------------
+
+test("Mob: entity, loot table, data; spawn rules hanya kalau spawn alami", () => {
+  const r = generateMob({ id: "goblin", name: "Goblin", drops: "minecraft:bone 1-3 50%\nemerald" }, P);
+  assert.deepEqual(r.errors, []);
+  const paths = r.files.map((f) => f.path);
+  assert.ok(paths.includes("behavior_pack/entities/goblin.json"));
+  assert.ok(!paths.some((p) => p.includes("spawn_rules")));
+  const loot = parse(r, "loot_tables/entities/mineadd/goblin.json");
+  assert.equal(loot.pools.length, 2);
+  assert.equal(loot.pools[0].conditions[0].chance, 0.5);
+  assert.equal(loot.pools[1].entries[0].name, "minecraft:emerald");
+  const ent = parse(r, "entities/goblin.json")["minecraft:entity"].components;
+  assert.equal(ent["minecraft:loot"].table, "loot_tables/entities/mineadd/goblin.json");
+  assert.ok(ent["minecraft:type_family"].family.includes("monster"));
+  const r2 = generateMob({ id: "goblin", name: "Goblin", spawn: { natural: true } }, P);
+  assert.ok(r2.files.some((f) => f.path === "behavior_pack/spawn_rules/goblin.json"));
+});
+
+test("Mob bos punya boss bar dan persistent", () => {
+  const c = parse(generateMob({ id: "raja", name: "Raja", rank: "bos" }, P), "entities/raja.json")["minecraft:entity"].components;
+  assert.equal(c["minecraft:boss"].should_darken_sky, true);
+  assert.ok(c["minecraft:persistent"]);
+  assert.equal(c["minecraft:despawn"], undefined);
+});
+
+test("Mob: fase dan sihir tak dikenal diberi peringatan", async () => {
+  const r = generateMob({ id: "g", name: "G", spells: "ignis.bola.C", phases: "50%: zzz.y.S\n70%: ignis.bola.C" }, P, { spellIds: new Set(["ignis.bola.C"]) });
+  assert.ok(r.warnings.some((w) => w.includes("zzz.y.S")));
+  const mod = await import("data:text/javascript," + encodeURIComponent(r.files.find((f) => f.path.endsWith("data/mobs/g.js")).content));
+  assert.deepEqual(mod.default.phases.map((p) => p.hp), [0.7, 0.5]);
+});
+
+test("Mob: baris fase rusak = error", () => {
+  assert.ok(generateMob({ id: "g", name: "G", phases: "setengah: a" }, P).errors.length);
+});
+
+test("parseDropLine", () => {
+  assert.deepEqual(parseDropLine("bone 2-1 25%"), { item: "minecraft:bone", min: 1, max: 2, chance: 0.25 });
+  assert.equal(parseDropLine("a b c"), null);
+});
+
+test("Animasi Blockbench dipilih dari nama", () => {
+  assert.deepEqual(pickAnimations(["animation.x.idle", "animation.x.walk", "animation.x.attack"]), {
+    idle: "animation.x.idle",
+    walk: "animation.x.walk",
+    attack: "animation.x.attack",
+  });
+  const anim = JSON.stringify({ format_version: "1.8.0", animations: { "animation.lyra.walk": {} } });
+  const geo = JSON.stringify({ "minecraft:geometry": [{ description: { identifier: "geometry.lyra" } }] });
+  const r = generateMob({ id: "lyra", name: "L", model: "custom", geoFile: { text: geo }, animFile: { text: anim } }, P);
+  const d = parse(r, "lyra.entity.json")["minecraft:client_entity"].description;
+  assert.equal(d.animations.walk, "animation.lyra.walk");
+  assert.deepEqual(d.scripts.animate, [{ walk: "q.modified_move_speed * 4" }]);
+});
+
+// ---------------- sihir ----------------
+
+test("Sihir default: 7x10x5 + 21x10x5 = 1400, id unik dan stabil", () => {
+  const s = buildSpells(defaultSpellConfig());
+  assert.equal(s.length, 1400);
+  assert.equal(new Set(s.map((x) => x.id)).size, 1400);
+  assert.ok(s.some((x) => x.id === "ignis.bola.C" && x.unlock === null));
+  const combo = s.find((x) => x.id === "ignis+aqua.bola.A");
+  assert.ok(combo, "elemen gabungan urut sesuai ELEMENTS");
+  assert.deepEqual(Object.keys(combo.unlock.hits), ["ignis", "aqua"]);
+  assert.equal(combo.recipe.station, "mineadd:meja_racik");
+  assert.ok(combo.effect);
+});
+
+test("Sihir: override mengganti nilai dan disabled menghapus", () => {
+  const cfg = defaultSpellConfig();
+  cfg.overrides["ignis.bola.C"] = { name: "Bola Api Kecil", dmg: 99 };
+  cfg.overrides["ignis.bola.B"] = { disabled: true };
+  const s = buildSpells(cfg);
+  assert.equal(s.find((x) => x.id === "ignis.bola.C").dmg, 99);
+  assert.equal(s.find((x) => x.id === "ignis.bola.B"), undefined);
+});
+
+test("Sihir: file per elemen + combos + index bisa di-import dan isinya cocok", async () => {
+  const out = generateSpellFiles(defaultSpellConfig());
+  assert.deepEqual(out.errors, []);
+  assert.equal(out.files.length, 9);
+  const dir = await import("node:fs").then((fs) => fs.mkdtempSync("/tmp/spells-"));
+  const { writeFileSync } = await import("node:fs");
+  for (const f of out.files) writeFileSync(`${dir}/${f.path.split("/").pop()}`, f.content);
+  const idx = await import(`${dir}/index.js`);
+  assert.equal(idx.SPELLS.length, 1400);
+  assert.equal(idx.ELEMENTS.length, 7);
+  assert.equal(idx.COMBOS.length, 21);
+  assert.equal(idx.CONFIG.lockedRecipeMul, 3);
+});
+
+test("Sihir: syncCombos mengikuti elemen", () => {
+  const cfg = defaultSpellConfig();
+  cfg.elements.push({ key: "lux", name: "Cahaya", rgb: [1, 1, 1], rune: "mineadd:rune_lux" });
+  syncCombos(cfg);
+  assert.equal(cfg.combos.length, 28);
+  assert.equal(cfg.combos.find((c) => c.a === "ignis" && c.b === "glacies").name, "Kabut Uap");
+});
+
+test("Impor jawaban Claude: fence json, override, gabungan, bentuk baru", () => {
+  const cfg = defaultSpellConfig();
+  const text = 'Ini hasilnya:\n```json\n{"overrides":{"ignis.bola.SS":{"name":"Matahari Kecil","desc":"..."}},"combos":[{"a":"aqua","b":"ignis","name":"Kabut Panas"}],"shapes":[{"key":"meteor","name":"Meteor","kind":"rain"}]}\n```';
+  const res = applySpellImport(cfg, text);
+  assert.equal(res.error, undefined);
+  assert.equal(res.cfg.overrides["ignis.bola.SS"].name, "Matahari Kecil");
+  assert.equal(res.cfg.combos.find((c) => c.a === "ignis" && c.b === "aqua").name, "Kabut Panas");
+  assert.ok(res.cfg.shapes.some((s) => s.key === "meteor"));
+  assert.equal(cfg.shapes.some((s) => s.key === "meteor"), false, "cfg asli tidak berubah");
+  assert.ok(applySpellImport(cfg, "bukan json").error);
+  assert.ok(applySpellImport(cfg, '{"shapes":[{"key":"x","name":"X","kind":"laser"}]}').error, "kind tak dikenal ditolak");
+});
+
+test("extractJson", () => {
+  assert.equal(extractJson('a {"x":1} b'), '{"x":1}');
+});
+
+test("normalizeProject proyek lama (tanpa mobs/spells) tetap jalan", () => {
+  const p = normalizeProject({ namespace: "mineadd", npcs: [] });
+  assert.deepEqual(p.mobs, []);
+  assert.equal(p.spells.elements.length, 7);
+});
+
+test("Ekspor: file sihir di addons/sihir, sisanya di bedrock/", () => {
+  const p = emptyProject();
+  const files = exportFiles(p, generateAll(p)).map((f) => f.path);
+  assert.ok(files.includes("addons/sihir/behavior_pack/scripts/data/spells/index.js"));
+  assert.ok(files.includes("bedrock/behavior_pack/scripts/data/mobs/index.js"));
 });

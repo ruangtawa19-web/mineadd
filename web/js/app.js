@@ -1,6 +1,8 @@
 import { gridSize } from "./gen/recipe.js";
+import { buildSpells } from "./gen/spell.js";
 import { KINDS, emptyProject, exportFiles, generateAll, normalizeProject } from "./project.js";
 import { SCHEMAS } from "./schema.js";
+import { renderSpells } from "./spells_ui.js";
 import { json, slug } from "./util.js";
 import { loadProject, saveProject } from "./store.js";
 import { makeZip } from "./zip.js";
@@ -15,9 +17,9 @@ const COMMON_ITEMS = [
 
 const state = {
   project: emptyProject(),
-  search: { npcs: "", items: "", recipes: "" },
+  search: { npcs: "", mobs: "", items: "", recipes: "" },
   tab: "npcs",
-  selected: { npcs: 0, items: 0, recipes: 0 },
+  selected: { npcs: 0, mobs: 0, items: 0, recipes: 0 },
   previewFile: 0,
 };
 
@@ -55,6 +57,16 @@ function setStatus(text, bad = false) {
   s.classList.toggle("bad", bad);
 }
 
+// ---------------- kemampuan claude.ai (hanya ada di versi Artifact) ----------------
+/** Kembalikan fungsi yang me-resolve namespace capability, atau null di luar claude.ai. */
+function claudeCapability(name) {
+  return () => {
+    const c = /** @type {any} */ (window).claude;
+    if (!c || typeof c.use !== "function") return Promise.resolve(null);
+    return c.use(name).catch(() => null);
+  };
+}
+
 // ---------------- akses field "a.b" ----------------
 function getPath(obj, path) {
   return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
@@ -78,6 +90,17 @@ function render() {
   const main = $("#main");
   main.replaceChildren();
   if (state.tab === "export") return renderExport(main);
+  if (state.tab === "spells") {
+    return renderSpells(main, {
+      cfg: () => state.project.spells,
+      setCfg: (c) => (state.project.spells = c),
+      save,
+      el,
+      setStatus,
+      copy,
+      sample: claudeCapability("sample"),
+    });
+  }
   main.append(renderList(), el("div", { class: "editor" }, renderForm(), el("div", { id: "preview" })));
   renderPreview();
 }
@@ -356,7 +379,8 @@ function renderPreview() {
   box.replaceChildren();
   updateDatalist();
   if (!entry) return;
-  const res = KINDS[state.tab].gen(entry, state.project);
+  const spellIds = state.tab === "mobs" ? new Set(buildSpells(state.project.spells).map((s) => s.id)) : undefined;
+  const res = KINDS[state.tab].gen(entry, state.project, { spellIds });
   const msgs = el("div", { class: "msgs" });
   for (const e of res.errors) msgs.append(el("p", { class: "err" }, "✕ ", e));
   for (const w of res.warnings) msgs.append(el("p", { class: "warn" }, "! ", w));
@@ -466,7 +490,7 @@ function init() {
     if (!file) return;
     try {
       state.project = normalizeProject(JSON.parse(await file.text()));
-      state.selected = { npcs: 0, items: 0, recipes: 0 };
+      state.selected = { npcs: 0, mobs: 0, items: 0, recipes: 0 };
       save();
       render();
       setStatus(`Proyek ${file.name} dibuka.`);
@@ -478,7 +502,7 @@ function init() {
   $("#reset").addEventListener("click", () => {
     if (!window.confirm("Hapus semua isi proyek di browser ini? Simpan proyek dulu kalau masih perlu.")) return;
     state.project = emptyProject();
-    state.selected = { npcs: 0, items: 0, recipes: 0 };
+    state.selected = { npcs: 0, mobs: 0, items: 0, recipes: 0 };
     save();
     render();
   });
