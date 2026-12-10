@@ -72,7 +72,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
     <label>Kecepatan <input id="speed" type="range" min="0" max="2" step="0.1" value="1"></label>
     <h2>Kepala</h2>
     <div id="heads"></div>
-    <p class="note">Model, tekstur, dan animasi dibaca langsung dari file resource pack (geo, animation, render controller). Partikel dibaca dari file particles/*.json asli dan sihir dimainkan ulang meniru scripts/spells.js. Skill tambahan (5 per kepala + 5 tubuh) memakai kode asli scripts/skills3.js; bekas di tanah dan pilar digambar sebagai partikel. Suara tidak diputar di sini (pakai suara vanilla Minecraft yang tidak boleh disebar ulang).</p>
+    <p class="note">Model, tekstur, dan animasi dibaca langsung dari file resource pack (geo, animation, render controller). Partikel dibaca dari file particles/*.json asli dan semua sihir (utama, skill kedua, kombo, 5 skill tambahan per kepala, skill tubuh) dijalankan dari kode asli scripts/ yang sama dengan di game; bekas di tanah dan pilar digambar sebagai partikel. Suara tidak diputar di sini (pakai suara vanilla Minecraft yang tidak boleh disebar ulang).</p>
   </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -369,28 +369,40 @@ function randDir() {
 }
 function pval(expr, V) { return molang(expr)({ Q: {}, P: () => 0, V }); }
 /** Ganti spawnParticle: id partikel, posisi dunia three.js, warna [r,g,b] (variable.color), arah opsional (variable.dir). */
-function emit(id, at, rgb = [1, 1, 1], dirVar) {
+function emit(id, at, rgb = [1, 1, 1], dirVar, extra = {}) {
   const def = DATA.particles["mineadd:hydra_" + id];
   if (!def) { console.warn("partikel tidak ada", id); return; }
+  const c = def.components;
+  const steady = c["minecraft:emitter_rate_steady"];
+  if (steady) {
+    // emitter yang jalan beberapa detik (hujan, awan): dipecah jadi semburan kecil tiap 0,05 dtk
+    const base = { ...extra, color: { r: rgb[0], g: rgb[1], b: rgb[2], a: 1 } };
+    const rate = pval(steady.spawn_rate, base), life = pval(c["minecraft:emitter_lifetime_once"].active_time, base);
+    for (let t = 0; t < life; t += 0.05) fxq.push({ at: state.t + t, fn: () => spawnBatch(def, at, rgb, dirVar, extra, Math.round(rate * 0.05 + Math.random() - 0.5)) });
+    return;
+  }
+  spawnBatch(def, at, rgb, dirVar, extra, c["minecraft:emitter_rate_instant"].num_particles);
+}
+function spawnBatch(def, at, rgb, dirVar, extra, n) {
   const c = def.components, grp = groupFor(def);
-  const n = c["minecraft:emitter_rate_instant"].num_particles;
   const color = { r: rgb[0], g: rgb[1], b: rgb[2], a: 1 };
   // variable.dir di game memakai koordinat dunia Minecraft; di sini koordinat three (sudah dibalik oleh pemanggil)
   const dv = dirVar ? { x: dirVar.x, y: dirVar.y, z: dirVar.z } : { x: 0, y: 0, z: 0 };
   for (let i = 0; i < n && grp.list.length < PMAX; i++) {
-    const V = { color, dir: dv, particle_age: 0, particle_lifetime: 1, particle_random_1: Math.random(), particle_random_2: Math.random(), particle_random_3: Math.random(), particle_random_4: Math.random() };
+    const V = { ...extra, color, dir: dv, particle_age: 0, particle_lifetime: 1, particle_random_1: Math.random(), particle_random_2: Math.random(), particle_random_3: Math.random(), particle_random_4: Math.random() };
     const off = new THREE.Vector3();
     let dir;
     const sph = c["minecraft:emitter_shape_sphere"], disc = c["minecraft:emitter_shape_disc"], pt = c["minecraft:emitter_shape_point"];
     const shape = sph || disc || pt;
     if (sph) {
+      const rad = pval(sph.radius, V);
       dir = randDir();
-      off.copy(dir).multiplyScalar(sph.radius * Math.cbrt(Math.random()));
-      if (sph.direction === "inwards") { off.copy(dir).multiplyScalar(sph.radius); dir.negate(); }
+      off.copy(dir).multiplyScalar(rad * Math.cbrt(Math.random()));
+      if (sph.direction === "inwards") { off.copy(dir).multiplyScalar(rad); dir.negate(); }
     } else if (disc) {
-      const a = Math.random() * Math.PI * 2;
+      const a = Math.random() * Math.PI * 2, rad = pval(disc.radius, V);
       dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-      off.copy(dir).multiplyScalar(disc.radius);
+      off.copy(dir).multiplyScalar(disc.surface_only === false ? rad * Math.sqrt(Math.random()) : rad);
       if (disc.direction === "inwards") dir.negate();
     } else dir = randDir();
     if (Array.isArray(shape.direction)) dir = new THREE.Vector3(...shape.direction.map((e) => pval(e, V))).normalize();
@@ -404,7 +416,7 @@ function emit(id, at, rgb = [1, 1, 1], dirVar) {
       acc: (mot.linear_acceleration || [0, 0, 0]).map(Number), drag: mot.linear_drag_coefficient || 0,
       size: bb.size, face: bb.facing_camera_mode, uv: bb.uv, tint: c["minecraft:particle_appearance_tinting"].color,
       rot: spin ? pval(spin.rotation, V) : 0, rotRate: spin ? pval(spin.rotation_rate, V) : 0,
-      collide: !!c["minecraft:particle_motion_collision"],
+      collide: !!c["minecraft:particle_motion_collision"], expire: !!c["minecraft:particle_motion_collision"]?.expire_on_contact,
     });
   }
 }
@@ -432,6 +444,7 @@ function stepParticles(dt) {
       q.v.z += (q.acc[2] - q.v.z * q.drag) * dt;
       q.p.addScaledVector(q.v, dt);
       q.rot += q.rotRate * dt;
+      if (q.expire && q.p.y < 0.05) { q.V.particle_age = q.V.particle_lifetime; continue; }
       if (q.collide && q.p.y < 0.05) { q.p.y = 0.05; q.v.y = Math.abs(q.v.y) * 0.25; q.v.x *= 0.6; q.v.z *= 0.6; }
       // sumbu quad sesuai facing_camera_mode
       if (q.face === "emitter_transform_xz") { _r.set(1, 0, 0); _u.set(0, 0, 1); }
@@ -709,21 +722,21 @@ function castSkill2(i) {
   const T = chargeFx(i);
   setStyle(i, SKILL2_NAMES[i], T);
   showSkill(`${heads[i].name}: ${SKILL2_NAMES[i]}`);
-  later(T, () => { if (alive(i)) SKILLS2[i](i); });
+  later(T, () => { if (alive(i)) realCast(i, HydraSkills.SKILLS2[i]); });
 }
 function castCombo(k) {
   const c = COMBOS[k];
   if (!alive(c.a) || !alive(c.b)) return;
   for (const s of [c.a, c.b]) { chargeFx(s); heads[s].castUntil = state.t + 2.2; heads[s].style = 5; }
   showSkill(`KOMBO: ${c.name}!`);
-  later(16, () => c.run());
+  later(16, () => { try { HydraSkills.COMBOS[k].run(mcHydra(), [mcTarget], mcTarget); } catch (e) { console.error(e); } });
 }
 function castEclipse() {
   bodyAct(1, 50);
   emit("rune_big", gnd(BODY), col(6));
   heads.forEach((h, s) => { if (alive(s)) { h.castUntil = state.t + (30 + s * 12 + 30) / 20; h.style = 2; } });
   showSkill("GERHANA");
-  for (let s = 0; s < 7; s++) later(30 + s * 12, () => { if (alive(s)) { emit("rune_tri", headPos(s), col(s)); SPELLS[s](s); } });
+  for (let s = 0; s < 7; s++) later(30 + s * 12, () => { if (alive(s)) { emit("rune_tri", headPos(s), col(s)); realCast(s, HydraSkills.SPELLS[s]); } });
 }
 // ---------------------------------------------------------------- 5 skill tambahan per kepala + 5 skill tubuh
 // Ini kode ASLI dari behavior_pack/scripts/skills3.js (dibundel oleh build_preview.py), bukan salinan.
@@ -745,7 +758,9 @@ const mcDim = {
   heightRange: { min: -64, max: 320 },
   spawnParticle(id, loc, vars) {
     const v = vars?.vars ?? {}, c = v["variable.color"], d = v["variable.dir"];
-    if (id.startsWith("mineadd:hydra_")) emit(id.slice(14), v3(loc), c ? [c.red, c.green, c.blue] : undefined, d);
+    const extra = {};
+    for (const [k, x] of Object.entries(v)) if (typeof x === "number") extra[k.replace("variable.", "")] = x;
+    if (id.startsWith("mineadd:hydra_")) emit(id.slice(14), v3(loc), c ? [c.red, c.green, c.blue] : undefined, d, extra);
     else for (const [n, rgb] of VMAP[id] ?? []) emit(n, v3(loc), rgb);
   },
   playSound() {}, runCommand() { return { successCount: 0 }; }, createExplosion() {},
@@ -813,6 +828,9 @@ function castSkill3(i, k) {
     try { HydraSkills.HEAD_SKILLS[i][k].run({ hydra: mcHydra(), head: mcHeads[i], slot: i, target: mcTarget, enemies: [mcTarget], power: 1 }); } catch (e) { console.error(e); }
   });
 }
+function realCast(i, fn) {
+  try { fn({ hydra: mcHydra(), head: mcHeads[i], slot: i, target: mcTarget, enemies: [mcTarget], power: 1 }); } catch (e) { console.error(e); }
+}
 function castBodySkill(k) {
   showSkill(`Hydra: ${HydraSkills.BODY_SKILLS[k].name}`);
   try { HydraSkills.BODY_SKILLS[k].run(mcHydra(), [mcTarget], (_h, kind, ticks) => bodyAct(kind, ticks)); } catch (e) { console.error(e); }
@@ -824,7 +842,7 @@ function castHead(i) {
   heads[i].castUntil = state.t + (T + 25) / 20;
   if (i === 6) bodyAct(1, 36);
   if (i === 4 && alt4 % 2 === 0) bodyAct(2, 22);
-  later(T, () => { if (alive(i)) SPELLS[i](i); });
+  later(T, () => { if (alive(i)) realCast(i, HydraSkills.SPELLS[i]); });
 }
 // meniru battle.js: tanda di tanah, gigitan di tick 12, kepala tertahan sampai tick 64
 function diveHead(i) {
@@ -1019,6 +1037,7 @@ window.__eclipse = castEclipse;
 window.__skill3 = castSkill3;
 window.__bodySkill = castBodySkill;
 window.__body = bodyMove;
+window.__pstat = () => ({ t: state.t.toFixed(2), q: fxq.length, g: Object.fromEntries(Object.entries(pgroups).map(([k, g]) => [k.split("|")[0], g.list.length])), big: Object.values(pgroups).flatMap((g) => g.list).filter((q) => q.V.size).slice(0, 3).map((q) => [q.V.size, q.p.y.toFixed(1), pval(q.size[0], q.V).toFixed(1)]) });
 window.__ready = true;
 }
 </script>

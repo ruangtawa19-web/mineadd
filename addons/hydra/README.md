@@ -95,6 +95,8 @@ Tiap skill tubuh punya animasi sendiri (property `mineadd:act` 6..10): Lompatan 
 
 **Gaya rapal kepala:** tiap skill khusus memakai gaya gerak kepala sendiri (property `mineadd:style`, peta di `STYLE` skills3.js), ditumpuk di atas gerak rapal elemen: 1 semburan (rahang menganga lama, leher menyapu), 2 panggil langit (mendongak), 3 hantam tanah, 4 sentakan lempar/ludah, 5 kanal (leher melingkar). Kombo memakai gaya 5, Gerhana gaya 2.
 
+**Efek raksasa** (`behavior_pack/scripts/giant.js`, partikel `giant()` di gen_particles.py): meteor/bola api/batu yang benar-benar besar (Hujan Meteor ditutup 1 meteor selebar ~32 blok, Bola Api Raksasa ~18 blok, Batu Raksasa ~20 blok), ledakan bencana (bola api mengembang berantai, jamur asap, 2 cincin rata, tiang cahaya, ledakan susulan di tepi), dan hujan sungguhan dari langit + awan badai (Hujan Bara, Hujan Es, Badai Salju, Hujan Kristal Hampa, hujan racun, badai petir). Ukuran dikirim lewat `variable.size/radius/...`, jadi satu panggilan script = satu efek besar. Damage meteor raksasa penuh hanya di tengah dan mengecil ke tepi, supaya masih bisa dihindari.
+
 **Kualitas efek:** bawaan ULTRA (lapisan tambahan di tiap benturan, tanda bahaya, dan rapal). Untuk HP yang berat: `/scriptevent mineadd:hydra_fx normal`; kembali dengan `/scriptevent mineadd:hydra_fx ultra`. Tersimpan di dunia.
 
 Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).

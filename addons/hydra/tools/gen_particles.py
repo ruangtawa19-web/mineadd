@@ -281,7 +281,89 @@ def main():
              size=f"0.6 + {AGE} * 1.2", spin="math.random(-40, 40)", color=[f"0.06 + variable.particle_random_2 * 0.05", "0.03", f"0.07 + variable.particle_random_2 * 0.06", f"0.75 * ({FADE})"])
     # percikan api roh: naik berliku, diwarnai elemen
     particle("mineadd:hydra_soul", sprite="star", count=8, lifetime="1 + math.random(0, 0.8)", shape=("disc", 2, "outwards"), speed="math.random(0.5, 1.5)", accel=(0, 3, 0), drag=1, size=f"0.1 * ({FADE})")
+    giant()
     print("partikel + sprite sheet dibuat")
+
+
+def giant_particle(ident, sprite, comps_extra, *, material="particles_add", size=("1", "1"), facing="lookat_xyz", color=None, lifetime="1",
+                   count=None, rate=None, shape=None, speed="0", accel=(0, 0, 0), drag=0, spin=None, expire_on_contact=False):
+    """Partikel raksasa: ukuran/radius/kecepatan TIDAK diskalakan otomatis; semuanya dari variable.* yang dikirim script
+    (variable.size, variable.radius, variable.speed, variable.fall, variable.rate, variable.life). Satu panggilan script
+    = satu efek besar, jadi murah di sisi script."""
+    comps = {
+        "minecraft:particle_lifetime_expression": {"max_lifetime": lifetime},
+        "minecraft:particle_initial_speed": speed,
+        "minecraft:particle_motion_dynamic": {"linear_acceleration": list(accel), "linear_drag_coefficient": drag},
+        "minecraft:particle_appearance_billboard": {
+            "size": list(size), "facing_camera_mode": facing,
+            "uv": {"texture_width": SW, "texture_height": SW, "uv": list(SPRITES[sprite][:2]), "uv_size": list(SPRITES[sprite][2:])},
+        },
+        "minecraft:particle_appearance_tinting": {"color": color or TINT + [FADE]},
+    }
+    if rate:
+        comps["minecraft:emitter_rate_steady"] = {"spawn_rate": rate, "max_particles": 400}
+        comps["minecraft:emitter_lifetime_once"] = {"active_time": "variable.life"}
+    else:
+        comps["minecraft:emitter_rate_instant"] = {"num_particles": count or 1}
+        comps["minecraft:emitter_lifetime_once"] = {"active_time": 0.05}
+    kind, radius, direction = shape or ("point", 0, "outwards")
+    if kind == "sphere":
+        comps["minecraft:emitter_shape_sphere"] = {"radius": radius, "direction": direction}
+    elif kind == "disc":
+        comps["minecraft:emitter_shape_disc"] = {"plane_normal": "y", "radius": radius, "direction": direction, "surface_only": False}
+    else:
+        comps["minecraft:emitter_shape_point"] = {"direction": direction}
+    if facing == "lookat_direction":
+        comps["minecraft:particle_appearance_billboard"]["direction"] = {"mode": "derive_from_velocity", "min_speed_threshold": 0.01}
+    if spin:
+        comps["minecraft:particle_initial_spin"] = {"rotation": "math.random(0, 360)", "rotation_rate": spin}
+    if expire_on_contact:
+        comps["minecraft:particle_motion_collision"] = {"collision_radius": 0.1, "expire_on_contact": True}
+    comps.update(comps_extra)
+    data = {"format_version": "1.10.0", "particle_effect": {
+        "description": {"identifier": ident, "basic_render_parameters": {"material": material, "texture": SHEET}}, "components": comps}}
+    with open(os.path.join(RP, "particles", ident.split(":")[1] + ".json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+
+
+def giant():
+    HOT = ["math.min(1, variable.color.r + 0.65)", "math.min(1, variable.color.g + 0.55)", "math.min(1, variable.color.b + 0.4)"]
+    # putih panas -> warna elemen -> gelap
+    LERP = [f"math.lerp(1, variable.color.{c}, math.min(1, {AGE} * 3)) * (1 - math.max(0, {AGE} - 0.6) * 1.8)" for c in "rgb"]
+    # inti meteor/bola raksasa: dipancarkan ulang tiap tick oleh script mengikuti lintasan
+    giant_particle("mineadd:hydra_meteor", "orb", {}, size=("variable.size", "variable.size"), lifetime="0.12", color=HOT + ["1"])
+    giant_particle("mineadd:hydra_meteor_glow", "orb", {}, size=("variable.size * 2.3", "variable.size * 2.3"), lifetime="0.12", color=TINT + ["0.5"])
+    giant_particle("mineadd:hydra_boulder", "rock", {}, material="particles_alpha", size=("variable.size", "variable.size"), lifetime="0.12", spin="200",
+                   color=["0.75", "0.68", "0.6", "1"])
+    giant_particle("mineadd:hydra_trail", "orb", {}, size=(f"variable.size * (0.6 + {AGE} * 0.5) * (1 - {AGE})",) * 2, lifetime="0.7 + math.random(0, 0.3)", count=2,
+                   shape=("sphere", "variable.size * 0.35", "outwards"), speed="variable.size * 0.4", drag=2, color=LERP + [FADE])
+    giant_particle("mineadd:hydra_trail_smoke", "smoke", {}, material="particles_blend", size=(f"variable.size * (0.5 + {AGE} * 0.9)",) * 2, lifetime="1.4 + math.random(0, 0.6)",
+                   shape=("sphere", "variable.size * 0.3", "outwards"), speed="variable.size * 0.2", accel=(0, 2, 0), drag=1, spin="math.random(-30, 30)",
+                   color=["0.07", "0.05", "0.08", f"0.55 * ({FADE})"])
+    # ledakan raksasa: bola api mengembang + jamur asap; variable.size = radius ledakan dalam blok
+    giant_particle("mineadd:hydra_inferno", "orb", {}, size=(f"variable.size * (0.3 + {AGE} * 0.45) * (1 - {AGE} * 0.45)",) * 2, lifetime="1.1 + math.random(0, 0.7)", count=30,
+                   shape=("sphere", "variable.size * 0.2", "outwards"), speed="variable.size * (0.9 + math.random(0, 1.2))", accel=(0, 8, 0), drag=2.2, spin="math.random(-60, 60)",
+                   color=LERP + [FADE])
+    giant_particle("mineadd:hydra_inferno_smoke", "smoke", {}, material="particles_blend", size=(f"variable.size * (0.3 + {AGE} * 0.5)",) * 2, lifetime="3 + math.random(0, 1.5)", count=18,
+                   shape=("sphere", "variable.size * 0.25", "outwards"), speed="variable.size * (0.5 + math.random(0, 0.7))", accel=(0, 5, 0), drag=1.4, spin="math.random(-25, 25)",
+                   color=["0.06 + variable.color.r * 0.08", "0.04 + variable.color.g * 0.05", "0.07 + variable.color.b * 0.08", f"0.7 * ({FADE})"])
+    # cincin rata di tanah yang melebar sampai variable.size blok
+    giant_particle("mineadd:hydra_nova", "ring", {}, facing="emitter_transform_xz", size=(f"variable.size * (0.08 + math.pow({AGE}, 0.6)) * 1.25",) * 2, lifetime="1",
+                   color=TINT + [f"(1 - {AGE})"])
+    # tiang cahaya vertikal setinggi variable.size * 1.6
+    giant_particle("mineadd:hydra_column", "orb", {}, facing="rotate_y", size=(f"variable.size * 0.28 * (1 - {AGE})", f"variable.size * 1.7 * math.min(1, {AGE} * 8)"), lifetime="0.9",
+                   color=HOT + [f"(1 - {AGE})"])
+    # hujan dari langit: satu emitter di ketinggian variable.fall, menghujani piringan radius variable.radius selama variable.life detik
+    rain_common = dict(rate="variable.rate", shape=("disc", "variable.radius", ["math.random(-0.1, 0.1)", "-1", "math.random(-0.1, 0.1)"]),
+                       speed="variable.speed", lifetime="variable.fall / variable.speed", facing="lookat_direction", expire_on_contact=True)
+    giant_particle("mineadd:hydra_rain", "streak", {}, size=("variable.size", "variable.size * 0.09"), color=HOT + ["0.95"], **rain_common)
+    giant_particle("mineadd:hydra_rain_shard", "shard", {}, size=("variable.size * 0.55", "variable.size * 0.28"), color=TINT + ["1"], **rain_common)
+    giant_particle("mineadd:hydra_rain_fire", "orb", {}, size=("variable.size * 0.8", "variable.size * 0.35"), color=["1", "math.lerp(0.9, 0.35, variable.particle_random_1)", "0.15", "1"], **rain_common)
+    # awan badai gelap di atas area hujan
+    giant_particle("mineadd:hydra_cloud", "smoke", {}, material="particles_blend", rate="variable.rate * 0.08",
+                   shape=("disc", "variable.radius", "outwards"), speed="math.random(0.5, 2)", lifetime="2.4 + math.random(0, 1)",
+                   size=(f"variable.size * 6 * (0.7 + {AGE} * 0.5)",) * 2, spin="math.random(-10, 10)",
+                   color=["0.05 + variable.color.r * 0.12", "0.04 + variable.color.g * 0.1", "0.06 + variable.color.b * 0.12", f"0.6 * math.sin({AGE} * 180)"])
 
 
 if __name__ == "__main__":

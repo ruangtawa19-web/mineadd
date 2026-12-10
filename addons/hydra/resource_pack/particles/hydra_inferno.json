@@ -1,0 +1,67 @@
+{
+ "format_version": "1.10.0",
+ "particle_effect": {
+  "description": {
+   "identifier": "mineadd:hydra_inferno",
+   "basic_render_parameters": {
+    "material": "particles_add",
+    "texture": "textures/particle/mineadd_hydra"
+   }
+  },
+  "components": {
+   "minecraft:particle_lifetime_expression": {
+    "max_lifetime": "1.1 + math.random(0, 0.7)"
+   },
+   "minecraft:particle_initial_speed": "variable.size * (0.9 + math.random(0, 1.2))",
+   "minecraft:particle_motion_dynamic": {
+    "linear_acceleration": [
+     0,
+     8,
+     0
+    ],
+    "linear_drag_coefficient": 2.2
+   },
+   "minecraft:particle_appearance_billboard": {
+    "size": [
+     "variable.size * (0.3 + variable.particle_age / variable.particle_lifetime * 0.45) * (1 - variable.particle_age / variable.particle_lifetime * 0.45)",
+     "variable.size * (0.3 + variable.particle_age / variable.particle_lifetime * 0.45) * (1 - variable.particle_age / variable.particle_lifetime * 0.45)"
+    ],
+    "facing_camera_mode": "lookat_xyz",
+    "uv": {
+     "texture_width": 128,
+     "texture_height": 128,
+     "uv": [
+      0,
+      0
+     ],
+     "uv_size": [
+      16,
+      16
+     ]
+    }
+   },
+   "minecraft:particle_appearance_tinting": {
+    "color": [
+     "math.lerp(1, variable.color.r, math.min(1, variable.particle_age / variable.particle_lifetime * 3)) * (1 - math.max(0, variable.particle_age / variable.particle_lifetime - 0.6) * 1.8)",
+     "math.lerp(1, variable.color.g, math.min(1, variable.particle_age / variable.particle_lifetime * 3)) * (1 - math.max(0, variable.particle_age / variable.particle_lifetime - 0.6) * 1.8)",
+     "math.lerp(1, variable.color.b, math.min(1, variable.particle_age / variable.particle_lifetime * 3)) * (1 - math.max(0, variable.particle_age / variable.particle_lifetime - 0.6) * 1.8)",
+     "1 - variable.particle_age / variable.particle_lifetime"
+    ]
+   },
+   "minecraft:emitter_rate_instant": {
+    "num_particles": 30
+   },
+   "minecraft:emitter_lifetime_once": {
+    "active_time": 0.05
+   },
+   "minecraft:emitter_shape_sphere": {
+    "radius": "variable.size * 0.2",
+    "direction": "outwards"
+   },
+   "minecraft:particle_initial_spin": {
+    "rotation": "math.random(0, 360)",
+    "rotation_rate": "math.random(-60, 60)"
+   }
+  }
+ }
+}

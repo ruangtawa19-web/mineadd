@@ -5,6 +5,7 @@
 import { EntityDamageCause as DC } from "@minecraft/server";
 import { ACT, HEADS, IDS, SCALE, VANILLA as V } from "./config.js";
 import { pillar, scar } from "./scar.js";
+import { cataclysm, giantProjectile, skyRain, within } from "./giant.js";
 import {
   A,
   P,
@@ -169,16 +170,15 @@ const ignis = [
     const dim = head.dimension;
     const a = mouth(head, t);
     const b = { ...t.location };
-    warn(dim, b, 2.5 * A, RED);
-    playLayered(dim, ["mob.ghast.charge", "mob.blaze.shoot"], a, 4, 0.4);
-    projectile(dim, a, b, 20, 3 * A, (p) => {
-      fx(dim, P.flame, p, color(0));
-      fx(dim, P.smoke, p, color(0));
-    }, () => {
-      blast(dim, b, 2.5 * A, color(0), "fire");
-      playLayered(dim, ["random.explode", "mob.blaze.death"], b, 5, 0.5);
+    const R = 6 * A;
+    warn(dim, b, R, RED);
+    later(10, () => warn(dim, b, R, RED));
+    playLayered(dim, ["mob.ghast.charge", "mob.blaze.shoot", "mob.enderdragon.growl"], a, 6, 0.35);
+    // bola api selebar ~11 blok, terbang melengkung lalu meledak seperti bom
+    giantProjectile(dim, a, b, 26, 3 * A, 1.8 * SCALE, color(0), "fire", () => {
+      cataclysm(dim, b, R, color(0), "fire");
       vanilla(dim, V.lava, flat(b, 1));
-      for (const e of inside(enemies, b, 2.5 * A)) {
+      for (const e of inside(enemies, b, 4 * A)) {
         hit(e, 10 * power, head, DC.fire);
         const away = normalize(sub(e.location, b));
         safe("kb", () => e.applyKnockback({ x: away.x * 2.5, z: away.z * 2.5 }, 0.8));
@@ -218,6 +218,18 @@ const ignis = [
     const spot = { ...t.location };
     playLayered(dim, ["mob.blaze.breathe", "fire.fire"], spot, 4, 0.5);
     warn(dim, spot, 5 * A, color(0));
+    skyRain(dim, spot, 5 * A, 3.2, color(0), "fire", 1);
+    // bola api jatuh dari awan di beberapa titik
+    for (let k = 0; k < 5; k++) {
+      const p = around(spot, 4.5 * A);
+      later(8 + k * 10, () => {
+        warn(dim, p, 1.6 * A, RED);
+        giantProjectile(dim, { x: p.x + rand(-3, 3), y: p.y + 20 * A, z: p.z + rand(-3, 3) }, p, 14, 0, 0.7 * SCALE, color(0), "fire", () => {
+          cataclysm(dim, p, 2.5 * A, color(0), "fire");
+          for (const e of within(enemies, p, 1.6 * A)) { hit(e, 5 * power, head, DC.fire); safe("burn", () => e.setOnFire(3, true)); }
+        });
+      });
+    }
     zone(dim, spot, 5 * A, 12, 5, enemies, (i) => {
       for (let k = 0; k < 4; k++) fx(dim, P.ember, flat(around(spot, 5 * A), 6 * A), color(0));
       if (i % 3 === 0) fx(dim, P.flame, flat(around(spot, 4 * A), 0.5), color(0));
@@ -236,10 +248,13 @@ const glacies = [
     if (!t) return false;
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
-    const pts = Array.from({ length: 10 }, () => around(t.location, 4 * A));
+    const pts = Array.from({ length: 14 }, () => around(t.location, 5 * A));
     playLayered(dim, ["chime.amethyst_block", "mob.elderguardian.curse"], t.location, 3, 0.6);
-    barrage(dim, pts, 2, 16, 1 * A, color(1), (p) => {
+    skyRain(dim, t.location, 5.5 * A, 3, color(1), "shard", 1);
+    barrage(dim, pts, 2, 16, 1.2 * A, color(1), (p) => {
+      giantProjectile(dim, { x: p.x, y: p.y + 12 * A, z: p.z }, p, 4, 0, 0.5 * SCALE, color(1), "fire", () => {});
       fx(dim, P.spike, flat(p, 1.2 * A), color(1));
+      later(4, () => cataclysm(dim, p, 1.8 * A, color(1)));
       fx(dim, P.shard, flat(p, 1), color(1));
       playLayered(dim, ["random.glass"], p, 2, 0.8);
       scar(dim, p, 0.8 * A, "ice", 0.8);
@@ -279,6 +294,7 @@ const glacies = [
     const c = hydra.body.location;
     const R = 7 * A;
     playLayered(dim, ["mob.elderguardian.curse", "item.trident.riptide_1"], c, 5, 0.5);
+    skyRain(dim, c, R, 4, { red: 0.9, green: 0.97, blue: 1, alpha: 1 }, "shard", 0.6);
     zone(dim, c, R, 16, 5, enemies, (i) => {
       for (let k = 0; k < 4; k++) fx(dim, P.frost, flat(around(c, R), rand(0.5, 3) * A * 0.5), WHITE);
       if (i % 4 === 0) playLayered(dim, ["item.trident.riptide_1"], c, 2, 0.5);
@@ -447,8 +463,7 @@ const fulgur = [
     repeat(4, 10, () => warn(dim, spot, R, RED));
     later(40, () => {
       for (let k = 0; k < 4; k++) later(k, () => boltPath(dim, { x: spot.x + rand(-1, 1), y: spot.y + 20 * A, z: spot.z + rand(-1, 1) }, spot, k % 2 ? WHITE : color(2), 8));
-      blast(dim, spot, R, color(2), "thunder");
-      vanilla(dim, V.sonic, flat(spot, 1));
+      cataclysm(dim, spot, R, color(2), "thunder");
       playLayered(dim, ["ambient.weather.thunder", "ambient.weather.lightning.impact", "random.explode"], spot, 6, 0.6);
       shake(dim, spot, 14 * A, 0.8, 0.8);
       for (const e of inside(enemies, spot, R)) hit(e, 16 * power, head, DC.lightning);
@@ -596,11 +611,12 @@ const terra = [
     playLayered(dim, ["mob.irongolem.throw", "mob.warden.dig"], head.location, 4, 0.5);
     repeat(10, 2, () => { fx(dim, P.rock, a, color(4)); fx(dim, P.dust, a, EARTH); });
     later(20, () => {
-      warn(dim, b, 2.6 * A, RED);
-      projectile(dim, a, b, 16, 4 * A, (p) => { fx(dim, P.rock, p, color(4)); fx(dim, P.dust, p, EARTH); }, () => {
-        blast(dim, b, 2.6 * A, EARTH, "earth");
-        playLayered(dim, ["random.anvil_land", "random.explode", "mace.heavy_smash_ground"], b, 5, 0.5);
-        for (const e of inside(enemies, b, 2.6 * A)) {
+      warn(dim, b, 5.5 * A, RED);
+      // bongkahan batu selebar ~20 blok
+      giantProjectile(dim, a, b, 22, 5 * A, 2 * SCALE, EARTH, "rock", () => {
+        cataclysm(dim, b, 5.5 * A, EARTH, "earth");
+        playLayered(dim, ["random.anvil_land", "random.explode", "mace.heavy_smash_ground"], b, 8, 0.4);
+        for (const e of inside(enemies, b, 4.5 * A)) {
           hit(e, 11 * power, head, DC.entityAttack);
           const away = normalize(sub(e.location, b));
           safe("kb", () => e.applyKnockback({ x: away.x * 2, z: away.z * 2 }, 0.7));
@@ -847,6 +863,19 @@ const umbra = [
     const pts = Array.from({ length: 14 }, () => around(c, 12 * A));
     for (const e of enemies.slice(0, 4)) if (isAlive(e)) pts.push({ ...e.location });
     playLayered(dim, ["mob.wither.spawn", "break.amethyst_cluster"], c, 6, 0.5);
+    skyRain(dim, c, 12 * A, 3.5, color(6), "shard", 0.35);
+    // kristal hampa raksasa jatuh tepat ke tiap pemain
+    enemies.slice(0, 4).forEach((e, k) => {
+      if (!isAlive(e)) return;
+      const p = { ...e.location };
+      later(10 + k * 8, () => {
+        warn(dim, p, 4 * A, color(6));
+        giantProjectile(dim, { x: p.x, y: p.y + 30 * A, z: p.z }, p, 24, 0, 1.4 * SCALE, color(6), "fire", () => {
+          cataclysm(dim, p, 4 * A, color(6), "void");
+          for (const v of within(enemies, p, 3 * A)) hit(v, 9 * power, head, DC.magic);
+        });
+      });
+    });
     barrage(dim, pts, 2, 20, 1.2 * A, color(6), (p) => {
       fx(dim, P.spike, flat(p, 1.2 * A), color(6));
       fx(dim, P.shard, flat(p, 1), color(6));

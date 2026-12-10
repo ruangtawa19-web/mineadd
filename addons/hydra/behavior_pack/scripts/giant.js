@@ -1,0 +1,108 @@
+// Efek RAKSASA: meteor seukuran Hydra, ledakan bencana, hujan dari langit, awan badai.
+// Partikelnya (gen_particles.py giant()) menerima ukuran lewat variable.*, jadi satu panggilan = satu efek besar.
+// Hemat untuk script: meteor = 3-4 partikel per tick, hujan = 2 emitter yang jalan sendiri selama beberapa detik.
+import { MolangVariableMap, system } from "@minecraft/server";
+import { SCALE, VANILLA as V } from "./config.js";
+import { scar } from "./scar.js";
+import { FXQ, distance, isAlive, playLayered, rand, safe, shake, vanilla } from "./util.js";
+
+const WHITE = { red: 1, green: 1, blue: 1, alpha: 1 };
+
+/** Spawn partikel dengan warna + variabel angka (size, radius, speed, fall, rate, life). */
+export function big(dim, id, loc, color, vars = {}) {
+  try {
+    const m = new MolangVariableMap();
+    m.setColorRGBA("variable.color", color);
+    for (const [k, v] of Object.entries(vars)) m.setFloat(`variable.${k}`, v);
+    dim.spawnParticle(id, loc, m);
+  } catch {
+    // chunk belum ter-load: abaikan
+  }
+}
+
+function later(t, fn) {
+  system.runTimeout(() => safe("giant", fn), t);
+}
+
+/**
+ * Proyektil raksasa (meteor/bola api/batu) dari `a` ke `b` dalam `ticks`, melengkung setinggi `arc`.
+ * size = jari-jari inti dalam blok. look: "fire" | "rock" | "orb".
+ */
+export function giantProjectile(dim, a, b, ticks, arc, size, color, look, onImpact) {
+  const core = look === "rock" ? "mineadd:hydra_boulder" : "mineadd:hydra_meteor";
+  for (let i = 0; i <= ticks; i++) {
+    later(i, () => {
+      const t = i / ticks;
+      const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + Math.sin(t * Math.PI) * arc, z: a.z + (b.z - a.z) * t };
+      big(dim, core, p, color, { size });
+      if (look !== "rock") big(dim, "mineadd:hydra_meteor_glow", p, color, { size });
+      big(dim, "mineadd:hydra_trail", p, color, { size: size * 0.9 });
+      if (i % 2 === 0) big(dim, "mineadd:hydra_trail_smoke", p, color, { size: size * (look === "rock" ? 0.8 : 1) });
+      if (i % 6 === 0) playLayered(dim, look === "rock" ? ["mob.warden.dig"] : ["mob.ghast.fireball", "mob.blaze.shoot"], p, 6, 0.4);
+    });
+  }
+  later(ticks, onImpact);
+}
+
+/**
+ * Ledakan bencana di titik p, radius R blok: bola api mengembang, jamur asap, 2 cincin rata, tiang cahaya,
+ * ledakan vanilla di sekeliling, gempa kamera, bekas tanah. kind = jenis bekas (scar.js) atau undefined.
+ */
+export function cataclysm(dim, p, R, color, kind) {
+  const g = { x: p.x, y: p.y + 0.3, z: p.z };
+  big(dim, "mineadd:hydra_inferno", { x: p.x, y: p.y + R * 0.15, z: p.z }, color, { size: R });
+  big(dim, "mineadd:hydra_column", { x: p.x, y: p.y + R * 0.8, z: p.z }, color, { size: R });
+  big(dim, "mineadd:hydra_nova", g, color, { size: R * 1.1 });
+  big(dim, "mineadd:hydra_meteor_glow", { x: p.x, y: p.y + 2, z: p.z }, color, { size: R * 0.5 });
+  vanilla(dim, V.boom, { x: p.x, y: p.y + 1, z: p.z });
+  vanilla(dim, V.sonic, { x: p.x, y: p.y + 1, z: p.z });
+  playLayered(dim, ["random.explode", "mob.warden.sonic_boom", "mace.heavy_smash_ground", "ambient.weather.thunder"], p, 10, 0.45);
+  shake(dim, p, R * 4, 1, 1.4);
+  if (kind) scar(dim, p, Math.min(R, 6 * SCALE) * 0.7, kind, 0.55);
+  later(3, () => {
+    big(dim, "mineadd:hydra_inferno_smoke", { x: p.x, y: p.y + R * 0.2, z: p.z }, color, { size: R });
+    big(dim, "mineadd:hydra_nova", { x: p.x, y: p.y + 0.6, z: p.z }, WHITE, { size: R * 0.8 });
+  });
+  // ledakan susulan di tepi radius
+  const n = FXQ.ultra ? 6 : 3;
+  for (let k = 0; k < n; k++) {
+    later(4 + k * 2, () => {
+      const a = (k / n) * Math.PI * 2 + rand(-0.3, 0.3);
+      const q = { x: p.x + Math.cos(a) * R * rand(0.5, 0.9), y: p.y + 1, z: p.z + Math.sin(a) * R * rand(0.5, 0.9) };
+      vanilla(dim, V.boom, q);
+      big(dim, "mineadd:hydra_trail", q, color, { size: R * 0.25 });
+    });
+  }
+  later(8, () => playLayered(dim, ["mob.enderdragon.growl", "mob.wither.break_block"], p, 8, 0.4));
+  // ledakan berantai yang membesar lalu reda, supaya ledakan raksasa terasa lama (bukan sekejap)
+  later(6, () => big(dim, "mineadd:hydra_inferno", { x: p.x + rand(-0.2, 0.2) * R, y: p.y + R * 0.3, z: p.z + rand(-0.2, 0.2) * R }, color, { size: R * 0.8 }));
+  if (FXQ.ultra) later(13, () => big(dim, "mineadd:hydra_inferno", { x: p.x, y: p.y + R * 0.45, z: p.z }, color, { size: R * 0.6 }));
+  // sisa bara/energi di tanah selama ~2 detik
+  for (let k = 0; k < (FXQ.ultra ? 8 : 4); k++) {
+    later(10 + k * 5, () => {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R * 0.8;
+      big(dim, "mineadd:hydra_trail", { x: p.x + Math.cos(a) * d, y: p.y + 0.8, z: p.z + Math.sin(a) * d }, color, { size: R * 0.18 });
+    });
+  }
+}
+
+/**
+ * Hujan dari langit di atas `c`: radius R, selama `secs` detik. kind: "streak" (petir/air/racun), "shard" (es/kristal), "fire".
+ * Awan badai gelap ikut muncul di atasnya. Mengembalikan tinggi awan (untuk efek tambahan).
+ */
+export function skyRain(dim, c, R, secs, color, kind = "streak", density = 1) {
+  const H = Math.max(18, 4 * SCALE + R * 0.6);
+  const top = { x: c.x, y: c.y + H, z: c.z };
+  const id = kind === "shard" ? "mineadd:hydra_rain_shard" : kind === "fire" ? "mineadd:hydra_rain_fire" : "mineadd:hydra_rain";
+  const rate = Math.min(260, R * R * 0.35 * density) * (FXQ.ultra ? 1 : 0.5);
+  const size = kind === "streak" ? 2 + SCALE * 0.5 : 1 + SCALE * 0.45;
+  big(dim, id, top, color, { radius: R, rate, life: secs, speed: kind === "fire" ? 26 : 38, fall: H, size });
+  big(dim, "mineadd:hydra_cloud", { x: top.x, y: top.y + 3, z: top.z }, color, { radius: R * 1.1, rate: Math.max(40, rate), life: secs + 0.5, size: 1.5 + SCALE * 0.7 });
+  playLayered(dim, kind === "fire" ? ["fire.ignite", "mob.blaze.breathe"] : ["ambient.weather.rain", "ambient.weather.thunder"], c, 8, 0.5);
+  return H;
+}
+
+/** Musuh dalam radius r dari p. */
+export function within(enemies, p, r) {
+  return enemies.filter((e) => isAlive(e) && distance(e.location, p) <= r);
+}

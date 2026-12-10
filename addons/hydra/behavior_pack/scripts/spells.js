@@ -1,4 +1,5 @@
 import { FXQ } from "./util.js";
+import { cataclysm, giantProjectile, skyRain, within } from "./giant.js";
 import { EntityDamageCause, system } from "@minecraft/server";
 import { pillar, scar } from "./scar.js";
 import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX, VANILLA as V } from "./config.js";
@@ -325,6 +326,7 @@ function lightning(ctx) {
     tintedRing(dim, P.spark, flat(spot), (2.5 - i * 0.5) * A, color(slot), 12);
     tinted(dim, P.bolt, flat(spot, 0.2), color(slot));
   });
+  skyRain(dim, spot, 4 * A, 2.2, { red: 0.7, green: 0.8, blue: 1, alpha: 1 }, "streak", 0.5);
   later(20, () => {
     const sky = { x: spot.x, y: spot.y + 16 * A, z: spot.z };
     boltPath(dim, sky, spot, color(slot));
@@ -385,6 +387,7 @@ function poisonCloud(ctx) {
     tinted(dim, P.bubble, q, color(slot));
     tinted(dim, P.drop, q, color(slot));
   });
+  later(8, () => skyRain(dim, spot, 3.5 * A, 2.4, color(slot), "streak", 0.8));
   // hujan racun: gumpalan tambahan jatuh di sekitar sasaran
   for (let k = 0; k < 4; k++) {
     later(12 + k * 4, () => {
@@ -763,34 +766,49 @@ function meteorRain(ctx) {
   if (!target || !isAlive(target)) return false;
   const dim = head.dimension;
   const base = { ...target.location };
-  playLayered(dim, ["mob.blaze.shoot", "mob.ghast.charge", "mob.enderdragon.growl"], head.location, 4, 0.6);
-  const spots = [base, ...Array.from({ length: 5 }, () => around(base, 4.5 * A))];
+  const c = color(slot);
+  playLayered(dim, ["mob.blaze.shoot", "mob.ghast.charge", "mob.enderdragon.growl"], head.location, 6, 0.5);
+  // langit terbakar: awan + hujan api di seluruh area selama meteor berjatuhan
+  skyRain(dim, base, 6 * A, 4.5, c, "fire", 0.5);
+  // 5 meteor sedang (lebar ~5 blok) dulu
+  const spots = Array.from({ length: 5 }, () => around(base, 5 * A));
   spots.forEach((p, k) => {
-    later(k * 5, () => {
-      tinted(dim, P.rune, ground(p), RED); // peringatan 1 detik
-      tinted(dim, P.ring, flat(p), RED);
+    later(k * 6, () => {
+      tinted(dim, P.runeBig, ground(p), RED);
+      tintedRing(dim, P.spark, flat(p, 0.3), 2.5 * A, RED, 14);
     });
-    const sky = { x: p.x + rand(-4, 4) * A, y: p.y + 16 * A, z: p.z + rand(-4, 4) * A };
-    repeat(6, 2, (i) => {
-      const t = (i + 1) / 6;
-      const q = add(sky, scale(sub(p, sky), t));
-      tinted(dim, P.flame, q, color(slot));
-      tinted(dim, P.smoke, q, color(slot));
-      if (i === 0) playLayered(dim, ["mob.ghast.fireball"], q, 3, 0.5);
-    }, 8 + k * 5);
-    later(20 + k * 5, () => {
-      vanilla(dim, V.boom, flat(p, 0.5));
-      vanilla(dim, V.lava, flat(p, 0.5));
-      tinted(dim, P.flash, flat(p, 1), color(slot));
-      tinted(dim, P.shockwave, flat(p, 0.2), color(slot));
-      dread(dim, flat(p, 0.5), color(slot));
-      playLayered(dim, ["random.explode", "mob.blaze.death"], p, 4, 0.6);
-      shake(dim, p, 8 * A, 0.4, 0.4);
-      scar(dim, p, 1.6 * A, "fire", 0.7);
-      for (const e of enemies) {
-        if (!isAlive(e) || distance(e.location, p) > 1.7 * A) continue;
-        hit(e, 6 * power, head, EntityDamageCause.fire);
-        safe("meteor fire", () => e.setOnFire(3, true));
+    const sky = { x: p.x + rand(-6, 6) * A, y: p.y + 22 * A, z: p.z + rand(-6, 6) * A };
+    later(6 + k * 6, () =>
+      giantProjectile(dim, sky, p, 20, 0, 0.9 * SCALE, c, "fire", () => {
+        cataclysm(dim, p, 3.5 * A, c, "fire");
+        for (const e of within(enemies, p, 2.5 * A)) {
+          hit(e, 7 * power, head, EntityDamageCause.fire);
+          safe("meteor fire", () => e.setOnFire(4, true));
+        }
+      })
+    );
+  });
+  // lalu SATU meteor raksasa selebar badan Hydra; tanda bahaya raksasa 3 detik sebelumnya
+  // jangkauan visual 35 blok; damage penuh hanya di tengah, makin ke tepi makin kecil (pemain sempat menjauh)
+  const R = 10 * A;
+  later(20, () => {
+    tinted(dim, P.runeBig, ground(base), RED);
+    tintedRing(dim, P.flame, flat(base, 0.4), R, RED, 24);
+    for (const e of enemies) if (e.typeId === "minecraft:player") safe("warn", () => /** @type {any} */ (e).onScreenDisplay.setTitle("§4§l! METEOR !", { subtitle: "§cLari keluar lingkaran merah", fadeInDuration: 2, stayDuration: 30, fadeOutDuration: 6 }));
+  });
+  later(40, () => tintedRing(dim, P.flame, flat(base, 0.4), R, RED, 24));
+  const sky = { x: base.x + 14 * A, y: base.y + 45 * A, z: base.z - 8 * A };
+  later(38, () => {
+    playLayered(dim, ["mob.enderdragon.growl", "mob.wither.spawn"], base, 10, 0.35);
+    giantProjectile(dim, sky, base, 40, 0, 3.2 * SCALE, c, "fire", () => {
+      cataclysm(dim, base, R, c, "fire");
+      later(6, () => cataclysm(dim, base, R * 0.6, RED));
+      for (const e of within(enemies, base, R)) {
+        const k = 1 - distance(e.location, base) / R;
+        hit(e, (4 + 22 * k * k) * power, head, EntityDamageCause.fire);
+        safe("meteor fire", () => e.setOnFire(6, true));
+        const away = normalize(sub(e.location, base));
+        safe("kb", () => e.applyKnockback({ x: away.x * 3.5, z: away.z * 3.5 }, 1.1));
       }
     });
   });
