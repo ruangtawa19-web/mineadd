@@ -321,3 +321,26 @@ test("Ekspor: file sihir di addons/sihir, sisanya di bedrock/", () => {
   assert.ok(files.includes("addons/sihir/behavior_pack/scripts/data/spells/index.js"));
   assert.ok(files.includes("bedrock/behavior_pack/scripts/data/mobs/index.js"));
 });
+
+test("Dokumen db: projectToDocs -> docsToProject bolak-balik utuh", async () => {
+  const { projectToDocs, docsToProject } = await import("../js/store.js");
+  const p = normalizeProject({ namespace: "mineadd", npcs: [{ _uid: "b", _order: 1, id: "y" }, { _uid: "a", _order: 0, id: "x" }] });
+  p.spells.overrides["ignis.bola.C"] = { name: "Z" };
+  const docs = projectToDocs(p);
+  assert.ok(docs.has("npcs/a") && docs.has("proj/spells") && docs.has("proj/spell_overrides"));
+  assert.equal(docs.get("proj/spells").overrides, undefined, "overrides dipisah dari konfigurasi");
+  const back = docsToProject(new Map(JSON.parse(JSON.stringify([...docs]))));
+  assert.deepEqual(back.npcs.map((e) => e.id), ["x", "y"]);
+  assert.equal(back.spells.overrides["ignis.bola.C"].name, "Z");
+});
+
+test("Minta Claude: jawaban diterapkan hanya ke field yang ada & valid", async () => {
+  const { applyEntryAnswer } = await import("../js/ask_entry.js");
+  const { SCHEMAS } = await import("../js/schema.js");
+  const e = { id: "g", name: "G", spawn: { natural: false } };
+  const changed = applyEntryAnswer(SCHEMAS.mobs, e, '```json\n{"health": "45", "rank": "dewa", "spawn": {"natural": true}, "hack": 1, "textureFile": "x"}\n```');
+  assert.deepEqual(changed.sort(), ["health", "spawn.natural"]);
+  assert.equal(e.health, 45);
+  assert.equal(e.rank, undefined, "pilihan di luar daftar ditolak");
+  assert.equal(e.textureFile, undefined);
+});

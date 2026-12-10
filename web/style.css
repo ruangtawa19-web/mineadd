@@ -92,3 +92,8 @@ footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1p
 .pager { display: flex; align-items: center; gap: 6px; }
 .spells h3 { margin: 16px 0 4px; }
 .spells .form { max-width: 520px; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 10; }
+.modal-box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; max-width: 360px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.modal-box p { flex-basis: 100%; margin: 0 0 8px; }
+body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
+.askbox textarea { margin-bottom: 6px; }

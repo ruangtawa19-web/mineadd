@@ -4,7 +4,9 @@ import { KINDS, emptyProject, exportFiles, generateAll, normalizeProject } from 
 import { SCHEMAS } from "./schema.js";
 import { renderSpells } from "./spells_ui.js";
 import { json, slug } from "./util.js";
-import { loadProject, saveProject } from "./store.js";
+import { applyEntryAnswer, entryPrompt } from "./ask_entry.js";
+import { confirmDialog } from "./dialog.js";
+import { openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 
 const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
@@ -39,12 +41,20 @@ const el = (tag, attrs = {}, ...children) => {
 
 // ---------------- penyimpanan ----------------
 let saveTimer;
+/** @type {{kind: string, load: () => Promise<any>, save: (p: any) => Promise<any>, subscribe: (cb: (p: any) => void) => void}} */
+let store;
+const newUid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+/** Beri tiap entri _uid (kunci dokumen db) dan _order (urutan). */
+function stampEntries(p) {
+  for (const k of ["npcs", "mobs", "items", "recipes", "models"]) (p[k] ?? []).forEach((e, i) => ((e._uid ??= newUid()), (e._order = i)));
+  return p;
+}
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
-      await saveProject(state.project);
-      setStatus("Tersimpan otomatis di browser ini.");
+      await store.save(state.project);
+      setStatus(store.kind === "claude" ? "Tersimpan (tersambung Claude)." : "Tersimpan otomatis di browser ini.");
     } catch (err) {
       setStatus(`Gagal simpan otomatis (${err?.name ?? "error"}). Pakai tombol Simpan proyek supaya tidak hilang.`, true);
     }
@@ -161,7 +171,8 @@ function select(i) {
 }
 function add() {
   const list = state.project[state.tab];
-  list.push(structuredClone(SCHEMAS[state.tab].defaults));
+  list.push({ ...structuredClone(SCHEMAS[state.tab].defaults), _uid: newUid() });
+  stampEntries(state.project);
   select(list.length - 1);
   save();
 }
@@ -169,15 +180,18 @@ function duplicate(i) {
   const list = state.project[state.tab];
   const copy = structuredClone(list[i]);
   copy.id = copy.id ? `${copy.id}_salin` : "";
+  copy._uid = newUid();
   list.splice(i + 1, 0, copy);
+  stampEntries(state.project);
   select(i + 1);
   save();
 }
-function remove(i) {
+async function remove(i) {
   const list = state.project[state.tab];
   const name = SCHEMAS[state.tab].title(list[i]);
-  if (!window.confirm(`Hapus "${name}"?`)) return;
+  if (!(await confirmDialog(`Hapus "${name}"?`))) return;
   list.splice(i, 1);
+  stampEntries(state.project);
   state.selected[state.tab] = Math.max(0, Math.min(i, list.length - 1));
   render();
   save();
@@ -191,6 +205,7 @@ function renderForm() {
     form.append(el("p", { class: "muted" }, "Pilih atau tambah entri di kiri."));
     return form;
   }
+  form.append(renderAskBox(entry));
   for (const section of SCHEMAS[state.tab].sections) {
     if (section.show && !section.show(entry)) continue;
     const fs = el("fieldset", {}, el("legend", {}, section.title));
@@ -201,6 +216,40 @@ function renderForm() {
     form.append(fs);
   }
   return form;
+}
+
+/** Kotak Minta Claude: disembunyikan sampai capability sample tersedia (versi claude.ai). */
+function renderAskBox(entry) {
+  const kind = state.tab;
+  const req = el("textarea", { rows: 2, placeholder: "Contoh: goblin gua kecil yang cepat, takut cahaya, drop emas sedikit" });
+  const msg = el("div", { class: "msgs" });
+  const btn = el("button", { type: "button", class: "primary" }, "Minta Claude");
+  const box = el("fieldset", { class: "askbox", hidden: true }, el("legend", {}, "Minta Claude"), req, btn, msg);
+  claudeCapability("sample")().then((sample) => {
+    if (!sample) return;
+    box.hidden = false;
+    btn.onclick = async () => {
+      if (!req.value.trim()) return;
+      btn.disabled = true;
+      msg.replaceChildren(el("p", { class: "muted" }, "Claude sedang mengisi…"));
+      try {
+        const extra =
+          kind === "mobs"
+            ? `ID sihir yang ada (contoh): ${buildSpells(state.project.spells).slice(0, 40).map((s) => s.id).join(", ")}, format <elemen>[+<elemen>].<bentuk>.<kelas>.`
+            : "";
+        const out = await sample(entryPrompt(KINDS[kind].label, SCHEMAS[kind], entry, req.value, extra), { modelTier: "default", cache: false });
+        const changed = applyEntryAnswer(SCHEMAS[kind], entry, out.text);
+        save();
+        render();
+        setStatus(changed.length ? `Claude mengisi ${changed.length} field: ${changed.join(", ")}. Cek sebelum ekspor.` : "Claude tidak mengubah apa pun.");
+      } catch (e) {
+        const code = e?.code;
+        msg.replaceChildren(el("p", { class: "err" }, "✕ ", code === "rate_limited" ? "Terlalu sering, tunggu sebentar." : code === "not_granted" ? "Izin bertanya ke Claude ditolak." : `Gagal: ${e?.message ?? e}`));
+        btn.disabled = false;
+      }
+    };
+  });
+  return box;
 }
 
 function onEdit(rerenderForm = false) {
@@ -454,7 +503,25 @@ function renderExport(main) {
   main.append(box);
 }
 
-function downloadBlob(blob, name) {
+async function downloadBlob(blob, name) {
+  const dl = await claudeCapability("downloads")();
+  if (dl) {
+    try {
+      await dl.save({ filename: name, data: blob });
+      setStatus(`${name} disimpan.`);
+    } catch (e) {
+      const code = e?.code;
+      setStatus(
+        code === "declined"
+          ? "Unduhan dibatalkan."
+          : code === "host_unavailable"
+            ? "Aplikasi ini tidak bisa menyimpan file. Buka halaman ini di browser (claude.ai) untuk mengunduh."
+            : `Unduhan gagal (${code ?? "error"}).`,
+        code !== "declined",
+      );
+    }
+    return;
+  }
   const a = el("a", { href: URL.createObjectURL(blob), download: name });
   document.body.append(a);
   a.click();
@@ -464,7 +531,6 @@ function downloadBlob(blob, name) {
 function downloadZip(files) {
   const bytes = makeZip(files);
   downloadBlob(new Blob([bytes], { type: "application/zip" }), `${state.project.namespace}-generated.zip`);
-  setStatus(`Zip diunduh (${files.length} file).`);
 }
 
 // ---------------- tombol atas ----------------
@@ -489,7 +555,7 @@ function init() {
     const file = ev.target.files?.[0];
     if (!file) return;
     try {
-      state.project = normalizeProject(JSON.parse(await file.text()));
+      state.project = stampEntries(normalizeProject(JSON.parse(await file.text())));
       state.selected = { npcs: 0, mobs: 0, items: 0, recipes: 0 };
       save();
       render();
@@ -499,20 +565,33 @@ function init() {
     }
     ev.target.value = "";
   });
-  $("#reset").addEventListener("click", () => {
-    if (!window.confirm("Hapus semua isi proyek di browser ini? Simpan proyek dulu kalau masih perlu.")) return;
-    state.project = emptyProject();
+  $("#reset").addEventListener("click", async () => {
+    if (!(await confirmDialog("Hapus semua isi proyek? Simpan proyek dulu kalau masih perlu.", "Ya, reset"))) return;
+    state.project = stampEntries(emptyProject());
     state.selected = { npcs: 0, mobs: 0, items: 0, recipes: 0 };
     save();
     render();
   });
   setStatus("Memuat proyek…");
-  loadProject()
-    .then((p) => {
+  openStore()
+    .then(async (st) => {
+      store = st;
+      const p = await store.load();
       if (p) state.project = normalizeProject(p);
-      setStatus("Siap.");
+      stampEntries(state.project);
+      document.body.dataset.store = store.kind;
+      setStatus(store.kind === "claude" ? "Siap. Tersambung Claude: perubahanmu bisa dibaca Claude, dan ubahan Claude muncul di sini." : "Siap.");
+      store.subscribe((remote) => {
+        state.project = stampEntries(normalizeProject(remote));
+        render();
+        setStatus("Data diperbarui dari luar (Claude atau perangkat lain).");
+      });
     })
-    .catch(() => setStatus("Penyimpanan browser tidak bisa dibuka (mode privat?). Pakai Simpan/Buka proyek manual.", true))
+    .catch((err) => {
+      console.warn(err);
+      setStatus("Penyimpanan tidak bisa dibuka. Pakai Simpan/Buka proyek manual.", true);
+      store = { kind: "none", load: async () => undefined, save: async () => {}, subscribe: () => {} };
+    })
     .finally(render);
 }
 

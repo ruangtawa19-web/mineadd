@@ -1,4 +1,5 @@
 // Tab Sihir: bagian (elemen/bentuk/kelas), gabungan, aturan, daftar sihir, dan bantuan Claude.
+import { confirmDialog } from "./dialog.js";
 import { COMBO_EFFECTS, SHAPE_KINDS, applySpellImport, buildSpells, spellPrompt, syncCombos, validateSpellConfig } from "./gen/spell.js";
 
 const PAGE = 100;
@@ -169,8 +170,8 @@ export function renderSpells(main, ctx) {
   if (ui.sub === "daftar") renderList(body, cfg, ctx, changed);
   if (ui.sub === "claude") renderClaude(body, cfg, ctx, rerender);
 
-  function confirmRemove(what, fn) {
-    if (!window.confirm(`Hapus ${what}? Semua sihir yang memakainya ikut hilang.`)) return;
+  async function confirmRemove(what, fn) {
+    if (!(await confirmDialog(`Hapus ${what}? Semua sihir yang memakainya ikut hilang.`))) return;
     fn();
     changed(true);
   }

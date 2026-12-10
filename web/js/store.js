@@ -1,20 +1,32 @@
-// Simpan proyek di IndexedDB. Kuota jauh lebih besar dari localStorage (~5 MB),
-// jadi tetap muat untuk ribuan entri plus gambar tekstur.
-const DB = "mineadd-generator";
+// Penyimpanan proyek.
+// - Di claude.ai (versi Artifact): database artifact (db). Claude di thread mana pun bisa membaca
+//   dan mengubah data yang sama lewat tool db_*, dan perubahan dari Claude langsung muncul di sini.
+// - Di tempat lain (GitHub Pages, lokal): IndexedDB browser ini saja.
+//
+// Susunan dokumen di db (penting untuk Claude yang membaca/menulis langsung):
+//   proj/meta                 { namespace, version }
+//   proj/spells               konfigurasi sihir tanpa overrides { elements, shapes, classes, combos, rules }
+//   proj/spell_overrides      { overrides: { "<id sihir>": {...} } }
+//   npcs/<_uid>, mobs/<_uid>, items/<_uid>, recipes/<_uid>, models/<_uid>   satu entri per dokumen
+
+export const KIND_KEYS = ["npcs", "mobs", "items", "recipes", "models"];
+
+// ---------------- IndexedDB ----------------
+const IDB = "mineadd-generator";
 const STORE = "projects";
 const KEY = "current";
 
-function open() {
+function idbOpen() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
+    const req = indexedDB.open(IDB, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function tx(mode, fn) {
-  const db = await open();
+async function idbTx(mode, fn) {
+  const db = await idbOpen();
   try {
     return await new Promise((resolve, reject) => {
       const t = db.transaction(STORE, mode);
@@ -28,10 +40,138 @@ async function tx(mode, fn) {
   }
 }
 
-export function loadProject() {
-  return tx("readonly", (s) => s.get(KEY));
+const idbStore = {
+  kind: "browser",
+  load: () => idbTx("readonly", (s) => s.get(KEY)),
+  save: (p) => idbTx("readwrite", (s) => s.put(p, KEY)),
+  subscribe: () => {},
+};
+
+// ---------------- db artifact ----------------
+
+/** Pecah proyek jadi {path -> data}. Dipakai juga oleh tes. */
+export function projectToDocs(project) {
+  const docs = new Map();
+  docs.set("proj/meta", { namespace: project.namespace, version: project.version });
+  const { overrides, ...spells } = project.spells ?? {};
+  docs.set("proj/spells", spells);
+  docs.set("proj/spell_overrides", { overrides: overrides ?? {} });
+  for (const k of KIND_KEYS) for (const e of project[k] ?? []) docs.set(`${k}/${e._uid}`, e);
+  return docs;
 }
 
-export function saveProject(project) {
-  return tx("readwrite", (s) => s.put(project, KEY));
+/** Kebalikan projectToDocs. Urutan entri mengikuti field _order. */
+export function docsToProject(docs) {
+  const meta = docs.get("proj/meta") ?? {};
+  const spells = docs.get("proj/spells");
+  const p = {
+    version: meta.version ?? 1,
+    namespace: meta.namespace ?? "mineadd",
+    spells: spells ? { ...spells, overrides: docs.get("proj/spell_overrides")?.overrides ?? {} } : undefined,
+  };
+  for (const k of KIND_KEYS) {
+    p[k] = [...docs]
+      .filter(([path]) => path.startsWith(`${k}/`))
+      .map(([, d]) => d)
+      .sort((a, b) => (a._order ?? 0) - (b._order ?? 0));
+  }
+  return p;
+}
+
+function makeDbStore(db) {
+  /** path -> JSON terakhir yang diketahui sama di server */
+  const known = new Map();
+  let writing = Promise.resolve();
+  let onRemote = () => {};
+  let applyingRemote = false;
+
+  async function readAll() {
+    const docs = new Map();
+    for (const path of ["proj/meta", "proj/spells", "proj/spell_overrides"]) {
+      const snap = await db.doc(path).get();
+      if (snap.exists) docs.set(path, snap.data());
+    }
+    for (const k of KIND_KEYS) {
+      const q = await db.collection(k).get();
+      for (const s of q.docs) docs.set(`${k}/${s.id}`, s.data());
+    }
+    return docs;
+  }
+
+  return {
+    kind: "claude",
+    async load() {
+      const docs = await readAll();
+      for (const [path, d] of docs) known.set(path, JSON.stringify(d));
+      if (!docs.has("proj/meta")) return undefined; // db kosong: proyek baru
+      return docsToProject(docs);
+    },
+    save(project) {
+      if (applyingRemote) return writing;
+      const docs = projectToDocs(project);
+      writing = writing.then(async () => {
+        for (const [path, d] of docs) {
+          const s = JSON.stringify(d);
+          if (known.get(path) === s) continue;
+          await db.doc(path).set(JSON.parse(s));
+          known.set(path, s);
+        }
+        for (const path of [...known.keys()]) {
+          if (!docs.has(path) && !path.startsWith("proj/")) {
+            await db.doc(path).delete();
+            known.delete(path);
+          }
+        }
+      });
+      return writing;
+    },
+    /** Panggil cb(project) kalau data diubah dari luar (Claude / perangkat lain). */
+    subscribe(cb) {
+      onRemote = cb;
+      let timer;
+      const changed = (path, data) => {
+        const s = data === undefined ? undefined : JSON.stringify(data);
+        if (known.get(path) === s) return;
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          const docs = await readAll();
+          known.clear();
+          for (const [p, d] of docs) known.set(p, JSON.stringify(d));
+          applyingRemote = true;
+          try {
+            onRemote(docsToProject(docs));
+          } finally {
+            applyingRemote = false;
+          }
+        }, 400);
+      };
+      for (const path of ["proj/meta", "proj/spells", "proj/spell_overrides"]) {
+        db.doc(path).onSnapshot((snap) => {
+          if (snap.metadata?.hasPendingWrites) return;
+          changed(path, snap.exists ? snap.data() : undefined);
+        });
+      }
+      for (const k of KIND_KEYS) {
+        db.collection(k).onSnapshot((q) => {
+          if (q.metadata?.hasPendingWrites) return;
+          const seen = new Set();
+          for (const s of q.docs) {
+            seen.add(`${k}/${s.id}`);
+            changed(`${k}/${s.id}`, s.data());
+          }
+          for (const path of known.keys()) if (path.startsWith(`${k}/`) && !seen.has(path)) changed(path, undefined);
+        });
+      }
+    },
+  };
+}
+
+/** Pilih penyimpanan: db artifact kalau ada, selain itu IndexedDB. */
+export async function openStore() {
+  const c = /** @type {any} */ (globalThis).claude;
+  if (c && typeof c.use === "function") {
+    const db = await Promise.race([c.use("db").catch(() => null), new Promise((r) => setTimeout(() => r(null), 15000))]);
+    if (db) return makeDbStore(db);
+  }
+  return idbStore;
 }
