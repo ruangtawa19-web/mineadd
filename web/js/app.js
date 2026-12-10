@@ -104,6 +104,7 @@ function render() {
   $("#namespace").value = state.project.namespace;
   const main = $("#main");
   main.replaceChildren();
+  main.removeAttribute("data-pane");
   if (state.tab === "export") return renderExport(main);
   if (state.tab === "spells") {
     return renderSpells(main, {
@@ -117,6 +118,12 @@ function render() {
     });
   }
   const has3d = ["models", "vfx", "sfx", "mobs", "npcs"].includes(state.tab);
+  // HP: satu panel sekaligus (Daftar / Edit / Pratinjau). Di layar lebar tombol ini disembunyikan CSS.
+  if (!state.project[state.tab].length) state.pane = "list";
+  state.pane ??= "edit";
+  main.dataset.pane = state.pane;
+  const paneBtn = (k, label) => el("button", { type: "button", class: state.pane === k ? "active" : "", onclick: () => ((state.pane = k), (main.dataset.pane = k), [...main.querySelectorAll(".panes button")].forEach((b) => b.classList.toggle("active", b.dataset.k === k)), k === "view" && has3d && schedule3d(0)), "data-k": k }, label);
+  main.append(el("div", { class: "panes" }, paneBtn("list", `Daftar (${state.project[state.tab].length})`), paneBtn("edit", "Edit"), paneBtn("view", has3d ? "Pratinjau" : "Hasil")));
   main.append(renderList(), el("div", { class: "editor" }, renderForm(), el("div", { class: "side" }, has3d ? el("div", { id: "view3d" }) : null, el("div", { id: "preview" }))));
   if (has3d) schedule3d(0);
   renderPreview();
@@ -174,6 +181,7 @@ function renderList() {
 function select(i) {
   state.selected[state.tab] = i;
   state.previewFile = 0;
+  state.pane = "edit";
   render();
 }
 function add() {
@@ -770,9 +778,18 @@ function init() {
     b.addEventListener("click", () => {
       state.tab = b.dataset.tab;
       state.previewFile = 0;
+      state.pane = undefined;
       render();
     });
   }
+  const top = $(".top");
+  $("#menu-toggle").addEventListener("click", () => {
+    const open = top.classList.toggle("open");
+    $("#menu-toggle").setAttribute("aria-expanded", String(open));
+  });
+  $("#actions").addEventListener("click", (ev) => {
+    if (ev.target.closest("button, label")) top.classList.remove("open");
+  });
   $("#namespace").addEventListener("input", (ev) => {
     state.project.namespace = ev.target.value.trim();
     save();
