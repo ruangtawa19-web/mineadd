@@ -20,10 +20,11 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 RP = os.path.join(ROOT, "resource_pack")
 
 # Penanda judul. Harus sama dengan MARK8/MARK6 di behavior_pack/scripts/main.js.
+MARK10 = "§1§0§r"  # roda 10 slot (loadout) + tombol tengah
 MARK8 = "§1§8§r"  # roda 8 slot + tombol tengah
 MARK6 = "§1§6§r"  # roda 5 slot + tombol tengah
 
-WHEEL = 176  # ukuran roda (satuan UI; layar HP landscape kira-kira setinggi 240-260)
+WHEEL = 190  # ukuran roda (satuan UI; layar HP landscape kira-kira setinggi 240-260)
 SLOT = 34
 TEX = "textures/ui/mineadd_roda"
 
@@ -70,8 +71,8 @@ def slot_button(name, index, x, y, center=False):
         "name": {
             "type": "label",
             "text": "#form_button_text",
-            "size": [90, "default"],
-            "font_scale_factor": 0.8,
+            "size": [64, "default"],
+            "font_scale_factor": 0.7,
             "color": [1, 1, 1],
             "shadow": True,
             "text_alignment": "center",
@@ -174,7 +175,8 @@ def wheel(mark, ring_count, radius):
 
 
 def server_form():
-    hide_vanilla = f"(((#title_text - '{MARK8}') = #title_text) and ((#title_text - '{MARK6}') = #title_text))"
+    hide_vanilla = " and ".join(f"((#title_text - '{m}') = #title_text)" for m in (MARK10, MARK8, MARK6))
+    hide_vanilla = f"({hide_vanilla})"
     return {
         "namespace": "server_form",
         "main_screen_content": {
@@ -183,6 +185,7 @@ def server_form():
                     "array_name": "controls",
                     "operation": "insert_back",
                     "value": [
+                        {"mineadd_roda10@server_form.mineadd_roda10": {}},
                         {"mineadd_roda8@server_form.mineadd_roda8": {}},
                         {"mineadd_roda6@server_form.mineadd_roda6": {}},
                     ],
@@ -211,8 +214,9 @@ def server_form():
                 }
             ],
         },
-        "mineadd_roda8": wheel(MARK8, 8, 62),
-        "mineadd_roda6": wheel(MARK6, 5, 58),
+        "mineadd_roda10": wheel(MARK10, 10, 72),
+        "mineadd_roda8": wheel(MARK8, 8, 66),
+        "mineadd_roda6": wheel(MARK6, 5, 62),
     }
 
 
