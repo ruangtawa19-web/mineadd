@@ -17,7 +17,7 @@ const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, 
 const parse = (res, suffix) => JSON.parse(res.files.find((f) => f.path.endsWith(suffix)).content);
 
 test("NPC default dengan id aria sama persis dengan entity Aria buatan tangan di prototipe", () => {
-  const res = generateNpc({ id: "aria", name: "Aria" }, P);
+  const res = generateNpc({ id: "aria", name: "Aria", model: "humanoid" }, P);
   assert.deepEqual(res.errors, []);
   assert.deepEqual(parse(res, "entities/companion_aria.json"), fixture("companion_aria.json"));
   assert.deepEqual(parse(res, "companion_aria.entity.json"), fixture("companion_aria.entity.json"));
@@ -175,7 +175,7 @@ test("Kontrak dengan add-on: resep grid hasil generator lolos validasi runtime b
 test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const p = emptyProject();
   for (let i = 0; i < 3000; i++) {
-    p.npcs.push({ id: `mob_${i}`, name: `Mob ${i}` });
+    p.npcs.push({ id: `mob_${i}`, name: `Mob ${i}`, model: "humanoid" });
     p.items.push({ id: `item_${i}`, name: `Item ${i}` });
   }
   const t0 = Date.now();
@@ -391,4 +391,15 @@ test("vfx: preset & butiran blok jadi partikel Bedrock valid", async () => {
   assert.equal(blk.files.length, 1, "tekstur blok vanilla tidak ikut diekspor");
   assert.equal(JSON.parse(blk.files[0].content).particle_effect.description.basic_render_parameters.texture, "textures/blocks/stone");
   assert.ok(buildVfx({ ...VFX_DEFAULTS, id: "x", texSource: "blok", block: "gak_ada" }).errors.length);
+});
+
+test("mob/NPC baru otomatis punya model kotak-kotak", async () => {
+  const { MOB_DEFAULTS } = await import("../js/gen/mob.js");
+  const P2 = emptyProject();
+  const res = generateMob({ ...structuredClone(MOB_DEFAULTS), id: "goblin", name: "Goblin", autoTemplate: "laba", rank: "bos" }, P2, { models: new Map() });
+  assert.deepEqual(res.errors, []);
+  assert.ok(res.files.some((f) => f.path.endsWith("goblin.geo.json")));
+  const npc = generateNpc({ id: "lyra", name: "Lyra", model: "auto" }, P2, { models: new Map() });
+  assert.deepEqual(npc.errors, []);
+  assert.ok(npc.files.some((f) => f.path.endsWith(".png")));
 });

@@ -635,3 +635,19 @@ export function generateModel(input) {
     warnings: [...m.warnings, `Info: ${m.stats.cubes} kubus, ${m.stats.bones} bone, tekstur ${m.stats.texture}. Pakai di form Mob/NPC: Model → "Dari generator model".`],
   };
 }
+
+const shade = (hex, k) =>
+  "#" + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, "0")).join("");
+
+/**
+ * Model otomatis untuk mob/NPC yang belum punya model sendiri: dari template + warna spawn egg.
+ * Bos/minibos otomatis memakai detail tinggi.
+ */
+export function autoModelSpec(n) {
+  const base = /^#[0-9a-fA-F]{6}$/.test(n.eggBase ?? "") ? n.eggBase : MODEL_DEFAULTS.main;
+  const over = /^#[0-9a-fA-F]{6}$/.test(n.eggOverlay ?? "") ? n.eggOverlay : MODEL_DEFAULTS.accent;
+  const detail = n.autoDetail || (n.rank === "bos" ? "bos" : n.rank === "minibos" || n.rank === "elit" ? "tinggi" : "biasa");
+  const spec = { ...structuredClone(MODEL_DEFAULTS), id: `auto_${n.id || "x"}`, name: n.name || "", main: base, second: shade(base, 0.7), accent: over, detail, seed: n.autoSeed ?? 1 };
+  if (n.autoPattern) spec.pattern = n.autoPattern;
+  return applyTemplate(spec, TEMPLATES[n.autoTemplate] ? n.autoTemplate : "humanoid");
+}

@@ -1,4 +1,4 @@
-import { COLOR_KEYS, PART_TYPES, applyTemplate, buildModel } from "./gen/model.js";
+import { COLOR_KEYS, PART_TYPES, applyTemplate, autoModelSpec, buildModel } from "./gen/model.js";
 import { gridSize } from "./gen/recipe.js";
 import { buildSpells } from "./gen/spell.js";
 import { VFX_DEFAULTS, buildVfx } from "./gen/vfx.js";
@@ -8,7 +8,7 @@ import { renderSpells } from "./spells_ui.js";
 import { json, slug } from "./util.js";
 import { applyEntryAnswer, entryPrompt } from "./ask_entry.js";
 import { confirmDialog } from "./dialog.js";
-import { openStore } from "./store.js";
+import { KIND_KEYS, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 
 const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
@@ -48,7 +48,7 @@ let store;
 const newUid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 /** Beri tiap entri _uid (kunci dokumen db) dan _order (urutan). */
 function stampEntries(p) {
-  for (const k of ["npcs", "mobs", "items", "recipes", "models"]) (p[k] ?? []).forEach((e, i) => ((e._uid ??= newUid()), (e._order = i)));
+  for (const k of KIND_KEYS) (p[k] ?? []).forEach((e, i) => ((e._uid ??= newUid()), (e._order = i)));
   return p;
 }
 function save() {
@@ -366,6 +366,21 @@ function renderField(entry, f) {
     case "parts":
       input = renderParts(entry);
       break;
+    case "action":
+      input = el(
+        "button",
+        {
+          id,
+          type: "button",
+          onclick: () => {
+            const msg = f.run(entry, state.project);
+            if (msg) setStatus(msg);
+            onEdit(true);
+          },
+        },
+        f.button,
+      );
+      break;
     case "checkbox":
       return el(
         "div",
@@ -517,6 +532,11 @@ function previewSource(entry) {
   if (state.tab === "models") {
     const m = buildModel({ ...SCHEMAS.models.defaults, ...entry, id: entry.id || "pratinjau" });
     return m.errors.length ? { error: m.errors.join(" ") } : { geo: m.geo, png: m.png, anim: m.anim, info: m.stats };
+  }
+  if (entry.model === "auto") {
+    const m = buildModel(autoModelSpec({ ...SCHEMAS[state.tab].defaults, ...entry }));
+    if (m.errors.length) return { error: m.errors.join(" ") };
+    return { geo: m.geo, png: entry.textureFile?.dataUrl ?? m.png, anim: m.anim, info: m.stats };
   }
   if (entry.model === "gen") {
     const spec = modelMap(state.project).get(entry.modelRef);

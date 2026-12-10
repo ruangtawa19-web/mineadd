@@ -1,10 +1,24 @@
 // Deskripsi form tiap jenis konten. app.js membangun form dari sini.
 import { ITEM_DEFAULTS } from "./gen/item.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./gen/mob.js";
-import { DETAILS, MODEL_DEFAULTS, PATTERNS, TEMPLATES } from "./gen/model.js";
+import { DETAILS, MODEL_DEFAULTS, PATTERNS, TEMPLATES, autoModelSpec } from "./gen/model.js";
 import { NPC_DEFAULTS } from "./gen/npc.js";
 import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
+
+/** Salin model otomatis ke tab Model, lalu entri ini memakai model itu. */
+function copyAutoModel(entry, project) {
+  if (!entry.id) return "Isi ID dulu.";
+  let id = entry.id;
+  for (let i = 2; project.models.some((m) => m.id === id); i++) id = `${entry.id}_${i}`;
+  const spec = autoModelSpec(entry);
+  spec.id = id;
+  spec.name = entry.name || id;
+  project.models.push(spec);
+  entry.model = "gen";
+  entry.modelRef = id;
+  return `Model "${id}" dibuat di tab Model.`;
+}
 
 /** Pilihan model diisi dari proyek saat form digambar (lihat app.js: options boleh fungsi). */
 const modelOptions = (project) => [["", "— pilih —"], ...(project?.models ?? []).filter((m) => m.id).map((m) => [m.id, m.name || m.id])];
@@ -136,11 +150,15 @@ export const SCHEMAS = {
             label: "Model",
             type: "select",
             options: [
-              ["humanoid", "Humanoid bawaan"],
-              ["gen", "Dari generator model (tab Model)"],
+              ["auto", "Otomatis (kotak-kotak dari template)"],
+              ["gen", "Dari tab Model (bisa diedit detail)"],
+              ["humanoid", "Humanoid bawaan Minecraft"],
               ["custom", "Model sendiri dari Blockbench (.geo.json)"],
             ],
           },
+          { key: "autoTemplate", label: "Bentuk tubuh", type: "select", options: Object.entries(TEMPLATES).map(([k, t]) => [k, t.label]), show: (e) => e.model === "auto" },
+          { key: "autoDetail", label: "Detail model", type: "select", options: [["", "Ikut tingkat (bos = paling detail)"], ...Object.entries(DETAILS)], show: (e) => e.model === "auto" },
+          { key: "_makeModel", label: "Ingin ubah bagian tubuh satu per satu?", type: "action", button: "Salin ke tab Model untuk diedit", run: copyAutoModel, show: (e) => e.model === "auto", help: "Warna model diambil dari warna spawn egg." },
           { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },
           { key: "animFile", label: "Animasi .animation.json (opsional)", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom", help: "Dari Blockbench. Nama animasi berisi idle / walk / attack dipakai otomatis." },
@@ -200,10 +218,14 @@ export const SCHEMAS = {
         title: "Model & tekstur",
         fields: [
           { key: "model", label: "Model", type: "select", options: [
-              ["humanoid", "Humanoid bawaan"],
-              ["gen", "Dari generator model (tab Model)"],
+              ["auto", "Otomatis (kotak-kotak dari template)"],
+              ["gen", "Dari tab Model (bisa diedit detail)"],
+              ["humanoid", "Humanoid bawaan Minecraft"],
               ["custom", "Model sendiri dari Blockbench (.geo.json)"],
             ] },
+          { key: "autoTemplate", label: "Bentuk tubuh", type: "select", options: Object.entries(TEMPLATES).map(([k, t]) => [k, t.label]), show: (e) => e.model === "auto" },
+          { key: "autoDetail", label: "Detail model", type: "select", options: [["", "Ikut tingkat (bos = paling detail)"], ...Object.entries(DETAILS)], show: (e) => e.model === "auto" },
+          { key: "_makeModel", label: "Ingin ubah bagian tubuh satu per satu?", type: "action", button: "Salin ke tab Model untuk diedit", run: copyAutoModel, show: (e) => e.model === "auto", help: "Warna model diambil dari warna spawn egg." },
           { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },
           { key: "animFile", label: "Animasi .animation.json (opsional)", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom", help: "Nama animasi berisi idle / walk / attack dipakai otomatis." },

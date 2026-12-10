@@ -142,15 +142,15 @@ export function visualFiles(n, o) {
  * @param {Map<string, object> | undefined} models id model -> spesifikasi
  * @param {(spec: object) => any} modelAsUpload
  */
-export function resolveGenModel(n, models, modelAsUpload, errors, warnings) {
-  if (n.model !== "gen") return n;
-  const spec = models?.get(n.modelRef);
+export function resolveGenModel(n, models, modelAsUpload, errors, warnings, autoSpec) {
+  if (n.model !== "gen" && n.model !== "auto") return n;
+  const spec = n.model === "auto" ? autoSpec?.(n) : models?.get(n.modelRef);
   if (!spec) {
     errors.push(n.modelRef ? `Model "${n.modelRef}" tidak ada di tab Model.` : "Pilih model dari tab Model.");
     return { ...n, model: "humanoid" };
   }
   const up = modelAsUpload(spec);
-  errors.push(...up.errors.map((e) => `Model ${n.modelRef}: ${e}`));
+  errors.push(...up.errors.map((e) => `Model ${n.model === "auto" ? "otomatis" : n.modelRef}: ${e}`));
   warnings.push(...up.warnings);
   return { ...n, model: "custom", geoFile: up.geoFile, animFile: up.animFile, textureBytes: up.textureBytes, humanoidBones: false };
 }
