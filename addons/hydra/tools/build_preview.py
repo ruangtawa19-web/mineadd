@@ -72,7 +72,12 @@ def main():
             with open(os.path.join(RP, t + ".png"), "rb") as f:
                 sheets[t] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
-    data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "headAt": head_at, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks, "scale": scale}
+    # ikon item/sihir untuk tiruan layar sihir (form Bedrock) di preview
+    icons = {}
+    for f in glob.glob(os.path.join(RP, "textures", "items", "mineadd_*.png")):
+        with open(f, "rb") as fh:
+            icons["textures/items/" + os.path.basename(f)[:-4]] = "data:image/png;base64," + base64.b64encode(fh.read()).decode()
+    data = {"icons": icons, "geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "headAt": head_at, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks, "scale": scale}
     html = open(os.path.join(HERE, "preview_template.html"), encoding="utf-8").read()
     # Skill tambahan: kode asli skills3.js dibundel (esbuild) dengan pengganti API Minecraft.
     bundle = subprocess.run(["node", os.path.join(HERE, "bundle_preview.mjs")], check=True, capture_output=True, text=True).stdout

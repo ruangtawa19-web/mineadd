@@ -797,13 +797,13 @@ const UI_MARK = "§p§s§r"; // penanda judul: resource_pack/ui/server_form.json
  * (kelas C/B/A) atau jadikan sihir aktif lalu tahan tongkat (S/SS/Legendaris).
  * Tanpa resource pack (atau kalau JSON UI gagal) form ini tetap tampil sebagai daftar tombol biasa.
  */
-function openSpellUI(p, tier) {
+export function openSpellUI(p, tier) {
   const st = STAFFS[tier];
   const cur = picked(p);
   const bars = Math.round(mana(p) / 5);
   const form = new ActionFormData()
     .title(`${UI_MARK}§l§5Sihir §r§7- ${st.name}`)
-    .body(`§bMana §b${"|".repeat(bars)}§8${"|".repeat(20 - bars)} §f${Math.floor(mana(p))}/100   §7Aktif: §e${nameOf(cur.el, cur.rank)}\n§7Ketuk ikon = rapal. Kelas S/SS: pilih, lalu tahan tongkat.`);
+    .body(`§9Mana §3${"|".repeat(bars)}§7${"|".repeat(20 - bars)} §0${Math.floor(mana(p))}/100   §8Aktif: §5${nameOf(cur.el, cur.rank)}\n§8Ketuk ikon = rapal. Kelas S/SS: pilih, lalu tahan tongkat.`);
   KEYS.forEach((k, i) => form.button(`§l${EL_NAMES[i]}`, `textures/items/mineadd_el_${k}`));
   const cds = cooldown.get(p.id) ?? [];
   const now = system.currentTick;

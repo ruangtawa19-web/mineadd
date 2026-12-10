@@ -36,11 +36,28 @@ label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);ma
 input[type=range]{flex:1;accent-color:var(--acc)}
 .note{font-size:12px;color:var(--dim);margin-top:14px}
 @media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:58vh minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}}
+/* tiruan form Bedrock (ukuran dalam "piksel GUI" x --g) */
+#mcform{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:5}
+#mcform.on{display:flex}
+.mcf{--g:2.2px;width:calc(318*var(--g));max-height:calc(100% - 20px);background:#c6c6c6;border:calc(var(--g)) solid #1e1e1f;box-shadow:inset calc(var(--g)) calc(var(--g)) 0 #fff,inset calc(-1*var(--g)) calc(-1*var(--g)) 0 #555;color:#313233;font:700 calc(7*var(--g))/1.25 "Courier New",monospace;display:flex;flex-direction:column;image-rendering:pixelated}
+.mcf.list{width:calc(225*var(--g))}
+.mcf .tt{display:flex;align-items:center;justify-content:space-between;padding:calc(3*var(--g)) calc(5*var(--g));font-size:calc(8*var(--g))}
+.mcf .x{min-height:0;padding:0 calc(3*var(--g));background:#c6c6c6;border:calc(var(--g)*.7) solid #1e1e1f;border-radius:0;color:#313233;font:inherit}
+.mcf .bd{padding:0 calc(5*var(--g)) calc(3*var(--g));font-size:calc(6*var(--g));font-weight:400;white-space:pre-wrap}
+.mcf .sc{overflow:auto;padding:0 calc(4*var(--g)) calc(4*var(--g))}
+.mcf .grid{display:grid;grid-template-columns:repeat(7,calc(41*var(--g)));gap:calc(2*var(--g));justify-content:center}
+.mcf .cell,.mcf .lb{min-height:0;border-radius:0;background:#d0d1d4;border:calc(var(--g)*.7) solid #1e1e1f;box-shadow:inset 0 calc(-2*var(--g)) 0 #58585a;padding:calc(2*var(--g)) calc(1*var(--g)) calc(3*var(--g));color:#fff;font:400 calc(4.4*var(--g))/1.1 "Courier New",monospace;display:flex;flex-direction:column;align-items:center;gap:calc(1*var(--g));height:calc(32*var(--g))}
+.mcf .cell:hover,.mcf .lb:hover{background:#b1b2b5}
+.mcf .cell img{width:calc(16*var(--g));height:calc(16*var(--g));image-rendering:pixelated}
+.mcf .cell span{text-shadow:calc(.6*var(--g)) calc(.6*var(--g)) 0 #3f3f3f;text-align:center;word-break:break-word}
+.mcf .lb{flex-direction:row;height:calc(32*var(--g));width:100%;margin-bottom:calc(2*var(--g));font-size:calc(6*var(--g));justify-content:flex-start;gap:calc(4*var(--g))}
+.mcf .lb img{width:calc(32*var(--g));height:calc(32*var(--g));image-rendering:pixelated}
+#actbar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font:700 14px "Courier New",monospace;text-shadow:1px 1px 0 #222;white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
 <div class="app">
-  <div id="view"><div class="hud"><b>Hydra Tujuh Kepala</b>Seret untuk memutar, scroll atau cubit untuk zoom.</div><div id="skillname" aria-live="polite"></div></div>
+  <div id="view"><div class="hud"><b>Hydra Tujuh Kepala</b>Seret untuk memutar, scroll atau cubit untuk zoom.</div><div id="skillname" aria-live="polite"></div><div id="actbar" aria-live="polite"></div><div id="mcform"></div></div>
   <aside>
     <h2>Animasi</h2>
     <div class="row">
@@ -68,6 +85,8 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button id="b-roar">Raung</button>
       <button id="b-fall">Tumbang</button>
     </div>
+    <h2>Layar sihir (tiruan tampilan di game)</h2>
+    <div class="row" id="spellui"></div>
     <h2>Sihir player (dari boneka ke Hydra)</h2>
     <div id="pspells"></div>
     <h2>Skill tubuh</h2>
@@ -784,7 +803,10 @@ const mcTarget = mkEnt({
   getHeadLocation() { return { x: dummy.position.x, y: 1.6, z: dummy.position.z }; },
   getComponent: (k) => (k.includes("health") ? hpComp : undefined),
   getVelocity: () => ({ x: 0, y: 0, z: 0 }),
-  onScreenDisplay: { setActionBar() {}, setTitle() {} },
+  onScreenDisplay: { setActionBar: (t) => actbar(t), setTitle: (t) => actbar(t), setSubtitle() {} },
+  _props: { "mineadd:mana": 100 },
+  getDynamicProperty(k) { return this._props[k]; },
+  setDynamicProperty(k, v) { this._props[k] = v; },
 });
 // Badan di preview bisa diputar (Ekor Berputar) dan melompat (Lompatan Bumi) seperti di game, lalu kembali ke tempat.
 let mcYaw = 180, leap = null;
@@ -981,6 +1003,48 @@ const mcPlayer = mkEnt({
 const pdim = Object.create(mcDim);
 pdim.getEntities = (o) => (o?.type === "mineadd:hydra_head" ? mcHeads.filter((_, i) => alive(i)) : [mcBody]);
 Object.defineProperty(mcPlayer, "dimension", { value: pdim });
+// ---- tiruan form Bedrock: dipakai openSpellUI() asli dari player_magic.js
+const MC_COL = { 0: "#000", 1: "#00a", 2: "#0a0", 3: "#0aa", 4: "#a00", 5: "#a0a", 6: "#fa0", 7: "#aaa", 8: "#555", 9: "#55f", a: "#5f5", b: "#5ff", c: "#f55", d: "#f5f", e: "#ff5", f: "#fff", g: "#ddd605", p: "#deb12d", s: "#2cbaa8" };
+function mcText(t, base = "") {
+  let out = "", col = base, bold = false;
+  const parts = String(t).split("§");
+  out += esc(parts[0]);
+  for (const part of parts.slice(1)) {
+    const c = part[0], rest = part.slice(1);
+    if (c === "l") bold = true;
+    else if (c === "r") { col = base; bold = false; }
+    else if (MC_COL[c]) col = MC_COL[c];
+    if (rest) out += `<span style="${col ? "color:" + col + ";" : ""}${bold ? "font-weight:700;" : ""}">${esc(rest)}</span>`;
+  }
+  return out.replace(/\n/g, "<br>");
+}
+function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
+let actT = 0;
+function actbar(t) { const el = document.getElementById("actbar"); el.innerHTML = mcText(t, "#fff"); clearTimeout(actT); actT = setTimeout(() => (el.innerHTML = ""), 2500); }
+const ICON = (p) => DATA.icons[p] ?? "";
+globalThis.__MCFORM = (form) => new Promise((resolve) => {
+  const box = document.getElementById("mcform");
+  const spell = form.t.includes("§p§s§r");
+  const title = form.t.replace("§p§s§r", "");
+  const items = form.buttons.map((b, i) => spell
+    ? `<button class="cell" data-i="${i}"><img alt="" src="${ICON(b.icon)}"><span>${mcText(b.text, "#fff")}</span></button>`
+    : `<button class="lb" data-i="${i}"><img alt="" src="${ICON(b.icon)}"><span>${mcText(b.text, "#fff")}</span></button>`).join("");
+  box.innerHTML = `<div class="mcf ${spell ? "" : "list"}" role="dialog" aria-label="form"><div class="tt"><span>${mcText(title, "#313233")}</span><button class="x" aria-label="Tutup">X</button></div><div class="bd">${mcText(form.b, "#313233")}</div><div class="sc">${spell ? `<div class="grid">${items}</div>` : items}</div></div>`;
+  box.classList.add("on");
+  const done = (r) => { box.classList.remove("on"); box.innerHTML = ""; resolve(r); };
+  box.querySelector(".x").onclick = () => done({ canceled: true });
+  box.querySelectorAll("[data-i]").forEach((el) => (el.onclick = () => done({ canceled: false, selection: +el.dataset.i })));
+});
+let uiTier = 4;
+const su = document.getElementById("spellui");
+su.innerHTML = HydraSkills.STAFFS.map((t, i) => `<button data-t="${i}" aria-pressed="${i === uiTier}">${t.name}</button>`).join("") + `<button id="openui"><b>Buka layar sihir</b></button>`;
+su.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "openui") return HydraSkills.openSpellUI(mcPlayer, uiTier);
+  uiTier = +b.dataset.t;
+  su.querySelectorAll("[data-t]").forEach((x) => x.setAttribute("aria-pressed", String(+x.dataset.t === uiTier)));
+});
+window.__openui = (t) => HydraSkills.openSpellUI(mcPlayer, t ?? uiTier);
 const ps = document.getElementById("pspells");
 const CLS = ["C", "B", "A", "S", "SS"];
 ps.innerHTML = HydraSkills.PLAYER_NAMES.map((names, s) => `<div class="row">${names.map((n, k) => `<button data-s="${s}" data-k="${k}" title="Kelas ${CLS[k]}">${k >= 3 ? "<b>" + CLS[k] + " " + n + "</b>" : CLS[k] + " " + n}</button>`).join("")}</div>`).join("")
