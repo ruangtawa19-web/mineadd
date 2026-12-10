@@ -123,7 +123,8 @@ export const ULTIMATES = {
           const t = target.location;
           for (const p of players) {
             p.camera.setCamera("minecraft:free", {
-              location: { x: t.x - 10, y: t.y + 9, z: t.z - 10 },
+              // Arena tingginya 9 blok (langit-langit di y+9), jadi kamera dijaga di bawahnya
+              location: { x: t.x - 7, y: t.y + 6, z: t.z - 7 },
               facingEntity: target,
               easeOptions: { easeTime: 1.0, easeType: EasingType.InOutQuad },
             });
