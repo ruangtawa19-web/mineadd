@@ -28,8 +28,8 @@ SPRITES = {
 import re as _re
 _scale_js = open(os.path.join(HERE, "..", "behavior_pack", "scripts", "scale.js"), encoding="utf-8").read()
 _S = float(_re.search(r"SCALE = ([\d.]+)", _scale_js).group(1))
-PF = round(math.sqrt(_S), 3)  # jarak/kecepatan/radius (sama dengan area sihir)
-PS = round(_S ** 0.8, 3)  # ukuran partikel: lebih besar dari PF supaya efek tidak kerdil di samping bos raksasa
+PF = round(_S * 0.7, 3)  # jarak/kecepatan/radius (sama dengan area sihir A di spells.js)
+PS = round(_S * 0.9, 3)  # ukuran partikel menyala: sebanding badan supaya efek tidak kerdil
 
 AGE = "variable.particle_age / variable.particle_lifetime"
 FADE = f"1 - {AGE}"

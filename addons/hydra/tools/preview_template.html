@@ -490,7 +490,7 @@ function boltPath(a, b, c, seg = 8) {
 }
 const alive = (i) => !((state.stumps | state.burnt) & (1 << i));
 const BODY = V3(0, 0, 0);
-const A = Math.sqrt(S);
+const A = S * 0.7;
 const gnd = (p) => V3(p.x, 0.06, p.z);
 const darker = (c, k = 0.45) => c.map((x) => x * k);
 function spikeRing(c0, r, n, c) {
@@ -499,10 +499,11 @@ function spikeRing(c0, r, n, c) {
 let alt4 = 0, alt5 = 0;
 const SPELLS = [
   (i) => { // Ignis
-    const from = mouthOf(i, targetCenter()), dir = targetCenter().sub(from).normalize();
+    const from = mouthOf(i, targetCenter()), dir0 = targetCenter().sub(from).normalize();
     const reach = Math.min(from.distanceTo(targetCenter()) + 3 * A, 60);
     emit("flash", from, col(i));
     repeat(6, 2, (wave) => {
+      const dir = dir0.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), ((wave - 2.5) / 2.5) * 0.35);
       for (let j = 0; j < 2; j++) emit("jet", from, col(i), dir);
       for (let d = 0.8; d <= reach; d += 1.1 * A) {
         const s = 0.2 + Math.min(d, 11 * A) * 0.16, p = from.clone().addScaledVector(dir, d);
@@ -510,7 +511,7 @@ const SPELLS = [
         if (wave % 2 === 0 && Math.random() < 0.3) emit("ember", p, col(i));
       }
       const end = from.clone().addScaledVector(dir, reach);
-      emit("smoke", end, col(i));
+      emit("smoke", end, col(i)); emit("burst", up(gnd(end), 0.5), col(i));
       if (wave === 5) { emit("dread", end, [0.1, 0.05, 0.12]); emit("soul", end, col(i)); emit("burst", end, col(i)); emit("streak", end, col(i)); scatter("ember", end, 1, col(i), 3); emit("decal", gnd(end), darker(col(i), 0.35)); }
     });
   },
@@ -524,6 +525,7 @@ const SPELLS = [
       for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; for (let y = 0; y < 1.8 * A; y += 0.45 * A) emit("spark", V3(spot.x + Math.cos(a) * 1.2 * A, 0.3 + y, spot.z + Math.sin(a) * 1.2 * A), col(i)); }
       emit("shard", up(spot, 1), col(i)); emit("shard", up(spot, 2), col(i)); emit("flash", up(spot, 1), col(i)); emit("frost", up(spot, 0.3), col(i));
       emit("spike", up(spot, 1.2 * A), col(i)); spikeRing(spot, 1.3 * A, 6, col(i)); later(3, () => spikeRing(spot, 2.2 * A, 8, col(i)));
+      for (let k = 0; k < 3; k++) later(6 + k * 4, () => { spikeRing(spot, (3.2 + k) * A, 10 + k * 3, col(i)); ring("frost", up(spot, 0.3), (3.2 + k) * A, col(i), 8); });
       emit("decal", gnd(spot), darker(col(i), 0.6)); emit("streak", up(spot, 1), col(i));
     });
   },
@@ -538,6 +540,10 @@ const SPELLS = [
       emit("flash", up(spot, 1), col(i)); emit("burst", up(spot, 0.5), col(i)); emit("shockwave", up(spot, 0.2), col(i)); emit("ring", up(spot, 0.1), col(i));
       emit("streak", up(spot, 0.5), col(i)); emit("streak", up(spot, 0.5), WHITE); emit("crack", gnd(spot), darker(col(i), 0.8)); emit("dread", up(spot, 0.5), [0.1, 0.05, 0.12]); emit("soul", up(spot, 0.5), col(i));
       later(3, () => scatter("bolt", up(spot, 0.6), 1.5, col(i), 6));
+      for (let k = 0; k < 5; k++) later(5 + k * 4, () => {
+        const a = Math.random() * Math.PI * 2, r = (1.5 + Math.random() * 2.5) * A, p = V3(spot.x + Math.cos(a) * r, spot.y, spot.z + Math.sin(a) * r);
+        boltPath(up(p, 14 * A), p, k % 2 ? WHITE : col(i), 6); emit("flash", up(p, 1), col(i)); emit("crack", gnd(p), darker(col(i), 0.8));
+      });
     });
   },
   (i) => { // Venenum
@@ -545,6 +551,11 @@ const SPELLS = [
     repeat(11, 1, (k) => {
       const t = k / 10, p = from.clone().lerp(spot, t); p.y += Math.sin(t * Math.PI) * 3;
       emit("burst", p, col(i)); emit("bubble", p, col(i)); emit("drop", p, col(i));
+    });
+    for (let k = 0; k < 4; k++) later(12 + k * 4, () => {
+      const p = V3(spot.x + rnd(-3, 3) * A, spot.y, spot.z + rnd(-3, 3) * A);
+      for (let y = 8; y >= 0; y -= 2) emit("drop", up(p, y * A * 0.4), col(i));
+      emit("burst", up(p, 0.4), col(i)); emit("decal", gnd(p), darker(col(i), 0.5)); emit("mist", up(p, 0.6), col(i));
     });
     later(10, () => { emit("flash", up(spot, 0.5), col(i)); emit("ring", up(spot, 0.1), col(i)); emit("drop", up(spot, 0.4), col(i)); emit("drop", up(spot, 0.4), col(i)); emit("streak", up(spot, 0.4), col(i)); emit("decal", gnd(spot), darker(col(i), 0.5)); });
     repeat(3, 20, (pulse) => later(10, () => {
@@ -579,6 +590,16 @@ const SPELLS = [
     const wdir = to.clone().sub(from).normalize();
     repeat(4, 2, () => { emit("jet", from, col(i), wdir); line("drop", from, to, col(i), 0.9); line("mist", from, to, col(i), 1.6); });
     later(4, () => { emit("drop", to, col(i)); emit("drop", to, col(i)); emit("ring", to, col(i)); emit("bubble", to, col(i)); emit("streak", to, col(i)); emit("decal", gnd(to), darker(col(i), 0.6)); });
+    const hp = headPos(i), start = V3(hp.x, targetFeet().y, hp.z), fd = V3(to.x - hp.x, 0, to.z - hp.z).normalize(), sd = V3(-fd.z, 0, fd.x);
+    const len = Math.min(start.distanceTo(targetFeet()) + 3 * A, 50);
+    for (let k = 0; k <= 8; k++) later(4 + k * 2, () => {
+      const front = start.clone().addScaledVector(fd, (k / 8) * len);
+      for (let w = -2; w <= 2; w++) {
+        const p = front.clone().addScaledVector(sd, w * 1.1 * A);
+        emit("jet", up(p, 0.3), col(i), V3(fd.x * 0.4, 1, fd.z * 0.4).normalize()); emit("drop", up(p, 1.2 * A), col(i));
+        if (k % 2 === 0) emit("bubble", up(p, 0.5), col(i));
+      }
+    });
   },
   (i) => { // Umbra
     line("spark", mouthOf(i, targetCenter()), targetCenter(), col(i), 1.2);

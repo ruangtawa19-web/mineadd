@@ -11,11 +11,11 @@ import { add, distance, isAlive, localToWorld, normalize, playLayered, rand, saf
  */
 
 /** Faktor area di sekitar pemain (sama dengan spells.js). */
-const A = Math.sqrt(SCALE);
+const A = SCALE * 0.7;
 const WHITE = { red: 1, green: 1, blue: 1, alpha: 1 };
 const EARTH = { red: 0.65, green: 0.45, blue: 0.25, alpha: 1 };
 
-export const BITE_RADIUS = 3.5 * A;
+export const BITE_RADIUS = 2.4 * A;
 /** Kerusakan ke titik lemah dikali ini sebelum diteruskan ke kepala. */
 const WEAKPOINT_BONUS = 1.5;
 /** Pasangan kombo di fase 2+: setelah kepala kiri merapal, kepala kanan menyusul. */

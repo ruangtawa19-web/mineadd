@@ -44,7 +44,7 @@ import {
 
 const P = PARTICLES;
 /** Faktor area efek sihir di sekitar target: akar SCALE, sama dengan faktor ukuran partikel. */
-const A = Math.sqrt(SCALE);
+const A = SCALE * 0.7; // area sihir sebanding badan (5x -> 3,5)
 
 /** Benturan seram: asap hitam membubung + percikan roh warna elemen. */
 function dread(dim, p, c) {
@@ -162,12 +162,20 @@ function fireBreath(ctx) {
   if (!target || !isAlive(target)) return false;
   const dim = head.dimension;
   const from = mouth(head, target);
-  const dir = normalize(sub(center(target), from));
+  const dir0 = normalize(sub(center(target), from));
   const gy = target.location.y;
+  /** Semburan menyapu kiri-kanan ±20 derajat selama 6 gelombang. */
+  const swept = (wave) => {
+    const a = ((wave - 2.5) / 2.5) * 0.35;
+    const c = Math.cos(a), s = Math.sin(a);
+    return normalize({ x: dir0.x * c - dir0.z * s, y: dir0.y, z: dir0.x * s + dir0.z * c });
+  };
+  const dir = dir0;
   playLayered(dim, SFX.fire, from, 2.5, 0.7);
   tinted(dim, P.flash, from, color(slot));
   const reach = Math.min(distance(from, center(target)) + 3 * A, 60);
   repeat(6, 2, (wave) => {
+    const dir = swept(wave);
     for (let j = 0; j < 2; j++) tintedDir(dim, P.jet, from, color(slot), dir);
     for (let d = 0.8; d <= reach; d += 1.1 * A) {
       const spread = 0.2 + Math.min(d, 11 * A) * 0.16;
@@ -177,7 +185,15 @@ function fireBreath(ctx) {
     }
     const end = add(from, scale(dir, reach));
     tinted(dim, P.smoke, end, color(slot));
-    if (wave % 2 === 1) vanilla(dim, V.lava, end);
+    // tanah di ujung semburan meledak satu per satu sepanjang sapuan
+    const gEnd = { x: end.x, y: gy, z: end.z };
+    tinted(dim, P.burst, flat(gEnd, 0.5), color(slot));
+    tinted(dim, P.dread, flat(gEnd, 0.5), color(slot));
+    if (wave % 2 === 1) {
+      vanilla(dim, V.lava, end);
+      vanilla(dim, V.boom, flat(gEnd, 0.5));
+      scar(dim, gEnd, 1.5 * A, "fire", 0.7);
+    }
     if (wave === 5) {
       vanilla(dim, V.boom, end);
       shake(dim, end, 10 * A, 0.25, 0.4);
@@ -193,7 +209,7 @@ function fireBreath(ctx) {
     const to = sub(center(e), from);
     const d = Math.sqrt(dot(to, to));
     if (d > reach + 0.5) continue;
-    if (dot(normalize(to), dir) < 0.9) continue; // di luar kerucut ±25°
+    if (dot(normalize(to), dir) < 0.82) continue; // di luar kerucut sapuan (±35°)
     hit(e, 6 * power, head, EntityDamageCause.fire);
     safe("fire", () => e.setOnFire(4, true));
   }
@@ -233,6 +249,21 @@ function iceSpike(ctx) {
     tinted(dim, P.spike, flat(spot, 1.2 * A), color(slot));
     spikeRing(dim, spot, 1.3 * A, 6, color(slot));
     later(3, () => spikeRing(dim, spot, 2.2 * A, 8, color(slot)));
+    // gelombang duri es merambat keluar
+    for (let k = 0; k < 3; k++) {
+      later(6 + k * 4, () => {
+        spikeRing(dim, spot, (3.2 + k) * A, 10 + k * 3, color(slot));
+        tintedRing(dim, P.frost, flat(spot, 0.3), (3.2 + k) * A, color(slot), 8);
+        playLayered(dim, ["random.glass", "break.amethyst_cluster"], spot, 2, 0.7 + k * 0.1);
+        for (const e of enemies) {
+          if (!isAlive(e)) continue;
+          const d = distance(e.location, spot);
+          if (Math.abs(d - (3.2 + k) * A) > 0.8 * A) continue;
+          hit(e, 2.5 * power, head, EntityDamageCause.freezing);
+          safe("ice2", () => e.addEffect("slowness", 60, { amplifier: 1 }));
+        }
+      });
+    }
     tinted(dim, P.decal, ground(spot), darker(color(slot), 0.6));
     tinted(dim, P.streak, flat(spot, 1), color(slot));
     for (const e of enemies) {
@@ -295,6 +326,24 @@ function lightning(ctx) {
     dread(dim, flat(spot, 0.5), color(slot));
     scar(dim, spot, 2.6 * A, "thunder", 0.6);
     later(3, () => tintedScatter(dim, P.bolt, flat(spot, 0.6), 1.5, color(slot), 6));
+    // badai: petir susulan di sekitar titik utama
+    for (let k = 0; k < 5; k++) {
+      later(5 + k * 4, () => {
+        const a = Math.random() * Math.PI * 2;
+        const r = (1.5 + Math.random() * 2.5) * A;
+        const p = { x: spot.x + Math.cos(a) * r, y: spot.y, z: spot.z + Math.sin(a) * r };
+        boltPath(dim, { x: p.x, y: p.y + 14 * A, z: p.z }, p, k % 2 ? WHITE : color(slot), 6);
+        tinted(dim, P.flash, flat(p, 1), color(slot));
+        tinted(dim, P.crack, ground(p), darker(color(slot), 0.8));
+        vanilla(dim, V.boom, flat(p, 0.5));
+        playLayered(dim, ["ambient.weather.lightning.impact"], p, 3, 0.9 + Math.random() * 0.3);
+        shake(dim, p, 8 * A, 0.3, 0.3);
+        for (const e of enemies) {
+          if (!isAlive(e) || distance(e.location, p) > 1.3 * A) continue;
+          hit(e, 4 * power, head, EntityDamageCause.lightning);
+        }
+      });
+    }
     for (const e of enemies) {
       if (!isAlive(e) || distance(e.location, spot) > 2.8 * A) continue;
       hit(e, 9 * power, head, EntityDamageCause.lightning);
@@ -319,6 +368,23 @@ function poisonCloud(ctx) {
     tinted(dim, P.bubble, q, color(slot));
     tinted(dim, P.drop, q, color(slot));
   });
+  // hujan racun: gumpalan tambahan jatuh di sekitar sasaran
+  for (let k = 0; k < 4; k++) {
+    later(12 + k * 4, () => {
+      const p = { x: spot.x + rand(-3, 3) * A, y: spot.y, z: spot.z + rand(-3, 3) * A };
+      for (let y = 8; y >= 0; y -= 2) tinted(dim, P.drop, flat(p, y * A * 0.4), color(slot));
+      tinted(dim, P.burst, flat(p, 0.4), color(slot));
+      tinted(dim, P.decal, ground(p), darker(color(slot), 0.5));
+      tinted(dim, P.mist, flat(p, 0.6), color(slot));
+      playLayered(dim, ["mob.slime.big", "random.fizz"], p, 1.5, 0.6);
+      scar(dim, p, 1.2 * A, "poison", 0.6);
+      for (const e of enemies) {
+        if (!isAlive(e) || distance(e.location, p) > 1.4 * A) continue;
+        hit(e, 2 * power, head, EntityDamageCause.magic);
+        safe("poison2", () => e.addEffect("poison", 60, { amplifier: 0 }));
+      }
+    });
+  }
   later(10, () => {
     playLayered(dim, SFX.poisonLand, spot, 2, 0.7);
     scar(dim, spot, 2.6 * A, "poison", 0.6);
@@ -416,7 +482,7 @@ function earth(ctx) {
 
 /** 5 Aqua: sembuhkan kepala lain yang terluka. Kalau semua sehat, semprotan air. */
 function water(ctx) {
-  const { hydra, head, target, power, slot } = ctx;
+  const { hydra, head, target, enemies, power, slot } = ctx;
   const dim = head.dimension;
   /** @type {Entity | undefined} */
   let weakest;
@@ -466,6 +532,35 @@ function water(ctx) {
   const away = normalize(sub(target.location, head.location));
   safe("knockback", () => target.applyKnockback({ x: away.x * 1.6, z: away.z * 1.6 }, 0.4));
   safe("extinguish", () => target.extinguishFire(false));
+  // gelombang pasang: dinding air bergerak dari bawah kepala ke arah sasaran dan melewatinya
+  const flatDir = normalize({ x: wdir.x, y: 0, z: wdir.z });
+  const side = { x: -flatDir.z, y: 0, z: flatDir.x };
+  const startP = { x: head.location.x, y: target.location.y, z: head.location.z };
+  const len = Math.min(distance(startP, target.location) + 3 * A, 50);
+  const swept = new Set();
+  playLayered(dim, ["random.splash", "bucket.empty_water", "mob.elderguardian.hit"], target.location, 3, 0.5);
+  for (let k = 0; k <= 8; k++) {
+    later(4 + k * 2, () => {
+      const front = add(startP, scale(flatDir, (k / 8) * len));
+      for (let w = -2; w <= 2; w++) {
+        const p = add(front, scale(side, w * 1.1 * A));
+        tintedDir(dim, P.jet, flat(p, 0.3), color(slot), { x: flatDir.x * 0.4, y: 1, z: flatDir.z * 0.4 });
+        tinted(dim, P.drop, flat(p, 1.2 * A), color(slot));
+        if (k % 2 === 0) tinted(dim, P.bubble, flat(p, 0.5), color(slot));
+      }
+      if (k % 3 === 0) vanilla(dim, V.wind, flat(front, 0.5));
+      if (k === 8) scar(dim, front, 2 * A, "water", 0.5);
+      for (const e of enemies) {
+        if (!isAlive(e) || swept.has(e.id)) continue;
+        const rel = sub(e.location, front);
+        if (Math.abs(rel.x * flatDir.x + rel.z * flatDir.z) > 1.2 * A) continue;
+        if (Math.abs(rel.x * side.x + rel.z * side.z) > 2.8 * A) continue;
+        swept.add(e.id);
+        hit(e, 3 * power, head, EntityDamageCause.drowning);
+        safe("wave kb", () => e.applyKnockback({ x: flatDir.x * 2.4, z: flatDir.z * 2.4 }, 0.6));
+      }
+    });
+  }
   return true;
 }
 

@@ -18,19 +18,19 @@
    "minecraft:particle_lifetime_expression": {
     "max_lifetime": "1.2 + math.random(0, 0.6)"
    },
-   "minecraft:particle_initial_speed": "(math.random(3, 6)) * 2.236",
+   "minecraft:particle_initial_speed": "(math.random(3, 6)) * 3.5",
    "minecraft:particle_motion_dynamic": {
     "linear_acceleration": [
      0.0,
-     -35.776,
+     -56.0,
      0.0
     ],
     "linear_drag_coefficient": 0.0
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "(0.12 + variable.particle_random_1 * 0.12) * 3.624",
-     "(0.12 + variable.particle_random_1 * 0.12) * 3.624"
+     "(0.12 + variable.particle_random_1 * 0.12) * 4.5",
+     "(0.12 + variable.particle_random_1 * 0.12) * 4.5"
     ],
     "facing_camera_mode": "rotate_xyz",
     "uv": {
@@ -56,7 +56,7 @@
    },
    "minecraft:emitter_shape_disc": {
     "plane_normal": "y",
-    "radius": 1.3416000000000001,
+    "radius": 2.1,
     "direction": "outwards",
     "surface_only": true
    },
