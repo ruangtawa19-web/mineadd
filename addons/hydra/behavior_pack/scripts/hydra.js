@@ -1,6 +1,6 @@
 import { EquipmentSlot, system, world } from "@minecraft/server";
 import { ACT, BALANCE, CORE_SLOT, HEADS, IDS, PROP, SCALE, SEATS, SFX, STUMPS } from "./config.js";
-import { FX, SPELLS, canCast, charge, sevenfoldRoar } from "./spells.js";
+import { COMBOS, FX, SKILL2_NAMES, SKILLS2, SPELLS, canCast, charge, eclipse, sevenfoldRoar } from "./spells.js";
 import { bodyAct, bodyAttacks, comboFollow, initBattle, onWeakpointHurt, tickDive, tryDive, updatePhase } from "./battle.js";
 import { buildArena, deathShow, intro, phaseShow } from "./show.js";
 import {
@@ -393,9 +393,55 @@ function think(h) {
   const outerGone = severed;
   const phaseMul = updatePhase(h, outerGone, (p) => {
     phaseShow(h, p);
+    if (p === 3) h.eclipseCd = 80; // gerhana menyusul setelah judul fase
     save(h);
   });
   safe("body attacks", () => bodyAttacks(h, enemies, dt));
+
+  // satu serangan besar (skill kedua / kombo / gerhana) dalam satu waktu, supaya tidak lag dan tetap terbaca
+  h.altCd ??= [200, 260, 320, 380, 440, 500, 560];
+  h.bigBusy = Math.max(0, (h.bigBusy ?? 0) - dt);
+  h.comboCd = Math.max(0, (h.comboCd ?? 300) - dt);
+  h.eclipseCd = Math.max(0, (h.eclipseCd ?? 0) - dt);
+  if (h.phase >= 3 && h.eclipseCd === 0 && h.bigBusy === 0 && enemies.length > 0) {
+    h.eclipseCd = 20 * 90;
+    bodyAct(h, ACT.roar, 50);
+    for (let s = 0; s < 7; s++) {
+      const hd = h.heads[s];
+      if (isAlive(hd)) safe("eclipse cast", () => hd?.setProperty(PROP.cast, true));
+      h.castTicks[s] = 30 + s * 12 + 30;
+      h.cd[s] = h.castTicks[s] + 20;
+    }
+    h.bigBusy = safe("eclipse", () =>
+      eclipse(h, enemies, (s) => {
+        const hd = h.heads[s];
+        if (!isAlive(hd) || !hd) return undefined;
+        const fresh = enemiesOf(h);
+        if (!fresh.length) return undefined;
+        return { hydra: h, head: hd, slot: s, target: fresh[s % fresh.length], enemies: fresh, power: power(h, s) };
+      })
+    ) ?? 120;
+  } else if (h.phase >= 2 && h.comboCd === 0 && h.bigBusy === 0 && enemies.length > 0) {
+    const ready = COMBOS.filter((c) => isAlive(h.heads[c.a]) && isAlive(h.heads[c.b]) && !h.diving[c.a] && !h.diving[c.b]);
+    const combo = ready[Math.floor(Math.random() * ready.length)];
+    const target = combo && chooseTarget(h, combo.a, /** @type {Entity} */ (h.heads[combo.a]), enemies);
+    if (combo && target) {
+      h.comboCd = 20 * 25;
+      h.bigBusy = 70;
+      actionBar(body.dimension, body.location, `§c§lKOMBO: ${combo.name}!`);
+      for (const s of [combo.a, combo.b]) {
+        const hd = /** @type {Entity} */ (h.heads[s]);
+        safe("combo charge", () => charge({ hydra: h, head: hd, slot: s, target, enemies, power: power(h, s) }));
+        safe("combo cast", () => hd.setProperty(PROP.cast, true));
+        h.castTicks[s] = 16 + 25;
+        h.cd[s] = Math.max(h.cd[s], 60);
+      }
+      system.runTimeout(() => {
+        if (!isAlive(h.body) || hydras.get(h.body.id) !== h || !isAlive(target)) return;
+        safe("combo", () => combo.run(h, enemiesOf(h), target));
+      }, 16);
+    }
+  }
 
   // Kepala Abadi: menentukan target fokus
   const core = h.heads[CORE_SLOT];
@@ -425,6 +471,7 @@ function think(h) {
       if (h.castTicks[s] <= 0) safe("cast off", () => head.setProperty(PROP.cast, false));
     }
     h.cd[s] -= dt;
+    h.altCd[s] -= dt;
     if (h.cd[s] > 0 || castsThisTick >= 2) continue;
     // kepala yang hampir mati menunggu disembuhkan Aqua dulu (kalau Aqua masih ada)
     if (s !== 5 && hpRatio(head) < 0.25 && isAlive(h.heads[5]) && Math.random() < 0.5) {
@@ -444,6 +491,13 @@ function think(h) {
     }
     castsThisTick++;
     h.cd[s] = Math.floor(HEADS[s].cooldown * rageMul * rand(0.85, 1.15));
+    // skill kedua: sesekali, kalau tidak ada serangan besar lain yang sedang jalan
+    const useAlt = !!target && h.altCd[s] <= 0 && h.bigBusy === 0 && Math.random() < 0.45;
+    if (useAlt) {
+      h.altCd[s] = Math.floor(20 * 18 * rageMul);
+      h.bigBusy = 50;
+      actionBar(body.dimension, body.location, `§d${HEADS[s].name}: §l${SKILL2_NAMES[s]}`);
+    }
     const wait = safe("charge", () => charge(ctx)) ?? 0;
     h.castTicks[s] = wait + 25;
     comboFollow(h, s, wait);
@@ -455,7 +509,8 @@ function think(h) {
       if (!isAlive(head) || !isAlive(h.body) || hydras.get(h.body.id) !== h) return;
       const fresh = enemiesOf(h);
       const t = ctx.target && isAlive(ctx.target) && fresh.some((e) => e.id === ctx.target?.id) ? ctx.target : chooseTarget(h, s, head, fresh);
-      safe("spell", () => SPELLS[s]({ ...ctx, target: t, enemies: fresh }));
+      const c = { ...ctx, target: t, enemies: fresh };
+      safe("spell", () => (useAlt && SKILLS2[s](c)) || SPELLS[s](c));
     }, wait);
   }
 }
@@ -472,6 +527,8 @@ function trackThreat(hurtEntity, source, amount) {
   h.threat.set(source.id, (h.threat.get(source.id) ?? 0) + amount);
   h.lastAttacker = source.id;
 }
+
+const RESISTED = new Set(["projectile", "magic", "sonic_boom", "fireworks"]);
 
 function hasFireAspect(player) {
   const eq = /** @type {import("@minecraft/server").EntityEquippableComponent | undefined} */ (player.getComponent("minecraft:equippable"));
@@ -505,6 +562,14 @@ export function start() {
       return;
     }
     trackThreat(hurtEntity, damageSource.damagingEntity, damage);
+    // Pasif sisik kristal: panah dan sihir hanya masuk separuh. Pemain dipaksa maju ke titik lemah.
+    if (hurtEntity.typeId === IDS.head && RESISTED.has(damageSource.cause)) {
+      safe("crystal scales", () => {
+        const hc = health(hurtEntity);
+        if (hc && hc.currentValue > 0) hc.setCurrentValue(Math.min(hc.effectiveMax, hc.currentValue + damage * 0.5));
+      });
+      if (Math.random() < 0.5) FX.deflect(hurtEntity);
+    }
   });
 
   // Klik tubuh dengan flint and steel / fire charge (lihat komponen minecraft:interact di hydra.json)

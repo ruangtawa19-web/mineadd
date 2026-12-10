@@ -1,5 +1,5 @@
 import { EntityDamageCause, system } from "@minecraft/server";
-import { scar } from "./scar.js";
+import { pillar, scar } from "./scar.js";
 import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX, VANILLA as V } from "./config.js";
 import {
   add,
@@ -77,8 +77,8 @@ function later(ticks, fn) {
 }
 
 /** Ulangi fn tiap `every` tick sebanyak `times` kali. */
-function repeat(times, every, fn) {
-  for (let i = 0; i < times; i++) later(i * every, () => fn(i));
+function repeat(times, every, fn, offset = 0) {
+  for (let i = 0; i < times; i++) later(offset + i * every, () => fn(i));
 }
 
 const color = (slot) => HEADS[slot].color;
@@ -655,6 +655,14 @@ export function sevenfoldRoar(hydra, enemies) {
 // ---------------------------------------------------------------- efek peristiwa tubuh
 
 export const FX = {
+  /** Panah/sihir memantul dari sisik kristal. */
+  deflect(head) {
+    const dim = head.dimension;
+    const p = { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z };
+    tinted(dim, P.shard, p, { red: 0.7, green: 0.4, blue: 1, alpha: 1 });
+    tinted(dim, P.spark, p, WHITE);
+    playLayered(dim, ["hit.amethyst_block", "random.glass"], p, 1.5, 1.2);
+  },
   /** Kepala putus: darah gelap + serpihan kristal warna kepala. */
   sever(dim, where, slot) {
     const c = color(slot);
@@ -719,3 +727,408 @@ export const FX = {
     });
   },
 };
+
+// ---------------------------------------------------------------- skill kedua tiap kepala
+// Dipilih bergantian dengan sihir utama (lihat hydra.js). Semua punya tanda peringatan dulu.
+
+const RED = { red: 1, green: 0.25, blue: 0.08, alpha: 1 };
+
+/** Titik acak di sekitar p (bidang datar). */
+const around = (p, r) => {
+  const a = Math.random() * Math.PI * 2;
+  const d = Math.sqrt(Math.random()) * r;
+  return { x: p.x + Math.cos(a) * d, y: p.y, z: p.z + Math.sin(a) * d };
+};
+
+/** 0 Ignis: Hujan Meteor. */
+function meteorRain(ctx) {
+  const { head, target, enemies, power, slot } = ctx;
+  if (!target || !isAlive(target)) return false;
+  const dim = head.dimension;
+  const base = { ...target.location };
+  playLayered(dim, ["mob.blaze.shoot", "mob.ghast.charge", "mob.enderdragon.growl"], head.location, 4, 0.6);
+  const spots = [base, ...Array.from({ length: 5 }, () => around(base, 4.5 * A))];
+  spots.forEach((p, k) => {
+    later(k * 5, () => {
+      tinted(dim, P.rune, ground(p), RED); // peringatan 1 detik
+      tinted(dim, P.ring, flat(p), RED);
+    });
+    const sky = { x: p.x + rand(-4, 4) * A, y: p.y + 16 * A, z: p.z + rand(-4, 4) * A };
+    repeat(6, 2, (i) => {
+      const t = (i + 1) / 6;
+      const q = add(sky, scale(sub(p, sky), t));
+      tinted(dim, P.flame, q, color(slot));
+      tinted(dim, P.smoke, q, color(slot));
+      if (i === 0) playLayered(dim, ["mob.ghast.fireball"], q, 3, 0.5);
+    }, 8 + k * 5);
+    later(20 + k * 5, () => {
+      vanilla(dim, V.boom, flat(p, 0.5));
+      vanilla(dim, V.lava, flat(p, 0.5));
+      tinted(dim, P.flash, flat(p, 1), color(slot));
+      tinted(dim, P.shockwave, flat(p, 0.2), color(slot));
+      dread(dim, flat(p, 0.5), color(slot));
+      playLayered(dim, ["random.explode", "mob.blaze.death"], p, 4, 0.6);
+      shake(dim, p, 8 * A, 0.4, 0.4);
+      scar(dim, p, 1.6 * A, "fire", 0.7);
+      for (const e of enemies) {
+        if (!isAlive(e) || distance(e.location, p) > 1.7 * A) continue;
+        hit(e, 6 * power, head, EntityDamageCause.fire);
+        safe("meteor fire", () => e.setOnFire(3, true));
+      }
+    });
+  });
+  return true;
+}
+
+/** 1 Glacies: Penjara Es. Lingkaran es mengecil; yang masih di dalam membeku 2 detik. */
+function icePrison(ctx) {
+  const { head, target, enemies, power, slot } = ctx;
+  if (!target || !isAlive(target)) return false;
+  const dim = head.dimension;
+  const spot = { ...target.location };
+  const R0 = 3.2 * A;
+  playLayered(dim, ["chime.amethyst_block", "mob.elderguardian.curse"], spot, 3, 0.5);
+  tinted(dim, P.runeBig, ground(spot), color(slot));
+  repeat(7, 5, (i) => {
+    const r = R0 * (1 - i / 7) + 1.2 * A * (i / 7);
+    tintedRing(dim, P.frost, flat(spot, 0.3), r, color(slot), 10);
+    tintedRing(dim, P.spark, flat(spot, 0.5), r, WHITE, 10);
+  });
+  later(35, () => {
+    playLayered(dim, ["random.glass", "break.amethyst_cluster", "mob.wither.break_block"], spot, 4, 0.5);
+    spikeRing(dim, spot, 1.2 * A, 10, color(slot));
+    tinted(dim, P.flash, flat(spot, 1), WHITE);
+    tinted(dim, P.shard, flat(spot, 1), color(slot));
+    scar(dim, spot, 1.6 * A, "ice", 0.9);
+    for (const e of enemies) {
+      if (!isAlive(e) || distance(e.location, spot) > 1.4 * A) continue;
+      hit(e, 3 * power, head, EntityDamageCause.freezing);
+      safe("freeze", () => {
+        e.addEffect("slowness", 40, { amplifier: 10, showParticles: false });
+        e.addEffect("mining_fatigue", 40, { amplifier: 3 });
+        e.addEffect("weakness", 40, { amplifier: 1 });
+      });
+      repeat(4, 10, () => tinted(dim, P.frost, center(e), color(slot)));
+    }
+  });
+  return true;
+}
+
+/** 2 Fulgur: Rantai Petir, melompat ke musuh terdekat sampai 5 kali. */
+function chainLightning(ctx) {
+  const { head, target, enemies, power, slot } = ctx;
+  if (!target || !isAlive(target)) return false;
+  const dim = head.dimension;
+  const hitIds = new Set();
+  let prev = mouth(head, target);
+  let cur = target;
+  playLayered(dim, ["beacon.activate", "item.trident.thunder"], head.location, 3, 1.4);
+  for (let k = 0; k < 6 && cur; k++) {
+    const from = prev;
+    const e = cur;
+    later(k * 3, () => {
+      if (!isAlive(e)) return;
+      const to = center(e);
+      boltPath(dim, from, to, k % 2 ? WHITE : color(slot), 5);
+      tinted(dim, P.flash, to, color(slot));
+      tinted(dim, P.burst, to, color(slot));
+      vanilla(dim, V.crit, to);
+      playLayered(dim, ["ambient.weather.lightning.impact"], to, 2, 1.2 + k * 0.1);
+      hit(e, 6 * power * Math.pow(0.85, k), head, EntityDamageCause.lightning);
+    });
+    hitIds.add(e.id);
+    prev = center(e);
+    let next;
+    for (const o of enemies) {
+      if (!isAlive(o) || hitIds.has(o.id)) continue;
+      const d = distance(o.location, e.location);
+      if (d > 4 * A) continue;
+      if (!next || d < distance(next.location, e.location)) next = o;
+    }
+    cur = next;
+  }
+  return true;
+}
+
+/** 3 Venenum: Rawa Busuk, area racun besar 10 detik yang memperlambat. */
+function rotSwamp(ctx) {
+  const { head, target, enemies, power, slot } = ctx;
+  if (!target || !isAlive(target)) return false;
+  const dim = head.dimension;
+  const spot = { ...target.location };
+  const R = 3.6 * A;
+  playLayered(dim, ["mob.slime.big", "mob.zombie.unfect", "mob.ghast.moan"], spot, 3, 0.5);
+  tinted(dim, P.runeBig, ground(spot), color(slot));
+  scar(dim, spot, R, "poison", 0.45);
+  repeat(10, 20, (i) => {
+    for (let k = 0; k < 4; k++) tinted(dim, P.mist, flat(around(spot, R), rand(0.3, 1.2) * A * 0.5), color(slot));
+    tinted(dim, P.bubble, flat(around(spot, R), 0.3), color(slot));
+    if (i % 3 === 0) tinted(dim, P.decal, ground(around(spot, R)), darker(color(slot), 0.5));
+    if (i % 2 === 0) playLayered(dim, ["bubble.pop", "random.fizz"], spot, 1.5, 0.5);
+    for (const e of enemies) {
+      if (!isAlive(e) || distance(e.location, spot) > R) continue;
+      hit(e, 1.5 * power, head, EntityDamageCause.magic);
+      safe("swamp", () => {
+        e.addEffect("slowness", 30, { amplifier: 2 });
+        e.addEffect("poison", 40, { amplifier: 0 });
+      });
+    }
+  });
+  return true;
+}
+
+/** 4 Terra: Pilar Bumi mengurung sasaran, lalu runtuh lagi. */
+function earthPillars(ctx) {
+  const { head, target, enemies, power, slot } = ctx;
+  if (!target || !isAlive(target)) return false;
+  const dim = head.dimension;
+  const spot = { ...target.location };
+  const R = 2.2 * A;
+  const n = 12;
+  playLayered(dim, ["mob.warden.dig", "mace.heavy_smash_ground"], spot, 4, 0.5);
+  tinted(dim, P.crack, ground(spot), darker(color(slot), 0.7));
+  tintedRing(dim, P.dust, flat(spot, 0.3), R, color(slot), 12);
+  later(12, () => {
+    shake(dim, spot, 8 * A, 0.5, 0.6);
+    vanilla(dim, V.roar, flat(spot, 0.5));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const p = { x: spot.x + Math.cos(a) * R, y: spot.y, z: spot.z + Math.sin(a) * R };
+      const h = 5 + Math.floor(Math.random() * 4);
+      later(i, () => {
+        pillar(dim, p.x, p.y, p.z, h, i % 3 ? "minecraft:cobbled_deepslate" : "minecraft:tuff");
+        tinted(dim, P.rock, flat(p, 1), color(slot));
+        tinted(dim, P.dust, flat(p, 0.3), color(slot));
+      });
+    }
+    for (const e of enemies) {
+      if (!isAlive(e)) continue;
+      const d = distance(e.location, spot);
+      if (Math.abs(d - R) > 1.5) continue;
+      hit(e, 6 * power, head, EntityDamageCause.entityAttack);
+      safe("pillar kb", () => e.applyKnockback({ x: 0, z: 0 }, 1.2));
+    }
+  });
+  // runtuh: suara dan debu sebelum pilar hilang
+  later(12 + 20 * 7, () => {
+    playLayered(dim, ["dig.stone", "random.break"], spot, 3, 0.6);
+    tintedRing(dim, P.dust, flat(spot, 1), R, color(slot), 10);
+  });
+  return true;
+}
+
+/** 5 Aqua: Pusaran menarik ke tengah, lalu meledak. */
+function whirlpool(ctx) {
+  const { head, target, enemies, power, slot } = ctx;
+  if (!target || !isAlive(target)) return false;
+  const dim = head.dimension;
+  const spot = { ...target.location };
+  const R = 4.5 * A;
+  playLayered(dim, ["bucket.fill_water", "conduit.activate", "item.trident.riptide_3"], spot, 3, 0.6);
+  tinted(dim, P.runeBig, ground(spot), color(slot));
+  repeat(10, 4, (i) => {
+    for (let k = 0; k < 6; k++) {
+      const a = i * 0.7 + (k / 6) * Math.PI * 2;
+      const r = R * (1 - k / 8);
+      const p = { x: spot.x + Math.cos(a) * r, y: spot.y + 0.4, z: spot.z + Math.sin(a) * r };
+      tintedDir(dim, P.jet, p, color(slot), normalize({ x: -Math.sin(a), y: 0.15, z: Math.cos(a) }));
+    }
+    tinted(dim, P.bubble, flat(spot, 0.5), color(slot));
+    for (const e of enemies) {
+      if (!isAlive(e) || distance(e.location, spot) > R + 2) continue;
+      const pull = normalize(sub(spot, e.location));
+      safe("pull", () => e.applyKnockback({ x: pull.x * 0.55, z: pull.z * 0.55 }, 0));
+    }
+  });
+  later(42, () => {
+    playLayered(dim, ["random.splash", "random.explode", "mob.elderguardian.hit"], spot, 4, 0.6);
+    vanilla(dim, V.wind, flat(spot, 1));
+    tinted(dim, P.flash, flat(spot, 1), color(slot));
+    tinted(dim, P.shockwave, flat(spot, 0.3), color(slot));
+    tinted(dim, P.drop, flat(spot, 1), color(slot));
+    tinted(dim, P.streak, flat(spot, 1), color(slot));
+    shake(dim, spot, 8 * A, 0.4, 0.4);
+    scar(dim, spot, 1.8 * A, "water", 0.6);
+    for (const e of enemies) {
+      if (!isAlive(e) || distance(e.location, spot) > 1.8 * A) continue;
+      hit(e, 7 * power, head, EntityDamageCause.drowning);
+      safe("whirl up", () => e.applyKnockback({ x: 0, z: 0 }, 1.4));
+    }
+  });
+  return true;
+}
+
+/** 6 Umbra: Tatapan Kehampaan, sinar menyapu. Berlindung di balik blok untuk selamat. */
+function voidGaze(ctx) {
+  const { hydra, head, target, enemies, power, slot } = ctx;
+  if (!target || !isAlive(target)) return false;
+  const dim = head.dimension;
+  const from = mouth(head, target);
+  const toT = sub(center(target), from);
+  const base = Math.atan2(toT.z, toT.x);
+  const pitch = Math.atan2(toT.y, Math.hypot(toT.x, toT.z));
+  const range = Math.min(Math.hypot(toT.x, toT.y, toT.z) + 6 * A, 70);
+  playLayered(dim, ["mob.warden.sonic_charge", "mob.warden.heartbeat", "mob.elderguardian.curse"], head.location, 5, 0.5);
+  for (const e of enemies) {
+    if (e.typeId === "minecraft:player") safe("gaze warn", () => /** @type {any} */ (e).onScreenDisplay.setActionBar("§5Umbra menatapmu... §fberlindung di balik blok!"));
+  }
+  tinted(dim, P.runeTri, from, color(slot));
+  const sweep = 1.1; // radian, total sapuan
+  const steps = 14;
+  const hitIds = new Set();
+  repeat(steps, 2, (i) => {
+    const a = base - sweep / 2 + (sweep * i) / (steps - 1);
+    const dir = { x: Math.cos(a) * Math.cos(pitch), y: Math.sin(pitch), z: Math.sin(a) * Math.cos(pitch) };
+    // seberapa jauh sinar sampai sebelum menabrak blok
+    const block = safe("ray", () => dim.getBlockFromRay(from, dir, { maxDistance: range, includeLiquidBlocks: false, includePassableBlocks: false }));
+    const len = block ? distance(from, block.block.location) : range;
+    const end = add(from, scale(dir, len));
+    tintedLine(dim, P.bolt, from, end, color(slot), Math.max(1.5, len / 30));
+    tinted(dim, P.dread, end, color(slot));
+    tinted(dim, P.burst, end, color(slot));
+    if (i % 3 === 0) {
+      vanilla(dim, V.sonic, end);
+      playLayered(dim, ["mob.warden.sonic_boom"], end, 3, 0.6);
+      scar(dim, end, 1.2 * A, "void", 0.6);
+    }
+    for (const e of enemies) {
+      if (!isAlive(e) || hitIds.has(e.id)) continue;
+      const v = sub(center(e), from);
+      const d = Math.hypot(v.x, v.y, v.z);
+      if (d > len + 1) continue; // terlindung blok
+      const along = (v.x * dir.x + v.y * dir.y + v.z * dir.z);
+      const off = Math.sqrt(Math.max(0, d * d - along * along));
+      if (along < 0 || off > 1.4 * A) continue;
+      hitIds.add(e.id);
+      hit(e, 9 * power, head, EntityDamageCause.magic);
+      safe("gaze", () => {
+        e.addEffect("wither", 60, { amplifier: 1 });
+        e.addEffect("darkness", 80, { amplifier: 0 });
+      });
+    }
+  }, 30);
+  later(30, () => shake(dim, hydra.body.location, 20 * A, 0.5, 1.4));
+  return true;
+}
+
+/** Skill kedua tiap kepala (urutan sama dengan SPELLS). */
+export const SKILLS2 = [meteorRain, icePrison, chainLightning, rotSwamp, earthPillars, whirlpool, voidGaze];
+export const SKILL2_NAMES = ["Hujan Meteor", "Penjara Es", "Rantai Petir", "Rawa Busuk", "Pilar Bumi", "Pusaran", "Tatapan Kehampaan"];
+
+// ---------------------------------------------------------------- kombo dua kepala (fase 2+)
+
+/** Ignis + Aqua: Uap Mendidih, kabut panas yang membutakan dan melukai pelan-pelan. */
+function steamCombo(h, enemies, target) {
+  const dim = h.body.dimension;
+  const spot = { ...target.location };
+  const R = 4 * A;
+  const head = h.heads[0] ?? h.heads[5];
+  playLayered(dim, ["random.fizz", "bucket.empty_lava", "mob.ghast.moan"], spot, 4, 0.5);
+  vanilla(dim, V.wind, flat(spot, 1));
+  repeat(6, 20, (i) => {
+    for (let k = 0; k < 5; k++) tinted(dim, P.mist, flat(around(spot, R), rand(0.3, 2) * A * 0.4), WHITE);
+    tinted(dim, P.ember, flat(around(spot, R), 1), color(0));
+    if (i % 2 === 0) playLayered(dim, ["random.fizz"], spot, 2, 0.6);
+    for (const e of enemies) {
+      if (!isAlive(e) || distance(e.location, spot) > R) continue;
+      hit(e, 1.5, head, EntityDamageCause.fire);
+      safe("steam", () => e.addEffect("blindness", 40, { amplifier: 0 }));
+    }
+  });
+  scar(dim, spot, R * 0.6, "water", 0.4);
+}
+
+/** Glacies + Fulgur: Badai Es Petir, duri es lalu disambar petir berantai. */
+function frostStormCombo(h, enemies, target) {
+  const dim = h.body.dimension;
+  const head = h.heads[2] ?? h.heads[1];
+  const base = { ...target.location };
+  const pts = [base, ...Array.from({ length: 5 }, () => around(base, 3.5 * A))];
+  playLayered(dim, ["chime.amethyst_block", "beacon.activate"], base, 3, 0.7);
+  pts.forEach((p, k) => {
+    later(k * 2, () => {
+      tinted(dim, P.spike, flat(p, 1.2 * A), color(1));
+      tinted(dim, P.rune, ground(p), color(2));
+    });
+    later(18 + k * 3, () => {
+      boltPath(dim, { x: p.x, y: p.y + 14 * A, z: p.z }, p, k % 2 ? WHITE : color(2), 6);
+      tinted(dim, P.shard, flat(p, 1), color(1));
+      tinted(dim, P.burst, flat(p, 1), WHITE);
+      vanilla(dim, V.boom, flat(p, 0.5));
+      playLayered(dim, ["ambient.weather.lightning.impact", "random.glass"], p, 3, 0.9);
+      scar(dim, p, 1.2 * A, k % 2 ? "ice" : "thunder", 0.7);
+      for (const e of enemies) {
+        if (!isAlive(e) || distance(e.location, p) > 1.4 * A) continue;
+        hit(e, 5, head, EntityDamageCause.lightning);
+        safe("frost", () => e.addEffect("slowness", 40, { amplifier: 1 }));
+      }
+    });
+  });
+}
+
+/** Terra + Venenum: Tanah Busuk, retakan dari tubuh ke sasaran yang menyemburkan racun. */
+function rotGroundCombo(h, enemies, target) {
+  const dim = h.body.dimension;
+  const head = h.heads[4] ?? h.heads[3];
+  const from = { ...h.body.location };
+  const to = { ...target.location };
+  const len = Math.min(distance(from, to) + 3 * A, 60);
+  const dir = normalize({ x: to.x - from.x, y: 0, z: to.z - from.z });
+  playLayered(dim, ["mob.warden.dig", "mob.slime.big"], to, 4, 0.5);
+  shake(dim, to, 10 * A, 0.4, 1);
+  for (let d = 2 * A, k = 0; d <= len; d += 1.4 * A, k++) {
+    const p = { x: from.x + dir.x * d, y: to.y, z: from.z + dir.z * d };
+    later(k * 2, () => {
+      tinted(dim, P.crack, ground(p), darker(color(4), 0.7));
+      tinted(dim, P.dust, flat(p, 0.3), color(4));
+    });
+    later(10 + k * 2, () => {
+      tintedDir(dim, P.jet, flat(p, 0.3), color(3), { x: 0, y: 1, z: 0 });
+      tinted(dim, P.mist, flat(p, 1), color(3));
+      scar(dim, p, 0.8 * A, "poison", 0.6);
+      for (const e of enemies) {
+        if (!isAlive(e) || distance(e.location, p) > 1.2 * A) continue;
+        hit(e, 4, head, EntityDamageCause.magic);
+        safe("rot", () => e.addEffect("poison", 60, { amplifier: 1 }));
+        safe("rot kb", () => e.applyKnockback({ x: 0, z: 0 }, 0.6));
+      }
+    });
+  }
+}
+
+/** Pasangan kepala dan kombonya. */
+export const COMBOS = [
+  { a: 0, b: 5, name: "Uap Mendidih", run: steamCombo },
+  { a: 1, b: 2, name: "Badai Es Petir", run: frostStormCombo },
+  { a: 4, b: 3, name: "Tanah Busuk", run: rotGroundCombo },
+];
+
+// ---------------------------------------------------------------- Gerhana (fase 3)
+
+/**
+ * Langit gelap, lalu ketujuh kepala merapal sihir utamanya berurutan ke musuh bergiliran.
+ * @param {(slot: number) => any} ctxFor membuat ctx sihir untuk kepala `slot` (atau undefined kalau tidak bisa)
+ */
+export function eclipse(h, enemies, ctxFor) {
+  const dim = h.body.dimension;
+  const c = h.body.location;
+  playLayered(dim, ["mob.wither.spawn", "mob.warden.roar", "mob.endermen.scream", "ambient.weather.thunder"], c, 6, 0.5);
+  vanilla(dim, V.sonic, flat(c, 2));
+  tinted(dim, P.runeBig, ground(c), HEADS[6].color);
+  for (const e of enemies) {
+    if (e.typeId !== "minecraft:player") continue;
+    safe("eclipse dark", () => e.addEffect("darkness", 20 * 12, { amplifier: 0 }));
+    safe("eclipse msg", () => /** @type {any} */ (e).onScreenDisplay.setTitle("§5§lGERHANA", { subtitle: "§fTujuh kepala merapal bersamaan", fadeInDuration: 5, stayDuration: 40, fadeOutDuration: 10 }));
+  }
+  shake(dim, c, 24 * A, 0.6, 3);
+  const order = [0, 1, 2, 3, 4, 5, 6];
+  order.forEach((s, k) => {
+    later(30 + k * 12, () => {
+      const ctx = ctxFor(s);
+      if (!ctx) return;
+      tinted(dim, P.runeTri, mouth(ctx.head, ctx.target), color(s));
+      SPELLS[s](ctx);
+    });
+  });
+  return 30 + order.length * 12 + 20;
+}

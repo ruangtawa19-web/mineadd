@@ -88,6 +88,32 @@ export function scar(dim, c, radius, kind, density = 0.55) {
   }
 }
 
+/**
+ * Pilar batu sementara: hanya mengisi blok udara, lalu kembali jadi udara. Tidak ada item yang jatuh.
+ * @param {import("@minecraft/server").Dimension} dim
+ */
+export function pillar(dim, x, y, z, height, type, life = 20 * 7) {
+  const base = surface(dim, Math.floor(x), Math.floor(y), Math.floor(z));
+  if (!base) return 0;
+  let n = 0;
+  for (let k = 1; k <= height && scars.length < MAX; k++) {
+    const b = safe("getBlock", () => dim.getBlock({ x: base.x, y: base.y + k, z: base.z }));
+    if (!b || !b.isAir) break;
+    // jangan menimbun entity (pemain bisa tercekik di dalam blok)
+    const busy = safe("busy", () => dim.getEntities({ location: { x: b.x + 0.5, y: b.y + 0.5, z: b.z + 0.5 }, maxDistance: 1.2 }).length > 0);
+    if (busy) break;
+    const ok = safe("pillar set", () => {
+      b.setPermutation(BlockPermutation.resolve(type));
+      return true;
+    });
+    if (!ok) break;
+    scars.push({ d: dim.id, x: b.x, y: b.y, z: b.z, t: "minecraft:air", s: {}, now: type, at: tick + life + (height - k) * 4 });
+    dirty = true;
+    n++;
+  }
+  return n;
+}
+
 function restore(rec) {
   const dim = world.getDimension(rec.d);
   const b = safe("getBlock", () => dim.getBlock({ x: rec.x, y: rec.y, z: rec.z }));

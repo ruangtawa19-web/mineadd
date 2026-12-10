@@ -53,6 +53,26 @@ Ini sengaja meniru mitos Hydra Lerna (Herakles membakar leher supaya kepala tida
 
 Risiko yang belum bisa dicek tanpa main: perintah `camera`/`inputpermission`/`fog`/`music` dijalankan dari script (perlu dicek apakah jalan di semua versi target), `applyImpulse` untuk serudukan pada entity sebesar ini, dan apakah titik lemah tepat di posisi kepala yang menukik.
 
+## Skill kedua, kombo, Gerhana, sisik kristal
+
+Tiap kepala punya skill kedua yang sesekali menggantikan sihir utamanya (jeda minimal 18 detik per kepala). Namanya muncul di action bar.
+
+| Kepala | Skill kedua | Cara selamat |
+|---|---|---|
+| Ignis | Hujan Meteor: 6 meteor jatuh | Keluar dari lingkaran merah (muncul 1 detik sebelumnya) |
+| Glacies | Penjara Es: lingkaran es mengecil, yang di dalam membeku 2 detik | Lari keluar lingkaran |
+| Fulgur | Rantai Petir: melompat ke musuh terdekat sampai 5 kali | Jangan bergerombol |
+| Venenum | Rawa Busuk: area racun 10 detik, memperlambat | Keluar dari rawa |
+| Terra | Pilar Bumi: 12 pilar batu mengurung sasaran, runtuh setelah 7 detik | Hancurkan/panjat, atau keluar sebelum pilar naik |
+| Aqua | Pusaran: menarik ke tengah lalu meledak | Lari melawan arus |
+| Umbra | Tatapan Kehampaan: sinar menyapu | Berlindung di balik blok (pilar arena) |
+
+- **Kombo (fase 2+, tiap 25 detik):** Uap Mendidih (Ignis + Aqua), Badai Es Petir (Glacies + Fulgur), Tanah Busuk (Terra + Venenum).
+- **Gerhana (fase 3, tiap 90 detik):** darkness untuk pemain, lalu ketujuh kepala merapal sihir utamanya berurutan.
+- **Sisik kristal (pasif):** damage panah dan sihir ke kepala hanya masuk separuh. Pukulan ke titik lemah tetap penuh.
+- Supaya tidak lag: hanya 1 serangan besar (skill kedua / kombo / Gerhana) dalam satu waktu, dan tetap maksimal 2 kepala merapal per tick.
+- Pilar Bumi hanya mengisi blok udara dan tidak menimbun entity. Pilar hilang sendiri tanpa menjatuhkan item.
+
 ## Bekas kehancuran
 
 Setiap sihir besar dan serangan tubuh meninggalkan bekas sementara di tanah: hangus dan magma (Ignis), es (Glacies), obsidian gosong (Fulgur), sculk dan lumpur (Venenum), batu retak (Terra, gigitan, hentakan), lumpur dan prismarine (Aqua), crying obsidian (Umbra). Bekas pulih sendiri sekitar 25 detik kemudian. Blok tidak pernah dihancurkan, jadi tidak ada item yang jatuh. Yang diubah hanya blok alam sederhana yang di atasnya kosong (tanaman, peti, dan bangunan tidak disentuh). Maksimal 600 blok berubah sekaligus. Kalau dunia ditutup sebelum pulih, sisanya dipulihkan saat dunia dibuka lagi. Ubah daftar blok di `behavior_pack/scripts/scar.js`.

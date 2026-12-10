@@ -52,6 +52,13 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button id="fx-ult">Ultimate Umbra</button>
       <button id="fx-death">Efek mati</button>
     </div>
+    <h2>Kombo &amp; fase 3</h2>
+    <div class="row">
+      <button id="c-0">Uap Mendidih</button>
+      <button id="c-1">Badai Es Petir</button>
+      <button id="c-2">Tanah Busuk</button>
+      <button id="c-ecl">Gerhana</button>
+    </div>
     <h2>Serangan tubuh</h2>
     <div class="row">
       <button id="b-stomp">Hentak</button>
@@ -629,6 +636,80 @@ function chargeFx(i) {
   return T;
 }
 function bodyAct(kind, ticks) { state.act = 0; runFx(); later(0, () => { state.act = kind; state.actUntil = state.t + ticks / 20; }); }
+
+// ---------------------------------------------------------------- skill kedua, kombo, gerhana (ringkas, meniru spells.js)
+const RED = [1, 0.25, 0.08], DARK = [0.1, 0.05, 0.12];
+const around = (p, r) => { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r; return V3(p.x + Math.cos(a) * d, p.y, p.z + Math.sin(a) * d); };
+const SKILLS2 = [
+  (i) => { // Hujan Meteor
+    const base = targetFeet(), spots = [base, ...Array.from({ length: 5 }, () => around(base, 4.5 * A))];
+    spots.forEach((p, k) => {
+      later(k * 5, () => { emit("rune", gnd(p), RED); emit("ring", up(p, 0.1), RED); });
+      const sky = V3(p.x + rnd(-4, 4) * A, p.y + 16 * A, p.z + rnd(-4, 4) * A);
+      for (let j = 0; j < 6; j++) later(8 + k * 5 + j * 2, () => { const q = sky.clone().lerp(p, (j + 1) / 6); emit("flame", q, col(i)); emit("smoke", q, col(i)); });
+      later(20 + k * 5, () => { emit("flash", up(p, 1), col(i)); emit("shockwave", up(p, 0.2), col(i)); emit("dread", up(p, 0.5), DARK); emit("soul", up(p, 0.5), col(i)); emit("decal", gnd(p), darker(col(i), 0.35)); });
+    });
+  },
+  (i) => { // Penjara Es
+    const spot = targetFeet(), R0 = 3.2 * A;
+    emit("rune_big", gnd(spot), col(i));
+    repeat(7, 5, (k) => { const r = R0 * (1 - k / 7) + 1.2 * A * (k / 7); ring("frost", up(spot, 0.3), r, col(i), 10); ring("spark", up(spot, 0.5), r, WHITE, 10); });
+    later(35, () => { spikeRing(spot, 1.2 * A, 10, col(i)); emit("flash", up(spot, 1), WHITE); emit("shard", up(spot, 1), col(i)); });
+  },
+  (i) => { // Rantai Petir
+    let prev = mouthOf(i, targetCenter()), cur = targetCenter();
+    for (let k = 0; k < 5; k++) { const a = prev.clone(), b = cur.clone(); later(k * 3, () => { boltPath(a, b, k % 2 ? WHITE : col(i), 5); emit("flash", b, col(i)); emit("burst", b, col(i)); }); prev = cur; cur = up(around(cur, 4 * A), 0); cur.y = 1; }
+  },
+  (i) => { // Rawa Busuk
+    const spot = targetFeet(), R = 3.6 * A;
+    emit("rune_big", gnd(spot), col(i));
+    repeat(10, 20, (k) => { for (let j = 0; j < 4; j++) emit("mist", up(around(spot, R), rnd(0.3, 1.2) * A * 0.5), col(i)); emit("bubble", up(around(spot, R), 0.3), col(i)); if (k % 3 === 0) emit("decal", gnd(around(spot, R)), darker(col(i), 0.5)); });
+  },
+  (i) => { // Pilar Bumi (di preview: duri batu besar sebagai pengganti blok)
+    const spot = targetFeet(), R = 2.2 * A;
+    emit("crack", gnd(spot), darker(col(i), 0.7)); ring("dust", up(spot, 0.3), R, col(i), 12);
+    later(12, () => { for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2, p = V3(spot.x + Math.cos(a) * R, 0, spot.z + Math.sin(a) * R); later(k, () => { emit("spike", up(p, 1.2 * A), EARTH); emit("rock", up(p, 1), col(i)); emit("dust", up(p, 0.3), col(i)); }); } });
+  },
+  (i) => { // Pusaran
+    const spot = targetFeet(), R = 4.5 * A;
+    emit("rune_big", gnd(spot), col(i));
+    repeat(10, 4, (k) => { for (let j = 0; j < 6; j++) { const a = k * 0.7 + (j / 6) * Math.PI * 2, r = R * (1 - j / 8); emit("jet", V3(spot.x + Math.cos(a) * r, 0.4, spot.z + Math.sin(a) * r), col(i), V3(-Math.sin(a), 0.15, Math.cos(a)).normalize()); } emit("bubble", up(spot, 0.5), col(i)); });
+    later(42, () => { emit("flash", up(spot, 1), col(i)); emit("shockwave", up(spot, 0.3), col(i)); emit("drop", up(spot, 1), col(i)); emit("streak", up(spot, 1), col(i)); });
+  },
+  (i) => { // Tatapan Kehampaan
+    const from = mouthOf(i, targetCenter()), t = targetCenter().sub(from), base = Math.atan2(t.z, t.x), pitch = Math.atan2(t.y, Math.hypot(t.x, t.z));
+    const range = Math.min(t.length() + 6 * A, 70);
+    emit("rune_tri", from, col(i));
+    for (let k = 0; k < 14; k++) later(30 + k * 2, () => {
+      const a = base - 0.55 + (1.1 * k) / 13, dir = V3(Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch));
+      const end = from.clone().addScaledVector(dir, range);
+      line("bolt", from, end, col(i), Math.max(1.5, range / 30)); emit("dread", end, DARK); emit("burst", end, col(i));
+    });
+  },
+];
+const COMBOS = [
+  { name: "Uap Mendidih", a: 0, b: 5, run() { const spot = targetFeet(), R = 4 * A; repeat(6, 20, () => { for (let k = 0; k < 5; k++) emit("mist", up(around(spot, R), rnd(0.3, 2) * A * 0.4), WHITE); emit("ember", up(around(spot, R), 1), col(0)); }); } },
+  { name: "Badai Es Petir", a: 1, b: 2, run() { const base = targetFeet(), pts = [base, ...Array.from({ length: 5 }, () => around(base, 3.5 * A))]; pts.forEach((p, k) => { later(k * 2, () => { emit("spike", up(p, 1.2 * A), col(1)); emit("rune", gnd(p), col(2)); }); later(18 + k * 3, () => { boltPath(up(p, 14 * A), p, k % 2 ? WHITE : col(2), 6); emit("shard", up(p, 1), col(1)); emit("burst", up(p, 1), WHITE); }); }); } },
+  { name: "Tanah Busuk", a: 4, b: 3, run() { const to = targetFeet(), from = V3(0, 0, 0), len = Math.min(from.distanceTo(to) + 3 * A, 60), dir = to.clone().sub(from).setY(0).normalize(); for (let d = 2 * A, k = 0; d <= len; d += 1.4 * A, k++) { const p = from.clone().addScaledVector(dir, d); later(k * 2, () => { emit("crack", gnd(p), darker(col(4), 0.7)); emit("dust", up(p, 0.3), col(4)); }); later(10 + k * 2, () => { emit("jet", up(p, 0.3), col(3), V3(0, 1, 0)); emit("mist", up(p, 1), col(3)); }); } } },
+];
+function castSkill2(i) {
+  if (!alive(i)) return;
+  const T = chargeFx(i);
+  heads[i].castUntil = state.t + (T + 25) / 20;
+  later(T, () => { if (alive(i)) SKILLS2[i](i); });
+}
+function castCombo(k) {
+  const c = COMBOS[k];
+  if (!alive(c.a) || !alive(c.b)) return;
+  for (const s of [c.a, c.b]) { chargeFx(s); heads[s].castUntil = state.t + 2; }
+  later(16, () => c.run());
+}
+function castEclipse() {
+  bodyAct(1, 50);
+  emit("rune_big", gnd(BODY), col(6));
+  heads.forEach((h, s) => { if (alive(s)) h.castUntil = state.t + (30 + s * 12 + 30) / 20; });
+  for (let s = 0; s < 7; s++) later(30 + s * 12, () => { if (alive(s)) { emit("rune_tri", headPos(s), col(s)); SPELLS[s](s); } });
+}
 function castHead(i) {
   if (!alive(i)) return;
   const T = chargeFx(i);
@@ -701,6 +782,7 @@ list.innerHTML = heads.map((h, i) => `
     <div class="row">
       <button data-act="cast">Rapal</button>
       <button data-act="dive">Gigit</button>
+      <button data-act="skill2">Skill 2</button>
       <button data-act="cut" aria-pressed="false">Putus</button>
       <button data-act="burn" aria-pressed="false">Bakar leher</button>
     </div>
@@ -715,6 +797,7 @@ list.addEventListener("click", (e) => {
   const act = btn.dataset.act;
   if (act === "cast") castHead(i);
   if (act === "dive") diveHead(i);
+  if (act === "skill2") castSkill2(i);
   if (act === "cut") {
     const was = (state.stumps | state.burnt) & bit;
     if (!was) FX.sever(i);
@@ -742,6 +825,8 @@ for (const id of ["play", "walk", "auto"]) {
 }
 document.getElementById("fx-ult").addEventListener("click", () => FX.ultimate());
 document.getElementById("fx-death").addEventListener("click", () => FX.death());
+for (let k = 0; k < 3; k++) document.getElementById("c-" + k).addEventListener("click", () => castCombo(k));
+document.getElementById("c-ecl").addEventListener("click", () => castEclipse());
 for (const [id, k] of [["b-stomp", 2], ["b-tail", 4], ["b-roar", 1], ["b-fall", 5]]) document.getElementById(id).addEventListener("click", () => bodyMove(k));
 document.getElementById("speed").addEventListener("input", (e) => (state.speed = +e.target.value));
 
@@ -807,6 +892,9 @@ window.__cast = castHead;
 window.__heads = heads;
 window.__fx = FX;
 window.__dive = diveHead;
+window.__skill2 = castSkill2;
+window.__combo = castCombo;
+window.__eclipse = castEclipse;
 window.__body = bodyMove;
 window.__ready = true;
 }
