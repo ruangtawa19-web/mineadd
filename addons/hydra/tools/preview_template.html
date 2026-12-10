@@ -68,6 +68,8 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button id="b-roar">Raung</button>
       <button id="b-fall">Tumbang</button>
     </div>
+    <h2>Sihir player (dari boneka ke Hydra)</h2>
+    <div id="pspells"></div>
     <h2>Skill tubuh</h2>
     <div class="row" id="bodyskills"></div>
     <label>Kecepatan <input id="speed" type="range" min="0" max="2" step="0.1" value="1"></label>
@@ -963,6 +965,28 @@ document.getElementById("fx-death").addEventListener("click", () => FX.death());
 for (let k = 0; k < 3; k++) document.getElementById("c-" + k).addEventListener("click", () => castCombo(k));
 document.getElementById("c-ecl").addEventListener("click", () => castEclipse());
 for (const [id, k] of [["b-stomp", 2], ["b-tail", 4], ["b-roar", 1], ["b-fall", 5]]) document.getElementById(id).addEventListener("click", () => bodyMove(k));
+// sihir player: boneka target jadi "pemain" yang merapal ke arah Hydra
+const mcPlayer = mkEnt({
+  id: "player", typeId: "minecraft:player", isValid: true, dimension: mcDim, isSneaking: false,
+  get location() { return { x: dummy.position.x, y: 0, z: dummy.position.z }; },
+  getHeadLocation() { return { x: dummy.position.x, y: 1.6, z: dummy.position.z }; },
+  getViewDirection() { const d = V3(hydra.position.x, 4 * S, hydra.position.z).sub(V3(dummy.position.x, 1.6, dummy.position.z)).normalize(); return { x: d.x, y: d.y, z: d.z }; },
+  getEntitiesFromViewDirection: () => [{ entity: mcBody, distance: 40 }],
+  getRotation: () => ({ x: 0, y: 0 }),
+  onScreenDisplay: { setActionBar() {}, setTitle() {} },
+});
+const pdim = Object.create(mcDim);
+pdim.getEntities = () => [mcBody];
+Object.defineProperty(mcPlayer, "dimension", { value: pdim });
+const ps = document.getElementById("pspells");
+ps.innerHTML = HydraSkills.PLAYER_NAMES.map((names, s) => `<div class="row">${names.map((n, k) => `<button data-s="${s}" data-k="${k}">${k === 2 ? "<b>" + n + "</b>" : n}</button>`).join("")}</div>`).join("");
+ps.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const s = +b.dataset.s, k = +b.dataset.k;
+  showSkill(`Pemain: ${HydraSkills.PLAYER_NAMES[s][k]}`);
+  try { HydraSkills.PLAYER_SPELLS[s][k](mcPlayer); } catch (err) { console.error(err); }
+});
+window.__pspell = (s, k) => HydraSkills.PLAYER_SPELLS[s][k](mcPlayer);
 const bs = document.getElementById("bodyskills");
 bs.innerHTML = HydraSkills.BODY_SKILLS.map((sk, k) => `<button data-k="${k}">${sk.name}</button>`).join("");
 bs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) castBodySkill(+b.dataset.k); });

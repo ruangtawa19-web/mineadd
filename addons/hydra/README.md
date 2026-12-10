@@ -107,6 +107,31 @@ Tiap skill tubuh punya animasi sendiri (property `mineadd:act` 6..10): Lompatan 
 
 Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).
 
+## Sihir player: 7 kitab sihir
+
+`behavior_pack/scripts/player_magic.js`, item & resep dibuat `tools/gen_tomes.py`. Resep (meja crafting, tanpa pola): buku + 2 bahan elemen + amethyst shard + diamond. Bahan: Api = blaze powder, Es = packed ice, Petir = copper ingot, Racun = spider eye, Bumi = obsidian, Air = prismarine shard, Bayangan = ender pearl. Atau `/give @s mineadd:tome_ignis` (dst).
+
+| Cara | Sihir | Mana |
+|---|---|---|
+| Ketuk | sihir 1 (cepat) | 12 |
+| Jongkok + ketuk | sihir 2 (area) | 30 |
+| Tahan 1,5 dtk lalu lepas | ULTIMATE | 100 (penuh) |
+| Ketuk sambil menatap ke bawah | menu semua sihir dari kitab yang dibawa | - |
+
+Mana 0-100 terisi 5/detik, bar mana tampil saat memegang kitab. Tidak ada friendly fire ke pemain lain. Damage sihir ke kepala Hydra tetap kena sisik kristal (separuh), jadi titik lemah tetap penting.
+
+| Kitab | Sihir 1 | Sihir 2 | Ultimate |
+|---|---|---|---|
+| Api | Bola Api | Hujan Meteor | Matahari Jatuh (meteor ~24 blok) |
+| Es | Tombak Es | Badai Salju | Zaman Es (beku radius 24) |
+| Petir | Sambaran | Rantai Petir (6 lompatan) | Penghakiman Langit (15 sambaran) |
+| Racun | Bola Asam | Kabut Racun | Rawa Maut |
+| Bumi | Lempar Batu | Gempa | Hantaman Gunung (batu ~28 blok) |
+| Air | Peluru Air | Mata Air Penyembuh (pemain sekitar) | Tsunami (lebar 36, tinggi 16) |
+| Bayangan | Tombak Bayangan | Langkah Bayangan (teleport 24 blok) | Lubang Hitam |
+
+Menu masih berupa daftar tombol berikon (server-ui ActionFormData). Roda bulat seperti emote butuh JSON UI yang rawan rusak tiap update, belum dibuat.
+
 ## Bekas kehancuran
 
 Setiap sihir besar dan serangan tubuh meninggalkan bekas sementara di tanah: hangus dan magma (Ignis), es (Glacies), obsidian gosong (Fulgur), sculk dan lumpur (Venenum), batu retak (Terra, gigitan, hentakan), lumpur dan prismarine (Aqua), crying obsidian (Umbra). Bekas pulih sendiri sekitar 25 detik kemudian. Blok tidak pernah dihancurkan, jadi tidak ada item yang jatuh. Yang diubah hanya blok alam sederhana yang di atasnya kosong (tanaman, peti, dan bangunan tidak disentuh). Maksimal 600 blok berubah sekaligus. Kalau dunia ditutup sebelum pulih, sisanya dipulihkan saat dunia dibuka lagi. Ubah daftar blok di `behavior_pack/scripts/scar.js`.

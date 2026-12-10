@@ -6,7 +6,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const out = await build({
   // skill tambahan + sihir utama + skill kedua + kombo: semua kode asli
   stdin: {
-    contents: 'export * from "./skills3.js"; export { SPELLS, SKILLS2, COMBOS, charge } from "./spells.js"; export { invoke } from "./giant.js";',
+    contents: 'export * from "./skills3.js"; export { SPELLS, SKILLS2, COMBOS, charge } from "./spells.js"; export { invoke } from "./giant.js"; export { SPELLS as PLAYER_SPELLS, SPELL_NAMES as PLAYER_NAMES } from "./player_magic.js";',
     resolveDir: path.join(here, "..", "behavior_pack", "scripts"),
   },
   bundle: true,
@@ -19,6 +19,7 @@ const out = await build({
     setup(b) {
       b.onResolve({ filter: /^@minecraft\/server$/ }, () => ({ path: path.join(here, "preview_shim.js") }));
       b.onResolve({ filter: /\/scar\.js$/ }, () => ({ path: path.join(here, "preview_scar.js") }));
+      b.onResolve({ filter: /^@minecraft\/server-ui$/ }, () => ({ path: path.join(here, "preview_ui.js") }));
     },
   }],
 });

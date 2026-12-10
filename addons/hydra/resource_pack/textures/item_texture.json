@@ -1,0 +1,27 @@
+{
+ "resource_pack_name": "mineadd_hydra",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "mineadd_tome_ignis": {
+   "textures": "textures/items/mineadd_tome_ignis"
+  },
+  "mineadd_tome_glacies": {
+   "textures": "textures/items/mineadd_tome_glacies"
+  },
+  "mineadd_tome_fulgur": {
+   "textures": "textures/items/mineadd_tome_fulgur"
+  },
+  "mineadd_tome_venenum": {
+   "textures": "textures/items/mineadd_tome_venenum"
+  },
+  "mineadd_tome_terra": {
+   "textures": "textures/items/mineadd_tome_terra"
+  },
+  "mineadd_tome_aqua": {
+   "textures": "textures/items/mineadd_tome_aqua"
+  },
+  "mineadd_tome_umbra": {
+   "textures": "textures/items/mineadd_tome_umbra"
+  }
+ }
+}
