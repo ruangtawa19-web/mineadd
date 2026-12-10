@@ -109,3 +109,7 @@ body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; background: #2a2540; border: 1px solid #4a3f70; border-radius: 4px; padding: 2px 4px 2px 8px; font-size: 13px; }
 .chip button.icon { padding: 0 6px; min-height: 0; }
+.spell-preview:not(:empty) { margin: 10px 0 14px; border: 1px solid #3a3352; border-radius: 8px; padding: 10px; background: #17151f; }
+.pv-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pv-head button { margin-left: auto; }
+button.icon.play { color: #b892ff; }

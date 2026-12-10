@@ -183,7 +183,7 @@ test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const files = exportFiles(p, out);
   const zip = makeZip(files);
   const ms = Date.now() - t0;
-  assert.equal(out.files.length, 3000 * 3 + 3000 + 4 + 9); // + 4 index (companions, recipes, mobs, vfx) + 9 file sihir
+  assert.equal(out.files.length, 3000 * 3 + 3000 + 4 + 9 + 66); // + 4 index + 9 file sihir + 66 partikel sihir (35 json, 30 png, fx.js)
   assert.ok(zip.length > 0);
   assert.ok(ms < 15000, `terlalu lambat: ${ms} ms`);
 });
@@ -402,4 +402,22 @@ test("mob/NPC baru otomatis punya model kotak-kotak", async () => {
   const npc = generateNpc({ id: "lyra", name: "Lyra", model: "auto" }, P2, { models: new Map() });
   assert.deepEqual(npc.errors, []);
   assert.ok(npc.files.some((f) => f.path.endsWith(".png")));
+});
+
+test("partikel sihir: semua elemen x peran valid, rencana pratinjau tiap bentuk tidak kosong", async () => {
+  const fx = await import("../js/gen/spellfx.js");
+  const cfg = defaultSpellConfig();
+  const files = fx.spellFxFiles(cfg);
+  const jsons = files.filter((f) => f.path.endsWith(".particle.json"));
+  assert.equal(jsons.length, cfg.elements.length * Object.keys(fx.FX_ROLES).length);
+  for (const f of jsons) assert.ok(JSON.parse(f.content).particle_effect.description.identifier.startsWith("mineadd:spell_"));
+  assert.ok(files.some((f) => f.path === "addons/sihir/behavior_pack/scripts/data/spells/fx.js"));
+  const spells = buildSpells(cfg);
+  for (const kind of new Set(spells.map((s) => s.kind))) {
+    const s = spells.find((x) => x.kind === kind);
+    const p = fx.spellPreviewPlan(s);
+    assert.ok(p.plan.length > 0, kind);
+    const cache = new Map();
+    for (const st of p.plan) assert.deepEqual(fx.planParticle(cache, cfg, st).errors, [], kind);
+  }
 });

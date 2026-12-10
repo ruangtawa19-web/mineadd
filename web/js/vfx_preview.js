@@ -27,12 +27,13 @@ export async function createStage(box, opt = {}) {
   const camera = new THREE.PerspectiveCamera(60, width / height, 0.05, 500);
   const view = opt.view ?? 8;
   camera.position.set(view * 0.8, view * 0.55, view);
+  if (opt.camera) camera.position.set(...opt.camera);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 1, 0);
   controls.update();
 
-  // lantai: papan catur 1 blok (gaya Minecraft), 48x48 blok
-  const N = 48;
+  // lantai: papan catur 1 blok (gaya Minecraft), 96x96 blok
+  const N = 96;
   const cv = document.createElement("canvas");
   cv.width = cv.height = N;
   const g = cv.getContext("2d");
@@ -49,16 +50,17 @@ export async function createStage(box, opt = {}) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0.5, 0, 0.5);
   scene.add(floor);
-  // boneka sasaran: kubus kotak-kotak 0.6 x 1.8 blok, 4 blok di depan
-  if (opt.dummy !== false) {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x8a8f9a });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 0.4), mat);
-    body.position.set(0, 0.7, -4);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xb0b5c0 }));
-    head.position.set(0, 1.65, -4);
+  // boneka sasaran (abu-abu, tinggi pemain) dan perapal (ungu) bila diminta
+  const figure = (pos, c1, c2) => {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.4, 0.4), new THREE.MeshBasicMaterial({ color: c1 }));
+    body.position.set(pos[0], 0.7, pos[2]);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: c2 }));
+    head.position.set(pos[0], 1.65, pos[2]);
     scene.add(body, head);
-  }
-
+  };
+  if (opt.dummy !== false) figure(opt.dummyAt ?? [0, 0, -4], 0x8a8f9a, 0xb0b5c0);
+  if (opt.caster) figure([0, 0, 0], 0x6b3fb0, 0x9a6fe0);
+  if (opt.target) controls.target.set(...opt.target), controls.update();
   const urls = [];
   const textures = new Map(); // path -> url
   const wscene = new Wintersky.Scene({ fetchTexture: (cfg) => textures.get(cfg.particle_texture_path) });
@@ -95,6 +97,8 @@ export async function createStage(box, opt = {}) {
       if (typeof png !== "string") urls.push(url);
       textures.set(path, url);
       const em = new Wintersky.Emitter(wscene, particle, { loop_mode: "once" });
+      // posisi emitter dihitung dari matrixWorld local_space: harus ada di scene graph
+      wscene.space.add(em.local_space);
       const pos = o.pos ?? [0, 0, 0];
       let t = -(o.delay ?? 0);
       let started = false;
@@ -104,12 +108,13 @@ export async function createStage(box, opt = {}) {
         step(dt) {
           t += dt;
           if (t < 0) return;
+          const p = o.move ? o.move(t) : pos;
+          em.local_space.position.set(p[0], p[1], p[2]);
+          em.local_space.updateMatrixWorld(true);
           if (!started) {
             em.start();
             started = true;
           }
-          const p = o.move ? o.move(t) : pos;
-          em.local_space.position.set(p[0], p[1], p[2]);
           // Wintersky memakai langkah tetap (tick_rate per detik)
           acc += dt;
           while (acc >= step) {

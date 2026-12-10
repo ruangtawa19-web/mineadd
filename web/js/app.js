@@ -4,7 +4,7 @@ import { buildSpells } from "./gen/spell.js";
 import { VFX_DEFAULTS, buildVfx } from "./gen/vfx.js";
 import { KINDS, emptyProject, exportFiles, generateAll, modelMap, normalizeProject } from "./project.js";
 import { SCHEMAS } from "./schema.js";
-import { renderSpells } from "./spells_ui.js";
+import { renderSpells, disposeSpellPreview } from "./spells_ui.js";
 import { json, slug } from "./util.js";
 import { applyEntryAnswer, entryPrompt } from "./ask_entry.js";
 import { confirmDialog } from "./dialog.js";
@@ -97,6 +97,9 @@ function currentEntry() {
 
 // ---------------- render utama ----------------
 function render() {
+  disposeSpellPreview();
+  viewer3d?.dispose();
+  viewer3d = undefined;
   for (const b of document.querySelectorAll("[data-tab]")) b.classList.toggle("active", b.dataset.tab === state.tab);
   $("#namespace").value = state.project.namespace;
   const main = $("#main");

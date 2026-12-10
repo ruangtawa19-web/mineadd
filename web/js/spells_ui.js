@@ -12,7 +12,14 @@ const hexToRgb = (h) => [1, 3, 5].map((i) => Math.round((parseInt(h.slice(i, i +
  * @param {HTMLElement} main
  * @param {{ cfg: () => any, setCfg: (c:any) => void, save: () => void, el: Function, setStatus: Function, copy: Function, sample: () => Promise<any> }} ctx
  */
+/** Hentikan pratinjau sihir (dipanggil saat pindah tab / gambar ulang). */
+export function disposeSpellPreview() {
+  ui.stage?.dispose();
+  ui.stage = null;
+}
+
 export function renderSpells(main, ctx) {
+  disposeSpellPreview();
   const { el } = ctx;
   const cfg = ctx.cfg();
   const rerender = () => renderSpells(main, ctx);
@@ -188,15 +195,49 @@ function renderList(body, cfg, ctx, changed) {
     el("select", { onchange: (e) => ((ui.cls = e.target.value), (ui.page = 0), draw()) }, el("option", { value: "" }, "Semua kelas"), cfg.classes.map((c) => el("option", { value: c.key, selected: ui.cls === c.key }, c.key))),
   );
   const holder = el("div");
-  body.append(filters, holder);
+  const pv = el("div", { class: "spell-preview" });
+  body.append(filters, pv, holder);
   draw();
+  if (ui.preview) showPreview(all.find((s) => s.id === ui.preview));
+
+  async function showPreview(s) {
+    stopPreview();
+    if (!s) return pv.replaceChildren();
+    ui.preview = s.id;
+    const stage = el("div", { class: "stage" });
+    const info = el("p", { class: "muted" });
+    pv.replaceChildren(
+      el("div", { class: "pv-head" }, el("strong", {}, s.name), el("span", { class: "mono muted" }, " " + s.id), el("button", { type: "button", class: "icon", title: "Tutup", onclick: () => (stopPreview(), (ui.preview = ""), pv.replaceChildren()) }, "✕")),
+      stage,
+      el("div", { class: "animbar" }, el("button", { type: "button", onclick: () => showPreview(s) }, "Putar ulang"), info),
+    );
+    try {
+      const [{ createStage }, fx] = await Promise.all([import("./vfx_preview.js"), import("./gen/spellfx.js")]);
+      const { plan, range, length, camera } = fx.spellPreviewPlan(s);
+      const st = await createStage(stage, { dummyAt: [0, 0, -range], caster: true, target: [0, 1, -range / 2], camera, height: 360 });
+      const cache = new Map();
+      for (const step of plan) {
+        const b = fx.planParticle(cache, cfg, step);
+        if (b.errors?.length) continue;
+        st.add(b.particle, b.previewPng, { pos: step.at(0), delay: step.delay, repeat: length });
+      }
+      ui.stage = st;
+      info.textContent = ` ${s.kind} · jangkauan ${s.range} blok · radius ${s.radius} blok · rapal ${(s.castTicks / 20).toFixed(1)} dtk · ungu = perapal, abu-abu = sasaran, 1 kotak lantai = 1 blok`;
+    } catch (e) {
+      stage.replaceChildren(el("p", { class: "err" }, String(e?.message ?? e)));
+    }
+  }
+  function stopPreview() {
+    ui.stage?.dispose();
+    ui.stage = null;
+  }
 
   function draw() {
     const q = ui.q.trim().toLowerCase();
-    const list = all.filter((s) => (!ui.el || s.elements.includes(ui.el)) && (!ui.cls || s.cls === ui.cls) && (!q || s.id.includes(q) || s.name.toLowerCase().includes(q)));
+    const list = all.filter((s) => (!ui.el || s.elements.includes(ui.el)) && (!ui.cls || s.cls === ui.cls) && (!q || s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)));
     const pages = Math.max(1, Math.ceil(list.length / PAGE));
     ui.page = Math.min(ui.page, pages - 1);
-    const t = el("table", { class: "ptable" }, el("tr", {}, ["ID", "Nama", "Damage", "Mana", "Buka", "FX khusus", "Mati", ""].map((h) => el("th", {}, h))));
+    const t = el("table", { class: "ptable" }, el("tr", {}, ["", "ID", "Nama", "Damage", "Mana", "Buka", "FX khusus", "Mati", ""].map((h) => el("th", {}, h))));
     for (const s of list.slice(ui.page * PAGE, ui.page * PAGE + PAGE)) {
       const o = () => (cfg.overrides[s.id] ??= {});
       const tidy = () => {
@@ -220,6 +261,7 @@ function renderList(body, cfg, ctx, changed) {
         el(
           "tr",
           { class: edited ? "edited" : "" },
+          el("td", {}, el("button", { type: "button", class: "icon play", title: "Putar pratinjau", onclick: () => (showPreview(s), pv.scrollIntoView({ block: "nearest" })) }, "▶")),
           el("td", { class: "mono" }, s.id),
           el("td", {}, inp("name", "text", "170px")),
           el("td", {}, inp("dmg", "number", "60px")),

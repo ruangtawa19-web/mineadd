@@ -4,6 +4,7 @@ import { generateMob } from "./gen/mob.js";
 import { MODEL_DEFAULTS, generateModel } from "./gen/model.js";
 import { generateRecipe } from "./gen/recipe.js";
 import { generateVfx, vfxIndex } from "./gen/vfx.js";
+import { spellFxFiles } from "./gen/spellfx.js";
 import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
 import { ID_RE, json } from "./util.js";
 
@@ -92,6 +93,8 @@ export function generateAll(project) {
   const sp = generateSpellFiles(project.spells);
   out.problems.push({ kind: "spells", label: "Sihir", id: `${sp.count} sihir`, errors: sp.errors, warnings: sp.warnings });
   out.files.push(...sp.files);
+  // Partikel sihir otomatis per elemen x peran (+ data/spells/fx.js)
+  if (!sp.errors.length) out.files.push(...spellFxFiles(project.spells, project.namespace));
 
   // Bentrok path antar jenis (misal item & NPC menulis file yang sama)
   const paths = new Map();
