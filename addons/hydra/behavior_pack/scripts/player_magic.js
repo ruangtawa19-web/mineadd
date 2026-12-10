@@ -1,7 +1,6 @@
 // Sihir player: TONGKAT SIHIR (5 tingkat kualitas) + 35 sihir (7 elemen x 5 tingkat sihir).
-//   ketuk                 = rapal sihir yang dipilih (tingkat 1-3)
-//   tahan                 = sihir tingkat 4 (Ultimate, tahan 1,5 dtk) dan 5 (Super Ultimate, tahan 2,5 dtk)
-//   jongkok + ketuk       = menu: pilih elemen lalu sihir
+//   ketuk                 = buka layar sihir (grid ikon, lihat openSpellUI); ketuk ikon = rapal
+//   tahan lalu lepas      = rapal sihir aktif (kelas S 1,5 dtk, SS 2,5 dtk, Legendaris 5 dtk)
 // Tongkat menentukan: kekuatan sihir, biaya mana, cooldown, isi ulang mana, dan tingkat sihir tertinggi
 // yang bisa dipakai. Mana 0..100 disimpan di dynamic property pemain.
 // Tiap sihir mengubah tanah sementara (gosong, beku, kawah, tanah terangkat, ...) lewat scar.js; semuanya pulih sendiri.
@@ -790,39 +789,53 @@ function cast(p, tier, el, rank) {
   safe("spell", () => SPELLS[el][rank](p));
 }
 
-/** Menu: pilih elemen, lalu pilih sihirnya. Sihir di atas batas tongkat terlihat terkunci. */
-function openMenu(p, tier) {
+const TAP = 6; // tick: lebih singkat dari ini = ketuk
+const UI_MARK = "§p§s§r"; // penanda judul: resource_pack/ui/server_form.json menampilkan form ini sebagai layar sihir
+
+/**
+ * Layar sihir: grid 7 kolom (elemen) x 5 baris (kelas C..SS) + Legendaris. Ketuk ikon = langsung rapal
+ * (kelas C/B/A) atau jadikan sihir aktif lalu tahan tongkat (S/SS/Legendaris).
+ * Tanpa resource pack (atau kalau JSON UI gagal) form ini tetap tampil sebagai daftar tombol biasa.
+ */
+function openSpellUI(p, tier) {
   const st = STAFFS[tier];
   const cur = picked(p);
-  const f1 = new ActionFormData().title(`§l§5${st.name}`).body(`§bMana ${Math.floor(mana(p))}/100\n§7Pilih elemen. Sihir aktif: §f${nameOf(cur.el, cur.rank)}`);
-  KEYS.forEach((k, i) => f1.button(`${i === cur.el && cur.rank < 5 ? "§l" : ""}${EL_NAMES[i]}`, `textures/items/mineadd_el_${k}`));
-  f1.button(tier >= 4 ? `§l§c${LEGEND.name}\n§6LEGENDARIS - mana penuh - tahan 5 dtk` : `§8Sihir Legendaris\n§8terkunci: butuh Tongkat Legenda`, "textures/items/mineadd_staff_legenda");
-  f1.show(/** @type {any} */ (p)).then((r) => {
+  const bars = Math.round(mana(p) / 5);
+  const form = new ActionFormData()
+    .title(`${UI_MARK}§l§5Sihir §r§7- ${st.name}`)
+    .body(`§bMana §b${"|".repeat(bars)}§8${"|".repeat(20 - bars)} §f${Math.floor(mana(p))}/100   §7Aktif: §e${nameOf(cur.el, cur.rank)}\n§7Ketuk ikon = rapal. Kelas S/SS: pilih, lalu tahan tongkat.`);
+  KEYS.forEach((k, i) => form.button(`§l${EL_NAMES[i]}`, `textures/items/mineadd_el_${k}`));
+  const cds = cooldown.get(p.id) ?? [];
+  const now = system.currentTick;
+  for (let rank = 0; rank < 5; rank++) {
+    for (let el = 0; el < 7; el++) {
+      const open = rank + 1 <= st.rank;
+      const active = cur.el === el && cur.rank === rank;
+      const cd = (cds[el * 5 + rank] ?? 0) > now;
+      const color = !open ? "§8" : active ? "§e" : cd ? "§7" : "§f";
+      form.button(`${color}${RANK_NAMES[rank].slice(6)} ${SPELL_NAMES[el][rank]}`, open ? `textures/items/mineadd_sp_${KEYS[el]}_${rank}` : "textures/items/mineadd_lock");
+    }
+  }
+  const legendOpen = tier >= 4;
+  form.button(legendOpen ? `§c§l${LEGEND.name}` : "§8Legendaris", legendOpen ? "textures/items/mineadd_sp_legend" : "textures/items/mineadd_lock");
+  form.show(/** @type {any} */ (p)).then((r) => {
     if (r.canceled || r.selection === undefined) return;
-    if (r.selection === 7) {
-      if (tier < 4) return p.onScreenDisplay.setActionBar("§cTerkunci: butuh Tongkat Legenda");
+    const i = r.selection;
+    if (i < 7) return system.run(() => openSpellUI(p, tier)); // judul kolom: buka lagi
+    if (i === 42) {
+      if (!legendOpen) return p.onScreenDisplay.setActionBar("§cTerkunci: butuh Tongkat Legenda");
       p.setDynamicProperty(PICK, LEGEND_PICK);
-      p.onScreenDisplay.setActionBar(`§c§lSihir aktif: ${LEGEND.name}`);
-      return playLayered(p.dimension, ["mob.wither.ambient"], p.location, 1, 0.6);
+      return p.onScreenDisplay.setActionBar(`§c§l${LEGEND.name} §r§7aktif: tahan tongkat 5 dtk lalu lepas`);
     }
-    const el = r.selection;
-    const f2 = new ActionFormData().title(`§l${EL_NAMES[el]}`).body(`§7Tongkat ini membuka sampai tingkat ${st.rank} (${RANK_NAMES[st.rank - 1]}).`);
-    for (let n = 0; n < 5; n++) {
-      const open = n < st.rank;
-      const cost = Math.round(COST[n] * st.cost);
-      const how = n >= 3 ? `tahan ${HOLD[n] / 20} dtk` : "ketuk";
-      f2.button(open ? `${n >= 3 ? "§l" : ""}[${RANK_NAMES[n].slice(6)}] ${SPELL_NAMES[el][n]}\n§7${cost} mana - ${how}` : `§8${SPELL_NAMES[el][n]}\n§8terkunci: butuh ${STAFFS[n].name}`, `textures/items/mineadd_el_${KEYS[el]}`);
-    }
-    f2.show(/** @type {any} */ (p)).then((r2) => {
-      if (r2.canceled || r2.selection === undefined) return;
-      if (r2.selection + 1 > st.rank) {
-        p.onScreenDisplay.setActionBar(`§cTerkunci: butuh ${STAFFS[r2.selection].name}`);
-        return;
-      }
-      p.setDynamicProperty(PICK, el * 5 + r2.selection);
-      p.onScreenDisplay.setActionBar(`§dSihir aktif: ${SPELL_NAMES[el][r2.selection]}`);
+    const el = (i - 7) % 7, rank = Math.floor((i - 7) / 7);
+    if (rank + 1 > st.rank) return p.onScreenDisplay.setActionBar(`§cTerkunci: butuh ${STAFFS[rank].name}`);
+    p.setDynamicProperty(PICK, el * 5 + rank);
+    if (rank >= 3) {
+      p.onScreenDisplay.setActionBar(`§d${SPELL_NAMES[el][rank]} §7aktif: tahan tongkat ${HOLD[rank] / 20} dtk lalu lepas`);
       playLayered(p.dimension, ["chime.amethyst_block"], p.location, 1, 1.2);
-    }).catch(() => {});
+      return;
+    }
+    cast(p, tier, el, rank);
   }).catch(() => {});
 }
 
@@ -836,6 +849,8 @@ function openMenu(p, tier) {
 // Arah dibaca dari perubahan rotasi kamera selama menahan. Setelah dilepas kamera dikembalikan
 // ke arah semula dan sihir dibidik ke arah itu.
 
+// Dimatikan 2026-12-10: Zero merasa geser masih susah dan memilih layar sihir (openSpellUI).
+const SWIPE = false;
 const STEP = 14; // derajat geser atas/bawah per langkah daftar
 const SIDE = 22; // derajat geser kanan/kiri untuk pilih/kembali
 const START = 6; // derajat geser sebelum dianggap mulai memilih
@@ -881,7 +896,7 @@ export function startPlayerMagic() {
       const t = system.currentTick - st.start;
       const r = p.getRotation();
       const dyaw = wrap(r.y - st.anchor.y), dpitch = r.x - st.anchor.x;
-      if (!st.moved && (Math.abs(dyaw) > START || Math.abs(dpitch) > START)) st.moved = true;
+      if (SWIPE && !st.moved && (Math.abs(dyaw) > START || Math.abs(dpitch) > START)) st.moved = true;
       if (st.moved) {
         const lock = [0, 1, 2, 3, 4].map((k) => k + 1 > STAFFS[tier].rank);
         if (st.stage < 3 && Math.abs(dyaw) < SIDE * 0.6) {
@@ -969,8 +984,8 @@ export function startPlayerMagic() {
     const t = system.currentTick - st.start;
     const p = /** @type {import("@minecraft/server").Player} */ (source);
     if (!st.moved) {
-      // tanpa geser: cara lama (ketuk = rapal sihir aktif, jongkok + ketuk = menu)
-      if (p.isSneaking && t < 10) return openMenu(p, st.tier);
+      // ketuk = buka layar sihir; tahan sebentar = rapal sihir aktif (S/SS/Legendaris harus penuh)
+      if (t < TAP) return openSpellUI(p, st.tier);
       const { el, rank } = picked(p);
       if (rank >= 3 && t < holdOf(rank)) {
         p.onScreenDisplay.setActionBar(`§7Tahan ${holdOf(rank) / 20} dtk untuk ${nameOf(el, rank)}, atau tahan + geser untuk memilih sihir`);
@@ -1012,7 +1027,7 @@ export function startPlayerMagic() {
       big(p.dimension, "mineadd:hydra_sigil", hand(p), rank === 5 ? col(Math.floor(system.currentTick / 10) % 7) : col(el), { size: 0.35 + tier * 0.05, life: 0.55 });
       const bars = Math.round(mana(p) / 5);
       const lock = Math.min(rank, 4) + 1 > STAFFS[tier].rank ? " §c(terkunci)" : "";
-      safe("bar", () => p.onScreenDisplay.setActionBar(`§d[${classOf(rank)}] ${nameOf(el, rank)}${lock} §b${"|".repeat(bars)}§8${"|".repeat(20 - bars)} §f${Math.floor(mana(p))}  §7jongkok+ketuk=menu`));
+      safe("bar", () => p.onScreenDisplay.setActionBar(`§d[${classOf(rank)}] ${nameOf(el, rank)}${lock} §b${"|".repeat(bars)}§8${"|".repeat(20 - bars)} §f${Math.floor(mana(p))}  §7ketuk=layar sihir, tahan=rapal`));
     }
   }, 10);
 }

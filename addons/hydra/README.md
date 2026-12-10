@@ -127,21 +127,15 @@ Tiap tongkat dibuat dari tongkat sebelumnya, jadi tongkat bisa di-upgrade. Resep
 
 | Cara | Hasil |
 |---|---|
-| Ketuk | Rapal sihir aktif (kelas C, B, A) |
-| Tahan 1,5 dtk lalu lepas | Kelas S (Ultimate) |
-| Tahan 2,5 dtk lalu lepas | Kelas SS (Super Ultimate) |
-| Tahan 5 dtk lalu lepas | Legendaris |
-| **Tahan + geser** | **Pilih sihir tanpa melepas** (lihat di bawah) |
-| Jongkok + ketuk | Menu tombol: pilih elemen, lalu pilih sihir (cadangan) |
+| Ketuk tongkat | Buka **layar sihir** |
+| Ketuk ikon di layar sihir | Kelas C/B/A langsung dirapal. Kelas S/SS/Legendaris jadi sihir aktif |
+| Tahan tongkat lalu lepas | Rapal sihir aktif. Kelas S perlu ditahan 1,5 dtk, SS 2,5 dtk, Legendaris 5 dtk (bar persen tampil di tengah layar) |
 
-**Pilih sihir dengan geser (tahan terus dari awal sampai merapal):**
+**Layar sihir** berupa grid: 7 kolom elemen × 5 baris kelas (C, B, A, S, SS), ditambah Legendaris di baris bawah. Tiap sel punya ikon sihir dan namanya. Sihir di atas batas tongkat bergembok, sihir aktif berwarna kuning, dan sihir yang sedang cooldown berwarna abu. Bar mana ada di atas grid.
 
-1. Tahan tongkat. Geser atas/bawah untuk menggulir daftar elemen, satu langkah tiap ±14°. Pilihan tampil besar di tengah layar, dengan pilihan sebelum dan sesudahnya di bawahnya. Legendaris ada di ujung daftar kalau memegang Tongkat Legenda.
-2. Geser kanan untuk memilih elemen. Lalu muncul daftar kelas (C, B, A, S, SS). Gulir lagi atas/bawah, lalu geser kanan untuk memilih. Geser kiri untuk kembali.
-3. Energi mulai terkumpul dan bar persen tampil di tengah layar. Kelas C, B, dan A langsung siap. S butuh 1,5 detik, SS 2,5 detik, Legendaris 5 detik.
-4. Lepas untuk merapal. Kamera dikembalikan ke arah semula dan sihir dibidik ke arah itu. Kalau dilepas sebelum penuh, sihir itu hanya jadi sihir aktif. Kalau dilepas sebelum memilih, pilihan batal.
+Tampilannya diatur oleh `resource_pack/ui/server_form.json`. File ini salinan `server_form.json` vanilla, dengan `long_form` yang memilih tampilan grid kalau judul form mengandung penanda `§p§s§r` (`UI_MARK` di player_magic.js). Form lain tetap tampil biasa. Risikonya: file ini menimpa `server_form.json` vanilla. Kalau ada add-on lain yang juga mengubah form, atau Minecraft mengubah form di update berikutnya, salah satunya bisa rusak. Ikon sihir dibuat oleh `tools/gen_staffs.py` (`mineadd_sp_<elemen>_<kelas>.png`).
 
-Arah dibaca dari perubahan rotasi kamera selama menahan.
+Cara pilih lewat geser (tahan + geser atas/bawah) masih ada di kode tapi dimatikan (`SWIPE = false`).
 
 Mana 0-100. Bar mana dan sihir aktif tampil saat memegang tongkat. Tidak ada friendly fire ke pemain lain.
 
