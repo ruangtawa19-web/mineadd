@@ -30,6 +30,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .head{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
 .head .name{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:6px}
 .dot{width:12px;height:12px;border-radius:50%;flex:none}
+#skillname{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:6px 14px;border-radius:8px;background:rgba(10,8,18,.75);color:#f3d9ff;font-weight:700;font-size:15px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 .head .row button{padding:6px 8px;min-height:32px;font-size:12px}
 label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin-top:6px}
 input[type=range]{flex:1;accent-color:var(--acc)}
@@ -39,7 +40,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
 </head>
 <body>
 <div class="app">
-  <div id="view"><div class="hud"><b>Hydra Tujuh Kepala</b>Seret untuk memutar, scroll atau cubit untuk zoom.</div></div>
+  <div id="view"><div class="hud"><b>Hydra Tujuh Kepala</b>Seret untuk memutar, scroll atau cubit untuk zoom.</div><div id="skillname" aria-live="polite"></div></div>
   <aside>
     <h2>Animasi</h2>
     <div class="row">
@@ -66,10 +67,12 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button id="b-roar">Raung</button>
       <button id="b-fall">Tumbang</button>
     </div>
+    <h2>Skill tubuh</h2>
+    <div class="row" id="bodyskills"></div>
     <label>Kecepatan <input id="speed" type="range" min="0" max="2" step="0.1" value="1"></label>
     <h2>Kepala</h2>
     <div id="heads"></div>
-    <p class="note">Model, tekstur, dan animasi dibaca langsung dari file resource pack (geo, animation, render controller). Partikel dibaca dari file particles/*.json asli dan sihir dimainkan ulang meniru scripts/spells.js. Suara tidak diputar di sini (pakai suara vanilla Minecraft yang tidak boleh disebar ulang).</p>
+    <p class="note">Model, tekstur, dan animasi dibaca langsung dari file resource pack (geo, animation, render controller). Partikel dibaca dari file particles/*.json asli dan sihir dimainkan ulang meniru scripts/spells.js. Skill tambahan (5 per kepala + 5 tubuh) memakai kode asli scripts/skills3.js; bekas di tanah dan pilar digambar sebagai partikel. Suara tidak diputar di sini (pakai suara vanilla Minecraft yang tidak boleh disebar ulang).</p>
   </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -710,6 +713,91 @@ function castEclipse() {
   heads.forEach((h, s) => { if (alive(s)) h.castUntil = state.t + (30 + s * 12 + 30) / 20; });
   for (let s = 0; s < 7; s++) later(30 + s * 12, () => { if (alive(s)) { emit("rune_tri", headPos(s), col(s)); SPELLS[s](s); } });
 }
+// ---------------------------------------------------------------- 5 skill tambahan per kepala + 5 skill tubuh
+// Ini kode ASLI dari behavior_pack/scripts/skills3.js (dibundel oleh build_preview.py), bukan salinan.
+// Pemanggilan API Minecraft dialihkan ke __MC di bawah: partikel -> emit(), jadwal tick -> later().
+const VMAP = {
+  "minecraft:explosion_manual": [["burst", [1, 0.85, 0.6]], ["flash", [1, 0.9, 0.7]], ["smoke"]],
+  "minecraft:sonic_explosion": [["shockwave", [0.55, 0.9, 1]], ["ring", [0.55, 0.9, 1]]],
+  "minecraft:knockback_roar_particle": [["shockwave", [0.9, 0.9, 0.95]]],
+  "minecraft:wind_explosion_emitter": [["ring", [0.95, 0.95, 1]], ["dust", [0.9, 0.9, 0.9]]],
+  "minecraft:lava_particle": [["ember"]],
+  "minecraft:critical_hit_emitter": [["spark", [1, 1, 0.9]]],
+};
+const SCARC = { fire: [0.25, 0.08, 0.04], ice: [0.6, 0.85, 1], thunder: [0.12, 0.1, 0.16], poison: [0.2, 0.3, 0.12], earth: [0.35, 0.3, 0.27], water: [0.25, 0.35, 0.4], void: [0.3, 0.05, 0.4], crush: [0.33, 0.3, 0.28] };
+const v3 = (l) => V3(l.x, l.y, l.z);
+const mkEnt = (base) => new Proxy(base, { get: (o, k) => (k in o ? o[k] : typeof k === "string" ? () => undefined : undefined) });
+const hpComp = { currentValue: 100, effectiveMax: 200, setCurrentValue() {}, resetToMaxValue() {} };
+const mcDim = {
+  id: "minecraft:overworld",
+  heightRange: { min: -64, max: 320 },
+  spawnParticle(id, loc, vars) {
+    const v = vars?.vars ?? {}, c = v["variable.color"], d = v["variable.dir"];
+    if (id.startsWith("mineadd:hydra_")) emit(id.slice(14), v3(loc), c ? [c.red, c.green, c.blue] : undefined, d);
+    else for (const [n, rgb] of VMAP[id] ?? []) emit(n, v3(loc), rgb);
+  },
+  playSound() {}, runCommand() { return { successCount: 0 }; }, createExplosion() {},
+  getBlock() { return undefined; }, getBlockFromRay() { return undefined; },
+  getEntities() { return []; }, getPlayers() { return [mcTarget]; },
+  spawnEntity(id, l) { emit("soul", v3(l), col(6)); emit("dread", v3(l), DARK); return mkEnt({ id: "x", typeId: id, isValid: true, location: l, dimension: mcDim }); },
+};
+const mcTarget = mkEnt({
+  id: "target", typeId: "minecraft:player", isValid: true, dimension: mcDim,
+  get location() { return { x: dummy.position.x, y: 0, z: dummy.position.z }; },
+  getHeadLocation() { return { x: dummy.position.x, y: 1.6, z: dummy.position.z }; },
+  getComponent: (k) => (k.includes("health") ? hpComp : undefined),
+  getVelocity: () => ({ x: 0, y: 0, z: 0 }),
+  onScreenDisplay: { setActionBar() {}, setTitle() {} },
+});
+const mcBody = mkEnt({
+  id: "body", typeId: "mineadd:hydra", isValid: true, dimension: mcDim,
+  location: { x: 0, y: 0, z: 0 },
+  getRotation: () => ({ x: 0, y: 180 }),
+  getViewDirection: () => ({ x: 0, y: 0, z: -1 }),
+  getComponent: (k) => (k.includes("health") ? hpComp : undefined),
+  getProperty: () => 0,
+});
+const mcHeads = heads.map((_, i) => mkEnt({
+  id: "head" + i, typeId: "mineadd:hydra_head", dimension: mcDim,
+  get isValid() { return alive(i); },
+  get location() { const p = headPos(i); return { x: p.x, y: p.y - 0.6 * S, z: p.z }; },
+  getViewDirection() { const d = targetCenter().sub(headPos(i)).normalize(); return { x: d.x, y: d.y, z: d.z }; },
+  getComponent: (k) => (k.includes("health") ? hpComp : undefined),
+  getProperty: () => 0,
+}));
+globalThis.__MC = {
+  dim: mcDim,
+  tick: () => Math.round(state.t * 20),
+  later: (t, fn) => later(t, fn),
+  scar(c, r, kind) { const k = SCARC[kind] ?? EARTH; emit("decal", gnd(v3(c)), k); if (r > 2 * A) emit("decal", gnd(around(v3(c), r * 0.6)), k); },
+  pillar(p, height, type) {
+    const c = type.includes("ice") ? col(1) : EARTH;
+    for (let k = 1; k <= height; k += 2) later(k, () => emit("rock", V3(p.x, k, p.z), c));
+    emit("spike", V3(p.x, 1.2 * A, p.z), c);
+  },
+};
+/*SKILLS3*/
+const mcHydra = () => ({ body: mcBody, heads: mcHeads.map((e, i) => (alive(i) ? e : undefined)), phase: 3, state: { phase: 3 }, cd: [0, 0, 0, 0, 0, 0, 0], castTicks: [0, 0, 0, 0, 0, 0, 0], diving: [], threat: new Map(), bigBusy: 0 });
+let skillMsg = 0;
+function showSkill(text) {
+  const el = document.getElementById("skillname");
+  el.textContent = text; el.style.opacity = 1;
+  clearTimeout(skillMsg); skillMsg = setTimeout(() => (el.style.opacity = 0), 2500);
+}
+function castSkill3(i, k) {
+  if (!alive(i)) return;
+  const T = chargeFx(i);
+  heads[i].castUntil = state.t + (T + 25) / 20;
+  showSkill(`${heads[i].name}: ${HydraSkills.HEAD_SKILLS[i][k].name}`);
+  later(T, () => {
+    if (!alive(i)) return;
+    try { HydraSkills.HEAD_SKILLS[i][k].run({ hydra: mcHydra(), head: mcHeads[i], slot: i, target: mcTarget, enemies: [mcTarget], power: 1 }); } catch (e) { console.error(e); }
+  });
+}
+function castBodySkill(k) {
+  showSkill(`Hydra: ${HydraSkills.BODY_SKILLS[k].name}`);
+  try { HydraSkills.BODY_SKILLS[k].run(mcHydra(), [mcTarget], (_h, kind, ticks) => bodyAct(kind, ticks)); } catch (e) { console.error(e); }
+}
 function castHead(i) {
   if (!alive(i)) return;
   const T = chargeFx(i);
@@ -786,6 +874,7 @@ list.innerHTML = heads.map((h, i) => `
       <button data-act="cut" aria-pressed="false">Putus</button>
       <button data-act="burn" aria-pressed="false">Bakar leher</button>
     </div>
+    <div class="row">${HydraSkills.HEAD_SKILLS[i].map((sk, k) => `<button data-act="s3" data-k="${k}">${sk.name}</button>`).join("")}</div>
     <label>Noleh <input data-act="yaw" type="range" min="-80" max="80" value="0"></label>
     <label>Nunduk <input data-act="pitch" type="range" min="-50" max="60" value="0"></label>
   </div>`).join("");
@@ -798,6 +887,7 @@ list.addEventListener("click", (e) => {
   if (act === "cast") castHead(i);
   if (act === "dive") diveHead(i);
   if (act === "skill2") castSkill2(i);
+  if (act === "s3") castSkill3(i, +btn.dataset.k);
   if (act === "cut") {
     const was = (state.stumps | state.burnt) & bit;
     if (!was) FX.sever(i);
@@ -828,6 +918,9 @@ document.getElementById("fx-death").addEventListener("click", () => FX.death());
 for (let k = 0; k < 3; k++) document.getElementById("c-" + k).addEventListener("click", () => castCombo(k));
 document.getElementById("c-ecl").addEventListener("click", () => castEclipse());
 for (const [id, k] of [["b-stomp", 2], ["b-tail", 4], ["b-roar", 1], ["b-fall", 5]]) document.getElementById(id).addEventListener("click", () => bodyMove(k));
+const bs = document.getElementById("bodyskills");
+bs.innerHTML = HydraSkills.BODY_SKILLS.map((sk, k) => `<button data-k="${k}">${sk.name}</button>`).join("");
+bs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) castBodySkill(+b.dataset.k); });
 document.getElementById("speed").addEventListener("input", (e) => (state.speed = +e.target.value));
 
 // ---------------------------------------------------------------- loop
@@ -866,7 +959,7 @@ function frame() {
       rel = ((rel + 540) % 360) - 180;
       h.yaw = Math.max(-80, Math.min(80, rel));
       h.pitch = Math.max(-50, Math.min(85, -Math.atan2(dy, Math.hypot(dx, dz)) / D2R));
-      if (Math.random() < dt * 0.12 && state.t > h.castUntil) castHead(i);
+      if (Math.random() < dt * 0.12 && state.t > h.castUntil) { if (Math.random() < 0.35) castSkill3(i, Math.floor(Math.random() * 5)); else castHead(i); }
     }
     h.cast = state.t < h.castUntil ? 1 : 0;
     const ctx = {
@@ -895,6 +988,8 @@ window.__dive = diveHead;
 window.__skill2 = castSkill2;
 window.__combo = castCombo;
 window.__eclipse = castEclipse;
+window.__skill3 = castSkill3;
+window.__bodySkill = castBodySkill;
 window.__body = bodyMove;
 window.__ready = true;
 }

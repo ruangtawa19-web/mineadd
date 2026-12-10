@@ -10,6 +10,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
@@ -70,6 +71,9 @@ def main():
 
     data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks, "scale": scale}
     html = open(os.path.join(HERE, "preview_template.html"), encoding="utf-8").read()
+    # Skill tambahan: kode asli skills3.js dibundel (esbuild) dengan pengganti API Minecraft.
+    bundle = subprocess.run(["node", os.path.join(HERE, "bundle_preview.mjs")], check=True, capture_output=True, text=True).stdout
+    html = html.replace("/*SKILLS3*/", bundle.replace("</", "<\\/"))
     html = html.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     out = os.path.join(ROOT, "dist", "preview.html")
