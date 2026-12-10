@@ -25,6 +25,7 @@ export const PROP = {
   yaw: "mineadd:yaw",
   pitch: "mineadd:pitch",
   cast: "mineadd:cast",
+  style: "mineadd:style", // gaya gerak kepala saat merapal skill khusus (0 = gerak bawaan elemen)
   dive: "mineadd:dive", // kepala sedang menukik menggigit
 };
 

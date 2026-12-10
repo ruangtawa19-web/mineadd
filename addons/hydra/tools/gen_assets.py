@@ -596,6 +596,30 @@ def animations():
                for k, w in enumerate((0.25, 0.2, 0.15))},
             "head": {"rotation": ["query.property('mineadd:pitch') * 0.4", "query.property('mineadd:yaw') * 0.4", 0]}}},
     }
+    # Gaya rapal skill khusus (property mineadd:style), ditumpuk di atas gerak rapal elemen.
+    # Negatif pitch = mendongak. SB = amplop panjang untuk semburan/kanal (sampai ~1,6 dtk setelah sihir keluar).
+    SB = "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))"
+    QS = "(variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0)"
+    styles = {
+        1: {**{f"neck{k}": {"rotation": [f"variable.hold * -1.5 + {SB} * 1.2", f"{SB} * math.sin(variable.since * 160) * {1.2 + k * 0.25}", 0]} for k in range(SEGS)},
+            "head": {"rotation": [f"variable.hold * -12 + {SB} * 6", f"{SB} * math.sin(variable.since * 160 - 60) * 6", f"{SB} * math.sin(query.life_time * 2200) * 2"]},
+            "jaw": {"rotation": [f"variable.hold * 18 + {SB} * 30", 0, 0]}},
+        2: {**{f"neck{k}": {"rotation": [f"(variable.hold + variable.strike * 0.6) * -2.6", 0, 0]} for k in range(SEGS)},
+            "head": {"rotation": [f"(variable.hold + variable.strike) * -38", f"variable.hold * math.sin(query.life_time * 1800) * 3", f"variable.hold * math.sin(query.life_time * 2400) * 4"]},
+            "jaw": {"rotation": [f"variable.hold * 32 + variable.strike * 14", 0, 0]}},
+        3: {**{f"neck{k}": {"rotation": [f"variable.hold * -3.2 + variable.strike * 6.5 + {QS} * 2", 0, 0]} for k in range(SEGS)},
+            "head": {"rotation": [f"variable.hold * -26 + variable.strike * 34", 0, f"{QS} * math.sin(variable.since * 3000) * 6"]},
+            "jaw": {"rotation": [f"variable.hold * 10 + variable.strike * 26", 0, 0]}},
+        4: {**{f"neck{k}": {"rotation": [f"variable.hold * -2.4 + {QS} * 5", 0, 0]} for k in range(SEGS)},
+            "head": {"rotation": [f"variable.hold * -16 + {QS} * 26", 0, 0]},
+            "jaw": {"rotation": [f"variable.hold * 12 + {QS} * 40", 0, 0]}},
+        5: {**{f"neck{k}": {"rotation": [f"(variable.hold + {SB}) * math.cos(query.life_time * 260 - {k * 32}) * 2.2",
+                                          f"(variable.hold + {SB}) * math.sin(query.life_time * 260 - {k * 32}) * 3", 0]} for k in range(SEGS)},
+            "head": {"rotation": [0, 0, f"(variable.hold + {SB}) * math.sin(query.life_time * 260) * 10"]},
+            "jaw": {"rotation": [f"(variable.hold + {SB}) * 20", 0, 0]}},
+    }
+    for n, bones in styles.items():
+        anims[f"animation.mineadd.hydra_head.style{n}"] = {"loop": True, "bones": bones}
     for key, P in PERSONA.items():
         bones = {}
         for k in range(SEGS):
@@ -670,8 +694,10 @@ def head_client_entity():
         "variable.dive_t = query.property('mineadd:dive') ? variable.dive_t + query.delta_time : 0;",
         f"variable.dive_a = {dive_ang};",
     ]
-    anims = {"look": "animation.mineadd.hydra_head.look", "dive": "animation.mineadd.hydra_head.dive"}
-    animate = ["look", {"dive": "query.property('mineadd:dive')"}]
+    anims = {"look": "animation.mineadd.hydra_head.look", "dive": "animation.mineadd.hydra_head.dive",
+             **{f"style{n}": f"animation.mineadd.hydra_head.style{n}" for n in range(1, 6)}}
+    animate = ["look", {"dive": "query.property('mineadd:dive')"},
+               *[{f"style{n}": f"query.property('mineadd:style') == {n}"} for n in range(1, 6)]]
     for i, k in enumerate(keys):
         anims[f"idle_{k}"] = f"animation.mineadd.hydra_head.idle_{k}"
         anims[f"cast_{k}"] = f"animation.mineadd.hydra_head.cast_{k}"
@@ -1145,6 +1171,7 @@ def patch_behavior(S):
     d["minecraft:entity"]["components"]["minecraft:custom_hit_test"] = {"hitboxes": [
         {"width": r1(2.3 * S), "height": r1(1.9 * S), "pivot": [0, r1(0.8 * S), r1(0.6 * S)]}]}
     d["minecraft:entity"]["description"]["properties"]["mineadd:dive"] = {"type": "bool", "default": False, "client_sync": True}
+    d["minecraft:entity"]["description"]["properties"]["mineadd:style"] = {"type": "int", "range": [0, 5], "default": 0, "client_sync": True}
     write_json(p, d)
     write_weakpoint(S)
     write_dive_js(S)

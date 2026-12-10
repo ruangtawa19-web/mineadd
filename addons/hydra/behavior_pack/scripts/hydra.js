@@ -3,7 +3,7 @@ import { ACT, BALANCE, CORE_SLOT, HEADS, IDS, PROP, SCALE, SEATS, SFX, STUMPS } 
 import { COMBOS, FX, SKILL2_NAMES, SKILLS2, SPELLS, canCast, charge, eclipse, sevenfoldRoar } from "./spells.js";
 import { bodyAct, bodyAttacks, comboFollow, initBattle, onWeakpointHurt, tickDive, tryDive, updatePhase } from "./battle.js";
 import { buildArena, deathShow, intro, phaseShow } from "./show.js";
-import { BODY_SKILLS, HEAD_SKILLS } from "./skills3.js";
+import { BODY_SKILLS, HEAD_SKILLS, STYLE, STYLE_HOLD } from "./skills3.js";
 import {
   actionBar,
   clamp,
@@ -19,6 +19,7 @@ import {
   safe,
   wrapDeg,
   yawTo,
+  FXQ,
 } from "./util.js";
 
 /**
@@ -409,7 +410,7 @@ function think(h) {
     bodyAct(h, ACT.roar, 50);
     for (let s = 0; s < 7; s++) {
       const hd = h.heads[s];
-      if (isAlive(hd)) safe("eclipse cast", () => hd?.setProperty(PROP.cast, true));
+      if (isAlive(hd)) safe("eclipse cast", () => { hd?.setProperty(PROP.cast, true); hd?.setProperty(PROP.style, 2); });
       h.castTicks[s] = 30 + s * 12 + 30;
       h.cd[s] = h.castTicks[s] + 20;
     }
@@ -433,7 +434,7 @@ function think(h) {
       for (const s of [combo.a, combo.b]) {
         const hd = /** @type {Entity} */ (h.heads[s]);
         safe("combo charge", () => charge({ hydra: h, head: hd, slot: s, target, enemies, power: power(h, s) }));
-        safe("combo cast", () => hd.setProperty(PROP.cast, true));
+        safe("combo cast", () => { hd.setProperty(PROP.cast, true); hd.setProperty(PROP.style, 5); });
         h.castTicks[s] = 16 + 25;
         h.cd[s] = Math.max(h.cd[s], 60);
       }
@@ -484,7 +485,7 @@ function think(h) {
 
     if (h.castTicks[s] > 0) {
       h.castTicks[s] -= dt;
-      if (h.castTicks[s] <= 0) safe("cast off", () => head.setProperty(PROP.cast, false));
+      if (h.castTicks[s] <= 0) safe("cast off", () => { head.setProperty(PROP.cast, false); head.setProperty(PROP.style, 0); });
     }
     h.cd[s] -= dt;
     h.altCd[s] -= dt;
@@ -511,6 +512,7 @@ function think(h) {
     const useAlt = !!target && h.altCd[s] <= 0 && h.bigBusy === 0 && Math.random() < 0.45;
     // kumpulan skill khusus kepala ini: [skill kedua, 5 skill tambahan]; makin tinggi fase makin banyak yang terbuka
     let alt = -1;
+    let style = 0;
     if (useAlt) {
       const n = h.phase >= 3 ? 6 : h.phase >= 2 ? 4 : 2;
       h.lastAlt ??= [-1, -1, -1, -1, -1, -1, -1];
@@ -521,9 +523,11 @@ function think(h) {
       h.bigBusy = 50;
       const name = alt === 0 ? SKILL2_NAMES[s] : HEAD_SKILLS[s][alt - 1].name;
       actionBar(body.dimension, body.location, `§d${HEADS[s].name}: §l${name}`);
+      style = STYLE[name] ?? 0;
     }
     const wait = safe("charge", () => charge(ctx)) ?? 0;
-    h.castTicks[s] = wait + 25;
+    h.castTicks[s] = wait + STYLE_HOLD[style];
+    safe("style", () => head.setProperty(PROP.style, style));
     comboFollow(h, s, wait);
     if (s === 6) bodyAct(h, ACT.roar, 36);
     if (s === 4 && enemies.some((e) => isAlive(e) && distance(e.location, body.location) < 7 * SCALE)) bodyAct(h, ACT.stomp, 22);
@@ -628,7 +632,14 @@ export function start() {
   }, 1);
 
   // /scriptevent mineadd:hydra_arena  -> bangun arena di posisi pemain lalu panggil Hydra
-  system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  system.run(() => safe("fxq", () => (FXQ.ultra = world.getDynamicProperty("mineadd:fxq") !== "normal")));
+  system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity, message }) => {
+    if (id === "mineadd:hydra_fx") {
+      FXQ.ultra = message.trim() !== "normal";
+      world.setDynamicProperty("mineadd:fxq", FXQ.ultra ? "ultra" : "normal");
+      world.sendMessage(`§dHydra: kualitas efek ${FXQ.ultra ? "§lULTRA" : "normal"}`);
+      return;
+    }
     if (id !== "mineadd:hydra_arena") return;
     if (sourceEntity?.typeId !== "minecraft:player") return;
     safe("arena", () => buildArena(/** @type {import("@minecraft/server").Player} */ (sourceEntity)));

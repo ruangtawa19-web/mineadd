@@ -27,6 +27,11 @@
    "animations": {
     "look": "animation.mineadd.hydra_head.look",
     "dive": "animation.mineadd.hydra_head.dive",
+    "style1": "animation.mineadd.hydra_head.style1",
+    "style2": "animation.mineadd.hydra_head.style2",
+    "style3": "animation.mineadd.hydra_head.style3",
+    "style4": "animation.mineadd.hydra_head.style4",
+    "style5": "animation.mineadd.hydra_head.style5",
     "idle_ignis": "animation.mineadd.hydra_head.idle_ignis",
     "cast_ignis": "animation.mineadd.hydra_head.cast_ignis",
     "idle_glacies": "animation.mineadd.hydra_head.idle_glacies",
@@ -59,6 +64,21 @@
      "look",
      {
       "dive": "query.property('mineadd:dive')"
+     },
+     {
+      "style1": "query.property('mineadd:style') == 1"
+     },
+     {
+      "style2": "query.property('mineadd:style') == 2"
+     },
+     {
+      "style3": "query.property('mineadd:style') == 3"
+     },
+     {
+      "style4": "query.property('mineadd:style') == 4"
+     },
+     {
+      "style5": "query.property('mineadd:style') == 5"
      },
      {
       "idle_ignis": "query.property('mineadd:element') == 0"

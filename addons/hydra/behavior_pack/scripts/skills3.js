@@ -23,7 +23,7 @@ import {
   repeat,
   spikeRing,
 } from "./spells.js";
-import { add, center, distance, health, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedDir, tintedLine, tintedRing, vanilla } from "./util.js";
+import { FXQ, add, center, distance, health, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedDir, tintedLine, tintedRing, vanilla } from "./util.js";
 
 const DARK = { red: 0.1, green: 0.05, blue: 0.12, alpha: 1 };
 const EARTH = { red: 0.65, green: 0.45, blue: 0.25, alpha: 1 };
@@ -39,6 +39,10 @@ function inside(enemies, p, r) {
 function warn(dim, p, r, c) {
   tinted(dim, r > 2 * A ? P.runeBig : P.rune, ground(p), c);
   tintedRing(dim, P.spark, flat(p, 0.3), r, c, Math.min(16, 6 + Math.round(r)));
+  if (!FXQ.ultra) return;
+  // ultra: cincin dalam berdenyut lalu menyusut ke tengah, jadi tanda bahaya terasa "mengisi"
+  later(6, () => tintedRing(dim, P.spark, flat(p, 0.5), r * 0.6, c, Math.min(12, 5 + Math.round(r / 2))));
+  later(12, () => tinted(dim, P.ring, flat(p, 0.2), c));
 }
 
 /**
@@ -107,6 +111,16 @@ function blast(dim, p, r, c, kind) {
   dread(dim, flat(p, 0.5), c);
   shake(dim, p, 8 * A, 0.4, 0.4);
   if (kind) scar(dim, p, r, kind, 0.6);
+  if (!FXQ.ultra) return;
+  // ultra: gelombang kedua, cincin serpihan selebar ledakan, retakan, dan percikan kritis
+  tinted(dim, P.crack, ground(p), darker(c, 0.7));
+  tinted(dim, P.streak, flat(p, 1), c);
+  vanilla(dim, V.crit, flat(p, 1));
+  later(4, () => {
+    tinted(dim, P.shockwave, flat(p, 0.5), WHITE);
+    tintedRing(dim, P.shard, flat(p, 0.8), r, c, Math.min(14, 6 + Math.round(r / 2)));
+  });
+  later(7, () => tinted(dim, P.ring, flat(p, 0.2), c));
 }
 
 const fx = (dim, id, p, c) => tinted(dim, id, p, c);
@@ -968,3 +982,20 @@ export const BODY_SKILLS = [
 ];
 
 
+
+/**
+ * Gaya gerak kepala saat merapal skill khusus (property mineadd:style):
+ * 1 semburan (rahang menganga lama, leher menyapu), 2 panggil langit (kepala mendongak),
+ * 3 hantam tanah (angkat lalu hantam), 4 lempar/ludah (sentakan cepat), 5 kanal (leher melingkar).
+ */
+export const STYLE = {
+  "Hujan Meteor": 2, "Lautan Api": 3, "Pilar Api": 2, "Bola Api Raksasa": 4, "Napas Neraka": 1, "Hujan Bara": 2,
+  "Penjara Es": 5, "Hujan Es": 2, "Tombak Es": 4, "Badai Salju": 5, "Dinding Es": 3, "Napas Beku": 1,
+  "Rantai Petir": 4, "Bola Plasma": 4, "Jaring Petir": 5, "Petir Berjalan": 3, "Medan Statis": 5, "Halilintar": 2,
+  "Rawa Busuk": 3, "Ludah Asam": 4, "Kabut Racun": 1, "Duri Racun": 3, "Kutukan Busuk": 5, "Telur Racun": 4,
+  "Pilar Bumi": 3, "Gempa": 3, "Batu Raksasa": 4, "Retakan Bumi": 3, "Kulit Batu": 2, "Longsoran": 3,
+  "Pusaran": 5, "Tsunami": 3, "Peluru Air": 4, "Penyembuhan Massal": 2, "Gelembung Penjara": 5, "Geyser": 3,
+  "Tatapan Kehampaan": 1, "Panggilan Bayangan": 2, "Kutukan Kegelapan": 5, "Lubang Hitam": 5, "Hisap Jiwa": 1, "Hujan Kristal Hampa": 2,
+};
+/** Gaya 1 dan 5 ditahan lebih lama (tick tambahan setelah sihir keluar). */
+export const STYLE_HOLD = [25, 45, 30, 25, 20, 45];

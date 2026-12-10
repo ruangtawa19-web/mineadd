@@ -1,3 +1,4 @@
+import { FXQ } from "./util.js";
 import { EntityDamageCause, system } from "@minecraft/server";
 import { pillar, scar } from "./scar.js";
 import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX, VANILLA as V } from "./config.js";
@@ -50,6 +51,13 @@ const A = SCALE * 0.7; // area sihir sebanding badan (5x -> 3,5)
 function dread(dim, p, c) {
   tinted(dim, P.dread, p, { red: 0.1, green: 0.05, blue: 0.12, alpha: 1 });
   tinted(dim, P.soul, p, c);
+  if (!FXQ.ultra) return;
+  // ultra: percikan memanjang + asap hitam kedua yang tertinggal, supaya benturan terasa berat
+  tinted(dim, P.streak, p, c);
+  later(8, () => {
+    tinted(dim, P.dread, { x: p.x, y: p.y + 0.6 * SCALE, z: p.z }, { red: 0.08, green: 0.04, blue: 0.1, alpha: 1 });
+    tinted(dim, P.ember, p, c);
+  });
 }
 const WHITE = { red: 1, green: 1, blue: 1, alpha: 1 };
 const BLOOD = { red: 0.45, green: 0.02, blue: 0.05, alpha: 1 };
@@ -125,6 +133,15 @@ export function charge(ctx) {
     const m = mouth(head, target);
     tinted(dim, P.charge, m, color(slot));
     if (i % 2 === 0) tinted(dim, P.spark, m, color(slot));
+    if (FXQ.ultra) {
+      // ultra: tiga percikan berputar mengelilingi mulut, lingkaran sihir berdenyut tiap 6 tick
+      const r = 0.9 * SCALE;
+      for (let k = 0; k < 3; k++) {
+        const a = i * 0.9 + (k * Math.PI * 2) / 3;
+        tinted(dim, P.spark, { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a * 0.5) * r * 0.4, z: m.z + Math.sin(a) * r }, color(slot));
+      }
+      if (i % 3 === 0) tinted(dim, P.runeTri, m, color(slot));
+    }
     switch (slot) {
       case 0:
         tinted(dim, P.flame, m, color(slot));

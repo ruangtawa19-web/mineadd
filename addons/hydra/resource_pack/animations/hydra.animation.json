@@ -954,6 +954,486 @@
     }
    }
   },
+  "animation.mineadd.hydra_head.style1": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 1.2",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 1.45",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 1.7",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 1.95",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 2.2",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 2.45",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 2.7",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 2.95",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 3.2",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 3.45",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -1.5 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 1.2",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160) * 3.7",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -12 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 6",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(variable.since * 160 - 60) * 6",
+      "(math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * math.sin(query.life_time * 2200) * 2"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 18 + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1))) * 30",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.style2": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "(variable.hold + variable.strike * 0.6) * -2.6",
+      0,
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "(variable.hold + variable.strike) * -38",
+      "variable.hold * math.sin(query.life_time * 1800) * 3",
+      "variable.hold * math.sin(query.life_time * 2400) * 4"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 32 + variable.strike * 14",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.style3": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -3.2 + variable.strike * 6.5 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 2",
+      0,
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -26 + variable.strike * 34",
+      0,
+      "(variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * math.sin(variable.since * 3000) * 6"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 10 + variable.strike * 26",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.style4": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -2.4 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 5",
+      0,
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -16 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 26",
+      0,
+      0
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 12 + (variable.since > 0 ? math.exp(-variable.since * 7) * math.clamp(variable.since / 0.04, 0, 1) : 0) * 40",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.style5": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 0) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 0) * 3",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 32) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 32) * 3",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 64) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 64) * 3",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 96) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 96) * 3",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 128) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 128) * 3",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 160) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 160) * 3",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 192) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 192) * 3",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 224) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 224) * 3",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 256) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 256) * 3",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 288) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 288) * 3",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.cos(query.life_time * 260 - 320) * 2.2",
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260 - 320) * 3",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      0,
+      0,
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * math.sin(query.life_time * 260) * 10"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "(variable.hold + (math.clamp(variable.since / 0.15, 0, 1) * (1 - math.clamp((variable.since - 1.5) / 0.4, 0, 1)))) * 20",
+      0,
+      0
+     ]
+    }
+   }
+  },
   "animation.mineadd.hydra_head.idle_ignis": {
    "loop": true,
    "bones": {

@@ -93,6 +93,10 @@ Selain skill kedua, tiap kepala punya 5 skill lagi (`behavior_pack/scripts/skill
 
 Tiap skill tubuh punya animasi sendiri (property `mineadd:act` 6..10): Lompatan Bumi (jongkok, melayang, mendarat), Ekor Berputar (badan diputar satu putaran penuh lewat `setRotation`, ekor terentang), Raungan Pengusir (kaki depan terangkat, duri mekar), Hentakan Beruntun (kiri, kanan, lalu keduanya), Duri Punggung (punggung melengkung, duri meletus). Selama animasi skill tubuh, raung/hentak dari kepala dan serangan tubuh biasa ditahan supaya animasinya tidak terpotong. Gerak torso sengaja kecil karena kepala menunggang seat entity, bukan bone: torso yang bergerak jauh akan membuat pangkal leher terlihat lepas.
 
+**Gaya rapal kepala:** tiap skill khusus memakai gaya gerak kepala sendiri (property `mineadd:style`, peta di `STYLE` skills3.js), ditumpuk di atas gerak rapal elemen: 1 semburan (rahang menganga lama, leher menyapu), 2 panggil langit (mendongak), 3 hantam tanah, 4 sentakan lempar/ludah, 5 kanal (leher melingkar). Kombo memakai gaya 5, Gerhana gaya 2.
+
+**Kualitas efek:** bawaan ULTRA (lapisan tambahan di tiap benturan, tanda bahaya, dan rapal). Untuk HP yang berat: `/scriptevent mineadd:hydra_fx normal`; kembali dengan `/scriptevent mineadd:hydra_fx ultra`. Tersimpan di dunia.
+
 Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).
 
 ## Bekas kehancuran

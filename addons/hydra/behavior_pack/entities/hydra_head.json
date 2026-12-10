@@ -51,6 +51,15 @@
      "type": "bool",
      "default": false,
      "client_sync": true
+    },
+    "mineadd:style": {
+     "type": "int",
+     "range": [
+      0,
+      5
+     ],
+     "default": 0,
+     "client_sync": true
     }
    }
   },

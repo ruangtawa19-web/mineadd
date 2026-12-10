@@ -1,6 +1,12 @@
 import { GameMode, MolangVariableMap, Player } from "@minecraft/server";
 import { IDS } from "./config.js";
 
+/**
+ * Kualitas efek. "ultra" (bawaan) menambah lapisan partikel di tiap benturan, rapal, dan tanda bahaya.
+ * "normal" untuk HP yang berat: /scriptevent mineadd:hydra_fx normal (kembali: ... ultra). Disimpan di dunia.
+ */
+export const FXQ = { ultra: true };
+
 export const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 export const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 export const scale = (v, s) => ({ x: v.x * s, y: v.y * s, z: v.z * s });
