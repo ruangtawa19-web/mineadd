@@ -44,9 +44,16 @@ Ini sengaja meniru mitos Hydra Lerna (Herakles membakar leher supaya kepala tida
 
 ## Preview tanpa Minecraft
 
-`python3 tools/build_preview.py` membuat `dist/preview.html`. Buka di browser (butuh internet untuk memuat three.js). Model, tekstur, animasi, dan render controller dibaca dari `resource_pack/`, jadi yang terlihat sama dengan file yang dipakai game. Bisa diputar, dizoom, mode berjalan, dan tiap kepala bisa diputus, dibakar, atau disuruh merapal. Partikel dan suara belum ikut.
+`python3 tools/build_preview.py` membuat `dist/preview.html`. Buka di browser (butuh internet untuk memuat three.js). Model, tekstur, animasi, dan render controller dibaca dari `resource_pack/`, jadi yang terlihat sama dengan file yang dipakai game. Bisa diputar, dizoom, mode berjalan, dan tiap kepala bisa diputus, dibakar, atau disuruh merapal. Partikel dibaca dari `particles/*.json` asli dan sihir dimainkan ulang meniru `scripts/spells.js` (kalau spells.js diubah, salinan JS di `tools/preview_template.html` perlu ikut diubah). Suara tidak diputar di preview.
 
 Model diubah lewat `tools/gen_assets.py` (posisi seat, leher, kepala, tubuh), lalu jalankan lagi `build_preview.py`.
+
+## Efek visual dan suara
+
+- Partikel dibuat oleh `tools/gen_particles.py` (18 partikel + sprite sheet `textures/particle/mineadd_hydra.png`). Sebagian besar diwarnai dari script lewat `variable.color`, jadi satu partikel dipakai semua elemen.
+- Tiap sihir punya fase charge di mulut (`CHARGE_TICKS` di config.js, 0,4 sampai 0,7 detik) dengan partikel dan suara khas elemennya, baru serangannya keluar. Ini juga jadi tanda bagi pemain untuk menghindar.
+- Suara memakai suara vanilla yang dilapis (`SFX` di config.js), pitch diacak sedikit. Semua ID sudah dicek ada di `sound_definitions.json` vanilla. Tidak ada file suara baru.
+- Efek peristiwa (putus, hampir tumbuh, tumbuh, bakar, inti terbuka, ultimate, mati) ada di `FX` di spells.js.
 
 ## Angka penyeimbang
 

@@ -49,9 +49,23 @@ def main():
     heads = []
     for m in re.finditer(r'name: "(\w+)",\s*title: "([^"]+)",\s*color: \{ red: ([\d.]+), green: ([\d.]+), blue: ([\d.]+)', config):
         r, g, b = (int(float(x) * 255) for x in m.group(3, 4, 5))
-        heads.append({"name": m.group(1), "title": m.group(2), "css": f"rgb({r},{g},{b})"})
+        heads.append({"name": m.group(1), "title": m.group(2), "css": f"rgb({r},{g},{b})", "rgb": [float(x) for x in m.group(3, 4, 5)]})
+    m = re.search(r"CHARGE_TICKS = \[([\d, ]+)\]", config)
+    charge_ticks = [int(x) for x in m.group(1).split(",")]
 
-    data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "heads": heads}
+    # Partikel: definisi asli + sprite sheet, dimainkan ulang oleh preview.
+    particles = {}
+    for p in glob.glob(os.path.join(RP, "particles", "*.json")):
+        d = load(p)["particle_effect"]
+        particles[d["description"]["identifier"]] = d
+    sheets = {}
+    for d in particles.values():
+        t = d["description"]["basic_render_parameters"]["texture"]
+        if t not in sheets:
+            with open(os.path.join(RP, t + ".png"), "rb") as f:
+                sheets[t] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+
+    data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks}
     html = open(os.path.join(HERE, "preview_template.html"), encoding="utf-8").read()
     html = html.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)

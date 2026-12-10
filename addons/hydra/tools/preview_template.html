@@ -47,10 +47,15 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button id="walk" aria-pressed="false">Berjalan</button>
       <button id="auto" aria-pressed="true">Kepala otomatis</button>
     </div>
+    <h2>Efek</h2>
+    <div class="row">
+      <button id="fx-ult">Ultimate Umbra</button>
+      <button id="fx-death">Efek mati</button>
+    </div>
     <label>Kecepatan <input id="speed" type="range" min="0" max="2" step="0.1" value="1"></label>
     <h2>Kepala</h2>
     <div id="heads"></div>
-    <p class="note">Model, tekstur, dan animasi dibaca langsung dari file resource pack (geo, animation, render controller). Partikel sihir dan suara belum ditampilkan di preview ini.</p>
+    <p class="note">Model, tekstur, dan animasi dibaca langsung dari file resource pack (geo, animation, render controller). Partikel dibaca dari file particles/*.json asli dan sihir dimainkan ulang meniru scripts/spells.js. Suara tidak diputar di sini (pakai suara vanilla Minecraft yang tidak boleh disebar ulang).</p>
   </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -283,6 +288,285 @@ const heads = DATA.heads.map((h, i) => {
 const dummy = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.8, 0.6), new THREE.MeshLambertMaterial({ color: 0xd8b26a }));
 scene.add(dummy);
 
+
+// ---------------------------------------------------------------- partikel
+// Memutar file particles/*.json asli: emitter instant, bentuk sphere/disc/point,
+// kecepatan awal, percepatan, drag, ukuran & warna (ekspresi atau gradasi), tabrakan tanah.
+const PMAX = 5000;
+const sheetTex = {};
+for (const [k, src] of Object.entries(DATA.sheets)) {
+  const t = new THREE.TextureLoader().load(src);
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.flipY = false;
+  sheetTex[k] = t;
+}
+const pvert = `
+attribute float psize; attribute vec4 pcolor; attribute vec2 puv;
+uniform float uScale; varying vec4 vColor; varying vec2 vUv;
+void main(){ vColor = pcolor; vUv = puv; vec4 mv = modelViewMatrix * vec4(position,1.0);
+  gl_PointSize = psize * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`;
+const pfrag = `
+uniform sampler2D uTex; uniform float uCut; varying vec4 vColor; varying vec2 vUv;
+void main(){ vec4 t = texture2D(uTex, (vUv + gl_PointCoord * 16.0) / 64.0); vec4 c = t * vColor;
+  if (c.a < uCut) discard; gl_FragColor = c; }`;
+function pgroup(kind, tex) {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(PMAX * 3), size = new Float32Array(PMAX), col = new Float32Array(PMAX * 4), uv = new Float32Array(PMAX * 2);
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("psize", new THREE.BufferAttribute(size, 1));
+  g.setAttribute("pcolor", new THREE.BufferAttribute(col, 4));
+  g.setAttribute("puv", new THREE.BufferAttribute(uv, 2));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTex: { value: tex }, uScale: { value: 500 }, uCut: { value: kind === "particles_alpha" ? 0.5 : 0.003 } },
+    vertexShader: pvert, fragmentShader: pfrag, transparent: kind !== "particles_alpha",
+    depthWrite: kind === "particles_alpha", blending: kind === "particles_add" ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const pts = new THREE.Points(g, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = kind === "particles_add" ? 3 : 2;
+  scene.add(pts);
+  return { g, pos, size, col, uv, mat, list: [] };
+}
+const pgroups = {};
+function groupFor(def) {
+  const r = def.description.basic_render_parameters;
+  const k = r.material + "|" + r.texture;
+  return pgroups[k] || (pgroups[k] = pgroup(r.material, sheetTex[r.texture]));
+}
+function randDir() {
+  const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+  return new THREE.Vector3(s * Math.cos(a), u, s * Math.sin(a));
+}
+function pval(expr, V) { return molang(expr)({ Q: {}, P: () => 0, V }); }
+/** Ganti emitter: id partikel, posisi dunia three.js, warna [r,g,b] (untuk variable.color). */
+function emit(id, at, rgb = [1, 1, 1]) {
+  const def = DATA.particles["mineadd:hydra_" + id];
+  if (!def) return;
+  const c = def.components, grp = groupFor(def);
+  const n = c["minecraft:emitter_rate_instant"].num_particles;
+  const color = { r: rgb[0], g: rgb[1], b: rgb[2], a: 1 };
+  for (let i = 0; i < n && grp.list.length < PMAX; i++) {
+    const V = { color, particle_age: 0, particle_lifetime: 1, particle_random_1: Math.random(), particle_random_2: Math.random(), particle_random_3: Math.random(), particle_random_4: Math.random() };
+    let off = new THREE.Vector3(), dir;
+    const sph = c["minecraft:emitter_shape_sphere"], disc = c["minecraft:emitter_shape_disc"];
+    if (sph) {
+      dir = randDir();
+      off.copy(dir).multiplyScalar(sph.radius * Math.cbrt(Math.random()));
+      if (sph.direction === "inwards") { off.copy(dir).multiplyScalar(sph.radius); dir.negate(); }
+    } else if (disc) {
+      const a = Math.random() * Math.PI * 2;
+      dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      off.copy(dir).multiplyScalar(disc.radius);
+      if (disc.direction === "inwards") dir.negate();
+    } else dir = randDir();
+    V.particle_lifetime = pval(c["minecraft:particle_lifetime_expression"].max_lifetime, V);
+    const speed = pval(c["minecraft:particle_initial_speed"] ?? 0, V);
+    const mot = c["minecraft:particle_motion_dynamic"] || {};
+    const bb = c["minecraft:particle_appearance_billboard"];
+    grp.list.push({
+      p: at.clone().add(off), v: dir.multiplyScalar(speed), V,
+      acc: (mot.linear_acceleration || [0, 0, 0]).map(Number), drag: mot.linear_drag_coefficient || 0,
+      size: bb.size[0], uv: bb.uv.uv, tint: c["minecraft:particle_appearance_tinting"].color,
+      collide: !!c["minecraft:particle_motion_collision"],
+    });
+  }
+}
+function tintOf(tint, V) {
+  if (Array.isArray(tint)) return tint.map((x) => pval(x, V));
+  const t = pval(tint.interpolant, V);
+  const keys = Object.keys(tint.gradient).map(Number).sort((a, b) => a - b);
+  let lo = keys[0], hi = keys[keys.length - 1];
+  for (const k of keys) { if (k <= t) lo = k; if (k >= t) { hi = k; break; } }
+  const A = tint.gradient[lo.toFixed(2)], B = tint.gradient[hi.toFixed(2)];
+  const f = hi === lo ? 0 : (t - lo) / (hi - lo);
+  return A.map((x, i) => x + (B[i] - x) * f);
+}
+function stepParticles(dt) {
+  const h = view.clientHeight || 600;
+  const sc = (h / 2) / Math.tan((camera.fov * D2R) / 2) * renderer.getPixelRatio();
+  for (const grp of Object.values(pgroups)) {
+    grp.mat.uniforms.uScale.value = sc;
+    let w = 0;
+    for (const q of grp.list) {
+      q.V.particle_age += dt;
+      if (q.V.particle_age >= q.V.particle_lifetime) continue;
+      q.v.x += (q.acc[0] - q.v.x * q.drag) * dt;
+      q.v.y += (q.acc[1] - q.v.y * q.drag) * dt;
+      q.v.z += (q.acc[2] - q.v.z * q.drag) * dt;
+      q.p.addScaledVector(q.v, dt);
+      if (q.collide && q.p.y < 0.05) { q.p.y = 0.05; q.v.y = Math.abs(q.v.y) * 0.25; q.v.x *= 0.6; q.v.z *= 0.6; }
+      const c = tintOf(q.tint, q.V);
+      grp.pos.set([q.p.x, q.p.y, q.p.z], w * 3);
+      grp.size[w] = 2 * Math.max(0, pval(q.size, q.V));
+      grp.col.set([c[0], c[1], c[2], c[3] ?? 1], w * 4);
+      grp.uv.set(q.uv, w * 2);
+      grp.list[w++] = q;
+    }
+    grp.list.length = w;
+    for (const k of ["position", "psize", "pcolor", "puv"]) grp.g.attributes[k].needsUpdate = true;
+    grp.g.setDrawRange(0, w);
+  }
+}
+
+// ---------------------------------------------------------------- sihir (meniru scripts/spells.js)
+const fxq = [];
+const later = (ticks, fn) => fxq.push({ at: state.t + ticks / 20, fn });
+const repeat = (n, every, fn) => { for (let i = 0; i < n; i++) later(i * every, () => fn(i)); };
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const WHITE = [1, 1, 1], BLOOD = [0.45, 0.02, 0.05];
+const col = (i) => DATA.heads[i].rgb;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const up = (p, dy) => p.clone().setY(p.y + dy);
+function stumpPos(i) { const s = DATA.seats[i]; const p = V3(-s[0] * 0.4, 5.4, -(2.6 + (s[2] - 2.4) * 0.4)); return hydra.localToWorld(p); }
+function headPos(i) { const p = V3(0, 0, 0); heads[i].model.root.getWorldPosition(p); p.y += 0.6; return p; }
+function targetCenter() { return up(dummy.position, 0); }
+function targetFeet() { return dummy.position.clone().setY(0); }
+function mouthOf(i, to) { const b = headPos(i); return b.clone().add(to.clone().sub(b).normalize().multiplyScalar(1.3)); }
+function line(id, a, b, c, step = 0.7) {
+  const d = b.clone().sub(a), len = d.length(); d.normalize();
+  for (let s = 0; s <= len; s += step) emit(id, a.clone().addScaledVector(d, s), c);
+}
+function ring(id, c0, r, c, n = 16) {
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; emit(id, V3(c0.x + Math.cos(a) * r, c0.y, c0.z + Math.sin(a) * r), c); }
+}
+function scatter(id, c0, r, c, n) { for (let i = 0; i < n; i++) emit(id, V3(c0.x + rnd(-r, r), c0.y + rnd(-r, r), c0.z + rnd(-r, r)), c); }
+function boltPath(a, b, c, seg = 8) {
+  let prev = a;
+  for (let i = 1; i <= seg; i++) {
+    const t = i / seg, j = i === seg ? 0 : 0.9;
+    const p = V3(a.x + (b.x - a.x) * t + rnd(-j, j), a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t + rnd(-j, j));
+    line("bolt", prev, p, c, 0.45); prev = p;
+  }
+}
+const alive = (i) => !((state.stumps | state.burnt) & (1 << i));
+const BODY = V3(0, 0, 0);
+let alt4 = 0, alt5 = 0;
+const SPELLS = [
+  (i) => { // Ignis
+    const from = mouthOf(i, targetCenter()), dir = targetCenter().sub(from).normalize();
+    emit("flash", from, col(i));
+    repeat(6, 2, (wave) => {
+      for (let d = 0.8; d <= 11; d += 1.1) {
+        const s = 0.2 + d * 0.16, p = from.clone().addScaledVector(dir, d);
+        emit("flame", V3(p.x + rnd(-s, s), p.y + rnd(-s, s), p.z + rnd(-s, s)), col(i));
+        if (wave % 2 === 0 && Math.random() < 0.3) emit("ember", p, col(i));
+      }
+      const end = from.clone().addScaledVector(dir, 11);
+      emit("smoke", end, col(i));
+      if (wave === 5) { emit("burst", end, col(i)); scatter("ember", end, 1, col(i), 3); }
+    });
+  },
+  (i) => { // Glacies
+    const spot = targetFeet();
+    line("spark", mouthOf(i, targetCenter()), up(spot, 0.3), col(i), 0.8);
+    repeat(3, 4, (k) => { emit("ring", up(spot, 0.1), col(i)); emit("frost", up(spot, 0.1), col(i)); ring("spark", up(spot, 0.1), 2.2 - k * 0.4, col(i), 12); });
+    later(12, () => {
+      for (let y = 0; y < 3.2; y += 0.5) emit("burst", up(spot, y), col(i));
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; for (let y = 0; y < 1.8; y += 0.45) emit("spark", V3(spot.x + Math.cos(a) * 1.2, 0.3 + y, spot.z + Math.sin(a) * 1.2), col(i)); }
+      emit("shard", up(spot, 1), col(i)); emit("shard", up(spot, 2), col(i)); emit("flash", up(spot, 1), col(i)); emit("frost", up(spot, 0.3), col(i));
+    });
+  },
+  (i) => { // Fulgur
+    const spot = targetFeet(), hp = headPos(i);
+    boltPath(mouthOf(i, targetCenter()), up(hp, 6), col(i), 4);
+    repeat(4, 5, (k) => { ring("spark", up(spot, 0.1), 2.5 - k * 0.5, col(i), 12); emit("bolt", up(spot, 0.2), col(i)); });
+    later(20, () => {
+      const sky = up(spot, 16);
+      boltPath(sky, spot, col(i)); boltPath(sky, spot, WHITE, 6);
+      emit("flash", up(spot, 1), col(i)); emit("burst", up(spot, 0.5), col(i)); emit("shockwave", up(spot, 0.2), col(i)); emit("ring", up(spot, 0.1), col(i));
+      later(3, () => scatter("bolt", up(spot, 0.6), 1.5, col(i), 6));
+    });
+  },
+  (i) => { // Venenum
+    const spot = targetFeet(), from = mouthOf(i, targetCenter());
+    repeat(11, 1, (k) => {
+      const t = k / 10, p = from.clone().lerp(spot, t); p.y += Math.sin(t * Math.PI) * 3;
+      emit("burst", p, col(i)); emit("bubble", p, col(i)); emit("drop", p, col(i));
+    });
+    later(10, () => { emit("flash", up(spot, 0.5), col(i)); emit("ring", up(spot, 0.1), col(i)); emit("drop", up(spot, 0.4), col(i)); emit("drop", up(spot, 0.4), col(i)); });
+    repeat(3, 20, () => later(10, () => {
+      for (let k = 0; k < 7; k++) emit("mist", V3(spot.x + rnd(-2.5, 2.5), rnd(0, 1.2), spot.z + rnd(-2.5, 2.5)), col(i));
+      scatter("bubble", up(spot, 0.4), 2, col(i), 3);
+    }));
+  },
+  (i) => { // Terra: bergantian hantaman tanah dan lempar batu
+    if (alt4++ % 2 === 0) {
+      emit("shockwave", up(BODY, 0.2), col(i)); emit("ring", up(BODY, 0.15), col(i));
+      for (let r = 1; r <= 7; r += 1.5) later(r, () => { ring("dust", up(BODY, 0.2), r, col(i), Math.round(4 + r)); ring("rock", up(BODY, 0.3), r, col(i), Math.round(3 + r * 0.8)); });
+      return;
+    }
+    const to = targetCenter(), from = mouthOf(i, to), lift = Math.min(4, from.distanceTo(to) * 0.2);
+    emit("rock", from, col(i));
+    repeat(7, 1, (k) => { const t = (k + 1) / 7, p = from.clone().lerp(to, t); p.y += Math.sin(t * Math.PI) * lift; emit("burst", p, col(i)); emit("dust", p, col(i)); });
+    later(6, () => { emit("rock", to, col(i)); emit("rock", to, col(i)); emit("dust", targetFeet(), col(i)); });
+  },
+  (i) => { // Aqua: bergantian menyembuhkan kepala lain dan menyemprot
+    const others = heads.map((_, k) => k).filter((k) => k !== i && alive(k));
+    if (alt5++ % 2 === 0 && others.length) {
+      const w = others[Math.floor(Math.random() * others.length)], wc = headPos(w);
+      line("spark", mouthOf(i, wc), wc, col(i), 0.4);
+      repeat(10, 1, (k) => { const a = k * 0.9; emit("spark", V3(wc.x + Math.cos(a) * 1.1, wc.y - 1 + k * 0.25, wc.z + Math.sin(a) * 1.1), col(i)); emit("bubble", V3(wc.x - Math.cos(a) * 1.1, wc.y - 1 + k * 0.25, wc.z - Math.sin(a) * 1.1), col(i)); });
+      emit("ring", wc, col(i)); later(10, () => emit("burst", wc, WHITE));
+      return;
+    }
+    const to = targetCenter(), from = mouthOf(i, to);
+    repeat(4, 2, () => { line("drop", from, to, col(i), 0.9); line("mist", from, to, col(i), 1.6); });
+    later(4, () => { emit("drop", to, col(i)); emit("drop", to, col(i)); emit("ring", to, col(i)); emit("bubble", to, col(i)); });
+  },
+  (i) => { // Umbra
+    line("spark", mouthOf(i, targetCenter()), targetCenter(), col(i), 1.2);
+    emit("flash", up(BODY, 3), col(i)); emit("shockwave", up(BODY, 0.6), col(i));
+    later(3, () => emit("shockwave", up(BODY, 1.6), col(i)));
+    for (let r = 2; r <= 14; r += 4) later(r / 2, () => ring("spark", up(BODY, 0.6), r, col(i), 8 + r));
+  },
+];
+function chargeFx(i) {
+  const T = DATA.chargeTicks[i];
+  repeat(Math.ceil(T / 2), 2, (k) => {
+    if (!alive(i)) return;
+    const m = mouthOf(i, targetCenter());
+    emit("charge", m, col(i));
+    if (k % 2 === 0) emit("spark", m, col(i));
+    if (i === 0) { emit("flame", m, col(i)); if (k % 2) emit("smoke", up(m, 0.4), col(i)); }
+    if (i === 1) emit("frost", m, col(i));
+    if (i === 2) scatter("bolt", m, 0.6, col(i), 2);
+    if (i === 3) { emit("bubble", m, col(i)); emit("drop", m, col(i)); }
+    if (i === 4) emit("dust", up(BODY, 0.2), col(i));
+    if (i === 5) emit("bubble", m, col(i));
+    if (i === 6 && k % 2 === 0) emit("vortex", up(BODY, 0.3), col(i));
+  });
+  return T;
+}
+function castHead(i) {
+  if (!alive(i)) return;
+  const T = chargeFx(i);
+  heads[i].castUntil = state.t + (T + 15) / 20;
+  later(T, () => { if (alive(i)) SPELLS[i](i); });
+}
+const FX = {
+  sever(i) { const w = stumpPos(i); emit("flash", w, BLOOD); emit("burst", w, BLOOD); for (let k = 0; k < 3; k++) emit("drop", w, BLOOD); emit("shard", w, col(i)); emit("shard", w, col(i)); emit("ring", w, col(i)); repeat(4, 5, () => emit("drop", w, BLOOD)); },
+  regrow(i) { const w = headPos(i); line("spark", stumpPos(i), w, col(i), 0.5); emit("flash", w, col(i)); emit("burst", w, col(i)); emit("burst", w, WHITE); emit("shard", w, col(i)); emit("ring", w, col(i)); scatter("spark", w, 1.2, col(i), 8); },
+  burn(i) { const w = stumpPos(i); emit("flash", w, col(0)); repeat(6, 4, (k) => { emit("flame", w); emit("ember", w); if (k % 2 === 0) emit("smoke", up(w, 0.5)); }); },
+  ultimate() {
+    repeat(6, 5, (k) => { emit("vortex", up(BODY, 0.4 + k * 0.5), col(6)); heads.forEach((_, s) => alive(s) && emit("charge", headPos(s), col(s))); });
+    heads.forEach((h, s) => { if (alive(s)) h.castUntil = state.t + 2.2; });
+    later(30, () => {
+      emit("flash", up(BODY, 6), col(6)); emit("flash", up(BODY, 6), WHITE);
+      for (let k = 0; k < 3; k++) later(k * 3, () => emit("shockwave", up(BODY, 0.3 + k), col(6)));
+      for (let k = 0; k < 7; k++) later(k * 2, () => ring("burst", up(BODY, 6), 3 + k * 2, col(k), 14));
+      heads.forEach((_, s) => { if (alive(s)) { emit("burst", headPos(s), col(s)); emit("ring", headPos(s), col(s)); } });
+    });
+  },
+  death() {
+    emit("flash", up(BODY, 5), WHITE); emit("shockwave", up(BODY, 0.3), col(6));
+    for (let k = 0; k < 7; k++) later(k * 3, () => { const p = V3(rnd(-2, 2), 3 + rnd(0, 6), rnd(-2, 2)); emit("burst", p, col(k)); emit("shard", p, col(k)); emit("ring", p, col(k)); });
+    later(24, () => { for (let k = 0; k < 6; k++) emit("smoke", V3(rnd(-3, 3), rnd(0, 4), rnd(-3, 3))); emit("dust", up(BODY, 0.2)); });
+  },
+};
+function runFx() {
+  for (let k = fxq.length - 1; k >= 0; k--) if (fxq[k].at <= state.t) { const f = fxq[k].fn; fxq.splice(k, 1); f(); }
+}
+
 function resize() {
   const w = view.clientWidth, h = view.clientHeight;
   renderer.setSize(w, h, false);
@@ -311,9 +595,14 @@ list.addEventListener("click", (e) => {
   const i = +btn.closest(".head").dataset.i;
   const bit = 1 << i;
   const act = btn.dataset.act;
-  if (act === "cast") heads[i].castUntil = state.t + 0.75;
-  if (act === "cut") { state.stumps ^= bit; if (state.stumps & bit) state.burnt &= ~bit; }
-  if (act === "burn") { if (state.stumps & bit || state.burnt & bit) { state.burnt ^= bit; state.stumps &= ~bit; } }
+  if (act === "cast") castHead(i);
+  if (act === "cut") {
+    const was = (state.stumps | state.burnt) & bit;
+    if (!was) FX.sever(i);
+    state.stumps ^= bit; if (state.stumps & bit) state.burnt &= ~bit;
+    if (was) { state.burnt &= ~bit; state.stumps &= ~bit; FX.regrow(i); }
+  }
+  if (act === "burn") { if (state.stumps & bit) FX.burn(i); if (state.stumps & bit || state.burnt & bit) { state.burnt ^= bit; state.stumps &= ~bit; } }
   syncButtons();
 });
 list.addEventListener("input", (e) => {
@@ -332,6 +621,8 @@ function syncButtons() {
 for (const id of ["play", "walk", "auto"]) {
   document.getElementById(id).addEventListener("click", () => { state[id] = !state[id]; setPressed(id, state[id]); });
 }
+document.getElementById("fx-ult").addEventListener("click", () => FX.ultimate());
+document.getElementById("fx-death").addEventListener("click", () => FX.death());
 document.getElementById("speed").addEventListener("input", (e) => (state.speed = +e.target.value));
 
 // ---------------------------------------------------------------- loop
@@ -366,7 +657,7 @@ function frame() {
       rel = ((rel + 540) % 360) - 180;
       h.yaw = Math.max(-80, Math.min(80, rel));
       h.pitch = Math.max(-50, Math.min(60, -Math.atan2(dy, Math.hypot(dx, dz)) / D2R));
-      if (Math.random() < dt * 0.25) h.castUntil = state.t + 0.75;
+      if (Math.random() < dt * 0.12 && state.t > h.castUntil) castHead(i);
     }
     h.cast = state.t < h.castUntil ? 1 : 0;
     const ctx = {
@@ -378,6 +669,8 @@ function frame() {
     if (key !== h.texKey) { setMaterial(h.model, material(key)); h.texKey = key; }
     animate(h.model, headEnt.scripts.animate.map((n) => headEnt.animations[n]), ctx);
   });
+  runFx();
+  stepParticles(dt);
   controls.update();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -385,6 +678,8 @@ function frame() {
 resize();
 frame();
 window.__cam = (p) => { camera.position.set(p[0], p[1], p[2]); controls.target.set(0, 5, 0); controls.update(); };
+window.__cast = castHead;
+window.__fx = FX;
 window.__ready = true;
 }
 </script>

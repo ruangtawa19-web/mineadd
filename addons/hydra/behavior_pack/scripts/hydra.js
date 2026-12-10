@@ -1,6 +1,6 @@
 import { EquipmentSlot, system, world } from "@minecraft/server";
-import { BALANCE, CORE_SLOT, HEADS, IDS, PARTICLES, PROP, SEATS, SFX } from "./config.js";
-import { SPELLS, sevenfoldRoar } from "./spells.js";
+import { BALANCE, CORE_SLOT, HEADS, IDS, PROP, SEATS, SFX, STUMPS } from "./config.js";
+import { FX, SPELLS, canCast, charge, sevenfoldRoar } from "./spells.js";
 import {
   actionBar,
   clamp,
@@ -14,7 +14,6 @@ import {
   playLayered,
   rand,
   safe,
-  tinted,
   wrapDeg,
   yawTo,
 } from "./util.js";
@@ -181,9 +180,9 @@ function onHeadDied(info) {
   const slot = info.slot;
   h.heads[slot] = undefined;
   const dim = h.body.dimension;
-  const where = localToWorld(h.body.location, h.body.getRotation().y, SEATS[slot]);
+  const where = localToWorld(h.body.location, h.body.getRotation().y, STUMPS[slot]);
   playLayered(dim, SFX.sever, where, 3, 0.8);
-  for (let i = 0; i < 4; i++) tinted(dim, PARTICLES.burst, where, { red: 0.6, green: 0, blue: 0, alpha: 1 });
+  FX.sever(dim, where, slot);
 
   if (slot === CORE_SLOT) {
     killHydra(h);
@@ -205,7 +204,8 @@ function regrow(h, slot) {
   h.cd[slot] = 20;
   const dim = h.body.dimension;
   playLayered(dim, SFX.regrow, head.location, 4, 0.8);
-  for (let i = 0; i < 6; i++) tinted(dim, PARTICLES.burst, head.location, HEADS[slot].color);
+  const stump = localToWorld(h.body.location, h.body.getRotation().y, STUMPS[slot]);
+  FX.regrow(dim, stump, { x: head.location.x, y: head.location.y + 0.6, z: head.location.z }, slot);
   actionBar(dim, h.body.location, `§4${HEADS[slot].title} tumbuh kembali, lebih kuat! §7(rage ${Math.min(3, h.state.regrows)})`);
   save(h);
 }
@@ -228,9 +228,9 @@ export function cauterize(body, player) {
   h.state.regrowLeft[pick] = -1;
   setBit(h, PROP.stumps, pick, false);
   setBit(h, PROP.burnt, pick, true);
-  const where = localToWorld(body.location, body.getRotation().y, SEATS[pick]);
+  const where = localToWorld(body.location, body.getRotation().y, STUMPS[pick]);
   playLayered(dim, SFX.burn, where, 3, 0.9);
-  for (let i = 0; i < 5; i++) tinted(dim, PARTICLES.burst, where, HEADS[0].color);
+  FX.burn(dim, where);
   actionBar(dim, body.location, `§6Leher ${HEADS[pick].name} dibakar. §fKepala itu tidak akan tumbuh lagi.`);
   save(h);
   checkCore(h);
@@ -244,6 +244,7 @@ function checkCore(h) {
   const core = h.heads[CORE_SLOT];
   if (isAlive(core)) safe("expose", () => core?.triggerEvent("mineadd:become_core_exposed"));
   playLayered(h.body.dimension, SFX.coreExposed, h.body.location, 5, 0.8);
+  if (isAlive(core) && core) FX.coreExposed(h.body.dimension, { x: core.location.x, y: core.location.y + 0.6, z: core.location.z });
   actionBar(h.body.dimension, h.body.location, "§d§lKepala Abadi kehilangan perlindungannya! §r§fSerang Umbra sekarang!");
 }
 
@@ -254,7 +255,7 @@ function killHydra(h) {
   hydras.delete(body.id);
   for (const head of h.heads) if (isAlive(head)) safe("kill head", () => head?.remove());
   playLayered(dim, SFX.death, loc, 6, 0.8);
-  for (let i = 0; i < 7; i++) tinted(dim, PARTICLES.burst, { x: loc.x, y: loc.y + 2 + i, z: loc.z }, HEADS[i].color);
+  FX.death(dim, loc);
   actionBar(dim, loc, "§6§lHYDRA TUMBANG!");
   safe("kill body", () => {
     body.triggerEvent("mineadd:expose_body");
@@ -358,8 +359,8 @@ function think(h) {
     const left = h.state.regrowLeft[s];
     if (left < 0) continue;
     h.state.regrowLeft[s] = left - dt;
-    const stump = localToWorld(body.location, body.getRotation().y, SEATS[s]);
-    if (left < 60) tinted(body.dimension, PARTICLES.spark, stump, HEADS[s].color);
+    const stump = localToWorld(body.location, body.getRotation().y, STUMPS[s]);
+    if (left < 60) FX.regrowWarn(body.dimension, stump, s, left);
     if (h.state.regrowLeft[s] <= 0) regrow(h, s);
   }
 
@@ -411,15 +412,23 @@ function think(h) {
       h.cd[s] = 20;
       continue;
     }
-    const cast = safe("spell", () => SPELLS[s]({ hydra: h, head, slot: s, target, enemies, power: power(h, s) }));
-    if (cast) {
-      castsThisTick++;
-      h.cd[s] = Math.floor(HEADS[s].cooldown * rageMul * rand(0.85, 1.15));
-      h.castTicks[s] = 15;
-      safe("cast on", () => head.setProperty(PROP.cast, true));
-    } else {
+    const ctx = { hydra: h, head, slot: s, target, enemies, power: power(h, s) };
+    if (!safe("canCast", () => canCast(ctx))) {
       h.cd[s] = 10;
+      continue;
     }
+    castsThisTick++;
+    h.cd[s] = Math.floor(HEADS[s].cooldown * rageMul * rand(0.85, 1.15));
+    const wait = safe("charge", () => charge(ctx)) ?? 0;
+    h.castTicks[s] = wait + 15;
+    safe("cast on", () => head.setProperty(PROP.cast, true));
+    // serangan keluar setelah charge; target dicek ulang karena bisa sudah mati/kabur
+    system.runTimeout(() => {
+      if (!isAlive(head) || !isAlive(h.body) || hydras.get(h.body.id) !== h) return;
+      const fresh = enemiesOf(h);
+      const t = ctx.target && isAlive(ctx.target) && fresh.some((e) => e.id === ctx.target?.id) ? ctx.target : chooseTarget(h, s, head, fresh);
+      safe("spell", () => SPELLS[s]({ ...ctx, target: t, enemies: fresh }));
+    }, wait);
   }
 }
 

@@ -81,7 +81,7 @@ export function isValidTarget(entity, threat) {
 export function playLayered(dimension, ids, location, volume = 1, pitch = 1) {
   for (const id of ids) {
     try {
-      dimension.playSound(id, location, { volume, pitch });
+      dimension.playSound(id, location, { volume, pitch: pitch * (0.92 + Math.random() * 0.16) });
     } catch {
       // sound tidak ada di versi game ini: abaikan
     }
@@ -110,6 +110,13 @@ export function tintedRing(dimension, id, c, radius, color, count = 16) {
   for (let i = 0; i < count; i++) {
     const t = (i / count) * Math.PI * 2;
     tinted(dimension, id, { x: c.x + Math.cos(t) * radius, y: c.y, z: c.z + Math.sin(t) * radius }, color);
+  }
+}
+
+/** Beberapa partikel sekaligus di sekitar satu titik, diacak dalam radius r. */
+export function tintedScatter(dimension, id, c, r, color, count) {
+  for (let i = 0; i < count; i++) {
+    tinted(dimension, id, { x: c.x + (Math.random() * 2 - 1) * r, y: c.y + (Math.random() * 2 - 1) * r, z: c.z + (Math.random() * 2 - 1) * r }, color);
   }
 }
 

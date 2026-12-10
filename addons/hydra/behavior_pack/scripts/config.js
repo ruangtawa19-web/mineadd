@@ -114,27 +114,69 @@ export const SEATS = [
   { x: 0.0, y: 11.4, z: 3.8 },
 ];
 
+/**
+ * Semua ID di bawah sudah dicek ada di sound_definitions.json vanilla (bedrock-samples 1.26.70).
+ * playLayered memutar semuanya sekaligus dengan pitch sedikit diacak supaya tidak monoton.
+ */
+/** Pangkal leher di punggung (tempat leher putus/dibakar). Harus sama dengan neck_base() di tools/gen_assets.py. */
+export const STUMPS = SEATS.map((s) => ({ x: s.x * 0.4, y: 5.4, z: 2.6 + (s.z - 2.4) * 0.4 }));
+
 export const SFX = {
   roar: ["mob.enderdragon.growl", "mob.ravager.roar"],
-  sever: ["mob.ravager.hurt", "random.break", "mob.enderdragon.hit"],
-  regrow: ["mob.zombie.unfect", "block.sculk_catalyst.bloom", "mob.ravager.roar"],
-  burn: ["random.fizz", "mob.ghast.fireball", "mob.blaze.hurt"],
-  fire: ["mob.blaze.shoot", "mob.ghast.fireball"],
-  ice: ["random.glass", "block.amethyst_block.chime"],
-  thunderWarn: ["block.beacon.activate"],
-  thunder: ["ambient.weather.thunder", "ambient.weather.lightning.impact"],
-  poison: ["mob.witch.throw", "bubble.pop"],
-  slam: ["random.explode", "dig.stone", "mob.irongolem.throw"],
-  heal: ["block.beacon.power_select", "random.levelup"],
-  water: ["bucket.empty_water", "random.splash"],
+  sever: ["mob.ravager.hurt", "random.break", "mob.enderdragon.hit", "break.amethyst_cluster"],
+  regrowWarn: ["mob.warden.heartbeat"],
+  regrow: ["mob.zombie.unfect", "bloom.sculk_catalyst", "mob.ravager.roar", "place.amethyst_cluster"],
+  burn: ["random.fizz", "fire.fire", "mob.blaze.hit", "mob.ghast.scream"],
+  // fase charge tiap kepala (di mulut, sebelum serangan keluar)
+  charge: [
+    ["mob.blaze.breathe", "mob.ghast.charge"],
+    ["chime.amethyst_block", "resonate.amethyst_block"],
+    ["beacon.activate", "respawn_anchor.charge"],
+    ["bubble.pop", "mob.evocation_illager.prepare_attack"],
+    ["mob.ravager.stun", "dig.stone"],
+    ["bucket.fill_water", "conduit.activate"],
+    ["mob.warden.heartbeat", "mob.evocation_illager.prepare_summon"],
+  ],
+  fire: ["mob.blaze.shoot", "mob.ghast.fireball", "fire.fire"],
+  iceWarn: ["chime.amethyst_block"],
+  ice: ["random.glass", "break.amethyst_cluster", "hit.amethyst_block"],
+  thunderWarn: ["beacon.activate"],
+  thunder: ["ambient.weather.thunder", "ambient.weather.lightning.impact", "item.trident.thunder"],
+  poison: ["mob.witch.throw"],
+  poisonLand: ["mob.slime.big", "random.fizz", "bubble.pop"],
+  slam: ["mace.heavy_smash_ground", "random.explode", "mob.irongolem.throw"],
+  rockThrow: ["mob.irongolem.throw", "mob.ravager.bite"],
+  rockHit: ["random.anvil_land", "dig.stone"],
+  heal: ["beacon.power", "random.orb", "mob.allay.item_given"],
+  water: ["bucket.empty_water", "random.splash", "item.trident.riptide_1"],
   void: ["mob.warden.sonic_boom", "mob.elderguardian.curse"],
-  ultimate: ["mob.wither.spawn", "mob.enderdragon.growl", "mob.warden.roar"],
-  coreExposed: ["mob.wither.spawn", "block.end_portal.spawn"],
-  death: ["mob.enderdragon.death", "random.explode"],
+  ultimateCharge: ["mob.warden.emerge", "mob.warden.heartbeat"],
+  ultimate: ["mob.wither.spawn", "mob.enderdragon.growl", "mob.warden.roar", "mace.heavy_smash_ground"],
+  coreExposed: ["mob.wither.spawn", "block.end_portal.spawn", "break.amethyst_block"],
+  death: ["mob.enderdragon.death", "random.explode", "mob.elderguardian.death"],
 };
 
+/** Lihat tools/gen_particles.py. Yang ditandai (warna) diwarnai dari script lewat variable.color. */
 export const PARTICLES = {
-  spark: "mineadd:hydra_spark",
-  burst: "mineadd:hydra_burst",
-  mist: "mineadd:hydra_mist",
+  spark: "mineadd:hydra_spark", // (warna) percikan kecil
+  burst: "mineadd:hydra_burst", // (warna) ledakan bintang
+  mist: "mineadd:hydra_mist", // (warna) kabut
+  charge: "mineadd:hydra_charge", // (warna) energi tersedot ke dalam
+  flash: "mineadd:hydra_flash", // (warna) kilat cahaya besar sesaat
+  shockwave: "mineadd:hydra_shockwave", // (warna) gelombang datar melebar
+  vortex: "mineadd:hydra_vortex", // (warna) pusaran tersedot ke tengah
+  ring: "mineadd:hydra_ring", // (warna) cincin membesar
+  shard: "mineadd:hydra_shard", // (warna) serpihan kristal jatuh
+  bolt: "mineadd:hydra_bolt", // (warna) titik petir
+  bubble: "mineadd:hydra_bubble", // (warna) gelembung naik
+  drop: "mineadd:hydra_drop", // (warna) tetesan jatuh
+  flame: "mineadd:hydra_flame", // api (gradasi sendiri)
+  ember: "mineadd:hydra_ember", // bara
+  smoke: "mineadd:hydra_smoke", // asap gelap
+  frost: "mineadd:hydra_frost", // kabut es
+  rock: "mineadd:hydra_rock", // pecahan batu
+  dust: "mineadd:hydra_dust", // debu tanah
 };
+
+/** Lama fase charge tiap kepala (tick) sebelum serangan keluar. */
+export const CHARGE_TICKS = [12, 8, 10, 8, 10, 8, 14];

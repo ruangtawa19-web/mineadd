@@ -46,23 +46,45 @@ ELEMENTS = [
 ]
 BODY_GLOW = (170, 80, 255)
 
-# Petak UV 16x16 di tekstur 64x64
+# Tekstur 128x128, dibagi petak 32x32. UV di geometry memakai satuan piksel tekstur.
+TEX = 128
+CELL = 32
 PATCH = {
-    "skin": (0, 0),  # sisik kristal gelap
-    "dark": (16, 0),  # perut / bagian bawah, lebih gelap
-    "crystal": (32, 0),  # kristal menyala setengah
-    "glow": (48, 0),  # nyala penuh (mata, mulut, urat)
-    "flesh": (0, 16),  # leher putus
-    "burnt": (16, 16),  # leher dibakar
-    "vein": (32, 16),  # sisik dengan urat menyala
-    "tooth": (48, 16),  # gigi
+    "skin_a": (0, 0), "skin_b": (32, 0), "skin_c": (64, 0), "skin_top": (96, 0),
+    "dark": (0, 32), "vein_a": (32, 32), "vein_b": (64, 32), "crystal": (96, 32),
+    "glow": (0, 64), "tooth": (32, 64), "flesh": (64, 64), "burnt": (96, 64),
+    "crystal_top": (0, 96), "eye": (32, 96), "belly": (64, 96), "vein_top": (96, 96),
 }
+_variant = [0]
 
 
 def faces(patch):
-    u, v = PATCH[patch]
-    f = {"uv": [u, v], "uv_size": [16, 16]}
-    return {k: dict(f) for k in ("north", "south", "east", "west", "up", "down")}
+    """Tiap sisi kubus bisa pakai petak berbeda: atas lebih terang, bawah lebih gelap,
+    sisi berganti-ganti varian supaya tidak terlihat berulang."""
+    def uv(p):
+        u, v = PATCH[p]
+        return {"uv": [u, v], "uv_size": [CELL, CELL]}
+
+    _variant[0] += 1
+    n = _variant[0]
+    if patch == "skin":
+        sides = ["skin_a", "skin_b", "skin_c"]
+        f = {k: uv(sides[(n + i) % 3]) for i, k in enumerate(("north", "south", "east", "west"))}
+        f["up"], f["down"] = uv("skin_top"), uv("dark")
+        return f
+    if patch == "vein":
+        f = {k: uv(("vein_a", "vein_b")[(n + i) % 2]) for i, k in enumerate(("north", "south", "east", "west"))}
+        f["up"], f["down"] = uv("vein_top"), uv("dark")
+        return f
+    if patch == "crystal":
+        f = {k: uv("crystal") for k in ("north", "south", "east", "west", "down")}
+        f["up"] = uv("crystal_top")
+        return f
+    if patch == "dark":
+        f = {k: uv("belly") for k in ("north", "south", "east", "west", "down")}
+        f["up"] = uv("dark")
+        return f
+    return {k: uv(patch) for k in ("north", "south", "east", "west", "up", "down")}
 
 
 def r1(v):
@@ -103,7 +125,7 @@ def write_json(path, data):
         json.dump(data, f, indent=1)
 
 
-def geometry(identifier, bones, w=64, h=64, visible=(8, 6, 2)):
+def geometry(identifier, bones, w=TEX, h=TEX, visible=(8, 6, 2)):
     return {
         "format_version": "1.16.0",
         "minecraft:geometry": [
@@ -240,8 +262,8 @@ def head_geo(i):
         cube(S([-4, 6, -24]), S([8, 3, 4])),  # ujung hidung
         cube(S([-3.5, 8.5, -23.5]), S([2, 1, 2]), "glow"),  # lubang hidung
         cube(S([1.5, 8.5, -23.5]), S([2, 1, 2]), "glow"),
-        cube(S([-7, 6, -7.5]), S([2.5, 2.5, 3]), "glow"),  # mata
-        cube(S([4.5, 6, -7.5]), S([2.5, 2.5, 3]), "glow"),
+        cube(S([-7, 6, -7.5]), S([2.5, 2.5, 3]), "eye"),  # mata
+        cube(S([4.5, 6, -7.5]), S([2.5, 2.5, 3]), "eye"),
         cube(S([-4.5, 3, -20]), S([9, 1, 14]), "glow"),  # langit-langit mulut menyala
     ]
     for k in range(3):  # gigi atas
@@ -309,43 +331,134 @@ def animations():
 # Makin kecil alpha, makin terang nyalanya. Alpha 255 = tidak menyala.
 
 
-def put(img, x0, y0, fn):
-    for y in range(16):
-        for x in range(16):
-            img.putpixel((x0 + x, y0 + y), fn(x, y))
-
-
 def clamp(v):
     return max(0, min(255, int(v)))
 
 
+def facets(rnd, n=9):
+    """Titik-titik acak untuk pola bidang kristal (voronoi) di petak 32x32, bisa nyambung di tepi."""
+    pts = []
+    while len(pts) < n:
+        p = (rnd.uniform(0, CELL), rnd.uniform(0, CELL), rnd.uniform(-1, 1))
+        ok = all(min(abs(p[0] - q[0]), CELL - abs(p[0] - q[0])) ** 2 + min(abs(p[1] - q[1]), CELL - abs(p[1] - q[1])) ** 2 > 64 for q in pts)
+        if ok or rnd.random() < 0.02:
+            pts.append(p)
+    return pts
+
+
+def voronoi(pts, x, y):
+    best = second = 1e9
+    bi = 0
+    for i, (px, py, _) in enumerate(pts):
+        for ox in (-CELL, 0, CELL):
+            for oy in (-CELL, 0, CELL):
+                d = (x - px - ox) ** 2 + (y - py - oy) ** 2
+                if d < best:
+                    second, best, bi = best, d, i
+                elif d < second:
+                    second = d
+    return bi, math.sqrt(second) - math.sqrt(best)
+
+
+def paint(img, patch, fn):
+    x0, y0 = PATCH[patch]
+    for y in range(CELL):
+        for x in range(CELL):
+            img.putpixel((x0 + x, y0 + y), fn(x, y))
+
+
+def crystal_skin(rnd, base, glow, light=0.0, veins=False, specks=True):
+    pts = facets(rnd)
+
+    def f(x, y):
+        i, edge = voronoi(pts, x, y)
+        shade = pts[i][2] * 14 + light * 30
+        # gradasi dalam satu bidang: kiri-atas lebih terang
+        shade += (pts[i][0] - x) * 0.4 + (pts[i][1] - y) * 0.5
+        if edge < (0.9 if veins else 0.7):
+            if veins:
+                k = 0.6 + 0.4 * rnd.random()
+                return (clamp(glow[0] * k + 30), clamp(glow[1] * k + 20), clamp(glow[2] * k + 30), 40)
+            shade += 22  # tepi bidang berkilau
+        elif edge < 1.8:
+            shade -= 12  # bayangan di sebelah tepi
+        shade += rnd.uniform(-4, 4)
+        if specks and rnd.random() < 0.012:
+            return (clamp(glow[0]), clamp(glow[1]), clamp(glow[2]), 120)
+        return (clamp(base[0] + shade), clamp(base[1] + shade), clamp(base[2] + shade * 1.2), 255)
+
+    return f
+
+
+def crystal_glass(rnd, glow, top=False):
+    def f(x, y):
+        t = y / CELL if not top else (abs(x - 16) + abs(y - 16)) / 32
+        k = 1.15 - t * 0.6
+        stripe = ((x + y) % 11 == 0) or ((x - y) % 13 == 0)
+        if stripe:
+            k += 0.35
+        if x in (0, CELL - 1) or y in (0, CELL - 1):
+            k -= 0.3
+        a = 70 if stripe else 150 - int(t * 40)
+        return (clamp(glow[0] * k + 15), clamp(glow[1] * k + 10), clamp(glow[2] * k + 25), a)
+
+    return f
+
+
 def texture(path, glow, seed):
     rnd = random.Random(seed)
-    img = Image.new("RGBA", (64, 64))
+    img = Image.new("RGBA", (TEX, TEX))
+    base = (36, 30, 50)
+    paint(img, "skin_a", crystal_skin(rnd, base, glow))
+    paint(img, "skin_b", crystal_skin(rnd, base, glow, light=-0.2))
+    paint(img, "skin_c", crystal_skin(rnd, (40, 30, 54), glow, light=0.1))
+    paint(img, "skin_top", crystal_skin(rnd, base, glow, light=0.6))
+    paint(img, "dark", crystal_skin(rnd, (24, 20, 32), glow, light=-0.3, specks=False))
+    paint(img, "belly", crystal_skin(rnd, (28, 24, 36), glow, light=-0.5, specks=False))
+    paint(img, "vein_a", crystal_skin(rnd, base, glow, veins=True))
+    paint(img, "vein_b", crystal_skin(rnd, base, glow, light=-0.2, veins=True))
+    paint(img, "vein_top", crystal_skin(rnd, base, glow, light=0.5, veins=True))
+    paint(img, "crystal", crystal_glass(rnd, glow))
+    paint(img, "crystal_top", crystal_glass(rnd, glow, top=True))
 
-    def crystal_skin(base, veins=False):
-        def f(x, y):
-            # bidang kristal 4x4: tiap bidang beda terang, tepi atas berkilau
-            cell = (x // 4) * 7 + (y // 4) * 13
-            k = (cell * 37 + seed) % 23 - 11 + rnd.randint(-4, 4)
-            if y % 4 == 0:
-                k += 10
-            if x % 4 == 3:
-                k -= 8
-            if veins and (x + y * 3) % 16 in (0, 1) and rnd.random() < 0.8:
-                return (glow[0], glow[1], glow[2], 70)
-            return (clamp(base[0] + k), clamp(base[1] + k), clamp(base[2] + k), 255)
+    def glow_fn(x, y):
+        d = math.hypot(x - 15.5, y - 15.5) / 22
+        k = 1.3 - d * 0.5
+        return (clamp(glow[0] * k + 60), clamp(glow[1] * k + 60), clamp(glow[2] * k + 60), clamp(d * 60))
 
-        return f
+    paint(img, "glow", glow_fn)
 
-    put(img, *PATCH["skin"], crystal_skin((34, 28, 46)))
-    put(img, *PATCH["dark"], crystal_skin((22, 18, 30)))
-    put(img, *PATCH["vein"], crystal_skin((34, 28, 46), veins=True))
-    put(img, *PATCH["crystal"], lambda x, y: (clamp(glow[0] * (0.55 + y / 40)), clamp(glow[1] * (0.55 + y / 40)), clamp(glow[2] * (0.6 + y / 40)), 150 if (x + y) % 5 else 90))
-    put(img, *PATCH["glow"], lambda x, y: (clamp(glow[0] + 40), clamp(glow[1] + 40), clamp(glow[2] + 40), 10))
-    put(img, *PATCH["flesh"], lambda x, y: (clamp(150 + rnd.randint(-25, 25)), 20, clamp(40 + rnd.randint(-10, 10)), 255))
-    put(img, *PATCH["burnt"], lambda x, y: (255, 140, 40, 60) if rnd.random() < 0.08 else (clamp(30 + rnd.randint(-8, 8)), 22, 20, 255))
-    put(img, *PATCH["tooth"], lambda x, y: (clamp(205 + rnd.randint(-12, 12)), clamp(200 + rnd.randint(-12, 12)), clamp(220 + rnd.randint(-8, 8)), 255))
+    def eye(x, y):
+        if 13 <= x <= 18 and 4 <= y <= 27:  # pupil vertikal seperti reptil
+            return (10, 5, 15, 255)
+        return glow_fn(x, y)
+
+    paint(img, "eye", eye)
+
+    def tooth(x, y):
+        k = 225 - y * 2.2 - (abs(x - 16) * 0.8) + rnd.uniform(-6, 6)
+        return (clamp(k), clamp(k - 4), clamp(k + 8), 255)
+
+    paint(img, "tooth", tooth)
+    pts = facets(rnd, 12)
+
+    def flesh(x, y):
+        i, edge = voronoi(pts, x, y)
+        k = pts[i][2] * 25
+        if edge < 1.5:
+            return (clamp(90 + k), 10, 25, 255)
+        return (clamp(170 + k), clamp(30 + k * 0.3), clamp(50 + k * 0.4), 255)
+
+    paint(img, "flesh", flesh)
+
+    def burnt(x, y):
+        i, edge = voronoi(pts, x, y)
+        if edge < 1.0:
+            return (255, clamp(120 + rnd.uniform(0, 60)), 30, 30)  # retakan bara menyala
+        k = pts[i][2] * 8 + rnd.uniform(-5, 5)
+        return (clamp(32 + k), clamp(24 + k), clamp(22 + k), 255)
+
+    paint(img, "burnt", burnt)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)
 

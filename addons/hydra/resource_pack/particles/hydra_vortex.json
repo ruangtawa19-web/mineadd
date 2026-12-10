@@ -1,0 +1,65 @@
+{
+ "format_version": "1.10.0",
+ "particle_effect": {
+  "description": {
+   "identifier": "mineadd:hydra_vortex",
+   "basic_render_parameters": {
+    "material": "particles_add",
+    "texture": "textures/particle/mineadd_hydra"
+   }
+  },
+  "components": {
+   "minecraft:emitter_rate_instant": {
+    "num_particles": 36
+   },
+   "minecraft:emitter_lifetime_once": {
+    "active_time": 0.05
+   },
+   "minecraft:particle_lifetime_expression": {
+    "max_lifetime": "0.9"
+   },
+   "minecraft:particle_initial_speed": "7",
+   "minecraft:particle_motion_dynamic": {
+    "linear_acceleration": [
+     0,
+     1.5,
+     0
+    ],
+    "linear_drag_coefficient": 0.0
+   },
+   "minecraft:particle_appearance_billboard": {
+    "size": [
+     "0.14 + variable.particle_age / variable.particle_lifetime * 0.1",
+     "0.14 + variable.particle_age / variable.particle_lifetime * 0.1"
+    ],
+    "facing_camera_mode": "rotate_xyz",
+    "uv": {
+     "texture_width": 64,
+     "texture_height": 64,
+     "uv": [
+      16,
+      0
+     ],
+     "uv_size": [
+      16,
+      16
+     ]
+    }
+   },
+   "minecraft:particle_appearance_tinting": {
+    "color": [
+     "variable.color.r",
+     "variable.color.g",
+     "variable.color.b",
+     "1 - variable.particle_age / variable.particle_lifetime"
+    ]
+   },
+   "minecraft:emitter_shape_disc": {
+    "plane_normal": "y",
+    "radius": 7,
+    "direction": "inwards",
+    "surface_only": true
+   }
+  }
+ }
+}
