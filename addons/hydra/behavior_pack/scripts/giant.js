@@ -106,3 +106,74 @@ export function skyRain(dim, c, R, secs, color, kind = "streak", density = 1) {
 export function within(enemies, p, r) {
   return enemies.filter((e) => isAlive(e) && distance(e.location, p) <= r);
 }
+
+/**
+ * Tahap "merapal" skill besar: lingkaran sihir raksasa di depan mulut, energi tersedot dari sekitar,
+ * lingkaran besar di tanah bawah Hydra. `ticks` = lamanya (biasanya jeda charge + 20).
+ * mouthAt() dipanggil ulang tiap kali supaya mengikuti gerak kepala.
+ */
+export function invoke(dim, mouthAt, ground, color, ticks) {
+  const life = ticks / 20;
+  const m0 = mouthAt();
+  big(dim, "mineadd:hydra_sigil", m0, color, { size: 2 * SCALE, life });
+  big(dim, "mineadd:hydra_sigil_ground", { x: ground.x, y: ground.y + 0.15, z: ground.z }, color, { size: 3.2 * SCALE, life: life + 0.4 });
+  for (let i = 0; i < ticks; i += 3) {
+    later(i, () => {
+      const m = mouthAt();
+      big(dim, "mineadd:hydra_gather", m, color, { size: 2.2 * SCALE });
+      if (i % 9 === 0) big(dim, "mineadd:hydra_meteor_glow", m, color, { size: 0.35 * SCALE * (0.4 + i / ticks) });
+    });
+  }
+  later(ticks - 1, () => {
+    const m = mouthAt();
+    big(dim, "mineadd:hydra_nova", ground, color, { size: 4 * SCALE });
+    big(dim, "mineadd:hydra_meteor", m, color, { size: 0.5 * SCALE });
+  });
+}
+
+/**
+ * Dinding air raksasa (tsunami) dari `from` ke arah `dir` sejauh `len`, lebar `width`, tinggi `height`.
+ * onFront(p) dipanggil tiap langkah dengan posisi depan gelombang (untuk damage).
+ */
+export function waterWall(dim, from, dir, len, width, height, color, steps, every, onFront) {
+  const side = { x: -dir.z, y: 0, z: dir.x };
+  const foam = { red: 0.92, green: 0.97, blue: 1, alpha: 1 };
+  for (let k = 0; k <= steps; k++) {
+    later(k * every, () => {
+      const d = (k / steps) * len;
+      const f = { x: from.x + dir.x * d, y: from.y, z: from.z + dir.z * d };
+      const n = Math.max(3, Math.round(width / (0.9 * SCALE)));
+      for (let w = 0; w <= n; w++) {
+        const o = (w / n - 0.5) * width;
+        const p = { x: f.x + side.x * o, y: f.y, z: f.z + side.z * o };
+        big(dim, "mineadd:hydra_trail", { x: p.x, y: p.y + height * 0.25, z: p.z }, color, { size: height * 0.3 });
+        if (w % 2 === k % 2) big(dim, "mineadd:hydra_trail", { x: p.x, y: p.y + height * 0.65, z: p.z }, color, { size: height * 0.24 });
+        if (w % 2 === 0) big(dim, "mineadd:hydra_trail", { x: p.x - dir.x * 2, y: p.y + height * 0.95, z: p.z - dir.z * 2 }, foam, { size: height * 0.14 });
+      }
+      if (k % 3 === 0) playLayered(dim, ["random.splash", "item.trident.riptide_3"], f, 8, 0.4);
+      onFront(f);
+    });
+  }
+}
+
+/** Semburan air/racun raksasa dari tanah setinggi H. */
+export function geyserColumn(dim, p, H, color) {
+  big(dim, "mineadd:hydra_column", { x: p.x, y: p.y + H * 0.5, z: p.z }, color, { size: H * 0.6 });
+  big(dim, "mineadd:hydra_inferno", { x: p.x, y: p.y + H * 0.3, z: p.z }, color, { size: H * 0.35 });
+  big(dim, "mineadd:hydra_nova", { x: p.x, y: p.y + 0.3, z: p.z }, color, { size: H * 0.5 });
+  for (let k = 0; k < 4; k++) later(k * 3, () => big(dim, "mineadd:hydra_trail", { x: p.x, y: p.y + H * (0.3 + k * 0.2), z: p.z }, color, { size: H * 0.18 }));
+  // air yang jatuh kembali
+  later(8, () => big(dim, "mineadd:hydra_rain", { x: p.x, y: p.y + H, z: p.z }, color, { radius: H * 0.35, rate: 120, life: 1.2, speed: 30, fall: H, size: 2 + SCALE * 0.4 }));
+}
+
+/** Kabut beracun raksasa yang menggulung di permukaan tanah. */
+export function toxicCloud(dim, c, R, color, secs) {
+  const n = Math.round(secs * 20 / 12);
+  for (let k = 0; k < n; k++) {
+    later(k * 12, () => {
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * R * 0.7;
+      big(dim, "mineadd:hydra_inferno_smoke", { x: c.x + Math.cos(a) * d, y: c.y + 1, z: c.z + Math.sin(a) * d }, color, { size: R * 0.45 });
+    });
+  }
+  big(dim, "mineadd:hydra_cloud", { x: c.x, y: c.y + 2, z: c.z }, color, { radius: R, rate: 70, life: secs, size: 1.5 + SCALE * 0.7 });
+}

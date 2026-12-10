@@ -1,9 +1,10 @@
 import { EquipmentSlot, system, world } from "@minecraft/server";
 import { ACT, BALANCE, CORE_SLOT, HEADS, IDS, PROP, SCALE, SEATS, SFX, STUMPS } from "./config.js";
-import { COMBOS, FX, SKILL2_NAMES, SKILLS2, SPELLS, canCast, charge, eclipse, sevenfoldRoar } from "./spells.js";
+import { COMBOS, FX, SKILL2_NAMES, SKILLS2, SPELLS, canCast, charge, eclipse, mouth, sevenfoldRoar } from "./spells.js";
 import { bodyAct, bodyAttacks, comboFollow, initBattle, onWeakpointHurt, tickDive, tryDive, updatePhase } from "./battle.js";
 import { buildArena, deathShow, intro, phaseShow } from "./show.js";
 import { BODY_SKILLS, HEAD_SKILLS, STYLE, STYLE_HOLD } from "./skills3.js";
+import { invoke } from "./giant.js";
 import {
   actionBar,
   clamp,
@@ -525,7 +526,13 @@ function think(h) {
       actionBar(body.dimension, body.location, `§d${HEADS[s].name}: §l${name}`);
       style = STYLE[name] ?? 0;
     }
-    const wait = safe("charge", () => charge(ctx)) ?? 0;
+    let wait = safe("charge", () => charge(ctx)) ?? 0;
+    if (alt >= 0) {
+      // skill besar: rapalan lebih lama + lingkaran sihir raksasa, badan ikut meraung
+      wait += 20;
+      safe("invoke", () => invoke(head.dimension, () => mouth(head, ctx.target), body.location, HEADS[s].color, wait));
+      bodyAct(h, ACT.roar, 30);
+    }
     h.castTicks[s] = wait + STYLE_HOLD[style];
     safe("style", () => head.setProperty(PROP.style, style));
     comboFollow(h, s, wait);

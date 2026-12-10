@@ -712,6 +712,11 @@ const COMBOS = [
   { name: "Tanah Busuk", a: 4, b: 3, run() { const to = targetFeet(), from = V3(0, 0, 0), len = Math.min(from.distanceTo(to) + 3 * A, 60), dir = to.clone().sub(from).setY(0).normalize(); for (let d = 2 * A, k = 0; d <= len; d += 1.4 * A, k++) { const p = from.clone().addScaledVector(dir, d); later(k * 2, () => { emit("crack", gnd(p), darker(col(4), 0.7)); emit("dust", up(p, 0.3), col(4)); }); later(10 + k * 2, () => { emit("jet", up(p, 0.3), col(3), V3(0, 1, 0)); emit("mist", up(p, 1), col(3)); }); } } },
 ];
 const SKILL2_NAMES = ["Hujan Meteor", "Penjara Es", "Rantai Petir", "Rawa Busuk", "Pilar Bumi", "Pusaran", "Tatapan Kehampaan"];
+function bigInvoke(i, T) {
+  bodyAct(1, 30);
+  try { HydraSkills.invoke(mcDim, () => { const m = mouthOf(i, targetCenter()); return { x: m.x, y: m.y, z: m.z }; }, { x: hydra.position.x, y: 0, z: hydra.position.z }, { red: col(i)[0], green: col(i)[1], blue: col(i)[2], alpha: 1 }, T); } catch (e) { console.error(e); }
+  return T;
+}
 function setStyle(i, name, T) {
   const st = HydraSkills.STYLE[name] ?? 0;
   heads[i].style = st;
@@ -719,7 +724,7 @@ function setStyle(i, name, T) {
 }
 function castSkill2(i) {
   if (!alive(i)) return;
-  const T = chargeFx(i);
+  const T = bigInvoke(i, chargeFx(i) + 20);
   setStyle(i, SKILL2_NAMES[i], T);
   showSkill(`${heads[i].name}: ${SKILL2_NAMES[i]}`);
   later(T, () => { if (alive(i)) realCast(i, HydraSkills.SKILLS2[i]); });
@@ -820,7 +825,7 @@ function showSkill(text) {
 }
 function castSkill3(i, k) {
   if (!alive(i)) return;
-  const T = chargeFx(i);
+  const T = bigInvoke(i, chargeFx(i) + 20);
   setStyle(i, HydraSkills.HEAD_SKILLS[i][k].name, T);
   showSkill(`${heads[i].name}: ${HydraSkills.HEAD_SKILLS[i][k].name}`);
   later(T, () => {

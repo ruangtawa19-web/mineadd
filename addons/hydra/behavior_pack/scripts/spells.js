@@ -1,5 +1,5 @@
 import { FXQ } from "./util.js";
-import { cataclysm, giantProjectile, skyRain, within } from "./giant.js";
+import { big, cataclysm, geyserColumn, giantProjectile, skyRain, toxicCloud, within } from "./giant.js";
 import { EntityDamageCause, system } from "@minecraft/server";
 import { pillar, scar } from "./scar.js";
 import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX, VANILLA as V } from "./config.js";
@@ -379,14 +379,7 @@ function poisonCloud(ctx) {
   const from = mouth(head, target);
   const spot = { ...target.location };
   playLayered(dim, SFX.poison, from, 2, 0.6);
-  repeat(11, 1, (i) => {
-    const t = i / 10;
-    const p = add(from, scale(sub(spot, from), t));
-    const q = { x: p.x, y: p.y + Math.sin(t * Math.PI) * 3, z: p.z };
-    tinted(dim, P.burst, q, color(slot));
-    tinted(dim, P.bubble, q, color(slot));
-    tinted(dim, P.drop, q, color(slot));
-  });
+  giantProjectile(dim, from, spot, 10, 3, 0.5 * SCALE, color(slot), "fire", () => cataclysm(dim, spot, 2 * A, color(slot)));
   later(8, () => skyRain(dim, spot, 3.5 * A, 2.4, color(slot), "streak", 0.8));
   // hujan racun: gumpalan tambahan jatuh di sekitar sasaran
   for (let k = 0; k < 4; k++) {
@@ -566,6 +559,7 @@ function water(ctx) {
         const p = add(front, scale(side, w * 1.1 * A));
         tintedDir(dim, P.jet, flat(p, 0.3), color(slot), { x: flatDir.x * 0.4, y: 1, z: flatDir.z * 0.4 });
         tinted(dim, P.drop, flat(p, 1.2 * A), color(slot));
+        big(dim, "mineadd:hydra_trail", flat(p, 0.8 * SCALE), color(slot), { size: 0.7 * SCALE }); // badan ombak
         if (k % 2 === 0) tinted(dim, P.bubble, flat(p, 0.5), color(slot));
       }
       if (k % 3 === 0) vanilla(dim, V.wind, flat(front, 0.5));
@@ -891,9 +885,18 @@ function rotSwamp(ctx) {
   if (!target || !isAlive(target)) return false;
   const dim = head.dimension;
   const spot = { ...target.location };
-  const R = 3.6 * A;
-  playLayered(dim, ["mob.slime.big", "mob.zombie.unfect", "mob.ghast.moan"], spot, 3, 0.5);
+  const R = 6 * A;
+  playLayered(dim, ["mob.slime.big", "mob.zombie.unfect", "mob.ghast.moan", "mob.wither.ambient"], spot, 6, 0.4);
   tinted(dim, P.runeBig, ground(spot), color(slot));
+  big(dim, "mineadd:hydra_sigil_ground", flat(spot, 0.15), color(slot), { size: R, life: 10 });
+  toxicCloud(dim, spot, R, color(slot), 10);
+  skyRain(dim, spot, R, 3, color(slot), "streak", 0.5);
+  // gelembung busuk raksasa pecah di permukaan rawa
+  repeat(12, 15, () => {
+    const q = around(spot, R * 0.8);
+    big(dim, "mineadd:hydra_meteor_glow", flat(q, 1), color(slot), { size: 0.4 * SCALE });
+    later(6, () => big(dim, "mineadd:hydra_inferno", flat(q, 1), color(slot), { size: 1.2 * A }));
+  }, 10);
   scar(dim, spot, R, "poison", 0.45);
   repeat(10, 20, (i) => {
     for (let k = 0; k < 4; k++) tinted(dim, P.mist, flat(around(spot, R), rand(0.3, 1.2) * A * 0.5), color(slot));
@@ -958,9 +961,18 @@ function whirlpool(ctx) {
   if (!target || !isAlive(target)) return false;
   const dim = head.dimension;
   const spot = { ...target.location };
-  const R = 4.5 * A;
-  playLayered(dim, ["bucket.fill_water", "conduit.activate", "item.trident.riptide_3"], spot, 3, 0.6);
+  const R = 7 * A;
+  playLayered(dim, ["bucket.fill_water", "conduit.activate", "item.trident.riptide_3", "mob.elderguardian.curse"], spot, 6, 0.5);
   tinted(dim, P.runeBig, ground(spot), color(slot));
+  big(dim, "mineadd:hydra_sigil_ground", flat(spot, 0.15), color(slot), { size: R, life: 2.3 });
+  // dinding pusaran: cincin air raksasa yang berputar menyempit
+  repeat(10, 4, (i) => {
+    const rr = R * (1 - i / 14);
+    for (let k = 0; k < 8; k++) {
+      const a = i * 0.5 + (k / 8) * Math.PI * 2;
+      big(dim, "mineadd:hydra_trail", { x: spot.x + Math.cos(a) * rr, y: spot.y + 1 + (k % 2) * 0.6 * SCALE, z: spot.z + Math.sin(a) * rr }, color(slot), { size: 0.55 * SCALE });
+    }
+  });
   repeat(10, 4, (i) => {
     for (let k = 0; k < 6; k++) {
       const a = i * 0.7 + (k / 6) * Math.PI * 2;
@@ -976,6 +988,8 @@ function whirlpool(ctx) {
     }
   });
   later(42, () => {
+    geyserColumn(dim, spot, 8 * SCALE, color(slot));
+    cataclysm(dim, spot, 3 * A, color(slot), "water");
     playLayered(dim, ["random.splash", "random.explode", "mob.elderguardian.hit"], spot, 4, 0.6);
     vanilla(dim, V.wind, flat(spot, 1));
     tinted(dim, P.flash, flat(spot, 1), color(slot));
@@ -985,8 +999,8 @@ function whirlpool(ctx) {
     shake(dim, spot, 8 * A, 0.4, 0.4);
     scar(dim, spot, 1.8 * A, "water", 0.6);
     for (const e of enemies) {
-      if (!isAlive(e) || distance(e.location, spot) > 1.8 * A) continue;
-      hit(e, 7 * power, head, EntityDamageCause.drowning);
+      if (!isAlive(e) || distance(e.location, spot) > 3 * A) continue;
+      hit(e, 8 * power, head, EntityDamageCause.drowning);
       safe("whirl up", () => e.applyKnockback({ x: 0, z: 0 }, 1.4));
     }
   });

@@ -97,6 +97,8 @@ Tiap skill tubuh punya animasi sendiri (property `mineadd:act` 6..10): Lompatan 
 
 **Efek raksasa** (`behavior_pack/scripts/giant.js`, partikel `giant()` di gen_particles.py): meteor/bola api/batu yang benar-benar besar (Hujan Meteor ditutup 1 meteor selebar ~32 blok, Bola Api Raksasa ~18 blok, Batu Raksasa ~20 blok), ledakan bencana (bola api mengembang berantai, jamur asap, 2 cincin rata, tiang cahaya, ledakan susulan di tepi), dan hujan sungguhan dari langit + awan badai (Hujan Bara, Hujan Es, Badai Salju, Hujan Kristal Hampa, hujan racun, badai petir). Ukuran dikirim lewat `variable.size/radius/...`, jadi satu panggilan script = satu efek besar. Damage meteor raksasa penuh hanya di tengah dan mengecil ke tepi, supaya masih bisa dihindari.
 
+**Rapalan skill besar:** skill khusus dirapal 1 detik lebih lama dengan lingkaran sihir raksasa di depan mulut, energi tersedot dari sekitar, lingkaran besar di tanah, dan badan meraung. Aqua & Venenum memakai `waterWall` (ombak setinggi badan Hydra), `geyserColumn` (semburan ~30 blok), dan `toxicCloud` (kabut racun raksasa) di giant.js.
+
 **Kualitas efek:** bawaan ULTRA (lapisan tambahan di tiap benturan, tanda bahaya, dan rapal). Untuk HP yang berat: `/scriptevent mineadd:hydra_fx normal`; kembali dengan `/scriptevent mineadd:hydra_fx ultra`. Tersimpan di dunia.
 
 Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).

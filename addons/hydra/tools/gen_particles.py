@@ -359,6 +359,14 @@ def giant():
     giant_particle("mineadd:hydra_rain", "streak", {}, size=("variable.size", "variable.size * 0.09"), color=HOT + ["0.95"], **rain_common)
     giant_particle("mineadd:hydra_rain_shard", "shard", {}, size=("variable.size * 0.55", "variable.size * 0.28"), color=TINT + ["1"], **rain_common)
     giant_particle("mineadd:hydra_rain_fire", "orb", {}, size=("variable.size * 0.8", "variable.size * 0.35"), color=["1", "math.lerp(0.9, 0.35, variable.particle_random_1)", "0.15", "1"], **rain_common)
+    # rapalan besar: lingkaran sihir raksasa menghadap kamera di depan mulut, membesar & berputar selama variable.life
+    giant_particle("mineadd:hydra_sigil", "rune2", {}, size=(f"variable.size * math.min(1, {AGE} * 5)",) * 2, lifetime="variable.life", spin="120",
+                   color=HOT[:2] + [HOT[2], f"math.min(1, (1 - {AGE}) * 5)"])
+    giant_particle("mineadd:hydra_sigil_ground", "rune", {}, facing="emitter_transform_xz", size=(f"variable.size * math.min(1, {AGE} * 4)",) * 2, lifetime="variable.life", spin="-50",
+                   color=TINT + [f"math.min(1, (1 - {AGE}) * 5)"])
+    # energi tersedot dari bola radius variable.size ke titik pusat
+    giant_particle("mineadd:hydra_gather", "star", {}, size=(f"variable.size * 0.06 * (0.5 + {AGE})",) * 2, lifetime="0.45", count=14,
+                   shape=("sphere", "variable.size", "inwards"), speed="variable.size * 2.1", color=HOT + [f"math.min(1, {AGE} * 4)"])
     # awan badai gelap di atas area hujan
     giant_particle("mineadd:hydra_cloud", "smoke", {}, material="particles_blend", rate="variable.rate * 0.08",
                    shape=("disc", "variable.radius", "outwards"), speed="math.random(0.5, 2)", lifetime="2.4 + math.random(0, 1)",

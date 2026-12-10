@@ -5,7 +5,7 @@
 import { EntityDamageCause as DC } from "@minecraft/server";
 import { ACT, HEADS, IDS, SCALE, VANILLA as V } from "./config.js";
 import { pillar, scar } from "./scar.js";
-import { cataclysm, giantProjectile, skyRain, within } from "./giant.js";
+import { big, cataclysm, geyserColumn, giantProjectile, skyRain, toxicCloud, waterWall, within } from "./giant.js";
 import {
   A,
   P,
@@ -481,19 +481,22 @@ const venenum = [
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
     const a = mouth(head, t);
-    playLayered(dim, ["mob.witch.throw", "mob.slime.attack"], a, 3, 0.6);
+    playLayered(dim, ["mob.witch.throw", "mob.slime.attack", "mob.ravager.roar"], a, 5, 0.5);
+    // tiga gumpalan asam raksasa (lebar ~8 blok) menyebar, meninggalkan kolam asam mendidih
     for (let k = -1; k <= 1; k++) {
       const side = normalize({ x: -(t.location.z - a.z), y: 0, z: t.location.x - a.x });
-      const b = add(t.location, scale(side, k * 2.5 * A));
-      later(Math.abs(k) * 3, () => projectile(dim, a, b, 12, 2 * A, (p) => fx(dim, P.drop, p, color(3)), () => {
-        fx(dim, P.decal, ground(b), darker(color(3), 0.5));
-        fx(dim, P.burst, flat(b, 0.5), color(3));
-        scar(dim, b, 1.2 * A, "poison", 0.7);
-        zone(dim, b, 1.4 * A, 6, 10, enemies, () => fx(dim, P.bubble, flat(b, 0.3), color(3)), (e) => {
-          hit(e, 1.5 * power, head, DC.magic);
-          safe("acid", () => e.addEffect("poison", 40, { amplifier: 1 }));
+      const b = add(t.location, scale(side, k * 3.2 * A));
+      later(Math.abs(k) * 4, () => {
+        warn(dim, b, 2.5 * A, color(3));
+        giantProjectile(dim, a, b, 16, 3 * A, 0.8 * SCALE, color(3), "fire", () => {
+          cataclysm(dim, b, 2.5 * A, color(3), "poison");
+          toxicCloud(dim, b, 2.5 * A, color(3), 3);
+          zone(dim, b, 2.2 * A, 6, 10, enemies, () => fx(dim, P.bubble, flat(around(b, 2 * A), 0.3), color(3)), (e) => {
+            hit(e, 2 * power, head, DC.magic);
+            safe("acid", () => e.addEffect("poison", 40, { amplifier: 1 }));
+          });
         });
-      }));
+      });
     }
     return true;
   } },
@@ -501,14 +504,18 @@ const venenum = [
     const { hydra, head, enemies, power } = ctx;
     const dim = head.dimension;
     const c = hydra.body.location;
-    const R = 8 * A;
-    playLayered(dim, ["mob.ghast.moan", "random.fizz"], c, 5, 0.5);
+    const R = 10 * A;
+    playLayered(dim, ["mob.ghast.moan", "random.fizz", "mob.wither.ambient"], c, 8, 0.4);
+    // gelombang kabut raksasa menggulung keluar dari badan, lalu menutup seluruh arena
+    for (let k = 1; k <= 4; k++) later(k * 4, () => big(dim, "mineadd:hydra_inferno_smoke", flat(c, 1), color(3), { size: k * 2.5 * A }));
+    toxicCloud(dim, c, R, color(3), 5);
     zone(dim, c, R, 12, 8, enemies, () => {
-      for (let k = 0; k < 4; k++) fx(dim, P.mist, flat(around(c, R), rand(0.5, 2) * A * 0.5), color(3));
+      for (let k = 0; k < 3; k++) fx(dim, P.bubble, flat(around(c, R), 0.5), color(3));
     }, (e) => {
       safe("fog", () => {
         e.addEffect("poison", 30, { amplifier: 0 });
         e.addEffect("nausea", 80, { amplifier: 0 });
+        e.addEffect("blindness", 30, { amplifier: 0 });
       });
       if (Math.random() < 0.3) hit(e, 1 * power, head, DC.magic);
     });
@@ -519,16 +526,20 @@ const venenum = [
     if (!t) return false;
     const { hydra, head, enemies, power } = ctx;
     const dim = head.dimension;
-    // duri mengejar posisi pemain saat ini, langkah demi langkah
+    // barisan duri raksasa mengejar posisi pemain; tiap duri menyemburkan racun
     let p = { ...hydra.body.location };
-    playLayered(dim, ["mob.warden.dig", "mob.slime.big"], t.location, 3, 0.7);
-    repeat(14, 3, () => {
+    playLayered(dim, ["mob.warden.dig", "mob.slime.big"], t.location, 5, 0.6);
+    repeat(14, 3, (i) => {
       if (!isAlive(t)) return;
       const step = normalize({ x: t.location.x - p.x, y: 0, z: t.location.z - p.z });
-      p = { x: p.x + step.x * 1.8 * A, y: t.location.y, z: p.z + step.z * 1.8 * A };
+      p = { x: p.x + step.x * 2 * A, y: t.location.y, z: p.z + step.z * 2 * A };
+      spikeRing(dim, p, 0.9 * A, 4, color(3));
       fx(dim, P.spike, flat(p, 1.2 * A), color(3));
+      big(dim, "mineadd:hydra_column", flat(p, 1.5 * A), color(3), { size: 2.2 * A });
+      big(dim, "mineadd:hydra_trail", flat(p, 1), color(3), { size: 0.9 * A });
       fx(dim, P.crack, ground(p), darker(color(3), 0.6));
-      for (const e of inside(enemies, p, 1 * A)) {
+      if (i % 3 === 0) playLayered(dim, ["mob.warden.dig", "random.fizz"], p, 3, 0.7);
+      for (const e of inside(enemies, p, 1.3 * A)) {
         hit(e, 4 * power, head, DC.magic);
         safe("spike poison", () => e.addEffect("poison", 60, { amplifier: 1 }));
       }
@@ -540,17 +551,22 @@ const venenum = [
     if (!t) return false;
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
-    playLayered(dim, ["mob.evocation_illager.cast_spell", "mob.zombie.unfect"], t.location, 3, 0.6);
+    playLayered(dim, ["mob.evocation_illager.cast_spell", "mob.zombie.unfect", "mob.wither.ambient"], t.location, 5, 0.5);
     if (t.typeId === "minecraft:player") safe("curse msg", () => /** @type {any} */ (t).onScreenDisplay.setActionBar("§2Kutukan busuk! §fMenjauh dari temanmu!"));
     safe("curse", () => t.addEffect("wither", 100, { amplifier: 0 }));
-    repeat(10, 5, () => isAlive(t) && fx(dim, P.soul, center(t), color(3)));
-    // 5 detik kemudian meledak di tempat ia berdiri, kena juga teman di dekatnya
+    // tanda kutukan: lingkaran busuk raksasa mengikuti pemain, makin cepat berdenyut
+    repeat(20, 5, (i) => {
+      if (!isAlive(t)) return;
+      fx(dim, P.soul, center(t), color(3));
+      if (i % 4 === 0) big(dim, "mineadd:hydra_sigil_ground", flat(t.location, 0.15), color(3), { size: 3 * A, life: 1 });
+    });
     later(100, () => {
       if (!isAlive(t)) return;
       const p = { ...t.location };
-      blast(dim, p, 2 * A, color(3), "poison");
-      for (const e of inside(enemies, p, 2.2 * A)) {
-        hit(e, 7 * power, head, DC.magic);
+      cataclysm(dim, p, 3.5 * A, color(3), "poison");
+      toxicCloud(dim, p, 3 * A, color(3), 3);
+      for (const e of inside(enemies, p, 3 * A)) {
+        hit(e, 8 * power, head, DC.magic);
         safe("curse poison", () => e.addEffect("poison", 80, { amplifier: 1 }));
       }
     });
@@ -561,19 +577,24 @@ const venenum = [
     if (!t) return false;
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
-    const eggs = Array.from({ length: 4 }, () => around(t.location, 4 * A));
-    playLayered(dim, ["mob.slime.small", "mob.witch.throw"], t.location, 3, 0.5);
-    barrage(dim, eggs, 2, 70, 2 * A, color(3), (p) => {
-      fx(dim, P.burst, flat(p, 0.5), color(3));
-      playLayered(dim, ["mob.slime.big", "random.fizz"], p, 2, 0.5);
-      scar(dim, p, 1.5 * A, "poison", 0.6);
-      zone(dim, p, 2 * A, 5, 10, enemies, () => fx(dim, P.mist, flat(p, 0.8), color(3)), (e) => {
-        hit(e, 1.5 * power, head, DC.magic);
-        safe("egg", () => e.addEffect("poison", 40, { amplifier: 1 }));
+    const a = mouth(head, t);
+    const eggs = Array.from({ length: 4 }, () => around(t.location, 5 * A));
+    playLayered(dim, ["mob.slime.big", "mob.witch.throw"], a, 5, 0.4);
+    // telur raksasa (lebar ~7 blok) dilontarkan, berdenyut 3 detik, lalu menetas jadi ledakan racun
+    eggs.forEach((p, k) => {
+      later(k * 4, () => giantProjectile(dim, a, p, 14, 4 * A, 0.7 * SCALE, color(3), "fire", () => {
+        warn(dim, p, 2.5 * A, color(3));
+        repeat(12, 5, (i) => big(dim, "mineadd:hydra_meteor_glow", flat(p, 0.35 * SCALE), color(3), { size: 0.35 * SCALE * (1 + i * 0.05) }));
+      }));
+      later(k * 4 + 14 + 60, () => {
+        cataclysm(dim, p, 2.5 * A, color(3), "poison");
+        toxicCloud(dim, p, 2.5 * A, color(3), 2.5);
+        for (const e of inside(enemies, p, 2.5 * A)) {
+          hit(e, 5 * power, head, DC.magic);
+          safe("egg", () => e.addEffect("poison", 60, { amplifier: 1 }));
+        }
       });
     });
-    // tanda telur berdenyut selama menunggu
-    repeat(6, 10, () => eggs.forEach((p) => fx(dim, P.bubble, flat(p, 0.3), color(3))));
     return true;
   } },
 ];
@@ -686,16 +707,29 @@ const terra = [
 
 const aqua = [
   { name: "Tsunami", run(ctx) {
+    const t = tgt(ctx);
     const { hydra, head, enemies, power } = ctx;
     const dim = head.dimension;
     const c = hydra.body.location;
-    playLayered(dim, ["random.splash", "item.trident.riptide_3", "mob.elderguardian.hit"], c, 6, 0.4);
-    warn(dim, c, 3 * A, color(5));
-    later(12, () => ringWave(dim, c, 10 * A, 10, 2, color(5), enemies, (e) => {
-      hit(e, 5 * power, head, DC.drowning);
-      const away = normalize(sub(e.location, c));
-      safe("tsunami", () => e.applyKnockback({ x: away.x * 3, z: away.z * 3 }, 0.7));
-    }, P.drop));
+    const to = t ? t.location : localToWorld(c, hydra.body.getRotation().y, { x: 0, y: 0, z: 10 * A });
+    const dir = normalize({ x: to.x - c.x, y: 0, z: to.z - c.z });
+    const H = 5 * SCALE; // tinggi ombak ~25 blok, setinggi badan Hydra
+    playLayered(dim, ["random.splash", "item.trident.riptide_3", "mob.elderguardian.hit", "mob.enderdragon.growl"], c, 8, 0.35);
+    // air dihisap ke badan dulu, lalu dinding ombak raksasa selebar ~40 blok menyapu ke arah sasaran
+    big(dim, "mineadd:hydra_sigil_ground", flat(c, 0.15), color(5), { size: 4 * SCALE, life: 1.2 });
+    repeat(4, 3, () => big(dim, "mineadd:hydra_gather", flat(c, 2 * SCALE), color(5), { size: 4 * SCALE }));
+    const hitIds = new Set();
+    later(14, () => waterWall(dim, flat(c, 0), dir, 18 * A, 14 * A, H, color(5), 18, 2, (f) => {
+      for (const e of enemies) {
+        if (!isAlive(e) || hitIds.has(e.id)) continue;
+        const rel = sub(e.location, f);
+        if (Math.abs(rel.x * dir.x + rel.z * dir.z) > 1.4 * A || Math.abs(rel.x * -dir.z + rel.z * dir.x) > 6 * A) continue;
+        hitIds.add(e.id);
+        hit(e, 9 * power, head, DC.drowning);
+        safe("tsunami", () => e.applyKnockback({ x: dir.x * 4, z: dir.z * 4 }, 0.9));
+      }
+    }));
+    later(14 + 32, () => skyRain(dim, add(c, scale(dir, 12 * A)), 6 * A, 1.5, color(5), "streak", 0.6));
     return true;
   } },
   { name: "Peluru Air", run(ctx) {
@@ -703,14 +737,15 @@ const aqua = [
     if (!t) return false;
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
-    repeat(8, 3, () => {
+    // rentetan bola air bertekanan (lebar ~5 blok) yang meledak jadi semburan
+    repeat(6, 5, () => {
       if (!isAlive(t) || !isAlive(head)) return;
       const a = mouth(head, t);
-      const b = add(center(t), { x: rand(-1, 1), y: rand(-0.5, 0.5), z: rand(-1, 1) });
-      playLayered(dim, ["random.splash"], a, 1.5, 1.4);
-      projectile(dim, a, b, 4, 0, (p) => fx(dim, P.streak, p, color(5)), () => {
-        fx(dim, P.drop, b, color(5));
-        for (const e of inside(enemies, b, 1 * A)) hit(e, 2.5 * power, head, DC.drowning);
+      const b = add(t.location, { x: rand(-1.2, 1.2) * A, y: 0, z: rand(-1.2, 1.2) * A });
+      playLayered(dim, ["random.splash", "item.trident.throw"], a, 3, 0.8);
+      giantProjectile(dim, a, b, 7, 0, 0.5 * SCALE, color(5), "fire", () => {
+        cataclysm(dim, b, 1.6 * A, color(5), "water");
+        for (const e of inside(enemies, b, 1.4 * A)) hit(e, 3 * power, head, DC.drowning);
       });
     });
     return true;
@@ -718,8 +753,12 @@ const aqua = [
   { name: "Penyembuhan Massal", run(ctx) {
     const { hydra, head, power } = ctx;
     const dim = head.dimension;
-    playLayered(dim, ["beacon.power", "conduit.activate", "random.totem"], hydra.body.location, 5, 0.6);
-    tinted(dim, P.runeBig, ground(hydra.body.location), color(5));
+    const c = hydra.body.location;
+    playLayered(dim, ["beacon.power", "conduit.activate", "random.totem"], c, 6, 0.6);
+    // pilar cahaya air raksasa dari badan + lingkaran di tanah + hujan berkah
+    big(dim, "mineadd:hydra_sigil_ground", flat(c, 0.15), color(5), { size: 4 * SCALE, life: 2 });
+    big(dim, "mineadd:hydra_column", flat(c, 6 * SCALE), color(5), { size: 9 * SCALE });
+    skyRain(dim, c, 5 * SCALE, 2.5, { red: 0.75, green: 1, blue: 0.95, alpha: 1 }, "streak", 0.4);
     for (const hd of hydra.heads) {
       if (!isAlive(hd) || !hd) continue;
       const hc = health(hd);
@@ -727,6 +766,7 @@ const aqua = [
       safe("regen", () => hd.addEffect("regeneration", 20 * 8, { amplifier: 1, showParticles: false }));
       const p = { x: hd.location.x, y: hd.location.y + 0.6 * SCALE, z: hd.location.z };
       tintedLine(dim, P.spark, mouth(head, hd), p, color(5), 2 * A);
+      big(dim, "mineadd:hydra_meteor_glow", p, color(5), { size: 0.6 * SCALE });
       fx(dim, P.ring, p, color(5));
     }
     return true;
@@ -737,15 +777,24 @@ const aqua = [
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
     const spot = { ...t.location };
-    playLayered(dim, ["bubble.pop", "bucket.fill_water"], spot, 3, 0.5);
-    warn(dim, spot, 1.6 * A, color(5));
+    const R = 2.4 * A;
+    playLayered(dim, ["bubble.pop", "bucket.fill_water", "item.trident.riptide_2"], spot, 5, 0.4);
+    warn(dim, spot, R, color(5));
+    // gelembung raksasa menelan area, mengangkat semua yang di dalamnya, lalu pecah
     later(16, () => {
-      for (const e of inside(enemies, spot, 1.6 * A)) {
+      const caught = inside(enemies, spot, R);
+      for (const e of caught) {
         safe("bubble", () => e.addEffect("levitation", 50, { amplifier: 1 }));
         hit(e, 3 * power, head, DC.drowning);
-        repeat(10, 5, () => isAlive(e) && fx(dim, P.bubble, center(e), color(5)));
       }
-      fx(dim, P.ring, flat(spot, 1), color(5));
+      repeat(10, 5, (i) => {
+        big(dim, "mineadd:hydra_meteor_glow", flat(spot, R * 0.6 + i * 0.25), color(5), { size: R * 0.55 });
+        for (const e of caught) if (isAlive(e)) fx(dim, P.bubble, center(e), color(5));
+      });
+      later(52, () => {
+        cataclysm(dim, flat(spot, R * 0.6 + 2.5), R, color(5));
+        for (const e of inside(enemies, spot, R + 2)) hit(e, 4 * power, head, DC.drowning);
+      });
     });
     return true;
   } },
@@ -754,16 +803,17 @@ const aqua = [
     const dim = head.dimension;
     const pts = enemies.filter((e) => isAlive(e)).slice(0, 4).map((e) => ({ ...e.location }));
     if (!pts.length) return false;
-    while (pts.length < 4) pts.push(around(pts[0], 3 * A));
-    barrage(dim, pts, 5, 20, 1.3 * A, color(5), (p) => {
-      for (let y = 0; y < 6; y++) fx(dim, P.drop, flat(p, y * A * 0.8), color(5));
-      tintedDir(dim, P.jet, flat(p, 0.3), color(5), { x: 0, y: 1, z: 0 });
+    while (pts.length < 6) pts.push(around(pts[0], 5 * A));
+    // semburan air setinggi ~30 blok di bawah tiap pemain
+    barrage(dim, pts, 5, 22, 1.8 * A, color(5), (p) => {
+      geyserColumn(dim, p, 6 * SCALE, color(5));
       vanilla(dim, V.wind, flat(p, 0.5));
-      playLayered(dim, ["random.splash", "item.trident.riptide_2"], p, 3, 0.6);
-      scar(dim, p, 1 * A, "water", 0.7);
-      for (const e of inside(enemies, p, 1.4 * A)) {
-        hit(e, 5 * power, head, DC.drowning);
-        safe("geyser", () => e.applyKnockback({ x: 0, z: 0 }, 1.6));
+      playLayered(dim, ["random.splash", "item.trident.riptide_3", "random.explode"], p, 6, 0.5);
+      shake(dim, p, 10 * A, 0.5, 0.6);
+      scar(dim, p, 1.4 * A, "water", 0.7);
+      for (const e of inside(enemies, p, 1.8 * A)) {
+        hit(e, 6 * power, head, DC.drowning);
+        safe("geyser", () => e.applyKnockback({ x: 0, z: 0 }, 2));
       }
     });
     return true;

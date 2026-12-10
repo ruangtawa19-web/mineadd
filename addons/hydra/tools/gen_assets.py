@@ -618,7 +618,10 @@ def animations():
             "head": {"rotation": [0, 0, f"(variable.hold + {SB}) * math.sin(query.life_time * 260) * 10"]},
             "jaw": {"rotation": [f"(variable.hold + {SB}) * 20", 0, 0]}},
     }
+    # skill besar: gerak gaya dipertegas 1,5x supaya terbaca dari jauh
     for n, bones in styles.items():
+        for b in bones.values():
+            b["rotation"] = [x if x in ("0", 0) else f"({x}) * 1.5" for x in b["rotation"]]
         anims[f"animation.mineadd.hydra_head.style{n}"] = {"loop": True, "bones": bones}
     for key, P in PERSONA.items():
         bones = {}
