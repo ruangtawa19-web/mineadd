@@ -1,0 +1,68 @@
+{
+ "format_version": "1.10.0",
+ "particle_effect": {
+  "description": {
+   "identifier": "mineadd:hydra_drop",
+   "basic_render_parameters": {
+    "material": "particles_add",
+    "texture": "textures/particle/mineadd_hydra"
+   }
+  },
+  "components": {
+   "minecraft:emitter_rate_instant": {
+    "num_particles": 6
+   },
+   "minecraft:emitter_lifetime_once": {
+    "active_time": 0.05
+   },
+   "minecraft:particle_lifetime_expression": {
+    "max_lifetime": "0.7 + math.random(0, 0.4)"
+   },
+   "minecraft:particle_initial_speed": "(math.random(2, 5)) * 2.236",
+   "minecraft:particle_motion_dynamic": {
+    "linear_acceleration": [
+     0.0,
+     -31.304000000000002,
+     0.0
+    ],
+    "linear_drag_coefficient": 0.0
+   },
+   "minecraft:particle_appearance_billboard": {
+    "size": [
+     "(0.07 + variable.particle_random_1 * 0.04) * 2.236",
+     "(0.07 + variable.particle_random_1 * 0.04) * 2.236"
+    ],
+    "facing_camera_mode": "rotate_xyz",
+    "uv": {
+     "texture_width": 128,
+     "texture_height": 128,
+     "uv": [
+      16,
+      16
+     ],
+     "uv_size": [
+      16,
+      16
+     ]
+    }
+   },
+   "minecraft:particle_appearance_tinting": {
+    "color": [
+     "variable.color.r",
+     "variable.color.g",
+     "variable.color.b",
+     "0.9"
+    ]
+   },
+   "minecraft:emitter_shape_sphere": {
+    "radius": 0.44720000000000004,
+    "direction": "outwards"
+   },
+   "minecraft:particle_motion_collision": {
+    "collision_radius": 0.1,
+    "coefficient_of_restitution": 0.25,
+    "collision_drag": 4
+   }
+  }
+ }
+}

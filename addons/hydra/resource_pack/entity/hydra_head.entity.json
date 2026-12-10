@@ -1,0 +1,106 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "mineadd:hydra_head",
+   "materials": {
+    "default": "entity_emissive_alpha"
+   },
+   "textures": {
+    "ignis": "textures/entity/hydra/head_ignis",
+    "glacies": "textures/entity/hydra/head_glacies",
+    "fulgur": "textures/entity/hydra/head_fulgur",
+    "venenum": "textures/entity/hydra/head_venenum",
+    "terra": "textures/entity/hydra/head_terra",
+    "aqua": "textures/entity/hydra/head_aqua",
+    "umbra": "textures/entity/hydra/head_umbra"
+   },
+   "geometry": {
+    "g0": "geometry.mineadd.hydra_head_0",
+    "g1": "geometry.mineadd.hydra_head_1",
+    "g2": "geometry.mineadd.hydra_head_2",
+    "g3": "geometry.mineadd.hydra_head_3",
+    "g4": "geometry.mineadd.hydra_head_4",
+    "g5": "geometry.mineadd.hydra_head_5",
+    "g6": "geometry.mineadd.hydra_head_6"
+   },
+   "animations": {
+    "look": "animation.mineadd.hydra_head.look",
+    "idle_ignis": "animation.mineadd.hydra_head.idle_ignis",
+    "cast_ignis": "animation.mineadd.hydra_head.cast_ignis",
+    "idle_glacies": "animation.mineadd.hydra_head.idle_glacies",
+    "cast_glacies": "animation.mineadd.hydra_head.cast_glacies",
+    "idle_fulgur": "animation.mineadd.hydra_head.idle_fulgur",
+    "cast_fulgur": "animation.mineadd.hydra_head.cast_fulgur",
+    "idle_venenum": "animation.mineadd.hydra_head.idle_venenum",
+    "cast_venenum": "animation.mineadd.hydra_head.cast_venenum",
+    "idle_terra": "animation.mineadd.hydra_head.idle_terra",
+    "cast_terra": "animation.mineadd.hydra_head.cast_terra",
+    "idle_aqua": "animation.mineadd.hydra_head.idle_aqua",
+    "cast_aqua": "animation.mineadd.hydra_head.cast_aqua",
+    "idle_umbra": "animation.mineadd.hydra_head.idle_umbra",
+    "cast_umbra": "animation.mineadd.hydra_head.cast_umbra"
+   },
+   "scripts": {
+    "pre_animation": [
+     "variable.ct = (query.property('mineadd:element') == 0 ? 0.6 : (query.property('mineadd:element') == 1 ? 0.4 : (query.property('mineadd:element') == 2 ? 0.5 : (query.property('mineadd:element') == 3 ? 0.4 : (query.property('mineadd:element') == 4 ? 0.5 : (query.property('mineadd:element') == 5 ? 0.4 : 0.7))))));",
+     "variable.cast_t = query.property('mineadd:cast') ? variable.cast_t + query.delta_time : 0;",
+     "variable.h0 = math.clamp(variable.cast_t / variable.ct, 0, 1);",
+     "variable.hold = variable.h0 * variable.h0 * (3 - 2 * variable.h0) * (1 - math.clamp((variable.cast_t - variable.ct) / 0.12, 0, 1));",
+     "variable.sh = (query.property('mineadd:element') == 0 ? 0.6 : (query.property('mineadd:element') == 1 ? 0.25 : (query.property('mineadd:element') == 2 ? 0.2 : (query.property('mineadd:element') == 3 ? 0.3 : (query.property('mineadd:element') == 4 ? 0.3 : (query.property('mineadd:element') == 5 ? 0.45 : 0.4))))));",
+     "variable.since = variable.cast_t - variable.ct;",
+     "variable.strike = math.clamp(variable.since / 0.1, 0, 1) * (1 - math.clamp((variable.since - variable.sh) / 0.45, 0, 1));",
+     "variable.whip = variable.since > 0 ? math.exp(-variable.since * 3.5) : 0;"
+    ],
+    "animate": [
+     "look",
+     {
+      "idle_ignis": "query.property('mineadd:element') == 0"
+     },
+     {
+      "cast_ignis": "query.property('mineadd:element') == 0"
+     },
+     {
+      "idle_glacies": "query.property('mineadd:element') == 1"
+     },
+     {
+      "cast_glacies": "query.property('mineadd:element') == 1"
+     },
+     {
+      "idle_fulgur": "query.property('mineadd:element') == 2"
+     },
+     {
+      "cast_fulgur": "query.property('mineadd:element') == 2"
+     },
+     {
+      "idle_venenum": "query.property('mineadd:element') == 3"
+     },
+     {
+      "cast_venenum": "query.property('mineadd:element') == 3"
+     },
+     {
+      "idle_terra": "query.property('mineadd:element') == 4"
+     },
+     {
+      "cast_terra": "query.property('mineadd:element') == 4"
+     },
+     {
+      "idle_aqua": "query.property('mineadd:element') == 5"
+     },
+     {
+      "cast_aqua": "query.property('mineadd:element') == 5"
+     },
+     {
+      "idle_umbra": "query.property('mineadd:element') == 6"
+     },
+     {
+      "cast_umbra": "query.property('mineadd:element') == 6"
+     }
+    ]
+   },
+   "render_controllers": [
+    "controller.render.mineadd.hydra_head"
+   ]
+  }
+ }
+}

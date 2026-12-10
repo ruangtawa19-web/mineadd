@@ -1,0 +1,201 @@
+{
+ "format_version": "1.21.0",
+ "minecraft:entity": {
+  "description": {
+   "identifier": "mineadd:hydra_head",
+   "is_spawnable": false,
+   "is_summonable": true,
+   "is_experimental": false,
+   "properties": {
+    "mineadd:element": {
+     "type": "int",
+     "range": [
+      0,
+      6
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "mineadd:slot": {
+     "type": "int",
+     "range": [
+      0,
+      6
+     ],
+     "default": 0
+    },
+    "mineadd:yaw": {
+     "type": "float",
+     "range": [
+      -90.0,
+      90.0
+     ],
+     "default": 0.0,
+     "client_sync": true
+    },
+    "mineadd:pitch": {
+     "type": "float",
+     "range": [
+      -90.0,
+      90.0
+     ],
+     "default": 0.0,
+     "client_sync": true
+    },
+    "mineadd:cast": {
+     "type": "bool",
+     "default": false,
+     "client_sync": true
+    }
+   }
+  },
+  "component_groups": {
+   "mineadd:normal": {
+    "minecraft:health": {
+     "value": 140,
+     "max": 140
+    }
+   },
+   "mineadd:core": {
+    "minecraft:health": {
+     "value": 260,
+     "max": 260
+    },
+    "minecraft:damage_sensitivity": {
+     "triggers": [
+      {
+       "cause": "all",
+       "deals_damage": "no"
+      }
+     ]
+    }
+   },
+   "mineadd:core_exposed": {
+    "minecraft:health": {
+     "value": 260,
+     "max": 260
+    },
+    "minecraft:damage_sensitivity": {
+     "triggers": [
+      {
+       "cause": "fall",
+       "deals_damage": "no"
+      },
+      {
+       "cause": "suffocation",
+       "deals_damage": "no"
+      },
+      {
+       "cause": "fire",
+       "deals_damage": "no"
+      },
+      {
+       "cause": "fire_tick",
+       "deals_damage": "no"
+      }
+     ]
+    }
+   }
+  },
+  "components": {
+   "minecraft:type_family": {
+    "family": [
+     "mineadd_hydra_head",
+     "mineadd_hydra",
+     "monster",
+     "mob"
+    ]
+   },
+   "minecraft:collision_box": {
+    "width": 6.0,
+    "height": 6.0
+   },
+   "minecraft:physics": {
+    "has_gravity": false
+   },
+   "minecraft:pushable": {
+    "is_pushable": false,
+    "is_pushable_by_piston": false
+   },
+   "minecraft:knockback_resistance": {
+    "value": 1.0
+   },
+   "minecraft:persistent": {},
+   "minecraft:movement": {
+    "value": 0
+   },
+   "minecraft:fire_immune": true,
+   "minecraft:experience_reward": {
+    "on_death": "40"
+   },
+   "minecraft:nameable": {
+    "always_show": false,
+    "allow_name_tag_renaming": false
+   },
+   "minecraft:damage_sensitivity": {
+    "triggers": [
+     {
+      "cause": "fall",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "suffocation",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "drowning",
+      "deals_damage": "no"
+     }
+    ]
+   },
+   "minecraft:custom_hit_test": {
+    "hitboxes": [
+     {
+      "width": 9.5,
+      "height": 8.0,
+      "pivot": [
+       0,
+       3.5,
+       2.5
+      ]
+     }
+    ]
+   }
+  },
+  "events": {
+   "minecraft:entity_spawned": {
+    "add": {
+     "component_groups": [
+      "mineadd:normal"
+     ]
+    }
+   },
+   "mineadd:become_core": {
+    "remove": {
+     "component_groups": [
+      "mineadd:normal",
+      "mineadd:core_exposed"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "mineadd:core"
+     ]
+    }
+   },
+   "mineadd:become_core_exposed": {
+    "remove": {
+     "component_groups": [
+      "mineadd:normal",
+      "mineadd:core"
+     ]
+    },
+    "add": {
+     "component_groups": [
+      "mineadd:core_exposed"
+     ]
+    }
+   }
+  }
+ }
+}

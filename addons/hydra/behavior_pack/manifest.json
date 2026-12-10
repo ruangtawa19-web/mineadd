@@ -1,0 +1,24 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Mineadd: Hydra Tujuh Kepala (BP)",
+    "description": "Hydra dengan 7 kepala yang masing-masing punya AI dan sihir sendiri. Kepala yang putus bisa tumbuh lagi.",
+    "uuid": "d8807943-d1f5-4f55-a979-354c7d901b94",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    { "type": "data", "uuid": "b2387c89-2d5a-40c1-babb-22781efbc668", "version": [0, 1, 0] },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "bc06a330-4e4f-4f96-b704-dd08a2035a10",
+      "entry": "scripts/main.js",
+      "version": [0, 1, 0]
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.0.0" },
+    { "uuid": "4b488037-79c3-40eb-90d6-e49c7e73cf97", "version": [0, 1, 0] }
+  ]
+}

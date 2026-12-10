@@ -1,0 +1,945 @@
+"""Generator model (geometry), animasi, dan tekstur Hydra gaya kristal hitam-ungu.
+
+Jalankan: python3 tools/gen_assets.py  (dari folder addons/hydra)
+Hasilnya ditimpa setiap kali dijalankan. Kalau nanti model dibuat ulang di
+Blockbench, berhenti pakai script ini untuk file yang sudah diganti.
+
+Arah: di file geometry, depan model = -Z. Seat di entity tubuh memakai
++Z = depan dan X terbalik dibanding model, jadi titik seat (x, y, z) blok
+= (-x*16, y*16, -z*16) piksel di ruang model tubuh.
+
+Tiap kepala punya geometry sendiri (hydra_head_0..6) karena lehernya
+dilengkungkan dari posisi seat-nya sampai pangkalnya di punggung.
+"""
+import json
+import math
+import os
+import random
+
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, ".."))
+RP = os.path.join(ROOT, "resource_pack")
+
+# Harus sama dengan SEATS di behavior_pack/scripts/config.js dan seat di hydra.json
+SEATS = [
+    (-5.6, 7.6, 2.4),
+    (5.6, 7.6, 2.4),
+    (-3.8, 9.2, 4.0),
+    (3.8, 9.2, 4.0),
+    (-1.8, 10.2, 5.0),
+    (1.8, 10.2, 5.0),
+    (0.0, 11.4, 3.8),
+]
+CORE = 6
+# Skala seluruh hydra (1 = kira-kira sebesar ender dragon). Ganti angka ini lalu jalankan
+# gen_assets.py: geometry, animasi, seat, hitbox, dan scripts/scale.js ikut menyesuaikan.
+SCALE = 5.0
+SEGS = 11  # ruas leher
+# Lama charge tiap kepala (tick), sama dengan CHARGE_TICKS di config.js
+CHARGE_TICKS = [12, 8, 10, 8, 10, 8, 14]
+
+# Warna nyala tiap kepala (urutan = HEADS di config.js)
+ELEMENTS = [
+    ("ignis", (255, 120, 40)),
+    ("glacies", (120, 210, 255)),
+    ("fulgur", (255, 230, 70)),
+    ("venenum", (120, 255, 80)),
+    ("terra", (230, 160, 80)),
+    ("aqua", (60, 230, 220)),
+    ("umbra", (190, 90, 255)),
+]
+BODY_GLOW = (170, 80, 255)
+
+# Tekstur 128x128, dibagi petak 32x32. UV di geometry memakai satuan piksel tekstur.
+TEX = 128
+CELL = 32
+PATCH = {
+    "skin_a": (0, 0), "skin_b": (32, 0), "skin_c": (64, 0), "skin_top": (96, 0),
+    "dark": (0, 32), "vein_a": (32, 32), "vein_b": (64, 32), "crystal": (96, 32),
+    "glow": (0, 64), "tooth": (32, 64), "flesh": (64, 64), "burnt": (96, 64),
+    "crystal_top": (0, 96), "eye": (32, 96), "belly": (64, 96), "vein_top": (96, 96),
+}
+# Tubuh memakai tekstur 256x128: separuh kanan berisi kulit tiap elemen untuk pangkal leher,
+# supaya kulit kepala menyambung ke badan.
+for _i in range(7):
+    PATCH[f"collar_{_i}"] = (128 + (_i % 4) * 32, (_i // 4) * 32)
+    PATCH[f"collarc_{_i}"] = (128 + (_i % 4) * 32, 64 + (_i // 4) * 32)
+BODY_TEX_W = 256
+_variant = [0]
+
+
+def faces(patch):
+    """Tiap sisi kubus bisa pakai petak berbeda: atas lebih terang, bawah lebih gelap,
+    sisi berganti-ganti varian supaya tidak terlihat berulang."""
+    def uv(p):
+        u, v = PATCH[p]
+        return {"uv": [u, v], "uv_size": [CELL, CELL]}
+
+    _variant[0] += 1
+    n = _variant[0]
+    if patch == "skin":
+        sides = ["skin_a", "skin_b", "skin_c"]
+        f = {k: uv(sides[(n + i) % 3]) for i, k in enumerate(("north", "south", "east", "west"))}
+        f["up"], f["down"] = uv("skin_top"), uv("dark")
+        return f
+    if patch == "vein":
+        f = {k: uv(("vein_a", "vein_b")[(n + i) % 2]) for i, k in enumerate(("north", "south", "east", "west"))}
+        f["up"], f["down"] = uv("vein_top"), uv("dark")
+        return f
+    if patch == "crystal":
+        f = {k: uv("crystal") for k in ("north", "south", "east", "west", "down")}
+        f["up"] = uv("crystal_top")
+        return f
+    if patch == "dark":
+        f = {k: uv("belly") for k in ("north", "south", "east", "west", "down")}
+        f["up"] = uv("dark")
+        return f
+    return {k: uv(patch) for k in ("north", "south", "east", "west", "up", "down")}
+
+
+def r1(v):
+    return round(v, 3)
+
+
+def cube(origin, size, patch="skin", rotation=None, pivot=None):
+    c = {"origin": [r1(x) for x in origin], "size": [r1(x) for x in size], "uv": faces(patch)}
+    if rotation:
+        c["rotation"] = [r1(x) for x in rotation]
+        c["pivot"] = [r1(x) for x in (pivot or origin)]
+    return c
+
+
+def centered(center, size, patch="skin", rotation=None):
+    """Kubus yang ditaruh berdasarkan titik tengah; rotasi berporos di tengah."""
+    origin = [center[i] - size[i] / 2 for i in range(3)]
+    return cube(origin, size, patch, rotation, center if rotation else None)
+
+
+def align_rotation(d):
+    """Rotasi Bedrock [rx, 0, rz] yang membuat sumbu +Y kubus searah vektor d."""
+    ln = math.sqrt(sum(x * x for x in d)) or 1
+    nx, ny, nz = (x / ln for x in d)
+    a = math.asin(max(-1, min(1, nz)))
+    c = math.atan2(-nx, ny)
+    return [-math.degrees(a), 0, math.degrees(c)]
+
+
+def crystal(center, height, width, tilt_x, tilt_z, patch="crystal"):
+    """Satu batang kristal miring."""
+    return centered(center, [width, height, width], patch, [tilt_x, 45, tilt_z])
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+
+
+def geometry(identifier, bones, w=TEX, h=TEX, visible=(8, 6, 2)):
+    return {
+        "format_version": "1.16.0",
+        "minecraft:geometry": [
+            {
+                "description": {
+                    "identifier": identifier,
+                    "texture_width": w,
+                    "texture_height": h,
+                    "visible_bounds_width": visible[0],
+                    "visible_bounds_height": visible[1],
+                    "visible_bounds_offset": [0, visible[2], 0],
+                },
+                "bones": bones,
+            }
+        ],
+    }
+
+
+# ------------------------------------------------------------------ tubuh
+
+
+def neck_base(i):
+    """Pangkal leher di punggung (ruang entity, blok, +Z = depan)."""
+    sx, sy, sz = SEATS[i]
+    return (sx * 0.4, 4.5, 2.6 + (sz - 2.4) * 0.4)
+
+
+def body_geo():
+    rnd = random.Random(7)
+    torso = [
+        cube([-34, 36, -64], [68, 40, 64]),  # dada
+        cube([-28, 34, -2], [56, 34, 54]),  # pinggul
+        cube([-24, 66, -4], [48, 6, 50]),  # punggung membulat
+        cube([-26, 30, -58], [52, 8, 104], "dark"),  # perut
+        cube([-30, 26, -50], [60, 6, 40], "dark"),
+        cube([-40, 62, -84], [80, 18, 54]),  # gundukan leher
+        cube([-34, 78, -80], [68, 5, 44], "dark"),
+        cube([-44, 44, -62], [12, 30, 42]),  # bahu
+        cube([32, 44, -62], [12, 30, 42]),
+        cube([-35, 42, -56], [1, 6, 50], "vein"),  # urat menyala di sisi
+        cube([34, 42, -56], [1, 6, 50], "vein"),
+        cube([-29, 40, 4], [1, 5, 44], "vein"),
+        cube([-20, 40, -65], [40, 18, 1], "vein"),  # pelat dada dengan urat menyala
+        cube([-14, 58, -65.5], [28, 3, 1], "crystal"),
+        cube([28, 40, 4], [1, 5, 44], "vein"),
+    ]
+    bones = [
+        {"name": "root", "pivot": [0, 0, 0]},
+        {"name": "torso", "parent": "root", "pivot": [0, 40, 0], "cubes": torso},
+    ]
+    spikes = []  # gugusan kristal di punggung
+    for z in range(-30, 48, 13):
+        base_y = 80 if z < 0 else 72
+        h = 22 - abs(z - 8) * 0.18
+        spikes.append(crystal([0, base_y + h / 2 - 4, z], h, 6, rnd.uniform(-15, 5), rnd.uniform(-10, 10)))
+        for side in (-1, 1):
+            spikes.append(crystal([side * 9, base_y + h * 0.3 - 4, z + 4], h * 0.55, 4, rnd.uniform(-10, 10), side * rnd.uniform(18, 30)))
+    bones.append({"name": "spikes", "parent": "torso", "pivot": [0, 60, 0], "cubes": spikes})
+
+    for name, x, z in (("leg_fl", 32, -40), ("leg_fr", -32, -40), ("leg_bl", 28, 32), ("leg_br", -28, 32)):
+        s = 1 if x > 0 else -1
+        cx = x + s * 4
+        thigh = [centered([cx, 38, z], [24, 24, 28])]  # paha
+        lower = [
+            centered([cx, 18, z - 1], [18, 22, 18]),  # betis
+            centered([cx, 3, z - 4], [24, 6, 26], "dark"),  # telapak
+            centered([cx, 12, z + 6], [12, 4, 1], "vein"),
+        ]
+        for k in (-8, 0, 8):
+            lower.append(cube([cx + k - 2, 0, z - 22], [4, 4, 7], "crystal"))  # cakar kristal
+        bones.append({"name": name, "parent": "root", "pivot": [x, 48, z], "cubes": thigh})
+        bones.append({"name": name.replace("leg", "knee"), "parent": name, "pivot": [cx, 28, z], "cubes": lower})
+
+    # ekor 6 ruas, makin kecil, ujungnya gugusan kristal
+    parent, pz, py = "root", 52, 50
+    for k in range(6):
+        w = 30 - k * 4.4
+        ln = 26 - k * 1.5
+        name = "tail" if k == 0 else f"tail{k + 1}"
+        cubes = [cube([-w / 2, py - w * 0.4, pz], [w, w * 0.8, ln])]
+        cubes.append(crystal([0, py + w * 0.4 + 3, pz + ln / 2], 8 - k * 0.6, 3, -20, 0))
+        if k == 5:
+            for j in range(6):
+                ang = j * 60
+                cubes.append(crystal([math.cos(math.radians(ang)) * 4, py + math.sin(math.radians(ang)) * 4, pz + ln], 18 - (j % 2) * 6, 5, 50 + rnd.uniform(-10, 10), ang * 0.5 - 45))
+        bones.append({"name": name, "parent": parent, "pivot": [0, py, pz], "cubes": cubes})
+        parent, pz, py = name, pz + ln, py - 1.5
+
+    for i in range(len(SEATS)):
+        bx, by, bz = neck_base(i)
+        mx, mz = -bx * 16, -bz * 16
+        # kerah: kulit elemen kepala ini melebar di pangkal leher, ada serpih kristal elemennya
+        collar = [centered([mx, 79, mz], [24, 6, 24], f"collar_{i}"), centered([mx, 74, mz], [30, 6, 30], f"collar_{i}")]
+        for k in range(4):
+            a = math.radians(k * 90 + 45 + i * 13)
+            collar.append(crystal([mx + math.cos(a) * 14, 82, mz + math.sin(a) * 14], 10 - k % 2 * 3, 3, math.cos(a) * 35, -math.sin(a) * 35, f"collarc_{i}"))
+        collar.append(cube([mx - 1, 62, mz - 1], [2, 12, 2], f"collar_{i}"))
+        bones.append({"name": f"collar_{i}", "parent": "torso", "pivot": [mx, 80, mz], "cubes": collar})
+        bones.append({"name": f"stump_{i}", "parent": "root", "pivot": [mx, 82, mz], "cubes": [cube([mx - 7, 80, mz - 7], [14, 7, 14], "flesh")]})
+        bones.append({"name": f"burnt_{i}", "parent": "root", "pivot": [mx, 82, mz], "cubes": [cube([mx - 7.5, 80, mz - 7.5], [15, 5, 15], "burnt")]})
+    return geometry("geometry.mineadd.hydra", bones, w=BODY_TEX_W, visible=(16, 12, 4))
+
+
+# ------------------------------------------------------------------ kepala
+
+
+def bezier(p0, p1, p2, t):
+    return [(1 - t) ** 2 * p0[k] + 2 * (1 - t) * t * p1[k] + t * t * p2[k] for k in range(3)]
+
+
+def head_geo(i):
+    sx, sy, sz = SEATS[i]
+    bx, by, bz = neck_base(i)
+    # titik di ruang model kepala (piksel): asal = seat, depan = -Z
+    top = [0.0, 3.0, 5.0]
+    base = [-(bx - sx) * 16, (by - sy) * 16 - 6, -(bz - sz) * 16]
+    # leher naik dari punggung lalu melengkung ke depan menuju kepala (leher angsa)
+    ctrl = [base[0] * 0.75, top[1] - 6, base[2] * 0.8]
+    segs = SEGS
+    pts = [bezier(base, ctrl, top, t / segs) for t in range(segs + 1)]
+    # Leher = rantai bone neck0..neck10 (tiap ruas anak ruas sebelumnya), supaya bisa
+    # melengkung seperti ular. Kepala jadi anak ruas terakhir dan ikut gerak ujung leher.
+    neck_bones = []
+    for k in range(segs):
+        a, b = pts[k], pts[k + 1]
+        mid = [(a[j] + b[j]) / 2 for j in range(3)]
+        d = [b[j] - a[j] for j in range(3)]
+        ln = math.sqrt(sum(x * x for x in d))
+        w = 14 - 6 * (k / (segs - 1))
+        rot = align_rotation(d)
+        cubes = [centered(mid, [w, ln * 1.35, w], "vein" if k % 3 == 1 else "skin", rot)]
+        if k % 2 == 0:  # duri kristal di sisi belakang ruas
+            cubes.append(centered([mid[0], mid[1] + 1, mid[2] + w / 2 + 1.5], [2.5, 7 - k * 0.3, 2.5], "crystal", [rot[0] + 40, 0, rot[2]]))
+        neck_bones.append({"name": f"neck{k}", "parent": "root" if k == 0 else f"neck{k - 1}", "pivot": [r1(x) for x in a], "cubes": cubes})
+
+    big = 1.6 if i == CORE else 1.35
+
+    def S(v):
+        return [x * big for x in v]
+
+    head = [
+        cube(S([-6.5, 1, -6]), S([13, 10, 13])),  # tengkorak
+        cube(S([-7.5, 9, -9]), S([15, 3, 7]), "dark"),  # alis
+        cube(S([-5, 3, -21]), S([10, 6, 16])),  # moncong atas
+        cube(S([-4, 6, -24]), S([8, 3, 4])),  # ujung hidung
+        cube(S([-3.5, 8.5, -23.5]), S([2, 1, 2]), "glow"),  # lubang hidung
+        cube(S([1.5, 8.5, -23.5]), S([2, 1, 2]), "glow"),
+        cube(S([-7, 6, -7.5]), S([2.5, 2.5, 3]), "eye"),  # mata
+        cube(S([4.5, 6, -7.5]), S([2.5, 2.5, 3]), "eye"),
+        cube(S([-4.5, 3, -20]), S([9, 1, 14]), "glow"),  # langit-langit mulut menyala
+    ]
+    for k in range(3):  # gigi atas
+        z = -20 + k * 5
+        head.append(cube(S([-4.6, 1, z]), S([1.6, 2.5, 1.6]), "tooth"))
+        head.append(cube(S([3, 1, z]), S([1.6, 2.5, 1.6]), "tooth"))
+    # mahkota tanduk kristal ke belakang
+    horns = [(-4.5, 11, 0, 14, 35, -15), (4.5, 11, 0, 14, 35, 15), (-2, 12, 4, 10, 55, -5), (2, 12, 4, 10, 55, 5), (-7, 7, 2, 7, 70, -40), (7, 7, 2, 7, 70, 40)]
+    if i == CORE:
+        horns += [(0, 13, -2, 16, 20, 0), (-6, 12, -3, 9, 15, -25), (6, 12, -3, 9, 15, 25)]
+    for x, y, z, h, tx, tz in horns:
+        head.append(crystal(S([x, y + h / 3, z + h / 3]), h * big, 3 * big, tx, tz))
+    jaw = [
+        cube(S([-4.5, -2, -20]), S([9, 3, 16]), "dark"),
+        cube(S([-4, 1, -19]), S([8, 1, 13]), "glow"),
+    ]
+    for k in range(2):  # gigi bawah
+        z = -19 + k * 6
+        jaw.append(cube(S([-4.2, 1, z]), S([1.5, 2.2, 1.5]), "tooth"))
+        jaw.append(cube(S([2.7, 1, z]), S([1.5, 2.2, 1.5]), "tooth"))
+    bones = [
+        {"name": "root", "pivot": [0, 0, 0]},
+        *neck_bones,
+        {"name": "head", "parent": f"neck{segs - 1}", "pivot": [0, 4, 0], "cubes": head},
+        {"name": "jaw", "parent": "head", "pivot": S([0, 2, -4]), "rotation": [12, 0, 0], "cubes": jaw},
+    ]
+    return geometry(f"geometry.mineadd.hydra_head_{i}", bones, visible=(8, 12, -3))
+
+
+T = "query.life_time"
+EL = "query.property('mineadd:element')"
+BR = "query.life_time * (80 + query.property('mineadd:rage') * 30)"  # fase napas
+# Amplop reaksi tubuh dari variable.act_t (detik sejak act dimulai)
+ENV_ROAR = "(math.clamp(variable.act_t / 0.35, 0, 1) * (1 - math.clamp((variable.act_t - 1.4) / 0.4, 0, 1)))"
+ENV_STOMP = "(math.clamp(variable.act_t / 0.4, 0, 1) * (1 - math.clamp((variable.act_t - 0.45) / 0.08, 0, 1)))"
+BOUNCE = "(variable.act_t > 0.53 ? math.sin((variable.act_t - 0.53) * 900) * math.exp(-(variable.act_t - 0.53) * 6) : 0)"
+FLINCH = "(math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))"
+# Berapa lama hentakan ditahan (detik) setelah sihir keluar, per kepala. Semburan api/air lebih lama.
+STRIKE_HOLD = [0.6, 0.25, 0.2, 0.3, 0.3, 0.45, 0.4]
+
+# Sifat gerak tiap kepala. Tiap sumbu: (amplitudo per ruas dalam derajat, kecepatan derajat/detik, jeda fase antar ruas).
+# Jeda fase besar = gelombang merambat sepanjang leher (lentur seperti ular); kecil = leher bergerak kaku satu batang.
+PERSONA = {
+    # pemarah: cepat, gelisah, sesekali menggeram dan menggeleng
+    "ignis": {"yaw": (2.0, 120, 22), "pitch": (1.2, 170, 18), "roll": (0.6, 90, 20), "counter": 0.5,
+              "head": ["0", "0", f"math.sin({T} * 1500) * 4 * math.pow(math.max(0, math.sin({T} * 40)), 12)"],
+              "jaw": f"math.pow(math.max(0, math.sin({T} * 75 + 40)), 8) * 30"},
+    # pendendam: dingin, kaku, menatap dengan kepala dimiringkan
+    "glacies": {"yaw": (0.5, 30, 8), "pitch": (0.35, 22, 6), "roll": (0, 1, 0), "counter": 0.9,
+                "head": ["4", "0", f"math.sin({T} * 18) * 7"], "jaw": "0"},
+    # oportunis: kedutan cepat, kepala melirik ke sana-sini secara tiba-tiba
+    "fulgur": {"yaw": (0.9, 210, 14), "pitch": (0.6, 260, 12), "roll": (0.4, 240, 10), "counter": 0.3,
+               "head": [f"math.sin({T} * 2600) * 0.8", f"math.sin(math.floor({T} * 2.2) * 137.5) * 18", "0"],
+               "jaw": f"math.pow(math.max(0, math.sin({T} * 130)), 20) * 18"},
+    # penyiksa: meliuk seperti kobra, kepala tetap mengunci sasaran, mendesis
+    "venenum": {"yaw": (3.2, 55, 38), "pitch": (0.6, 55, 38), "roll": (0, 1, 0), "counter": 0.85,
+                "head": ["0", "0", "0"], "jaw": f"6 + math.sin({T} * 500) * 3"},
+    # pelindung: berat, pelan, kepala merunduk berjaga
+    "terra": {"yaw": (0.4, 25, 10), "pitch": (0.9, 40, 10), "roll": (0, 1, 0), "counter": 0.6,
+              "head": [f"6 + math.sin({T} * 40) * 2", "0", "0"], "jaw": "0"},
+    # penyembuh: mengalir seperti rumput laut
+    "aqua": {"yaw": (2.2, 45, 30), "pitch": (0.5, 35, 30), "roll": (1.4, 38, 30), "counter": 0.5,
+             "head": ["0", "0", f"math.sin({T} * 38 - 200) * 6"], "jaw": f"math.sin({T} * 60) * 3 + 3"},
+    # otak: tenang, berwibawa, pandangan selalu datar
+    "umbra": {"yaw": (1.0, 22, 20), "pitch": (0.4, 18, 15), "roll": (0, 1, 0), "counter": 1.0,
+              "head": ["0", "0", f"math.sin({T} * 15) * 5"], "jaw": "0"},
+}
+
+# Gerak merapal: hold = ancang-ancang selama charge (0..1), strike = hentakan saat sihir keluar (0..1).
+# neck: (pitch per ruas saat hold, pitch per ruas saat strike); head: (pitch hold, pitch strike); jaw: (hold, strike)
+CAST = {
+    "ignis": {"neck": (-2.5, 3.5), "head": (-18, 14), "jaw": (22, 34), "shake": f"math.sin({T} * 2200) * 2", "whip": 2.5},
+    "glacies": {"neck": (-2.2, 2.8), "head": (-30, 18), "jaw": (26, 30), "shake": "0"},
+    "fulgur": {"neck": (-1.2, 3.0), "head": (-10, 12), "jaw": (20, 28), "shake": f"math.sin({T} * 3200) * 4",
+               "coil": (1.5, 900, 40)},
+    "venenum": {"neck": (-3.0, 5.0), "head": (18, 6), "jaw": (36, 40), "shake": "0", "whip": 3},
+    "terra": {"neck": (-3.5, 6.0), "head": (-15, 30), "jaw": (4, 10), "shake": f"math.sin({T} * 700) * 1.5", "whip": 3.2},
+    "aqua": {"neck": (-1.5, 3.0), "head": (-12, 10), "jaw": (18, 30), "shake": "0", "coil": (2.5, 360, 30)},
+    "umbra": {"neck": (-2.0, 1.5), "head": (-14, -22), "jaw": (24, 45), "shake": f"math.sin({T} * 60) * 8", "grow": 0.12, "whip": 1.5},
+}
+
+
+def _wave(A, f, p, k):
+    if A == 0:
+        return "0"
+    return f"math.sin({T} * {f} - {r1(k * p)}) * {A}"
+
+
+def _wave_sum(A, f, p):
+    """Jumlah gelombang semua ruas = R sin(x - phi). Dipakai untuk menahan arah kepala."""
+    re = sum(math.cos(math.radians(k * p)) for k in range(SEGS))
+    im = sum(math.sin(math.radians(k * p)) for k in range(SEGS))
+    return A * math.hypot(re, im), math.degrees(math.atan2(im, re))
+
+
+def _counter(axis, cf):
+    A, f, p = axis
+    if A == 0 or cf == 0:
+        return "0"
+    R, phi = _wave_sum(A, f, p)
+    return f"-math.sin({T} * {f} - {r1(phi)}) * {r1(R * cf)}"
+
+
+def animations():
+    walk_p = f"query.modified_distance_moved * {r1(22 / SCALE)}"
+    spd = "query.modified_move_speed"
+    anims = {
+        # jalan: pasangan kaki diagonal, lutut menekuk saat kaki diangkat, badan naik-turun dan bergoyang
+        "animation.mineadd.hydra.walk": {"loop": True, "bones": {
+            **{leg: {"rotation": [f"{sgn}math.cos({walk_p}) * 24 * {spd}", 0, 0],
+                     "position": [0, f"math.max(0, {sgn}math.sin({walk_p})) * 2.5 * {spd}", 0]}
+               for leg, sgn in (("leg_fl", ""), ("leg_br", ""), ("leg_fr", "-"), ("leg_bl", "-"))},
+            **{knee: {"rotation": [f"math.max(0, {sgn}math.sin({walk_p})) * 38 * {spd}", 0, 0]}
+               for knee, sgn in (("knee_fl", ""), ("knee_br", ""), ("knee_fr", "-"), ("knee_bl", "-"))},
+            "torso": {"position": [0, f"math.abs(math.sin({walk_p})) * 1.2 * {spd}", 0],
+                      "rotation": [f"math.sin({walk_p} * 2) * 1.2 * {spd}", 0, f"math.sin({walk_p}) * 2.5 * {spd}"]}}},
+        "animation.mineadd.hydra.tail": {"loop": True, "bones": {
+            name: {"rotation": [pitch, f"math.sin(query.life_time * (45 + 60 * {spd}) - {k * 30}) * {8 + k * 2} * (1 + {spd} * 0.6)", 0]}
+            for k, (name, pitch) in enumerate((("tail", -6), ("tail2", 5), ("tail3", 5), ("tail4", 6), ("tail5", 6), ("tail6", -10)))}},
+        # napas (lebih cepat kalau rage naik), badan bergoyang menahan beban 7 leher, kaki memindah berat
+        "animation.mineadd.hydra.idle_body": {"loop": True, "bones": {
+            "torso": {"position": [0, f"math.sin({BR}) * 0.6", 0],
+                      "rotation": [f"math.sin({BR}) * 0.8", f"math.sin(query.life_time * 17) * 1.5", f"math.sin(query.life_time * 23) * 1.6"],
+                      "scale": [f"1 + math.sin({BR}) * 0.012", f"1 + math.sin({BR}) * 0.02", 1]},
+            "spikes": {"scale": f"1 + math.pow(math.max(0, math.sin({BR})), 6) * 0.06 + query.property('mineadd:rage') * 0.02"},
+            "leg_fl": {"position": [0, f"math.max(0, math.sin(query.life_time * 23)) * 0.5", 0]},
+            "leg_br": {"position": [0, f"math.max(0, -math.sin(query.life_time * 23)) * 0.5", 0]}}},
+        # reaksi tubuh, dipicu script lewat property mineadd:act (1 raung, 2 hentak, 3 tersentak)
+        "animation.mineadd.hydra.roar": {"loop": True, "bones": {
+            "torso": {"rotation": [f"-9 * {ENV_ROAR}", 0, f"math.sin(query.life_time * 1800) * 0.8 * {ENV_ROAR}"], "position": [0, f"2 * {ENV_ROAR}", 0]},
+            "leg_fl": {"rotation": [f"-22 * {ENV_ROAR}", 0, 0]}, "leg_fr": {"rotation": [f"-22 * {ENV_ROAR}", 0, 0]},
+            "knee_fl": {"rotation": [f"30 * {ENV_ROAR}", 0, 0]}, "knee_fr": {"rotation": [f"30 * {ENV_ROAR}", 0, 0]},
+            "tail": {"rotation": [f"-14 * {ENV_ROAR}", 0, 0]}, "tail3": {"rotation": [f"-8 * {ENV_ROAR}", 0, 0]},
+            "spikes": {"scale": f"1 + 0.12 * {ENV_ROAR}"}}},
+        "animation.mineadd.hydra.stomp": {"loop": True, "bones": {
+            "torso": {"rotation": [f"-12 * {ENV_STOMP} + 4 * {BOUNCE}", 0, 0], "position": [0, f"3 * {ENV_STOMP} - 1 * {BOUNCE}", 0]},
+            "leg_fl": {"rotation": [f"-38 * {ENV_STOMP}", 0, 0]}, "leg_fr": {"rotation": [f"-38 * {ENV_STOMP}", 0, 0]},
+            "knee_fl": {"rotation": [f"45 * {ENV_STOMP}", 0, 0]}, "knee_fr": {"rotation": [f"45 * {ENV_STOMP}", 0, 0]},
+            "tail": {"rotation": [f"8 * {ENV_STOMP}", 0, 0]}}},
+        "animation.mineadd.hydra.flinch": {"loop": True, "bones": {
+            "torso": {"rotation": [f"4 * {FLINCH}", f"math.sin(variable.act_t * 1300) * 3 * {FLINCH}", f"math.sin(variable.act_t * 1700) * 5 * {FLINCH}"],
+                      "position": [f"math.sin(variable.act_t * 2100) * 0.8 * {FLINCH}", f"-1.2 * {FLINCH}", 0]},
+            "tail": {"rotation": [0, f"math.sin(variable.act_t * 900) * 18 * {FLINCH}", 0]}}},
+        "animation.mineadd.hydra_head.look": {"loop": True, "bones": {
+            "head": {"rotation": ["query.property('mineadd:pitch')", "query.property('mineadd:yaw')", 0]}}},
+    }
+    for key, P in PERSONA.items():
+        bones = {}
+        for k in range(SEGS):
+            bones[f"neck{k}"] = {"rotation": [_wave(*P["pitch"], k), _wave(*P["yaw"], k), _wave(*P["roll"], k)]}
+        hx, hy, hz = P["head"]
+        bones["head"] = {"rotation": [f"{hx} + {_counter(P['pitch'], P['counter'])}", f"{hy} + {_counter(P['yaw'], P['counter'])}", f"{hz} + {_counter(P['roll'], P['counter'])}"]}
+        bones["jaw"] = {"rotation": [P["jaw"], 0, 0]}
+        anims[f"animation.mineadd.hydra_head.idle_{key}"] = {"loop": True, "bones": bones}
+
+        C = CAST[key]
+        bones = {}
+        for k in range(SEGS):
+            ry = "0"
+            if "coil" in C:
+                A, f, p = C["coil"]
+                ry = f"variable.hold * math.sin({T} * {f} - {k * p}) * {A}"
+            whip = f"variable.whip * math.sin(variable.since * 650 - {k * 35}) * {C.get('whip', 2)}"
+            bones[f"neck{k}"] = {"rotation": [f"variable.hold * {r1(C['neck'][0] * 1.3)} + variable.strike * {r1(C['neck'][1] * 1.3)} + {whip}", ry, 0]}
+        bones["head"] = {"rotation": [f"variable.hold * {r1(C['head'][0] * 1.3)} + variable.strike * {r1(C['head'][1] * 1.3)} - variable.whip * math.sin(variable.since * 650 - 400) * {C.get('whip', 2) * 4}",
+                                      f"variable.hold * {C['shake']} * 0.5", f"variable.hold * {C['shake']}"]}
+        if "grow" in C:
+            bones["head"]["scale"] = f"1 + variable.strike * {C['grow']}"
+        bones["jaw"] = {"rotation": [f"variable.hold * {C['jaw'][0]} + variable.strike * {C['jaw'][1]}", 0, 0]}
+        anims[f"animation.mineadd.hydra_head.cast_{key}"] = {"loop": True, "bones": bones}
+    return {"format_version": "1.8.0", "animations": anims}
+
+
+def body_client_entity():
+    act = "query.property('mineadd:act')"
+    return {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "mineadd:hydra",
+        "materials": {"default": "entity_emissive_alpha"},
+        "textures": {"default": "textures/entity/hydra/body"},
+        "geometry": {"default": "geometry.mineadd.hydra"},
+        "animations": {
+            "walk": "animation.mineadd.hydra.walk", "tail": "animation.mineadd.hydra.tail", "breathe": "animation.mineadd.hydra.idle_body",
+            "roar": "animation.mineadd.hydra.roar", "stomp": "animation.mineadd.hydra.stomp", "flinch": "animation.mineadd.hydra.flinch",
+        },
+        "scripts": {
+            "pre_animation": [f"variable.act_t = {act} == 0 ? 0 : variable.act_t + query.delta_time;"],
+            "animate": ["walk", "tail", "breathe", {"roar": f"{act} == 1"}, {"stomp": f"{act} == 2"}, {"flinch": f"{act} == 3"}],
+        },
+        "render_controllers": ["controller.render.mineadd.hydra"],
+        "spawn_egg": {"base_color": "#2f4a33", "overlay_color": "#8a2be2"},
+    }}}
+
+
+def head_client_entity():
+    keys = [k for k, _ in ELEMENTS]
+    ct = f"{CHARGE_TICKS[-1] / 20}"
+    for i in range(len(keys) - 2, -1, -1):
+        ct = f"({EL} == {i} ? {CHARGE_TICKS[i] / 20} : {ct})"
+    sh = f"{STRIKE_HOLD[-1]}"
+    for i in range(len(keys) - 2, -1, -1):
+        sh = f"({EL} == {i} ? {STRIKE_HOLD[i]} : {sh})"
+    pre = [
+        f"variable.ct = {ct};",
+        "variable.cast_t = query.property('mineadd:cast') ? variable.cast_t + query.delta_time : 0;",
+        "variable.h0 = math.clamp(variable.cast_t / variable.ct, 0, 1);",
+        "variable.hold = variable.h0 * variable.h0 * (3 - 2 * variable.h0) * (1 - math.clamp((variable.cast_t - variable.ct) / 0.12, 0, 1));",
+        f"variable.sh = {sh};",
+        "variable.since = variable.cast_t - variable.ct;",
+        "variable.strike = math.clamp(variable.since / 0.1, 0, 1) * (1 - math.clamp((variable.since - variable.sh) / 0.45, 0, 1));",
+        "variable.whip = variable.since > 0 ? math.exp(-variable.since * 3.5) : 0;",
+    ]
+    anims = {"look": "animation.mineadd.hydra_head.look"}
+    animate = ["look"]
+    for i, k in enumerate(keys):
+        anims[f"idle_{k}"] = f"animation.mineadd.hydra_head.idle_{k}"
+        anims[f"cast_{k}"] = f"animation.mineadd.hydra_head.cast_{k}"
+        animate.append({f"idle_{k}": f"{EL} == {i}"})
+        animate.append({f"cast_{k}": f"{EL} == {i}"})
+    return {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "mineadd:hydra_head",
+        "materials": {"default": "entity_emissive_alpha"},
+        "textures": {k: f"textures/entity/hydra/head_{k}" for k in keys},
+        "geometry": {f"g{i}": f"geometry.mineadd.hydra_head_{i}" for i in range(len(keys))},
+        "animations": anims,
+        "scripts": {"pre_animation": pre, "animate": animate},
+        "render_controllers": ["controller.render.mineadd.hydra_head"],
+    }}}
+
+
+# ------------------------------------------------------------------ tekstur
+# Material entity_emissive_alpha: piksel dengan alpha < 255 menyala.
+# Makin kecil alpha, makin terang nyalanya. Alpha 255 = tidak menyala.
+
+
+def clamp(v):
+    return max(0, min(255, int(v)))
+
+
+def facets(rnd, n=9):
+    """Titik-titik acak untuk pola bidang kristal (voronoi) di petak 32x32, bisa nyambung di tepi."""
+    pts = []
+    while len(pts) < n:
+        p = (rnd.uniform(0, CELL), rnd.uniform(0, CELL), rnd.uniform(-1, 1))
+        ok = all(min(abs(p[0] - q[0]), CELL - abs(p[0] - q[0])) ** 2 + min(abs(p[1] - q[1]), CELL - abs(p[1] - q[1])) ** 2 > 64 for q in pts)
+        if ok or rnd.random() < 0.02:
+            pts.append(p)
+    return pts
+
+
+def voronoi(pts, x, y):
+    best = second = 1e9
+    bi = 0
+    for i, (px, py, _) in enumerate(pts):
+        for ox in (-CELL, 0, CELL):
+            for oy in (-CELL, 0, CELL):
+                d = (x - px - ox) ** 2 + (y - py - oy) ** 2
+                if d < best:
+                    second, best, bi = best, d, i
+                elif d < second:
+                    second = d
+    return bi, math.sqrt(second) - math.sqrt(best)
+
+
+def paint(img, patch, fn):
+    x0, y0 = PATCH[patch]
+    for y in range(CELL):
+        for x in range(CELL):
+            img.putpixel((x0 + x, y0 + y), fn(x, y))
+
+
+def crystal_skin(rnd, base, glow, light=0.0, veins=False, specks=True):
+    pts = facets(rnd)
+
+    def f(x, y):
+        i, edge = voronoi(pts, x, y)
+        shade = pts[i][2] * 14 + light * 30
+        # gradasi dalam satu bidang: kiri-atas lebih terang
+        shade += (pts[i][0] - x) * 0.4 + (pts[i][1] - y) * 0.5
+        if edge < (0.9 if veins else 0.7):
+            if veins:
+                k = 0.6 + 0.4 * rnd.random()
+                return (clamp(glow[0] * k + 30), clamp(glow[1] * k + 20), clamp(glow[2] * k + 30), 40)
+            shade += 22  # tepi bidang berkilau
+        elif edge < 1.8:
+            shade -= 12  # bayangan di sebelah tepi
+        shade += rnd.uniform(-4, 4)
+        if specks and rnd.random() < 0.012:
+            return (clamp(glow[0]), clamp(glow[1]), clamp(glow[2]), 120)
+        return (clamp(base[0] + shade), clamp(base[1] + shade), clamp(base[2] + shade * 1.2), 255)
+
+    return f
+
+
+def crystal_glass(rnd, glow, top=False):
+    def f(x, y):
+        t = y / CELL if not top else (abs(x - 16) + abs(y - 16)) / 32
+        k = 1.15 - t * 0.6
+        stripe = ((x + y) % 11 == 0) or ((x - y) % 13 == 0)
+        if stripe:
+            k += 0.35
+        if x in (0, CELL - 1) or y in (0, CELL - 1):
+            k -= 0.3
+        a = 70 if stripe else 150 - int(t * 40)
+        return (clamp(glow[0] * k + 15), clamp(glow[1] * k + 10), clamp(glow[2] * k + 25), a)
+
+    return f
+
+
+# ------------------------------------------------------------------ tema tekstur per elemen
+# Tiap kepala punya kulit sendiri, bukan cuma beda warna urat.
+
+
+def vnoise(rnd, n=8):
+    """Value noise yang nyambung di tepi petak (tileable). Mengembalikan f(x, y) -> 0..1."""
+    g = [[rnd.random() for _ in range(n)] for _ in range(n)]
+    s = CELL / n
+
+    def f(x, y):
+        gx, gy = x / s, y / s
+        x0, y0 = int(gx) % n, int(gy) % n
+        x1, y1 = (x0 + 1) % n, (y0 + 1) % n
+        tx, ty = gx - int(gx), gy - int(gy)
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a = g[y0][x0] + (g[y0][x1] - g[y0][x0]) * tx
+        b = g[y1][x0] + (g[y1][x1] - g[y1][x0]) * tx
+        return a + (b - a) * ty
+
+    return f
+
+
+def fbm(rnd):
+    layers = [(vnoise(rnd, 4), 0.55), (vnoise(rnd, 8), 0.3), (vnoise(rnd, 16), 0.15)]
+    return lambda x, y: sum(f(x, y) * w for f, w in layers)
+
+
+def shade(c, k):
+    return (clamp(c[0] * k), clamp(c[1] * k), clamp(c[2] * k))
+
+
+def mix(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def theme_skin(theme, rnd, glow, light=0.0, veins=False):
+    """Kulit menurut tema. light: -0.5 (bawah/gelap) .. 0.6 (atas/terang). veins: urat menyala lebih banyak."""
+    n = fbm(rnd)
+    pts = facets(rnd, 10)
+    L = 1 + light * 0.45
+
+    if theme == "ignis":  # batu basal gosong dengan retakan magma
+        def f(x, y):
+            i, edge = voronoi(pts, x, y)
+            if edge < (1.6 if veins else 1.0):
+                hot = 1 - edge / 1.6
+                return (255, clamp(110 + hot * 120), clamp(20 + hot * 40), clamp(30 + (1 - hot) * 60))
+            k = (0.7 + n(x, y) * 0.6 + pts[i][2] * 0.12) * L
+            if edge < 2.6:  # pinggir lempeng memerah kena panas
+                return shade(mix((40, 30, 30), (120, 40, 20), 1 - (edge - 1) / 1.6), k) + (255,)
+            return shade((38, 32, 34), k) + (255,)
+        return f
+
+    if theme == "glacies":  # es retak, salju di bagian atas
+        def f(x, y):
+            i, edge = voronoi(pts, x, y)
+            v = n(x, y)
+            if light > 0.3 and v > 0.55:  # tumpukan salju
+                k = 0.9 + (v - 0.55) * 0.5
+                return (clamp(235 * k), clamp(242 * k), clamp(250 * k), 255)
+            if edge < (1.0 if veins else 0.6):
+                return (clamp(glow[0] + 60), clamp(glow[1] + 40), 255, 60)
+            k = (0.75 + v * 0.45 + pts[i][2] * 0.1) * L
+            frost = 1 if rnd.random() < 0.04 else 0
+            c = mix((70, 110, 150), (150, 200, 235), v)
+            return shade(c, k + frost * 0.3) + (255,)
+        return f
+
+    if theme == "fulgur":  # batu badai gelap dengan urat petir zig-zag
+        bolts = []
+        for _ in range(3 if veins else 2):
+            x = rnd.uniform(0, CELL)
+            pts2 = []
+            for yy in range(0, CELL + 4, 4):
+                x += rnd.uniform(-4, 4)
+                pts2.append((x % CELL, yy))
+            bolts.append(pts2)
+
+        def near_bolt(x, y):
+            best = 9
+            for b in bolts:
+                for (ax, ay), (bx, by) in zip(b, b[1:]):
+                    if abs(ax - bx) > 10:
+                        continue
+                    vx, vy = bx - ax, by - ay
+                    L2 = vx * vx + vy * vy or 1
+                    u = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / L2))
+                    best = min(best, math.hypot(x - ax - vx * u, y - ay - vy * u))
+            return best
+
+        def f(x, y):
+            d = near_bolt(x, y)
+            if d < 0.8:
+                return (255, 250, 200, 30)
+            if d < 1.8:
+                return (clamp(glow[0]), clamp(glow[1]), clamp(glow[2] * 0.6), 110)
+            v = n(x, y)
+            k = (0.7 + v * 0.5) * L
+            sheen = 1.25 if (x + y * 2) % 23 < 2 else 1
+            return shade((48, 50, 64), k * sheen) + (255,)
+        return f
+
+    if theme == "venenum":  # sisik hijau-hitam belang dengan bintik racun menyala
+        spots = [(rnd.uniform(0, CELL), rnd.uniform(0, CELL), rnd.uniform(1.5, 3.2)) for _ in range(6 if veins else 4)]
+
+        def f(x, y):
+            for sx, sy, r in spots:
+                dx = min(abs(x - sx), CELL - abs(x - sx))
+                dy = min(abs(y - sy), CELL - abs(y - sy))
+                d = math.hypot(dx, dy)
+                if d < r:
+                    return (clamp(glow[0] * 0.8 + 40), clamp(glow[1]), clamp(glow[2] * 0.5), clamp(40 + d / r * 120))
+                if d < r + 1.2:
+                    return (20, 30, 15, 255)
+            v = n(x, y)
+            stripe = math.sin((x * 0.4 + y * 0.9) + v * 4) > 0.3
+            row = (y // 4) % 2
+            sc = ((x + row * 2) % 4 == 0) or (y % 4 == 0)  # garis sisik kecil
+            base = (40, 70, 35) if stripe else (22, 32, 24)
+            k = (0.8 + v * 0.4) * L * (0.8 if sc else 1)
+            return shade(base, k) + (255,)
+        return f
+
+    if theme == "terra":  # tanah dengan batu-batu tertanam, lumut di atas, retakan amber
+        stones = []
+        while len(stones) < (9 if light > 0 else 7):
+            sx, sy, r = rnd.uniform(0, CELL), rnd.uniform(0, CELL), rnd.uniform(2.5, 5.5)
+            if all(math.hypot(sx - a, sy - b) > r + c for a, b, c in stones):
+                stones.append((sx, sy, r))
+        tone = [rnd.uniform(0.8, 1.15) for _ in stones]
+
+        def f(x, y):
+            v = n(x, y)
+            for (sx, sy, r), t in zip(stones, tone):
+                dx = min(abs(x - sx), CELL - abs(x - sx))
+                dy = min(abs(y - sy), CELL - abs(y - sy))
+                d = math.hypot(dx * 1.1, dy)
+                if d < r:
+                    hl = 1.25 if (x - sx) + (y - sy) < -r * 0.6 else (0.75 if (x - sx) + (y - sy) > r * 0.6 else 1)
+                    g = clamp(115 * t * hl * L + v * 20)
+                    return (g, clamp(g * 0.97), clamp(g * 0.92), 255)
+                if d < r + 1:
+                    return shade((45, 33, 22), L) + (255,)
+            i, edge = voronoi(pts, x, y)
+            if veins and edge < 0.8:
+                return (clamp(glow[0]), clamp(glow[1] * 0.8), 40, 70)
+            if light > 0.3 and v > 0.58:  # lumut
+                return shade((70, 105, 40), 0.8 + v * 0.4) + (255,)
+            dirt = mix((70, 48, 30), (110, 78, 48), v)
+            grain = 0.85 if rnd.random() < 0.15 else 1
+            return shade(dirt, L * grain) + (255,)
+        return f
+
+    if theme == "aqua":  # sisik ikan tumpang tindih, basah mengilap
+        def f(x, y):
+            row = y // 6
+            ox = 4 if row % 2 else 0
+            cx = ((x + ox) // 8) * 8 + 4 - ox
+            cy = row * 6
+            d = math.hypot(x - cx, (y - cy) * 1.2)
+            v = n(x, y)
+            if d > 5.4:  # celah antar sisik
+                return shade((10, 40, 55), L) + (255,)
+            t = d / 5.4
+            if veins and t > 0.82:
+                return (clamp(glow[0] * 0.6 + 60), clamp(glow[1]), clamp(glow[2]), 80)
+            base = mix((40, 150, 160), (15, 70, 100), t)
+            k = (0.85 + v * 0.3) * L
+            if t < 0.25 and (x - cx) < 0:  # kilau basah
+                k *= 1.5
+            if rnd.random() < 0.006:
+                return (255, 245, 230, 140)  # mutiara kecil
+            return shade(base, k) + (255,)
+        return f
+
+    # umbra & tubuh: kristal gelap
+    return crystal_skin(rnd, (36, 30, 50), glow, light=light, veins=veins)
+
+
+def theme_horn(theme, rnd, glow, top=False):
+    """Tanduk/kristal per tema. Terra pakai batu, Ignis obsidian berpijar, lainnya kaca berwarna."""
+    if theme == "terra":
+        n = fbm(rnd)
+
+        def f(x, y):
+            v = n(x, y)
+            g = clamp(90 + v * 70 + (20 if x < 12 else 0))
+            if abs((x * 2 + y) % 17 - 8) < 1 and y > 6:
+                return (clamp(glow[0]), clamp(glow[1] * 0.8), 40, 80)
+            return (g, clamp(g * 0.93), clamp(g * 0.85), 255)
+        return f
+    if theme == "ignis":
+        def f(x, y):
+            t = y / CELL if not top else (abs(x - 16) + abs(y - 16)) / 32
+            if (x + y * 3) % 13 < 1 or t < 0.12:
+                return (255, clamp(150 + (1 - t) * 90), 60, 40)
+            k = 0.6 + (1 - t) * 0.5
+            return (clamp(60 * k + 30), clamp(20 * k), clamp(25 * k), 255)
+        return f
+    return crystal_glass(rnd, glow, top)
+
+
+def texture(path, glow, seed, theme="umbra"):
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (TEX, TEX))
+    sk = lambda **kw: theme_skin(theme, rnd, glow, **kw)  # noqa: E731
+    paint(img, "skin_a", sk())
+    paint(img, "skin_b", sk(light=-0.2))
+    paint(img, "skin_c", sk(light=0.1))
+    paint(img, "skin_top", sk(light=0.6))
+    paint(img, "dark", sk(light=-0.5))
+    paint(img, "belly", sk(light=-0.4))
+    paint(img, "vein_a", sk(veins=True))
+    paint(img, "vein_b", sk(light=-0.2, veins=True))
+    paint(img, "vein_top", sk(light=0.5, veins=True))
+    paint(img, "crystal", theme_horn(theme, rnd, glow))
+    paint(img, "crystal_top", theme_horn(theme, rnd, glow, top=True))
+
+    def glow_fn(x, y):
+        d = math.hypot(x - 15.5, y - 15.5) / 22
+        k = 1.3 - d * 0.5
+        return (clamp(glow[0] * k + 60), clamp(glow[1] * k + 60), clamp(glow[2] * k + 60), clamp(d * 60))
+
+    paint(img, "glow", glow_fn)
+
+    def eye(x, y):
+        if 13 <= x <= 18 and 4 <= y <= 27:  # pupil vertikal seperti reptil
+            return (10, 5, 15, 255)
+        return glow_fn(x, y)
+
+    paint(img, "eye", eye)
+
+    def tooth(x, y):
+        k = 225 - y * 2.2 - (abs(x - 16) * 0.8) + rnd.uniform(-6, 6)
+        return (clamp(k), clamp(k - 4), clamp(k + 8), 255)
+
+    paint(img, "tooth", tooth)
+    pts = facets(rnd, 12)
+
+    def flesh(x, y):
+        i, edge = voronoi(pts, x, y)
+        k = pts[i][2] * 25
+        if edge < 1.5:
+            return (clamp(90 + k), 10, 25, 255)
+        return (clamp(170 + k), clamp(30 + k * 0.3), clamp(50 + k * 0.4), 255)
+
+    paint(img, "flesh", flesh)
+
+    def burnt(x, y):
+        i, edge = voronoi(pts, x, y)
+        if edge < 1.0:
+            return (255, clamp(120 + rnd.uniform(0, 60)), 30, 30)  # retakan bara menyala
+        k = pts[i][2] * 8 + rnd.uniform(-5, 5)
+        return (clamp(32 + k), clamp(24 + k), clamp(22 + k), 255)
+
+    paint(img, "burnt", burnt)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path)
+
+
+def scale_geo(geo, S):
+    g = geo["minecraft:geometry"][0]
+    d = g["description"]
+    d["visible_bounds_width"] = r1(d["visible_bounds_width"] * S)
+    d["visible_bounds_height"] = r1(d["visible_bounds_height"] * S)
+    d["visible_bounds_offset"] = [r1(x * S) for x in d["visible_bounds_offset"]]
+    for b in g["bones"]:
+        if "pivot" in b:
+            b["pivot"] = [r1(x * S) for x in b["pivot"]]
+        for c in b.get("cubes", []):
+            for k in ("origin", "size", "pivot"):
+                if k in c:
+                    c[k] = [r1(x * S) for x in c[k]]
+    return geo
+
+
+def scale_anims(anims, S):
+    for a in anims["animations"].values():
+        for ch in a.get("bones", {}).values():
+            if "position" in ch:
+                ch["position"] = [e if e in (0, "0") else f"({e}) * {S}" for e in ch["position"]]
+    return anims
+
+
+def patch_behavior(S):
+    """Seat, hitbox, dan scale.js mengikuti SCALE."""
+    BP = os.path.join(ROOT, "behavior_pack")
+    p = os.path.join(BP, "entities", "hydra.json")
+    d = json.load(open(p, encoding="utf-8"))
+    c = d["minecraft:entity"]["components"]
+    # Kotak tabrakan sengaja kecil supaya pathfinding tetap jalan (entity selebar 20 blok tidak
+    # bisa mencari jalan). Area kena pukul/panah memakai custom_hit_test yang mengikuti ukuran model.
+    c["minecraft:collision_box"] = {"width": r1(min(4.0 * S, 6.0)), "height": r1(min(4.6 * S, 9.0))}
+    c["minecraft:custom_hit_test"] = {"hitboxes": [
+        {"width": r1(5.0 * S), "height": r1(5.8 * S), "pivot": [0, r1(2.9 * S), r1(2.4 * S)]},
+        {"width": r1(4.4 * S), "height": r1(5.2 * S), "pivot": [0, r1(2.6 * S), r1(-2.0 * S)]},
+        {"width": r1(2.0 * S), "height": r1(2.0 * S), "pivot": [0, r1(3.0 * S), r1(-7.0 * S)]},
+    ]}
+    # langkah besar: naik bukit kecil tanpa melompat
+    step = r1(min(0.5625 * S, 3.0))
+    c["minecraft:variable_max_auto_step"] = {"base_value": step, "controlled_value": step, "jump_prevented_value": step}
+    d["minecraft:entity"]["description"]["properties"]["mineadd:act"] = {"type": "int", "range": [0, 3], "default": 0, "client_sync": True}
+    for seat, pos in zip(c["minecraft:rideable"]["seats"], SEATS):
+        seat["position"] = [r1(x * S) for x in pos]
+    write_json(p, d)
+    p = os.path.join(BP, "entities", "hydra_head.json")
+    d = json.load(open(p, encoding="utf-8"))
+    d["minecraft:entity"]["components"]["minecraft:collision_box"] = {"width": r1(min(1.6 * S, 6.0)), "height": r1(min(1.6 * S, 6.0))}
+    d["minecraft:entity"]["components"]["minecraft:custom_hit_test"] = {"hitboxes": [
+        {"width": r1(1.9 * S), "height": r1(1.6 * S), "pivot": [0, r1(0.7 * S), r1(0.5 * S)]}]}
+    write_json(p, d)
+    with open(os.path.join(BP, "scripts", "scale.js"), "w", encoding="utf-8") as f:
+        f.write(f"// Dibuat oleh tools/gen_assets.py dari SCALE. Jangan diubah manual.\nexport const SCALE = {S};\n")
+
+
+def main():
+    body = body_geo()
+    scale_geo(body, SCALE)
+    write_json(os.path.join(RP, "models", "entity", "hydra.geo.json"), body)
+    patch_behavior(SCALE)
+    old = os.path.join(RP, "models", "entity", "hydra_head.geo.json")
+    if os.path.exists(old):
+        os.remove(old)
+    count = sum(len(b.get("cubes", [])) for b in body["minecraft:geometry"][0]["bones"] if not b["name"].startswith(("stump", "burnt")))
+    for i in range(len(SEATS)):
+        g = scale_geo(head_geo(i), SCALE)
+        count += sum(len(b.get("cubes", [])) for b in g["minecraft:geometry"][0]["bones"])
+        write_json(os.path.join(RP, "models", "entity", f"hydra_head_{i}.geo.json"), g)
+    write_json(os.path.join(RP, "animations", "hydra.animation.json"), scale_anims(animations(), SCALE))
+    write_json(os.path.join(RP, "entity", "hydra_head.entity.json"), head_client_entity())
+    write_json(os.path.join(RP, "entity", "hydra.entity.json"), body_client_entity())
+    body_png = os.path.join(RP, "textures", "entity", "hydra", "body.png")
+    texture(body_png, BODY_GLOW, 1)
+    small = Image.open(body_png)
+    img = Image.new("RGBA", (BODY_TEX_W, TEX))
+    img.paste(small, (0, 0))
+    for i, (key, rgb) in enumerate(ELEMENTS):
+        rnd = random.Random(500 + i)
+        paint(img, f"collar_{i}", theme_skin(key, rnd, rgb, light=0.2, veins=True))
+        paint(img, f"collarc_{i}", theme_horn(key, rnd, rgb))
+    img.save(body_png)
+    for i, (key, rgb) in enumerate(ELEMENTS):
+        texture(os.path.join(RP, "textures", "entity", "hydra", f"head_{key}.png"), rgb, 10 + i * 7, key)
+    print(f"geometry + animasi + tekstur dibuat ({count} kubus terlihat)")
+
+
+if __name__ == "__main__":
+    main()

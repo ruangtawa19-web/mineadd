@@ -1,0 +1,51 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "mineadd:hydra",
+   "materials": {
+    "default": "entity_emissive_alpha"
+   },
+   "textures": {
+    "default": "textures/entity/hydra/body"
+   },
+   "geometry": {
+    "default": "geometry.mineadd.hydra"
+   },
+   "animations": {
+    "walk": "animation.mineadd.hydra.walk",
+    "tail": "animation.mineadd.hydra.tail",
+    "breathe": "animation.mineadd.hydra.idle_body",
+    "roar": "animation.mineadd.hydra.roar",
+    "stomp": "animation.mineadd.hydra.stomp",
+    "flinch": "animation.mineadd.hydra.flinch"
+   },
+   "scripts": {
+    "pre_animation": [
+     "variable.act_t = query.property('mineadd:act') == 0 ? 0 : variable.act_t + query.delta_time;"
+    ],
+    "animate": [
+     "walk",
+     "tail",
+     "breathe",
+     {
+      "roar": "query.property('mineadd:act') == 1"
+     },
+     {
+      "stomp": "query.property('mineadd:act') == 2"
+     },
+     {
+      "flinch": "query.property('mineadd:act') == 3"
+     }
+    ]
+   },
+   "render_controllers": [
+    "controller.render.mineadd.hydra"
+   ],
+   "spawn_egg": {
+    "base_color": "#2f4a33",
+    "overlay_color": "#8a2be2"
+   }
+  }
+ }
+}

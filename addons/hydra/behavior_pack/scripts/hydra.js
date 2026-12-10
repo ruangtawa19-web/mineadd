@@ -1,0 +1,530 @@
+import { EquipmentSlot, system, world } from "@minecraft/server";
+import { ACT, BALANCE, CORE_SLOT, HEADS, IDS, PROP, SCALE, SEATS, SFX, STUMPS } from "./config.js";
+import { FX, SPELLS, canCast, charge, sevenfoldRoar } from "./spells.js";
+import {
+  actionBar,
+  clamp,
+  distance,
+  health,
+  hpRatio,
+  isAlive,
+  isValidTarget,
+  localToWorld,
+  pitchTo,
+  playLayered,
+  rand,
+  safe,
+  wrapDeg,
+  yawTo,
+} from "./util.js";
+
+/**
+ * @typedef {import("@minecraft/server").Entity} Entity
+ * @typedef {{
+ *   gen: number[],
+ *   regrowLeft: number[],
+ *   regrows: number,
+ *   coreExposed: boolean,
+ * }} SavedState
+ * @typedef {{
+ *   body: Entity,
+ *   heads: (Entity | undefined)[],
+ *   state: SavedState,
+ *   cd: number[],
+ *   castTicks: number[],
+ *   threat: Map<string, number>,
+ *   lastAttacker: string | undefined,
+ *   focus: string | undefined,
+ *   warmup: number,
+ *   recheck: number,
+ *   ultCooldown: number,
+ *   lastLook: number[],
+ * }} Hydra
+ */
+
+const STATE_KEY = "mineadd:state";
+const OWNER_KEY = "mineadd:owner";
+const ALL = (1 << 7) - 1;
+const OUTER_MASK = ALL & ~(1 << CORE_SLOT);
+
+/** @type {Map<string, Hydra>} */
+const hydras = new Map();
+/** id kepala -> { bodyId, slot } supaya tahu slot mana yang putus walau entity sudah mati. */
+const headIndex = new Map();
+
+function freshState() {
+  return { gen: [0, 0, 0, 0, 0, 0, 0], regrowLeft: [-1, -1, -1, -1, -1, -1, -1], regrows: 0, coreExposed: false };
+}
+
+function save(h) {
+  safe("save", () => h.body.setDynamicProperty(STATE_KEY, JSON.stringify(h.state)));
+}
+
+function bits(h, prop) {
+  return /** @type {number} */ (h.body.getProperty(prop) ?? 0);
+}
+
+function setBit(h, prop, slot, on) {
+  const v = bits(h, prop);
+  safe("setBit", () => h.body.setProperty(prop, on ? v | (1 << slot) : v & ~(1 << slot)));
+}
+
+const isBurnt = (h, slot) => (bits(h, PROP.burnt) & (1 << slot)) !== 0;
+
+function rideable(body) {
+  return /** @type {import("@minecraft/server").EntityRideableComponent | undefined} */ (
+    body.getComponent("minecraft:rideable")
+  );
+}
+
+/** Kekuatan sihir naik sesuai rage dan generasi kepala. */
+function power(h, slot) {
+  return 1 + 0.12 * h.state.gen[slot] + 0.08 * (h.body.getProperty(PROP.rage) ?? 0);
+}
+
+// ---------------------------------------------------------------- kepala
+
+function spawnHead(h, slot) {
+  const body = h.body;
+  const pos = localToWorld(body.location, body.getRotation().y, SEATS[slot]);
+  const head = body.dimension.spawnEntity(IDS.head, pos);
+  head.setProperty(PROP.element, slot);
+  head.setProperty(PROP.slot, slot);
+  head.setDynamicProperty(OWNER_KEY, body.id);
+  if (slot === CORE_SLOT) head.triggerEvent(h.state.coreExposed ? "mineadd:become_core_exposed" : "mineadd:become_core");
+  const gen = h.state.gen[slot];
+  if (gen > 0) {
+    head.addEffect("health_boost", 20000000, { amplifier: gen * BALANCE.boostPerGen - 1, showParticles: false });
+    system.runTimeout(() => {
+      const hc = isAlive(head) ? health(head) : undefined;
+      if (hc) hc.resetToMaxValue();
+    }, 2);
+  }
+  head.nameTag = gen > 0 ? `${HEADS[slot].title} +${gen}` : HEADS[slot].title;
+  rideable(body)?.addRider(head);
+  h.heads[slot] = head;
+  headIndex.set(head.id, { bodyId: body.id, slot });
+  return head;
+}
+
+function remount(h) {
+  const ride = rideable(h.body);
+  if (!ride) return;
+  for (const head of h.heads) {
+    if (!isAlive(head)) continue;
+    const riding = /** @type {any} */ (head.getComponent("minecraft:riding"));
+    if (!riding || riding.entityRidingOn?.id !== h.body.id) safe("remount", () => ride.addRider(head));
+  }
+}
+
+// ---------------------------------------------------------------- adopsi (spawn baru / load dari disk)
+
+function adopt(body) {
+  if (hydras.has(body.id)) return;
+  const raw = body.getDynamicProperty(STATE_KEY);
+  const loaded = typeof raw === "string";
+  safe("act reset", () => body.setProperty(PROP.act, ACT.none));
+  /** @type {Hydra} */
+  const h = {
+    body,
+    heads: [undefined, undefined, undefined, undefined, undefined, undefined, undefined],
+    state: loaded ? { ...freshState(), ...JSON.parse(raw) } : freshState(),
+    cd: HEADS.map((x) => Math.floor(x.cooldown * rand(0.3, 1))),
+    castTicks: [0, 0, 0, 0, 0, 0, 0],
+    threat: new Map(),
+    lastAttacker: undefined,
+    focus: undefined,
+    warmup: BALANCE.warmupTicks,
+    recheck: loaded ? 60 : 0,
+    ultCooldown: 0,
+    lastLook: [0, 0, 0, 0, 0, 0, 0],
+  };
+  hydras.set(body.id, h);
+  for (const r of rideable(body)?.getRiders() ?? []) {
+    if (r.typeId !== IDS.head) continue;
+    const slot = /** @type {number} */ (r.getProperty(PROP.slot));
+    h.heads[slot] = r;
+    headIndex.set(r.id, { bodyId: body.id, slot });
+  }
+  if (!loaded) {
+    for (let s = 0; s < 7; s++) spawnHead(h, s);
+    playLayered(body.dimension, SFX.roar, body.location, 5, 0.7);
+    actionBar(body.dimension, body.location, "§5Hydra Tujuh Kepala §fbangkit!");
+    save(h);
+  }
+}
+
+/** Setelah load dari disk, kepala bisa ter-load belakangan. Cari yang lepas, baru spawn yang benar-benar hilang. */
+function recheckHeads(h) {
+  const body = h.body;
+  for (const e of body.dimension.getEntities({ type: IDS.head, location: body.location, maxDistance: 20 })) {
+    if (e.getDynamicProperty(OWNER_KEY) !== body.id) continue;
+    const slot = /** @type {number} */ (e.getProperty(PROP.slot));
+    if (!isAlive(h.heads[slot])) {
+      h.heads[slot] = e;
+      headIndex.set(e.id, { bodyId: body.id, slot });
+    }
+  }
+  const stumps = bits(h, PROP.stumps);
+  for (let s = 0; s < 7; s++) {
+    if (isAlive(h.heads[s]) || isBurnt(h, s) || stumps & (1 << s)) continue;
+    spawnHead(h, s);
+  }
+  remount(h);
+}
+
+// ---------------------------------------------------------------- putus, tumbuh, bakar
+
+/** Mainkan animasi reaksi tubuh (lihat ACT). Kembali ke 0 setelah `ticks`. */
+function bodyAct(h, kind, ticks) {
+  const token = (h.actToken = (h.actToken ?? 0) + 1);
+  safe("act", () => h.body.setProperty(PROP.act, kind));
+  system.runTimeout(() => {
+    if (h.actToken !== token || !isAlive(h.body)) return;
+    safe("act off", () => h.body.setProperty(PROP.act, ACT.none));
+  }, ticks);
+}
+
+function onHeadDied(info) {
+  const h = hydras.get(info.bodyId);
+  if (!h || !isAlive(h.body)) return;
+  const slot = info.slot;
+  h.heads[slot] = undefined;
+  const dim = h.body.dimension;
+  const where = localToWorld(h.body.location, h.body.getRotation().y, STUMPS[slot]);
+  playLayered(dim, SFX.sever, where, 3, 0.8);
+  FX.sever(dim, where, slot);
+  if (slot !== CORE_SLOT) bodyAct(h, ACT.flinch, 20);
+
+  if (slot === CORE_SLOT) {
+    killHydra(h);
+    return;
+  }
+  setBit(h, PROP.stumps, slot, true);
+  h.state.regrowLeft[slot] = BALANCE.regrowTicks;
+  save(h);
+  actionBar(dim, h.body.location, `§c${HEADS[slot].title} putus! §eBakar lehernya (flint and steel / fire charge / senjata Fire Aspect) sebelum tumbuh lagi.`);
+}
+
+function regrow(h, slot) {
+  h.state.regrowLeft[slot] = -1;
+  h.state.gen[slot] = Math.min(BALANCE.maxGen, h.state.gen[slot] + 1);
+  h.state.regrows += 1;
+  safe("rage", () => h.body.setProperty(PROP.rage, Math.min(3, h.state.regrows)));
+  setBit(h, PROP.stumps, slot, false);
+  const head = spawnHead(h, slot);
+  h.cd[slot] = 20;
+  const dim = h.body.dimension;
+  playLayered(dim, SFX.regrow, head.location, 4, 0.8);
+  const stump = localToWorld(h.body.location, h.body.getRotation().y, STUMPS[slot]);
+  bodyAct(h, ACT.roar, 36);
+  FX.regrow(dim, stump, { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z }, slot);
+  actionBar(dim, h.body.location, `§4${HEADS[slot].title} tumbuh kembali, lebih kuat! §7(rage ${Math.min(3, h.state.regrows)})`);
+  save(h);
+}
+
+/** Bakar leher yang paling dekat waktunya untuk tumbuh lagi. */
+export function cauterize(body, player) {
+  const h = hydras.get(body.id);
+  if (!h) return;
+  let pick = -1;
+  for (let s = 0; s < 7; s++) {
+    const left = h.state.regrowLeft[s];
+    if (left < 0) continue;
+    if (pick < 0 || left < h.state.regrowLeft[pick]) pick = s;
+  }
+  const dim = body.dimension;
+  if (pick < 0) {
+    if (player) safe("msg", () => player.onScreenDisplay.setActionBar("§7Tidak ada leher putus yang perlu dibakar."));
+    return;
+  }
+  h.state.regrowLeft[pick] = -1;
+  setBit(h, PROP.stumps, pick, false);
+  setBit(h, PROP.burnt, pick, true);
+  const where = localToWorld(body.location, body.getRotation().y, STUMPS[pick]);
+  playLayered(dim, SFX.burn, where, 3, 0.9);
+  FX.burn(dim, where);
+  actionBar(dim, body.location, `§6Leher ${HEADS[pick].name} dibakar. §fKepala itu tidak akan tumbuh lagi.`);
+  save(h);
+  checkCore(h);
+}
+
+function checkCore(h) {
+  if (h.state.coreExposed) return;
+  if ((bits(h, PROP.burnt) & OUTER_MASK) !== OUTER_MASK) return;
+  h.state.coreExposed = true;
+  save(h);
+  const core = h.heads[CORE_SLOT];
+  if (isAlive(core)) safe("expose", () => core?.triggerEvent("mineadd:become_core_exposed"));
+  playLayered(h.body.dimension, SFX.coreExposed, h.body.location, 5, 0.8);
+  if (isAlive(core) && core) FX.coreExposed(h.body.dimension, { x: core.location.x, y: core.location.y + 0.6 * SCALE, z: core.location.z });
+  actionBar(h.body.dimension, h.body.location, "§d§lKepala Abadi kehilangan perlindungannya! §r§fSerang Umbra sekarang!");
+}
+
+function killHydra(h) {
+  const body = h.body;
+  const dim = body.dimension;
+  const loc = { ...body.location };
+  hydras.delete(body.id);
+  for (const head of h.heads) if (isAlive(head)) safe("kill head", () => head?.remove());
+  playLayered(dim, SFX.death, loc, 6, 0.8);
+  FX.death(dim, loc);
+  actionBar(dim, loc, "§6§lHYDRA TUMBANG!");
+  safe("kill body", () => {
+    body.triggerEvent("mineadd:expose_body");
+    system.runTimeout(() => {
+      if (isAlive(body)) body.kill();
+    }, 1);
+  });
+}
+
+// ---------------------------------------------------------------- otak tiap kepala
+
+function enemiesOf(h) {
+  const body = h.body;
+  const list = [];
+  for (const e of body.dimension.getEntities({ location: body.location, maxDistance: BALANCE.senseRange + 6, excludeFamilies: [IDS.hydraFamily], excludeTypes: ["minecraft:item", "minecraft:xp_orb"] })) {
+    if (isValidTarget(e, h.threat)) list.push(e);
+  }
+  return list;
+}
+
+function byId(list, id) {
+  return id ? list.find((e) => e.id === id) : undefined;
+}
+
+function nearest(list, from) {
+  let best;
+  for (const e of list) if (!best || distance(e.location, from) < distance(best.location, from)) best = e;
+  return best;
+}
+
+function hp(e) {
+  return health(e)?.currentValue ?? 0;
+}
+
+/** Tiap kepala memilih target dengan caranya sendiri. */
+function chooseTarget(h, slot, head, enemies) {
+  if (enemies.length === 0) return undefined;
+  const p = HEADS[slot].personality;
+  const focus = byId(enemies, h.focus);
+  const obeys = p !== "pemarah" && p !== "pelindung" && p !== "penyembuh";
+  if (obeys && focus && Math.random() < 0.6) return focus;
+  switch (p) {
+    case "pemarah":
+      return nearest(enemies, head.location);
+    case "pendendam":
+      return byId(enemies, h.lastAttacker) ?? nearest(enemies, head.location);
+    case "oportunis":
+      return enemies.reduce((a, b) => (hp(b) < hp(a) ? b : a));
+    case "penyiksa": {
+      const clean = enemies.filter((e) => !e.getEffect("poison"));
+      const pool = clean.length > 0 ? clean : enemies;
+      return pool.reduce((a, b) => (hp(b) > hp(a) ? b : a));
+    }
+    case "otak": {
+      let best;
+      let bestThreat = -1;
+      for (const e of enemies) {
+        const t = h.threat.get(e.id) ?? 0;
+        if (t > bestThreat) {
+          best = e;
+          bestThreat = t;
+        }
+      }
+      return bestThreat > 0 ? best : nearest(enemies, h.body.location);
+    }
+    default:
+      return nearest(enemies, head.location);
+  }
+}
+
+function look(h, slot, head, target) {
+  let yaw = 0;
+  let pitch = 0;
+  if (target) {
+    const from = { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z };
+    const to = { x: target.location.x, y: target.location.y + 1, z: target.location.z };
+    yaw = clamp(wrapDeg(yawTo(from, to) - head.getRotation().y), -80, 80);
+    pitch = clamp(pitchTo(from, to), -50, 85); // kepala setinggi puluhan blok perlu menunduk tajam
+  }
+  // kirim ke klien hanya kalau berubah cukup jauh (hemat jaringan)
+  const key = Math.round(yaw / 4) * 1000 + Math.round(pitch / 4);
+  if (key === h.lastLook[slot]) return;
+  h.lastLook[slot] = key;
+  safe("look", () => {
+    head.setProperty(PROP.yaw, yaw);
+    head.setProperty(PROP.pitch, pitch);
+  });
+}
+
+function think(h) {
+  const body = h.body;
+  const dt = BALANCE.thinkInterval;
+
+  if (h.recheck > 0) {
+    h.recheck -= dt;
+    if (h.recheck <= 0) recheckHeads(h);
+  }
+
+  // regenerasi leher
+  for (let s = 0; s < 7; s++) {
+    const left = h.state.regrowLeft[s];
+    if (left < 0) continue;
+    h.state.regrowLeft[s] = left - dt;
+    const stump = localToWorld(body.location, body.getRotation().y, STUMPS[s]);
+    if (left < 60) FX.regrowWarn(body.dimension, stump, s, left);
+    if (h.state.regrowLeft[s] <= 0) regrow(h, s);
+  }
+
+  // HP tubuh = total HP kepala, supaya boss bar ada artinya
+  let total = 0;
+  for (const head of h.heads) if (isAlive(head)) total += hp(head);
+  const bh = health(body);
+  if (bh) safe("bodyhp", () => bh.setCurrentValue(clamp(total, 1, bh.effectiveMax)));
+
+  remount(h);
+
+  if (h.warmup > 0) {
+    h.warmup -= dt;
+    return;
+  }
+
+  const enemies = enemiesOf(h);
+  const severed = h.heads.filter((x, i) => !isAlive(x) && i !== CORE_SLOT).length;
+
+  // Kepala Abadi: menentukan target fokus
+  const core = h.heads[CORE_SLOT];
+  if (isAlive(core)) h.focus = chooseTarget(h, CORE_SLOT, core, enemies)?.id;
+
+  // Ultimate: saat 3+ kepala putus, sekali tiap 45 detik
+  h.ultCooldown = Math.max(0, h.ultCooldown - dt);
+  if (isAlive(core) && severed >= 3 && h.ultCooldown === 0 && enemies.length > 0) {
+    h.ultCooldown = 20 * 45;
+    actionBar(body.dimension, body.location, "§5§lUmbra: RAUNGAN TUJUH!");
+    bodyAct(h, ACT.roar, 40);
+    sevenfoldRoar(h, enemies);
+    for (let s = 0; s < 7; s++) h.cd[s] = 20 + s * 4;
+  }
+
+  const rageMul = 1 - 0.15 * (body.getProperty(PROP.rage) ?? 0);
+  let castsThisTick = 0;
+  for (let s = 0; s < 7; s++) {
+    const head = h.heads[s];
+    if (!isAlive(head) || !head) continue;
+    const target = chooseTarget(h, s, head, enemies);
+    look(h, s, head, target);
+
+    if (h.castTicks[s] > 0) {
+      h.castTicks[s] -= dt;
+      if (h.castTicks[s] <= 0) safe("cast off", () => head.setProperty(PROP.cast, false));
+    }
+    h.cd[s] -= dt;
+    if (h.cd[s] > 0 || castsThisTick >= 2) continue;
+    // kepala yang hampir mati menunggu disembuhkan Aqua dulu (kalau Aqua masih ada)
+    if (s !== 5 && hpRatio(head) < 0.25 && isAlive(h.heads[5]) && Math.random() < 0.5) {
+      h.cd[s] = 20;
+      continue;
+    }
+    const ctx = { hydra: h, head, slot: s, target, enemies, power: power(h, s) };
+    if (!safe("canCast", () => canCast(ctx))) {
+      h.cd[s] = 10;
+      continue;
+    }
+    castsThisTick++;
+    h.cd[s] = Math.floor(HEADS[s].cooldown * rageMul * rand(0.85, 1.15));
+    const wait = safe("charge", () => charge(ctx)) ?? 0;
+    h.castTicks[s] = wait + 25;
+    if (s === 6) bodyAct(h, ACT.roar, 36);
+    if (s === 4 && enemies.some((e) => isAlive(e) && distance(e.location, body.location) < 7 * SCALE)) bodyAct(h, ACT.stomp, 22);
+    safe("cast on", () => head.setProperty(PROP.cast, true));
+    // serangan keluar setelah charge; target dicek ulang karena bisa sudah mati/kabur
+    system.runTimeout(() => {
+      if (!isAlive(head) || !isAlive(h.body) || hydras.get(h.body.id) !== h) return;
+      const fresh = enemiesOf(h);
+      const t = ctx.target && isAlive(ctx.target) && fresh.some((e) => e.id === ctx.target?.id) ? ctx.target : chooseTarget(h, s, head, fresh);
+      safe("spell", () => SPELLS[s]({ ...ctx, target: t, enemies: fresh }));
+    }, wait);
+  }
+}
+
+// ---------------------------------------------------------------- event
+
+function trackThreat(hurtEntity, source, amount) {
+  let bodyId;
+  if (hurtEntity.typeId === IDS.head) bodyId = headIndex.get(hurtEntity.id)?.bodyId;
+  else if (hurtEntity.typeId === IDS.body) bodyId = hurtEntity.id;
+  const h = bodyId ? hydras.get(bodyId) : undefined;
+  if (!h || !source) return;
+  if (source.typeId === IDS.head || source.typeId === IDS.body) return;
+  h.threat.set(source.id, (h.threat.get(source.id) ?? 0) + amount);
+  h.lastAttacker = source.id;
+}
+
+function hasFireAspect(player) {
+  const eq = /** @type {import("@minecraft/server").EntityEquippableComponent | undefined} */ (player.getComponent("minecraft:equippable"));
+  const item = eq?.getEquipment(EquipmentSlot.Mainhand);
+  const ench = /** @type {any} */ (item?.getComponent("minecraft:enchantable"));
+  return !!ench?.getEnchantment("fire_aspect");
+}
+
+export function start() {
+  world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+    if (entity.typeId === IDS.body) system.run(() => isAlive(entity) && adopt(entity));
+  });
+
+  world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
+    if (deadEntity.typeId === IDS.head) {
+      const info = headIndex.get(deadEntity.id);
+      headIndex.delete(deadEntity.id);
+      if (info) onHeadDied(info);
+    } else if (deadEntity.typeId === IDS.body) {
+      const h = hydras.get(deadEntity.id);
+      if (h) {
+        hydras.delete(deadEntity.id);
+        for (const head of h.heads) if (isAlive(head)) safe("cleanup", () => head?.remove());
+      }
+    }
+  });
+
+  world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource, damage }) => {
+    trackThreat(hurtEntity, damageSource.damagingEntity, damage);
+  });
+
+  // Klik tubuh dengan flint and steel / fire charge (lihat komponen minecraft:interact di hydra.json)
+  world.afterEvents.dataDrivenEntityTrigger.subscribe(
+    ({ entity, eventId }) => {
+      if (eventId !== "mineadd:burn_stump") return;
+      const p = entity.dimension.getPlayers({ location: entity.location, maxDistance: 10, closest: 1 })[0];
+      cauterize(entity, p);
+    },
+    { entityTypes: [IDS.body] }
+  );
+
+  // Pukul tubuh atau kepala dengan senjata Fire Aspect juga membakar leher
+  world.afterEvents.entityHitEntity.subscribe(({ damagingEntity, hitEntity }) => {
+    if (damagingEntity.typeId !== "minecraft:player") return;
+    if (hitEntity.typeId !== IDS.body) return;
+    if (hasFireAspect(damagingEntity)) cauterize(hitEntity, damagingEntity);
+  });
+
+  system.runInterval(() => {
+    for (const [id, h] of hydras) {
+      if (!h.body.isValid) {
+        // chunk ter-unload: lupakan dulu, nanti diadopsi lagi saat ter-load
+        hydras.delete(id);
+        continue;
+      }
+      safe("think", () => think(h));
+    }
+  }, BALANCE.thinkInterval);
+
+  // Adopsi hydra yang sudah ada di dunia (setelah load / reload script)
+  system.runInterval(() => {
+    for (const dimId of ["minecraft:overworld", "minecraft:nether", "minecraft:the_end"]) {
+      safe("scan", () => {
+        for (const body of world.getDimension(dimId).getEntities({ type: IDS.body })) adopt(body);
+      });
+    }
+  }, 40);
+}

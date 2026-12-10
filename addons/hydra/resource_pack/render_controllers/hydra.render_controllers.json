@@ -1,0 +1,98 @@
+{
+ "format_version": "1.8.0",
+ "render_controllers": {
+  "controller.render.mineadd.hydra": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "stump_0": "math.mod(math.floor(query.property('mineadd:stumps') / 1), 2) == 1"
+    },
+    {
+     "burnt_0": "math.mod(math.floor(query.property('mineadd:burnt') / 1), 2) == 1"
+    },
+    {
+     "stump_1": "math.mod(math.floor(query.property('mineadd:stumps') / 2), 2) == 1"
+    },
+    {
+     "burnt_1": "math.mod(math.floor(query.property('mineadd:burnt') / 2), 2) == 1"
+    },
+    {
+     "stump_2": "math.mod(math.floor(query.property('mineadd:stumps') / 4), 2) == 1"
+    },
+    {
+     "burnt_2": "math.mod(math.floor(query.property('mineadd:burnt') / 4), 2) == 1"
+    },
+    {
+     "stump_3": "math.mod(math.floor(query.property('mineadd:stumps') / 8), 2) == 1"
+    },
+    {
+     "burnt_3": "math.mod(math.floor(query.property('mineadd:burnt') / 8), 2) == 1"
+    },
+    {
+     "stump_4": "math.mod(math.floor(query.property('mineadd:stumps') / 16), 2) == 1"
+    },
+    {
+     "burnt_4": "math.mod(math.floor(query.property('mineadd:burnt') / 16), 2) == 1"
+    },
+    {
+     "stump_5": "math.mod(math.floor(query.property('mineadd:stumps') / 32), 2) == 1"
+    },
+    {
+     "burnt_5": "math.mod(math.floor(query.property('mineadd:burnt') / 32), 2) == 1"
+    },
+    {
+     "stump_6": "math.mod(math.floor(query.property('mineadd:stumps') / 64), 2) == 1"
+    },
+    {
+     "burnt_6": "math.mod(math.floor(query.property('mineadd:burnt') / 64), 2) == 1"
+    }
+   ]
+  },
+  "controller.render.mineadd.hydra_head": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.ignis",
+      "Texture.glacies",
+      "Texture.fulgur",
+      "Texture.venenum",
+      "Texture.terra",
+      "Texture.aqua",
+      "Texture.umbra"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.g0",
+      "Geometry.g1",
+      "Geometry.g2",
+      "Geometry.g3",
+      "Geometry.g4",
+      "Geometry.g5",
+      "Geometry.g6"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('mineadd:element')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('mineadd:element')]"
+   ]
+  }
+ }
+}
