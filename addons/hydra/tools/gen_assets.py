@@ -35,7 +35,7 @@ SEATS = [
 CORE = 6
 # Skala seluruh hydra (1 = kira-kira sebesar ender dragon). Ganti angka ini lalu jalankan
 # gen_assets.py: geometry, animasi, seat, hitbox, dan scripts/scale.js ikut menyesuaikan.
-SCALE = 2.0
+SCALE = 5.0
 SEGS = 11  # ruas leher
 # Lama charge tiap kepala (tick), sama dengan CHARGE_TICKS di config.js
 CHARGE_TICKS = [12, 8, 10, 8, 10, 8, 14]

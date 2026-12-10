@@ -6,76 +6,76 @@
    "bones": {
     "leg_fl": {
      "rotation": [
-      "math.cos(query.modified_distance_moved * 11.0) * 24 * query.modified_move_speed",
+      "math.cos(query.modified_distance_moved * 4.4) * 24 * query.modified_move_speed",
       0,
       0
      ],
      "position": [
       0,
-      "(math.max(0, math.sin(query.modified_distance_moved * 11.0)) * 2.5 * query.modified_move_speed) * 2.0",
+      "(math.max(0, math.sin(query.modified_distance_moved * 4.4)) * 2.5 * query.modified_move_speed) * 5.0",
       0
      ]
     },
     "leg_br": {
      "rotation": [
-      "math.cos(query.modified_distance_moved * 11.0) * 24 * query.modified_move_speed",
+      "math.cos(query.modified_distance_moved * 4.4) * 24 * query.modified_move_speed",
       0,
       0
      ],
      "position": [
       0,
-      "(math.max(0, math.sin(query.modified_distance_moved * 11.0)) * 2.5 * query.modified_move_speed) * 2.0",
+      "(math.max(0, math.sin(query.modified_distance_moved * 4.4)) * 2.5 * query.modified_move_speed) * 5.0",
       0
      ]
     },
     "leg_fr": {
      "rotation": [
-      "-math.cos(query.modified_distance_moved * 11.0) * 24 * query.modified_move_speed",
+      "-math.cos(query.modified_distance_moved * 4.4) * 24 * query.modified_move_speed",
       0,
       0
      ],
      "position": [
       0,
-      "(math.max(0, -math.sin(query.modified_distance_moved * 11.0)) * 2.5 * query.modified_move_speed) * 2.0",
+      "(math.max(0, -math.sin(query.modified_distance_moved * 4.4)) * 2.5 * query.modified_move_speed) * 5.0",
       0
      ]
     },
     "leg_bl": {
      "rotation": [
-      "-math.cos(query.modified_distance_moved * 11.0) * 24 * query.modified_move_speed",
+      "-math.cos(query.modified_distance_moved * 4.4) * 24 * query.modified_move_speed",
       0,
       0
      ],
      "position": [
       0,
-      "(math.max(0, -math.sin(query.modified_distance_moved * 11.0)) * 2.5 * query.modified_move_speed) * 2.0",
+      "(math.max(0, -math.sin(query.modified_distance_moved * 4.4)) * 2.5 * query.modified_move_speed) * 5.0",
       0
      ]
     },
     "knee_fl": {
      "rotation": [
-      "math.max(0, math.sin(query.modified_distance_moved * 11.0)) * 38 * query.modified_move_speed",
+      "math.max(0, math.sin(query.modified_distance_moved * 4.4)) * 38 * query.modified_move_speed",
       0,
       0
      ]
     },
     "knee_br": {
      "rotation": [
-      "math.max(0, math.sin(query.modified_distance_moved * 11.0)) * 38 * query.modified_move_speed",
+      "math.max(0, math.sin(query.modified_distance_moved * 4.4)) * 38 * query.modified_move_speed",
       0,
       0
      ]
     },
     "knee_fr": {
      "rotation": [
-      "math.max(0, -math.sin(query.modified_distance_moved * 11.0)) * 38 * query.modified_move_speed",
+      "math.max(0, -math.sin(query.modified_distance_moved * 4.4)) * 38 * query.modified_move_speed",
       0,
       0
      ]
     },
     "knee_bl": {
      "rotation": [
-      "math.max(0, -math.sin(query.modified_distance_moved * 11.0)) * 38 * query.modified_move_speed",
+      "math.max(0, -math.sin(query.modified_distance_moved * 4.4)) * 38 * query.modified_move_speed",
       0,
       0
      ]
@@ -83,13 +83,13 @@
     "torso": {
      "position": [
       0,
-      "(math.abs(math.sin(query.modified_distance_moved * 11.0)) * 1.2 * query.modified_move_speed) * 2.0",
+      "(math.abs(math.sin(query.modified_distance_moved * 4.4)) * 1.2 * query.modified_move_speed) * 5.0",
       0
      ],
      "rotation": [
-      "math.sin(query.modified_distance_moved * 11.0 * 2) * 1.2 * query.modified_move_speed",
+      "math.sin(query.modified_distance_moved * 4.4 * 2) * 1.2 * query.modified_move_speed",
       0,
-      "math.sin(query.modified_distance_moved * 11.0) * 2.5 * query.modified_move_speed"
+      "math.sin(query.modified_distance_moved * 4.4) * 2.5 * query.modified_move_speed"
      ]
     }
    }
@@ -147,7 +147,7 @@
     "torso": {
      "position": [
       0,
-      "(math.sin(query.life_time * (80 + query.property('mineadd:rage') * 30)) * 0.6) * 2.0",
+      "(math.sin(query.life_time * (80 + query.property('mineadd:rage') * 30)) * 0.6) * 5.0",
       0
      ],
      "rotation": [
@@ -167,14 +167,14 @@
     "leg_fl": {
      "position": [
       0,
-      "(math.max(0, math.sin(query.life_time * 23)) * 0.5) * 2.0",
+      "(math.max(0, math.sin(query.life_time * 23)) * 0.5) * 5.0",
       0
      ]
     },
     "leg_br": {
      "position": [
       0,
-      "(math.max(0, -math.sin(query.life_time * 23)) * 0.5) * 2.0",
+      "(math.max(0, -math.sin(query.life_time * 23)) * 0.5) * 5.0",
       0
      ]
     }
@@ -191,7 +191,7 @@
      ],
      "position": [
       0,
-      "(2 * (math.clamp(variable.act_t / 0.35, 0, 1) * (1 - math.clamp((variable.act_t - 1.4) / 0.4, 0, 1)))) * 2.0",
+      "(2 * (math.clamp(variable.act_t / 0.35, 0, 1) * (1 - math.clamp((variable.act_t - 1.4) / 0.4, 0, 1)))) * 5.0",
       0
      ]
     },
@@ -253,7 +253,7 @@
      ],
      "position": [
       0,
-      "(3 * (math.clamp(variable.act_t / 0.4, 0, 1) * (1 - math.clamp((variable.act_t - 0.45) / 0.08, 0, 1))) - 1 * (variable.act_t > 0.53 ? math.sin((variable.act_t - 0.53) * 900) * math.exp(-(variable.act_t - 0.53) * 6) : 0)) * 2.0",
+      "(3 * (math.clamp(variable.act_t / 0.4, 0, 1) * (1 - math.clamp((variable.act_t - 0.45) / 0.08, 0, 1))) - 1 * (variable.act_t > 0.53 ? math.sin((variable.act_t - 0.53) * 900) * math.exp(-(variable.act_t - 0.53) * 6) : 0)) * 5.0",
       0
      ]
     },
@@ -304,8 +304,8 @@
       "math.sin(variable.act_t * 1700) * 5 * (math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))"
      ],
      "position": [
-      "(math.sin(variable.act_t * 2100) * 0.8 * (math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))) * 2.0",
-      "(-1.2 * (math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))) * 2.0",
+      "(math.sin(variable.act_t * 2100) * 0.8 * (math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))) * 5.0",
+      "(-1.2 * (math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))) * 5.0",
       0
      ]
     },
