@@ -1008,6 +1008,8 @@ export function startPlayerMagic() {
       if (m < 100) setMana(p, m + 2.5 * (tier >= 0 ? STAFFS[tier].regen : 1));
       if (tier < 0 || holding.has(p.id)) continue;
       const { el, rank } = picked(p);
+      // cincin rune di ujung tongkat, warnanya = elemen sihir aktif (pelangi untuk Legendaris)
+      big(p.dimension, "mineadd:hydra_sigil", hand(p), rank === 5 ? col(Math.floor(system.currentTick / 10) % 7) : col(el), { size: 0.35 + tier * 0.05, life: 0.55 });
       const bars = Math.round(mana(p) / 5);
       const lock = Math.min(rank, 4) + 1 > STAFFS[tier].rank ? " §c(terkunci)" : "";
       safe("bar", () => p.onScreenDisplay.setActionBar(`§d[${classOf(rank)}] ${nameOf(el, rank)}${lock} §b${"|".repeat(bars)}§8${"|".repeat(20 - bars)} §f${Math.floor(mana(p))}  §7jongkok+ketuk=menu`));

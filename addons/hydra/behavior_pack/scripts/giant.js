@@ -48,6 +48,26 @@ export function giantProjectile(dim, a, b, ticks, arc, size, color, look, onImpa
  * Ledakan bencana di titik p, radius R blok: bola api mengembang, jamur asap, 2 cincin rata, tiang cahaya,
  * ledakan vanilla di sekeliling, gempa kamera, bekas tanah. kind = jenis bekas (scar.js) atau undefined.
  */
+/**
+ * Kilat layar sesaat di momen benturan besar (gaya anime): layar memutih 0,1 dtk lalu memudar,
+ * hanya untuk pemain dalam radius. Warna sedikit ditarik ke warna sihirnya.
+ */
+export function flash(dim, p, radius, color) {
+  let players = [];
+  try {
+    players = dim.getPlayers({ location: p, maxDistance: radius });
+  } catch {
+    return;
+  }
+  const c = color ?? WHITE;
+  const tint = { red: 0.75 + c.red * 0.25, green: 0.75 + c.green * 0.25, blue: 0.75 + c.blue * 0.25 };
+  for (const pl of players) {
+    try {
+      pl.camera.fade({ fadeTime: { fadeInTime: 0.05, holdTime: 0.08, fadeOutTime: 0.45 }, fadeColor: tint });
+    } catch {}
+  }
+}
+
 export function cataclysm(dim, p, R, color, kind) {
   const g = { x: p.x, y: p.y + 0.3, z: p.z };
   big(dim, "mineadd:hydra_inferno", { x: p.x, y: p.y + R * 0.15, z: p.z }, color, { size: R });
@@ -58,6 +78,7 @@ export function cataclysm(dim, p, R, color, kind) {
   vanilla(dim, V.sonic, { x: p.x, y: p.y + 1, z: p.z });
   playLayered(dim, ["random.explode", "mob.warden.sonic_boom", "mace.heavy_smash_ground", "ambient.weather.thunder"], p, 10, 0.45);
   shake(dim, p, R * 4, 1, 1.4);
+  if (R >= 10) flash(dim, p, R * 3, color);
   if (kind) scar(dim, p, Math.min(R, 6 * SCALE) * 0.7, kind, 0.55);
   later(3, () => {
     big(dim, "mineadd:hydra_inferno_smoke", { x: p.x, y: p.y + R * 0.2, z: p.z }, color, { size: R });
