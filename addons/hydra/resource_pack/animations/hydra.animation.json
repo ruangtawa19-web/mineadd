@@ -6,28 +6,28 @@
    "bones": {
     "leg_fl": {
      "rotation": [
-      "math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      "math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
       0,
       0
      ]
     },
     "leg_br": {
      "rotation": [
-      "math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      "math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
       0,
       0
      ]
     },
     "leg_fr": {
      "rotation": [
-      "-math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      "-math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
       0,
       0
      ]
     },
     "leg_bl": {
      "rotation": [
-      "-math.cos(query.modified_distance_moved * 22) * 28 * query.modified_move_speed",
+      "-math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
       0,
       0
      ]
@@ -39,29 +39,43 @@
    "bones": {
     "tail": {
      "rotation": [
-      -8,
-      "math.sin(query.life_time * 50) * 10",
+      -6,
+      "math.sin(query.life_time * 45) * 8",
       0
      ]
     },
     "tail2": {
      "rotation": [
-      6,
-      "math.sin(query.life_time * 50 - 40) * 14",
+      5,
+      "math.sin(query.life_time * 45 - 30) * 10",
       0
      ]
     },
     "tail3": {
      "rotation": [
-      6,
-      "math.sin(query.life_time * 50 - 80) * 18",
+      5,
+      "math.sin(query.life_time * 45 - 60) * 12",
       0
      ]
     },
     "tail4": {
      "rotation": [
-      4,
-      "math.sin(query.life_time * 50 - 120) * 22",
+      6,
+      "math.sin(query.life_time * 45 - 90) * 14",
+      0
+     ]
+    },
+    "tail5": {
+     "rotation": [
+      6,
+      "math.sin(query.life_time * 45 - 120) * 16",
+      0
+     ]
+    },
+    "tail6": {
+     "rotation": [
+      -10,
+      "math.sin(query.life_time * 45 - 150) * 18",
       0
      ]
     }
@@ -75,23 +89,6 @@
       0,
       "math.sin(query.life_time * 90) * 0.4",
       0
-     ]
-    }
-   }
-  },
-  "animation.mineadd.hydra_head.pose": {
-   "loop": true,
-   "bones": {
-    "neck": {
-     "rotation": [
-      "(query.property('mineadd:element') == 0 ? 10.582 : (query.property('mineadd:element') == 1 ? 10.582 : (query.property('mineadd:element') == 2 ? 18.219 : (query.property('mineadd:element') == 3 ? 18.219 : (query.property('mineadd:element') == 4 ? 21.542 : (query.property('mineadd:element') == 5 ? 21.542 : 14.408)))))) + math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 2",
-      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 3",
-      "(query.property('mineadd:element') == 0 ? -38.063 : (query.property('mineadd:element') == 1 ? 38.063 : (query.property('mineadd:element') == 2 ? -21.682 : (query.property('mineadd:element') == 3 ? 21.682 : (query.property('mineadd:element') == 4 ? -9.278 : (query.property('mineadd:element') == 5 ? 9.278 : -0.000)))))) + math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 1.5"
-     ],
-     "scale": [
-      1,
-      "(query.property('mineadd:element') == 0 ? 1.078 : (query.property('mineadd:element') == 1 ? 1.078 : (query.property('mineadd:element') == 2 ? 1.300 : (query.property('mineadd:element') == 3 ? 1.300 : (query.property('mineadd:element') == 4 ? 1.500 : (query.property('mineadd:element') == 5 ? 1.500 : 1.712))))))",
-      1
      ]
     }
    }
@@ -111,10 +108,17 @@
   "animation.mineadd.hydra_head.idle": {
    "loop": true,
    "bones": {
+    "neck": {
+     "rotation": [
+      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 2",
+      "math.sin(query.life_time * 40 + query.property('mineadd:element') * 37) * 3",
+      "math.sin(query.life_time * 40 + query.property('mineadd:element') * 37) * 1.5"
+     ]
+    },
     "head": {
      "position": [
       0,
-      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 0.5",
+      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 0.3",
       0
      ]
     }
@@ -125,13 +129,18 @@
    "bones": {
     "jaw": {
      "rotation": [
-      "query.property('mineadd:cast') * 32",
+      "query.property('mineadd:cast') * 28",
       0,
       0
      ]
     },
     "head": {
-     "scale": "1 + query.property('mineadd:cast') * 0.08"
+     "rotation": [
+      "query.property('mineadd:cast') * -12",
+      0,
+      0
+     ],
+     "scale": "1 + query.property('mineadd:cast') * 0.06"
     }
    }
   }

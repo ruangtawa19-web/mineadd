@@ -54,6 +54,6 @@ Semua ada di `behavior_pack/scripts/config.js` (waktu tumbuh, cooldown, jarak pa
 
 ## Yang masih placeholder / belum pasti
 
-- **Model dan tekstur** dibuat otomatis oleh `tools/gen_assets.py` (kotak-kotak + noise). Ganti dengan model Blockbench kalau sudah ada. Nama bone yang dipakai animasi: `neck`, `head`, `jaw` (kepala; animasi `pose` memutar dan memanjangkan leher per elemen supaya menyambung ke tubuh) dan `leg_*`, `tail*`, `stump_N`, `burnt_N` (tubuh).
+- **Model dan tekstur** dibuat otomatis oleh `tools/gen_assets.py` (gaya kristal hitam-ungu, sekitar 390 kubus). Bagian menyala memakai material `entity_emissive_alpha`: piksel dengan alpha < 255 di tekstur akan menyala. Ganti dengan model Blockbench kalau sudah ada. Nama bone yang dipakai animasi: `neck`, `head`, `jaw` (kepala; animasi `pose` memutar dan memanjangkan leher per elemen supaya menyambung ke tubuh) dan `leg_*`, `tail*`, `stump_N`, `burnt_N` (tubuh).
 - **Sound** memakai sound vanilla yang ditumpuk.
 - **Belum dites di game.** Kode lolos cek tipe dan semua JSON valid, tapi posisi seat, arah putaran kepala, dan ukuran partikel kemungkinan perlu disetel setelah dilihat langsung. Yang paling mungkin meleset: (1) kepala melayang terlalu tinggi/rendah dari leher, (2) kepala menoleh ke arah kebalikan (tinggal balik tanda `mineadd:yaw` di animasi), (3) potongan leher tidak tepat di bawah kepala.

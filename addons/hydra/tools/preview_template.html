@@ -9,9 +9,9 @@
 /* VOICE: bengkel modder, tenang dan teknis
    IDEA: meja kerja Blockbench, model di tengah, kontrol di samping
    PICTURE: hydra 3D yang hidup, mengisi hampir seluruh layar
-   COLOUR and TYPE: malam rawa hijau gelap, aksen ungu Umbra; Inter
+   COLOUR and TYPE: malam ungu gelap seperti kristal, aksen ungu Umbra; Inter
    LAYOUT: kanvas penuh, panel kontrol kanan (bawah di HP) */
-:root{color-scheme:dark;--bg:#0f1712;--panel:#16211a;--line:#2a3a2f;--ink:#e6efe8;--dim:#9db3a3;--acc:#a46be8}
+:root{color-scheme:dark;--bg:#0d0b14;--panel:#15121f;--line:#2b2640;--ink:#e6efe8;--dim:#9db3a3;--acc:#a46be8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
 .app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100%}
@@ -23,7 +23,7 @@ aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;
 h2{font-size:13px;color:var(--dim);font-weight:600;margin:16px 0 8px}
 h2:first-child{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-button{font:inherit;font-size:13px;color:var(--ink);background:#223027;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:36px;cursor:pointer}
+button{font:inherit;font-size:13px;color:var(--ink);background:#221d33;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:36px;cursor:pointer}
 button:hover{border-color:#47604f}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -80,15 +80,32 @@ function molang(src) {
   return f;
 }
 
-function loadTexture(dataUrl) {
-  const t = new THREE.TextureLoader().load(dataUrl);
-  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
-  return t;
-}
+// Tekstur entity_emissive_alpha: alpha < 255 berarti menyala. Dipecah jadi
+// peta warna (alpha penuh) dan peta nyala, supaya mirip di game.
 const mats = new Map();
 function material(key) {
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ map: loadTexture(DATA.textures[key]), alphaTest: 0.5 }));
-  return mats.get(key);
+  if (mats.has(key)) return mats.get(key);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff });
+  const img = new Image();
+  img.onload = () => {
+    const w = img.width, h = img.height;
+    const mk = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+    const cc = mk(), ec = mk();
+    const cx = cc.getContext("2d"), ex = ec.getContext("2d");
+    cx.drawImage(img, 0, 0);
+    const px = cx.getImageData(0, 0, w, h), em = ex.createImageData(w, h);
+    for (let i = 0; i < px.data.length; i += 4) {
+      const glow = 1 - px.data[i + 3] / 255;
+      em.data[i] = px.data[i] * glow; em.data[i + 1] = px.data[i + 1] * glow; em.data[i + 2] = px.data[i + 2] * glow; em.data[i + 3] = 255;
+      px.data[i + 3] = 255;
+    }
+    cx.putImageData(px, 0, 0); ex.putImageData(em, 0, 0);
+    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; return t; };
+    mat.map = tex(cc); mat.emissiveMap = tex(ec); mat.needsUpdate = true;
+  };
+  img.src = DATA.textures[key];
+  mats.set(key, mat);
+  return mat;
 }
 
 // Geometry Bedrock -> objek three.js. Satuan piksel; root diskala 1/16.
@@ -193,6 +210,16 @@ function applyVisibility(model, rc, ctx) {
   }
 }
 
+function pick(entity, rc, field, ctx, kind) {
+  const t = Array.isArray(rc[field]) ? rc[field][0] : rc[field];
+  const m = /^Array\.(\w+)\[(.+)\]$/i.exec(t);
+  let ref = t;
+  if (m) {
+    const arr = rc.arrays[field === "geometry" ? "geometries" : "textures"]["Array." + m[1]];
+    ref = arr[Math.max(0, Math.min(arr.length - 1, Math.floor(molang(m[2])(ctx))))];
+  }
+  return entity[kind][ref.replace(/^(Texture|Geometry)\./i, "")];
+}
 function textureKeyFor(entity, rc, ctx) {
   const t = rc.textures[0];
   const m = /^Array\.(\w+)\[(.+)\]$/i.exec(t);
@@ -211,25 +238,25 @@ renderer.setPixelRatio(Math.min(2, devicePixelRatio));
 renderer.shadowMap.enabled = true;
 view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f1712);
-scene.fog = new THREE.Fog(0x0f1712, 30, 70);
+scene.background = new THREE.Color(0x0d0b14);
+scene.fog = new THREE.Fog(0x0d0b14, 30, 70);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-camera.position.set(-14, 11, -18);
+camera.position.set(-15, 10, -19);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 5, -2);
+controls.target.set(0, 5, 0);
 controls.enableDamping = true;
-scene.add(new THREE.HemisphereLight(0xcfe8d8, 0x223322, 0.75));
+scene.add(new THREE.HemisphereLight(0xd8d0ff, 0x1a1626, 0.7));
 const sun = new THREE.DirectionalLight(0xffffff, 0.8);
 sun.position.set(-8, 16, -10);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
 scene.add(sun);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x2c4430 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x1c1a24 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-const grid = new THREE.GridHelper(80, 80, 0x3d5c43, 0x34503a);
+const grid = new THREE.GridHelper(80, 80, 0x2e2a3c, 0x262233);
 grid.position.y = 0.01;
 scene.add(grid);
 
@@ -244,7 +271,8 @@ scene.add(hydra);
 
 const state = { stumps: 0, burnt: 0, rage: 0, walk: false, auto: true, play: true, speed: 1, t: 0, dist: 0 };
 const heads = DATA.heads.map((h, i) => {
-  const m = buildModel(DATA.geometry[headEnt.geometry.default]);
+  const ctx0 = { Q: {}, P: (k) => (k === "mineadd:element" ? i : 0), V: {} };
+  const m = buildModel(DATA.geometry[pick(headEnt, headRC, "geometry", ctx0, "geometry")]);
   const seat = DATA.seats[i];
   m.root.position.set(-seat[0], seat[1], -seat[2]);
   hydra.add(m.root);
@@ -356,6 +384,7 @@ function frame() {
 }
 resize();
 frame();
+window.__cam = (p) => { camera.position.set(p[0], p[1], p[2]); controls.target.set(0, 5, 0); controls.update(); };
 window.__ready = true;
 }
 </script>

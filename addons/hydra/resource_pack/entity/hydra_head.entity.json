@@ -4,7 +4,7 @@
   "description": {
    "identifier": "mineadd:hydra_head",
    "materials": {
-    "default": "entity_alphatest"
+    "default": "entity_emissive_alpha"
    },
    "textures": {
     "ignis": "textures/entity/hydra/head_ignis",
@@ -16,17 +16,21 @@
     "umbra": "textures/entity/hydra/head_umbra"
    },
    "geometry": {
-    "default": "geometry.mineadd.hydra_head"
+    "g0": "geometry.mineadd.hydra_head_0",
+    "g1": "geometry.mineadd.hydra_head_1",
+    "g2": "geometry.mineadd.hydra_head_2",
+    "g3": "geometry.mineadd.hydra_head_3",
+    "g4": "geometry.mineadd.hydra_head_4",
+    "g5": "geometry.mineadd.hydra_head_5",
+    "g6": "geometry.mineadd.hydra_head_6"
    },
    "animations": {
     "look": "animation.mineadd.hydra_head.look",
     "idle": "animation.mineadd.hydra_head.idle",
-    "cast": "animation.mineadd.hydra_head.cast",
-    "pose": "animation.mineadd.hydra_head.pose"
+    "cast": "animation.mineadd.hydra_head.cast"
    },
    "scripts": {
     "animate": [
-     "pose",
      "look",
      "idle",
      "cast"

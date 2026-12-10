@@ -71,9 +71,20 @@
       "Texture.aqua",
       "Texture.umbra"
      ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.g0",
+      "Geometry.g1",
+      "Geometry.g2",
+      "Geometry.g3",
+      "Geometry.g4",
+      "Geometry.g5",
+      "Geometry.g6"
+     ]
     }
    },
-   "geometry": "Geometry.default",
+   "geometry": "Array.geos[query.property('mineadd:element')]",
    "materials": [
     {
      "*": "Material.default"
