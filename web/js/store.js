@@ -166,12 +166,48 @@ function makeDbStore(db) {
   };
 }
 
-/** Pilih penyimpanan: db artifact kalau ada, selain itu IndexedDB. */
-export async function openStore() {
+const memoryStore = {
+  kind: "memory",
+  load: async () => undefined,
+  save: async () => {},
+  subscribe: () => {},
+};
+
+/**
+ * Pilih penyimpanan: db artifact kalau ada, selain itu IndexedDB, selain itu memori saja.
+ * Di HP, claude.use("db") bisa lama (>15 dtk), jadi tunggu sampai timeoutMs dan beri kabar lewat onWait.
+ * Di dalam artifact IndexedDB sering diblokir, jadi jangan diam-diam jatuh ke sana sebelum db benar-benar gagal.
+ */
+export async function openStore({ onWait = () => {}, timeoutMs = 90000 } = {}) {
   const c = /** @type {any} */ (globalThis).claude;
   if (c && typeof c.use === "function") {
-    const db = await Promise.race([c.use("db").catch(() => null), new Promise((r) => setTimeout(() => r(null), 15000))]);
+    const slow = setTimeout(onWait, 8000);
+    const db = await Promise.race([
+      Promise.resolve(c.use("db")).catch(() => null),
+      new Promise((r) => setTimeout(() => r(null), timeoutMs)),
+    ]);
+    clearTimeout(slow);
     if (db) return makeDbStore(db);
   }
-  return idbStore;
+  try {
+    await idbStore.load();
+    return idbStore;
+  } catch {
+    return memoryStore;
+  }
+}
+
+/** Gabungkan entri yang dibuat sebelum penyimpanan tersambung ke proyek yang dimuat (tanpa menimpa). */
+export function mergeLocalEntries(loaded, local) {
+  let added = 0;
+  for (const k of KIND_KEYS) {
+    const have = new Set((loaded[k] ?? []).map((e) => e._uid));
+    for (const e of local[k] ?? []) {
+      if (e._uid && !have.has(e._uid)) {
+        (loaded[k] ??= []).push(e);
+        added++;
+      }
+    }
+  }
+  return added;
 }

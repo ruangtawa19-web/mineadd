@@ -8,7 +8,7 @@ import { renderSpells, disposeSpellPreview } from "./spells_ui.js";
 import { json, slug } from "./util.js";
 import { applyEntryAnswer, entryPrompt } from "./ask_entry.js";
 import { confirmDialog } from "./dialog.js";
-import { KIND_KEYS, openStore } from "./store.js";
+import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 
 const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
@@ -51,14 +51,20 @@ function stampEntries(p) {
   for (const k of KIND_KEYS) (p[k] ?? []).forEach((e, i) => ((e._uid ??= newUid()), (e._order = i)));
   return p;
 }
+/** Ada perubahan sebelum penyimpanan tersambung? (digabung setelah data termuat) */
+let dirtyBeforeLoad = false;
 function save() {
+  if (!store) {
+    dirtyBeforeLoad = true;
+    return;
+  }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
       await store.save(state.project);
-      setStatus(store.kind === "claude" ? "Tersimpan (tersambung Claude)." : "Tersimpan otomatis di browser ini.");
+      if (store.kind !== "memory") setStatus(store.kind === "claude" ? "Tersimpan (tersambung Claude)." : "Tersimpan otomatis di browser ini.");
     } catch (err) {
-      setStatus(`Gagal simpan otomatis (${err?.name ?? "error"}). Pakai tombol Simpan proyek supaya tidak hilang.`, true);
+      setStatus(`Gagal simpan otomatis (${err?.message || err?.name || "error"}). Pakai tombol Simpan proyek supaya tidak hilang.`, true);
     }
   }, 600);
 }
@@ -252,8 +258,8 @@ function renderAskBox(entry) {
           kind === "mobs"
             ? `ID sihir yang ada (contoh): ${buildSpells(state.project.spells).slice(0, 40).map((s) => s.id).join(", ")}, format <elemen>[+<elemen>].<bentuk>.<kelas>.`
             : "";
-        const out = await sample(entryPrompt(KINDS[kind].label, SCHEMAS[kind], entry, req.value, extra), { modelTier: "default", cache: false });
-        const changed = applyEntryAnswer(SCHEMAS[kind], entry, out.text);
+        const out = await sample(entryPrompt(KINDS[kind].label, SCHEMAS[kind], entry, req.value, extra, state.project), { modelTier: "default", cache: false });
+        const changed = applyEntryAnswer(SCHEMAS[kind], entry, out.text, state.project);
         save();
         render();
         setStatus(changed.length ? `Claude mengisi ${changed.length} field: ${changed.join(", ")}. Cek sebelum ekspor.` : "Claude tidak mengubah apa pun.");
@@ -821,14 +827,23 @@ function init() {
     render();
   });
   setStatus("Memuat proyek…");
-  openStore()
+  openStore({ onWait: () => setStatus("Masih menyambung ke penyimpanan Claude (di HP bisa sampai 1 menit). Boleh mulai mengisi, nanti digabung.") })
     .then(async (st) => {
+      const p = await st.load();
       store = st;
-      const p = await store.load();
-      if (p) state.project = normalizeProject(p);
+      if (p) {
+        const local = state.project;
+        state.project = normalizeProject(p);
+        if (dirtyBeforeLoad) mergeLocalEntries(state.project, local);
+      }
       stampEntries(state.project);
       document.body.dataset.store = store.kind;
-      setStatus(store.kind === "claude" ? "Siap. Tersambung Claude: perubahanmu bisa dibaca Claude, dan ubahan Claude muncul di sini." : "Siap.");
+      if (store.kind === "memory") {
+        setStatus("Penyimpanan otomatis tidak tersedia di sini. Pakai Proyek ▾ > Simpan proyek supaya data tidak hilang.", true);
+      } else {
+        setStatus(store.kind === "claude" ? "Siap. Tersambung Claude: perubahanmu bisa dibaca Claude, dan ubahan Claude muncul di sini." : "Siap.");
+      }
+      if (dirtyBeforeLoad) save();
       store.subscribe((remote) => {
         state.project = stampEntries(normalizeProject(remote));
         render();
@@ -837,8 +852,8 @@ function init() {
     })
     .catch((err) => {
       console.warn(err);
-      setStatus("Penyimpanan tidak bisa dibuka. Pakai Simpan/Buka proyek manual.", true);
-      store = { kind: "none", load: async () => undefined, save: async () => {}, subscribe: () => {} };
+      setStatus(`Penyimpanan tidak bisa dibuka (${err?.message || err}). Pakai Proyek ▾ > Simpan proyek supaya data tidak hilang.`, true);
+      store = { kind: "memory", load: async () => undefined, save: async () => {}, subscribe: () => {} };
     })
     .finally(render);
 }

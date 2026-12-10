@@ -461,3 +461,26 @@ test("CLI export: dump db dan file proyek menghasilkan file yang sama", async ()
   assert.match(a, /bedrock\/behavior_pack\/entities\/golem\.json/);
   assert.match(a, /addons\/sihir\/behavior_pack\/scripts\/data\/spells\/fx\.js/);
 });
+
+test("Minta Claude: field dengan options fungsi tidak error", async () => {
+  const { entryPrompt, applyEntryAnswer } = await import("../js/ask_entry.js");
+  const { SCHEMAS } = await import("../js/schema.js");
+  const project = { models: [{ _uid: "m1", id: "naga" }], blocks: [] };
+  for (const kind of ["mobs", "npcs", "vfx"]) {
+    const prompt = entryPrompt(kind, SCHEMAS[kind], {}, "naga api hitam", "", project);
+    assert.match(prompt, /naga api hitam/);
+  }
+  const entry = { model: "auto" };
+  const changed = applyEntryAnswer(SCHEMAS.mobs, entry, '{"name":"Naga Api Hitam","model":"gen","modelRef":"tidak_ada"}', project);
+  assert.equal(entry.name, "Naga Api Hitam");
+  assert.ok(changed.includes("model"));
+  assert.ok(!changed.includes("modelRef"));
+});
+
+test("penyimpanan: entri sebelum tersambung digabung tanpa menimpa", async () => {
+  const { mergeLocalEntries } = await import("../js/store.js");
+  const loaded = { mobs: [{ _uid: "a", name: "lama" }] };
+  const local = { mobs: [{ _uid: "a", name: "lokal" }, { _uid: "b", name: "baru" }] };
+  assert.equal(mergeLocalEntries(loaded, local), 1);
+  assert.deepEqual(loaded.mobs.map((e) => e.name), ["lama", "baru"]);
+});

@@ -3,12 +3,19 @@ import { extractJson } from "./gen/spell.js";
 
 /** Field yang boleh diisi Claude: semua kecuali file upload dan field internal. */
 export function fillableFields(schema) {
-  return schema.sections.flatMap((s) => s.fields).filter((f) => f.type !== "file" && f.type !== "grid");
+  return schema.sections.flatMap((s) => s.fields).filter((f) => !["file", "grid", "template", "action"].includes(f.type));
 }
 
-export function entryPrompt(kindLabel, schema, entry, request, extra = "") {
+/** options bisa berupa array atau fungsi(project) (mis. daftar model / blok proyek). */
+export function fieldOptions(f, project) {
+  const o = typeof f.options === "function" ? f.options(project ?? {}) : f.options;
+  return Array.isArray(o) ? o : [];
+}
+
+export function entryPrompt(kindLabel, schema, entry, request, extra = "", project) {
   const fields = fillableFields(schema).map((f) => {
-    const opts = f.options ? ` pilihan: ${f.options.map((o) => o[0]).join("|")}` : "";
+    const list = f.options ? fieldOptions(f, project) : [];
+    const opts = list.length ? ` pilihan: ${list.map((o) => o[0]).join("|")}` : "";
     return `- ${f.key} (${f.type}): ${f.label}${opts}`;
   });
   const current = Object.fromEntries(fillableFields(schema).map((f) => [f.key, getPath(entry, f.key)]));
@@ -29,7 +36,7 @@ function getPath(obj, path) {
 }
 
 /** Terapkan jawaban Claude ke entri. Mengembalikan daftar field yang berubah. */
-export function applyEntryAnswer(schema, entry, text) {
+export function applyEntryAnswer(schema, entry, text, project) {
   const data = JSON.parse(extractJson(text));
   const allowed = new Map(fillableFields(schema).map((f) => [f.key, f]));
   const changed = [];
@@ -47,7 +54,7 @@ export function applyEntryAnswer(schema, entry, text) {
     let val = v;
     if (f.type === "number") val = Number(v);
     if (f.type === "checkbox") val = Boolean(v);
-    if (f.type === "select" && !f.options.some((o) => o[0] === v)) continue;
+    if (f.type === "select" && !fieldOptions(f, project).some((o) => o[0] === v)) continue;
     if (f.type === "number" && !Number.isFinite(val)) continue;
     const keys = key.split(".");
     let o = entry;
