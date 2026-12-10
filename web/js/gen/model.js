@@ -37,18 +37,20 @@ export const TEMPLATES = {
     parts: [P("kepala", 1, 8, 7, 8), P("kaki", 4, 3, 8, 3, 1, "second"), P("ekor", 1, 2, 2, 5, 3), P("mata", 2, 1, 1, 1, 1, "accent")],
   },
   naga: {
+    // Proporsi mengikuti naga besar Minecraft (badan panjang, kepala besar bermoncong panjang,
+    // sayap sangat lebar, kaki belakang lebih besar dari depan, ekor panjang) tapi dirakit sendiri.
     label: "Naga bersayap",
-    body: { w: 16, h: 13, d: 26, upright: false },
+    body: { w: 12, h: 12, d: 32, upright: false },
     parts: [
-      P("leher", 1, 7, 6, 6, 5),
-      P("kepala", 1, 9, 7, 9),
-      P("moncong", 1, 7, 4, 8),
-      P("kaki", 4, 5, 6, 6, 2, "second"),
-      P("sayap", 2, 10, 1, 20, 3, "second"),
-      P("ekor", 1, 7, 6, 6, 8),
+      P("leher", 1, 6, 6, 6, 5),
+      P("kepala", 1, 10, 9, 10),
+      P("moncong", 1, 8, 4, 10),
+      P("kaki", 4, 5, 10, 5, 2, "second"),
+      P("sayap", 2, 30, 1, 28, 2, "second"),
+      P("ekor", 1, 6, 6, 6, 10),
       P("tanduk", 2, 2, 3, 2, 3, "accent"),
       P("mata", 1, 2, 2, 1, 1, "accent"),
-      P("duri", 7, 2, 3, 3, 1, "accent"),
+      P("duri", 4, 2, 5, 8, 1, "accent"),
     ],
   },
   hydra: {
@@ -191,8 +193,9 @@ export function assemble(spec) {
       let parent = "body";
       for (let s = 0; s < legs.seg; s++) {
         const yTop = lift - s * legs.h;
-        // paha lebih tebal dari betis (kaki berotot)
-        const thick = legs.seg > 1 && s === 0 ? 2 : 0;
+        // paha lebih tebal dari betis (kaki berotot); kaki belakang hewan/naga lebih besar dari depan
+        const rear = !upright && rows >= 2 && row === rows - 1 && legs.seg > 1;
+        const thick = (legs.seg > 1 && s === 0 ? 2 : 0) + (rear ? Math.round(legs.w * 0.5) : 0);
         const b = bone(`leg${i}_${s}`, parent, [x, yTop, z]);
         cube(b, x - legs.w / 2 - thick / 2, yTop - legs.h, z - legs.d / 2 - thick / 2, legs.w + thick, legs.h, legs.d + thick, legs.color, "leg");
         if (s === legs.seg - 1 && (hi || legs.seg > 1)) {
@@ -324,10 +327,14 @@ export function assemble(spec) {
       const jh = Math.max(1, Math.floor(hh / 3));
       const sy = hy + jh;
       cube(hb, x - sw / 2, sy, hz - sd, sw, sh, sd, headP ? headP.color : "main", "snout");
-      cube(hb, x - sw / 2 + 0.5, hy, hz - sd + 1, sw - 1, jh, sd + hd - 2, "second", "jaw");
+      // rahang bawah = bone sendiri supaya bisa membuka saat menyerang
+      const jb = bone(`jaw${i}`, hb.name, [x, sy, hz + hd * 0.6]);
+      cube(jb, x - sw / 2 + 0.5, hy, hz - sd + 1, sw - 1, jh, sd + hd * 0.6 - 1, "second", "jaw");
       for (let t = 0; t < Math.max(2, Math.floor(sd / 2)); t++) {
         cube(hb, x - sw / 2, sy - 1, hz - sd + 1 + t * 2, 1, 1, 1, "tooth", "tooth");
         cube(hb, x + sw / 2 - 1, sy - 1, hz - sd + 1 + t * 2, 1, 1, 1, "tooth", "tooth");
+        cube(jb, x - sw / 2 + 1, sy, hz - sd + 2 + t * 2, 1, 1, 1, "tooth", "tooth");
+        cube(jb, x + sw / 2 - 2, sy, hz - sd + 2 + t * 2, 1, 1, 1, "tooth", "tooth");
       }
       cube(hb, x - sw / 2 + 1, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
       cube(hb, x + sw / 2 - 2, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
@@ -442,11 +449,21 @@ export function assemble(spec) {
       for (let s = 0; s < wings.seg; s++) {
         const k = big ? Math.max(0.4, 1 - s * 0.22) : Math.max(0.5, 1 - s * 0.2);
         const wd = Math.max(1, wings.d * k);
-        const rot = big && s === 0 ? [0, 0, sgn * -30] : big && s === 1 ? [0, 0, sgn * 18] : undefined;
+        const huge = wings.w >= 20;
+        const rot = big && s === 0 ? [0, 0, sgn * (huge ? -18 : -30)] : big && s === 1 ? [0, 0, sgn * (huge ? 12 : 18)] : undefined;
         const b = bone(`wing${i}_${s}`, parent, [x, y, z], rot);
         const x0 = sgn < 0 ? x - wings.w : x;
         cube(b, x0, y, z, wings.w, wings.h, wd, wings.color, "wing");
-        if (big || hi) cube(b, x0, y, z - 1, wings.w, 2, 2, "accent", "wingbone");
+        // tulang lengan sayap: tebal di pangkal, menipis ke ujung
+        const arm = huge ? Math.max(2, Math.round(4 - s * 1.5)) : 2;
+        if (big || hi) cube(b, x0, y - (arm - 2), z - arm + 1, wings.w, arm, arm, huge ? "main" : "accent", "wingbone");
+        if (huge) {
+          // jari-jari tulang menyebar di selaput
+          for (let f = 1; f <= 2; f++) {
+            const fx = sgn < 0 ? x0 + (wings.w * f) / 3 : x0 + wings.w - (wings.w * f) / 3 - 1;
+            cube(b, fx, y + wings.h, z, 1, 1, wd * (0.6 + 0.2 * f), "accent", "wingbone");
+          }
+        }
         if (big) {
           // jari tulang di ujung segmen, menyusur ke belakang
           const fx = sgn < 0 ? x0 : x0 + wings.w - 1;
@@ -598,6 +615,9 @@ function animations(id, bones) {
       attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.15": [-80, 0, 0], "0.45": [0, 0, 0] } };
     } else if (kind === "neck") {
       idle[b.name] = { rotation: [`math.sin(q.anim_time * 80 + ${i * 70 + s * 35}) * 4`, `math.sin(q.anim_time * 55 + ${i * 90}) * ${s === 0 ? 8 : 3}`, 0] };
+    } else if (kind === "jaw") {
+      idle[b.name] = { rotation: [`math.max(0, math.sin(q.anim_time * 60 + ${i * 40})) * 6`, 0, 0] };
+      attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.1": [28, 0, 0], "0.3": [28, 0, 0], "0.42": [0, 0, 0] } };
     } else if (kind === "head") {
       idle[b.name] = { rotation: [`math.sin(q.anim_time * 70 + ${i * 50}) * 3`, 0, 0] };
       attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.12": [-22, 0, 0], "0.28": [18, 0, 0], "0.5": [0, 0, 0] } };
