@@ -1,0 +1,19 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Mineadd: Tes Roda Sihir (BP)",
+    "description": "Tes roda sihir transparan + auto target untuk HP.",
+    "uuid": "d9a2841a-2aaf-4ae3-b380-647657c3dc37",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 21, 90]
+  },
+  "modules": [
+    { "type": "data", "uuid": "74adacdf-e4b2-4136-93e1-2577e79dab2d", "version": [0, 1, 0] },
+    { "type": "script", "language": "javascript", "uuid": "5f0c7a52-3b1e-4b8e-9a51-6f2f8c1d0e77", "entry": "scripts/main.js", "version": [0, 1, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.0.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" },
+    { "uuid": "e6ec991f-1a44-4471-9cbd-888de8b0ef47", "version": [0, 1, 0] }
+  ]
+}

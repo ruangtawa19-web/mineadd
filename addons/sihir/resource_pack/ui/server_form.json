@@ -1,0 +1,3162 @@
+{
+ "namespace": "server_form",
+ "main_screen_content": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "mineadd_roda8@server_form.mineadd_roda8": {}
+     },
+     {
+      "mineadd_roda6@server_form.mineadd_roda6": {}
+     }
+    ]
+   }
+  ]
+ },
+ "long_form": {
+  "type": "panel",
+  "size": [
+   225,
+   200
+  ],
+  "controls": [
+   {
+    "mineadd_vanilla@common_dialogs.main_panel_no_buttons": {
+     "$title_panel": "common_dialogs.standard_title_label",
+     "$title_size": [
+      "100% - 15px",
+      10
+     ],
+     "$title_max_size": [
+      "100% - 15px",
+      10
+     ],
+     "size": [
+      225,
+      200
+     ],
+     "$text_name": "#title_text",
+     "$title_text_binding_type": "none",
+     "$child_control": "server_form.long_form_panel",
+     "layer": 2,
+     "bindings": [
+      {
+       "binding_name": "#title_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(((#title_text - '§1§8§r') = #title_text) and ((#title_text - '§1§6§r') = #title_text))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "mineadd_roda8": {
+  "type": "panel",
+  "size": [
+   0,
+   0
+  ],
+  "layer": 100,
+  "controls": [
+   {
+    "roda": {
+     "type": "input_panel",
+     "modal": true,
+     "size": [
+      176,
+      176
+     ],
+     "anchor_from": "center",
+     "anchor_to": "center",
+     "layer": 1,
+     "bindings": [
+      {
+       "binding_name": "#title_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#title_text - '§1§8§r') = #title_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "bg": {
+        "type": "image",
+        "texture": "textures/ui/mineadd_roda_bg",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "layer": 1
+       }
+      },
+      {
+       "info": {
+        "type": "label",
+        "text": "#form_text",
+        "size": [
+         150,
+         "default"
+        ],
+        "color": [
+         0.75,
+         0.9,
+         1
+        ],
+        "shadow": true,
+        "font_scale_factor": 0.8,
+        "text_alignment": "center",
+        "anchor_from": "top_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -4
+        ],
+        "layer": 5,
+        "bindings": [
+         {
+          "binding_name": "#form_text"
+         }
+        ]
+       }
+      },
+      {
+       "grid": {
+        "type": "collection_panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "layer": 3,
+        "collection_name": "form_buttons",
+        "controls": [
+         {
+          "s0@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            0.0,
+            -62.0
+           ],
+           "layer": 6,
+           "collection_index": 0,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s1@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            43.8,
+            -43.8
+           ],
+           "layer": 6,
+           "collection_index": 1,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s2@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            62.0,
+            0.0
+           ],
+           "layer": 6,
+           "collection_index": 2,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s3@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            43.8,
+            43.8
+           ],
+           "layer": 6,
+           "collection_index": 3,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s4@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            0.0,
+            62.0
+           ],
+           "layer": 6,
+           "collection_index": 4,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s5@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            -43.8,
+            43.8
+           ],
+           "layer": 6,
+           "collection_index": 5,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s6@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            -62.0,
+            0.0
+           ],
+           "layer": 6,
+           "collection_index": 6,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s7@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            -43.8,
+            -43.8
+           ],
+           "layer": 6,
+           "collection_index": 7,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "tengah@common.button": {
+           "size": [
+            28,
+            28
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            0,
+            0
+           ],
+           "layer": 6,
+           "collection_index": 8,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  15,
+                  15
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  15,
+                  15
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  15,
+                  15
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               15.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "mineadd_roda6": {
+  "type": "panel",
+  "size": [
+   0,
+   0
+  ],
+  "layer": 100,
+  "controls": [
+   {
+    "roda": {
+     "type": "input_panel",
+     "modal": true,
+     "size": [
+      176,
+      176
+     ],
+     "anchor_from": "center",
+     "anchor_to": "center",
+     "layer": 1,
+     "bindings": [
+      {
+       "binding_name": "#title_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#title_text - '§1§6§r') = #title_text))",
+       "target_property_name": "#visible"
+      }
+     ],
+     "controls": [
+      {
+       "bg": {
+        "type": "image",
+        "texture": "textures/ui/mineadd_roda_bg",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "layer": 1
+       }
+      },
+      {
+       "info": {
+        "type": "label",
+        "text": "#form_text",
+        "size": [
+         150,
+         "default"
+        ],
+        "color": [
+         0.75,
+         0.9,
+         1
+        ],
+        "shadow": true,
+        "font_scale_factor": 0.8,
+        "text_alignment": "center",
+        "anchor_from": "top_middle",
+        "anchor_to": "bottom_middle",
+        "offset": [
+         0,
+         -4
+        ],
+        "layer": 5,
+        "bindings": [
+         {
+          "binding_name": "#form_text"
+         }
+        ]
+       }
+      },
+      {
+       "grid": {
+        "type": "collection_panel",
+        "size": [
+         "100%",
+         "100%"
+        ],
+        "layer": 3,
+        "collection_name": "form_buttons",
+        "controls": [
+         {
+          "s0@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            0.0,
+            -58.0
+           ],
+           "layer": 6,
+           "collection_index": 0,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s1@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            55.2,
+            -17.9
+           ],
+           "layer": 6,
+           "collection_index": 1,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s2@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            34.1,
+            46.9
+           ],
+           "layer": 6,
+           "collection_index": 2,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s3@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            -34.1,
+            46.9
+           ],
+           "layer": 6,
+           "collection_index": 3,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "s4@common.button": {
+           "size": [
+            34,
+            34
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            -55.2,
+            -17.9
+           ],
+           "layer": 6,
+           "collection_index": 4,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  22,
+                  22
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               18.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         },
+         {
+          "tengah@common.button": {
+           "size": [
+            28,
+            28
+           ],
+           "anchor_from": "center",
+           "anchor_to": "center",
+           "offset": [
+            0,
+            0
+           ],
+           "layer": 6,
+           "collection_index": 5,
+           "$pressed_button_name": "button.form_button_click",
+           "bindings": [
+            {
+             "binding_type": "collection_details",
+             "binding_collection_name": "form_buttons"
+            }
+           ],
+           "controls": [
+            {
+             "default": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  15,
+                  15
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "hover": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  15,
+                  15
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "pressed": {
+              "type": "panel",
+              "size": [
+               "100%",
+               "100%"
+              ],
+              "controls": [
+               {
+                "ring": {
+                 "type": "image",
+                 "texture": "textures/ui/mineadd_roda_slot_on",
+                 "size": [
+                  "100%",
+                  "100%"
+                 ],
+                 "layer": 1
+                }
+               },
+               {
+                "icon": {
+                 "type": "image",
+                 "size": [
+                  15,
+                  15
+                 ],
+                 "layer": 3,
+                 "bindings": [
+                  {
+                   "binding_name": "#form_button_texture",
+                   "binding_name_override": "#texture",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  },
+                  {
+                   "binding_name": "#form_button_texture_file_system",
+                   "binding_name_override": "#texture_file_system",
+                   "binding_type": "collection",
+                   "binding_collection_name": "form_buttons"
+                  }
+                 ]
+                }
+               }
+              ]
+             }
+            },
+            {
+             "name": {
+              "type": "label",
+              "text": "#form_button_text",
+              "size": [
+               90,
+               "default"
+              ],
+              "font_scale_factor": 0.8,
+              "color": [
+               1,
+               1,
+               1
+              ],
+              "shadow": true,
+              "text_alignment": "center",
+              "anchor_from": "center",
+              "anchor_to": "top_middle",
+              "offset": [
+               0,
+               15.0
+              ],
+              "layer": 5,
+              "bindings": [
+               {
+                "binding_name": "#form_button_text",
+                "binding_type": "collection",
+                "binding_collection_name": "form_buttons"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

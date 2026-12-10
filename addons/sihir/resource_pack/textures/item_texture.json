@@ -1,0 +1,153 @@
+{
+ "resource_pack_name": "mineadd_sihir",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "mineadd_el_aqua": {
+   "textures": "textures/items/mineadd_el_aqua"
+  },
+  "mineadd_el_fulgur": {
+   "textures": "textures/items/mineadd_el_fulgur"
+  },
+  "mineadd_el_glacies": {
+   "textures": "textures/items/mineadd_el_glacies"
+  },
+  "mineadd_el_ignis": {
+   "textures": "textures/items/mineadd_el_ignis"
+  },
+  "mineadd_el_terra": {
+   "textures": "textures/items/mineadd_el_terra"
+  },
+  "mineadd_el_umbra": {
+   "textures": "textures/items/mineadd_el_umbra"
+  },
+  "mineadd_el_venenum": {
+   "textures": "textures/items/mineadd_el_venenum"
+  },
+  "mineadd_lock": {
+   "textures": "textures/items/mineadd_lock"
+  },
+  "mineadd_sp_aqua_0": {
+   "textures": "textures/items/mineadd_sp_aqua_0"
+  },
+  "mineadd_sp_aqua_1": {
+   "textures": "textures/items/mineadd_sp_aqua_1"
+  },
+  "mineadd_sp_aqua_2": {
+   "textures": "textures/items/mineadd_sp_aqua_2"
+  },
+  "mineadd_sp_aqua_3": {
+   "textures": "textures/items/mineadd_sp_aqua_3"
+  },
+  "mineadd_sp_aqua_4": {
+   "textures": "textures/items/mineadd_sp_aqua_4"
+  },
+  "mineadd_sp_fulgur_0": {
+   "textures": "textures/items/mineadd_sp_fulgur_0"
+  },
+  "mineadd_sp_fulgur_1": {
+   "textures": "textures/items/mineadd_sp_fulgur_1"
+  },
+  "mineadd_sp_fulgur_2": {
+   "textures": "textures/items/mineadd_sp_fulgur_2"
+  },
+  "mineadd_sp_fulgur_3": {
+   "textures": "textures/items/mineadd_sp_fulgur_3"
+  },
+  "mineadd_sp_fulgur_4": {
+   "textures": "textures/items/mineadd_sp_fulgur_4"
+  },
+  "mineadd_sp_glacies_0": {
+   "textures": "textures/items/mineadd_sp_glacies_0"
+  },
+  "mineadd_sp_glacies_1": {
+   "textures": "textures/items/mineadd_sp_glacies_1"
+  },
+  "mineadd_sp_glacies_2": {
+   "textures": "textures/items/mineadd_sp_glacies_2"
+  },
+  "mineadd_sp_glacies_3": {
+   "textures": "textures/items/mineadd_sp_glacies_3"
+  },
+  "mineadd_sp_glacies_4": {
+   "textures": "textures/items/mineadd_sp_glacies_4"
+  },
+  "mineadd_sp_ignis_0": {
+   "textures": "textures/items/mineadd_sp_ignis_0"
+  },
+  "mineadd_sp_ignis_1": {
+   "textures": "textures/items/mineadd_sp_ignis_1"
+  },
+  "mineadd_sp_ignis_2": {
+   "textures": "textures/items/mineadd_sp_ignis_2"
+  },
+  "mineadd_sp_ignis_3": {
+   "textures": "textures/items/mineadd_sp_ignis_3"
+  },
+  "mineadd_sp_ignis_4": {
+   "textures": "textures/items/mineadd_sp_ignis_4"
+  },
+  "mineadd_sp_legend": {
+   "textures": "textures/items/mineadd_sp_legend"
+  },
+  "mineadd_sp_terra_0": {
+   "textures": "textures/items/mineadd_sp_terra_0"
+  },
+  "mineadd_sp_terra_1": {
+   "textures": "textures/items/mineadd_sp_terra_1"
+  },
+  "mineadd_sp_terra_2": {
+   "textures": "textures/items/mineadd_sp_terra_2"
+  },
+  "mineadd_sp_terra_3": {
+   "textures": "textures/items/mineadd_sp_terra_3"
+  },
+  "mineadd_sp_terra_4": {
+   "textures": "textures/items/mineadd_sp_terra_4"
+  },
+  "mineadd_sp_umbra_0": {
+   "textures": "textures/items/mineadd_sp_umbra_0"
+  },
+  "mineadd_sp_umbra_1": {
+   "textures": "textures/items/mineadd_sp_umbra_1"
+  },
+  "mineadd_sp_umbra_2": {
+   "textures": "textures/items/mineadd_sp_umbra_2"
+  },
+  "mineadd_sp_umbra_3": {
+   "textures": "textures/items/mineadd_sp_umbra_3"
+  },
+  "mineadd_sp_umbra_4": {
+   "textures": "textures/items/mineadd_sp_umbra_4"
+  },
+  "mineadd_sp_venenum_0": {
+   "textures": "textures/items/mineadd_sp_venenum_0"
+  },
+  "mineadd_sp_venenum_1": {
+   "textures": "textures/items/mineadd_sp_venenum_1"
+  },
+  "mineadd_sp_venenum_2": {
+   "textures": "textures/items/mineadd_sp_venenum_2"
+  },
+  "mineadd_sp_venenum_3": {
+   "textures": "textures/items/mineadd_sp_venenum_3"
+  },
+  "mineadd_sp_venenum_4": {
+   "textures": "textures/items/mineadd_sp_venenum_4"
+  },
+  "mineadd_staff_arcane": {
+   "textures": "textures/items/mineadd_staff_arcane"
+  },
+  "mineadd_staff_besi": {
+   "textures": "textures/items/mineadd_staff_besi"
+  },
+  "mineadd_staff_kayu": {
+   "textures": "textures/items/mineadd_staff_kayu"
+  },
+  "mineadd_staff_kristal": {
+   "textures": "textures/items/mineadd_staff_kristal"
+  },
+  "mineadd_staff_legenda": {
+   "textures": "textures/items/mineadd_staff_legenda"
+  }
+ }
+}

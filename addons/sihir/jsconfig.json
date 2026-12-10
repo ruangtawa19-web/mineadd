@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "checkJs": true, "noEmit": true, "module": "es2022", "target": "es2022", "moduleResolution": "node", "strict": false, "skipLibCheck": true },
+  "include": ["behavior_pack/scripts/**/*.js"]
+}
