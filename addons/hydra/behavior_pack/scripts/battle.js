@@ -1,9 +1,9 @@
 // Mekanik pertarungan tambahan: gigitan menukik + titik lemah, serangan tubuh, dan fase.
 import { EntityDamageCause, system } from "@minecraft/server";
-import { ACT, CORE_SLOT, HEADS, IDS, PARTICLES as P, PROP, SCALE } from "./config.js";
+import { ACT, CORE_SLOT, HEADS, IDS, PARTICLES as P, PROP, SCALE, VANILLA as V } from "./config.js";
 import { DIVE, DIVE_TICKS } from "./dive.js";
 import { FX } from "./spells.js";
-import { add, distance, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, sub, tinted, tintedRing, yawTo } from "./util.js";
+import { add, distance, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedRing, vanilla, yawTo } from "./util.js";
 
 /**
  * @typedef {import("@minecraft/server").Entity} Entity
@@ -90,6 +90,9 @@ function bite(h, s, head, point, ground) {
   if (!isAlive(head) || !isAlive(h.body)) return;
   const dim = head.dimension;
   playLayered(dim, ["mob.ravager.bite", "random.anvil_land", "mace.smash_ground"], point, 3, 0.7);
+  vanilla(dim, V.boom, ground);
+  vanilla(dim, V.crit, point);
+  shake(dim, point, 10 * A, 0.45, 0.5);
   tinted(dim, P.crack, ground, EARTH);
   tinted(dim, P.dust, { ...ground, y: ground.y + 0.3 }, EARTH);
   tinted(dim, P.rock, { ...ground, y: ground.y + 0.5 }, EARTH);
@@ -154,6 +157,9 @@ export function bodyAttacks(h, enemies, dt) {
       if (!isAlive(body)) return;
       const c = body.location;
       playLayered(dim, ["mace.heavy_smash_ground", "random.explode"], c, 5, 0.5);
+      vanilla(dim, V.roar, { x: c.x, y: c.y + 1, z: c.z });
+      for (let k = 0; k < 4; k++) vanilla(dim, V.boom, localToWorld(c, body.getRotation().y, { x: (k % 2 ? 1 : -1) * 3 * SCALE, y: 0.5, z: (k < 2 ? 1 : -1) * 3 * SCALE }));
+      shake(dim, c, 12 * SCALE, 0.8, 0.8);
       tinted(dim, P.shockwave, { x: c.x, y: c.y + 0.3, z: c.z }, EARTH);
       tinted(dim, P.crack, { x: c.x, y: c.y + 0.06, z: c.z }, EARTH);
       tintedRing(dim, P.dust, { x: c.x, y: c.y + 0.3, z: c.z }, 4 * SCALE, EARTH, 14);
@@ -177,6 +183,8 @@ export function bodyAttacks(h, enemies, dt) {
       if (!isAlive(body)) return;
       const tip = localToWorld(body.location, body.getRotation().y, { x: 0, y: 2 * SCALE, z: -10 * SCALE });
       tinted(dim, P.streak, tip, WHITE);
+      vanilla(dim, V.wind, { x: tip.x, y: body.location.y + 1, z: tip.z });
+      shake(dim, tip, 8 * SCALE, 0.4, 0.4);
       tinted(dim, P.dust, { x: tip.x, y: body.location.y + 0.4, z: tip.z }, EARTH);
       for (const e of enemies) {
         if (!isAlive(e)) continue;
@@ -216,6 +224,7 @@ function chargeTick(h, enemies) {
   const front = localToWorld(body.location, yaw, { x: 0, y: 0, z: 5.5 * SCALE });
   tinted(dim, P.dust, { x: front.x, y: body.location.y + 0.4, z: front.z }, EARTH);
   playLayered(dim, ["mob.ravager.step"], body.location, 3, 0.5);
+  shake(dim, body.location, 10 * SCALE, 0.25, 0.3);
   for (const e of enemies) {
     if (!isAlive(e) || h.chargeHit.has(e.id) || flatDist(e.location, front) > 6 * SCALE) continue;
     h.chargeHit.add(e.id);
@@ -223,6 +232,8 @@ function chargeTick(h, enemies) {
     const away = add(scale(fwd, 1), { x: 0, y: 0, z: 0 });
     safe("kb", () => e.applyKnockback({ x: away.x * 3.5, z: away.z * 3.5 }, 0.9));
     playLayered(dim, ["random.explode"], e.location, 2, 0.8);
+    vanilla(dim, V.boom, e.location);
+    shake(dim, e.location, 6, 0.6, 0.5);
   }
 }
 

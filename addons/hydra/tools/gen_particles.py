@@ -27,7 +27,9 @@ SPRITES = {
 # Efek ikut membesar sebesar akar SCALE (bukan SCALE penuh, supaya tidak menutupi layar dan tidak berat).
 import re as _re
 _scale_js = open(os.path.join(HERE, "..", "behavior_pack", "scripts", "scale.js"), encoding="utf-8").read()
-PF = round(math.sqrt(float(_re.search(r"SCALE = ([\d.]+)", _scale_js).group(1))), 3)
+_S = float(_re.search(r"SCALE = ([\d.]+)", _scale_js).group(1))
+PF = round(math.sqrt(_S), 3)  # jarak/kecepatan/radius (sama dengan area sihir)
+PS = round(_S ** 0.8, 3)  # ukuran partikel: lebih besar dari PF supaya efek tidak kerdil di samping bos raksasa
 
 AGE = "variable.particle_age / variable.particle_lifetime"
 FADE = f"1 - {AGE}"
@@ -164,8 +166,8 @@ def sprite_sheet():
 
 def particle(ident, *, material="particles_add", sprite="orb", count=10, lifetime="0.6", shape=("sphere", 0.2, "outwards"),
              speed="1", accel=(0, 0, 0), drag=0.0, size="0.15", color=None, spin=None, collide=False, facing="rotate_xyz", size2=None):
-    size = f"({size}) * {PF}"
-    size2 = f"({size2}) * {PF}" if size2 else None
+    size = f"({size}) * {PS}"
+    size2 = f"({size2}) * {PS}" if size2 else None
     speed = f"({speed}) * {PF}"
     accel = tuple(a * PF for a in accel)
     shape = (shape[0], shape[1] * PF, shape[2])
@@ -231,7 +233,7 @@ def main():
     particle("mineadd:hydra_vortex", sprite="star", count=36, lifetime="0.9", shape=("disc", 7, "inwards"), speed="7", accel=(0, 1.5, 0), size=f"0.14 + {AGE} * 0.1")
     particle("mineadd:hydra_ring", sprite="ring", count=1, lifetime="0.45", shape=("point", 0, "outwards"), speed="0", size=f"0.4 + {AGE} * 3", color=TINT + [FADE])
     # api
-    particle("mineadd:hydra_flame", sprite="orb", count=3, lifetime="0.45 + math.random(0, 0.25)", shape=("sphere", 0.25, "outwards"), speed="math.random(0.2, 0.8)", accel=(0, 2.5, 0), drag=1.5, size=f"0.28 + {AGE} * 0.35",
+    particle("mineadd:hydra_flame", sprite="orb", count=5, lifetime="0.5 + math.random(0, 0.3)", shape=("sphere", 0.4, "outwards"), speed="math.random(0.3, 1.0)", accel=(0, 2.5, 0), drag=1.5, size=f"0.32 + {AGE} * 0.55", spin="math.random(-90, 90)",
              color=grad([(0, [1, 1, 0.85, 1]), (0.25, [1, 0.75, 0.2, 1]), (0.6, [0.95, 0.25, 0.05, 0.8]), (1, [0.2, 0.05, 0.05, 0])]))
     particle("mineadd:hydra_ember", sprite="star", count=4, lifetime="0.8 + math.random(0, 0.6)", speed="math.random(1, 3)", accel=(0, -3, 0), drag=0.5, size="0.06",
              color=grad([(0, [1, 0.9, 0.4, 1]), (1, [1, 0.3, 0.05, 0])]), collide=True)
@@ -243,7 +245,7 @@ def main():
     particle("mineadd:hydra_frost", material="particles_blend", sprite="smoke", count=4, lifetime="0.9 + math.random(0, 0.5)", shape=("disc", 1.6, "outwards"), speed="math.random(0.3, 0.9)", accel=(0, 0.4, 0), drag=1, size=f"0.3 + {AGE} * 0.4",
              color=[0.85, 0.95, 1, f"0.5 * ({FADE})"])
     # petir
-    particle("mineadd:hydra_bolt", sprite="star", count=2, lifetime="0.4", shape=("sphere", 0.15, "outwards"), speed="math.random(0, 0.4)", size=f"0.3 * ({FADE})")
+    particle("mineadd:hydra_bolt", sprite="star", count=2, lifetime="0.4", shape=("sphere", 0.15, "outwards"), speed="math.random(0, 0.4)", size=f"0.42 * ({FADE})", spin="math.random(-200, 200)")
     # racun
     particle("mineadd:hydra_bubble", sprite="bubble", count=3, lifetime="0.8 + math.random(0, 0.8)", shape=("sphere", 0.8, "outwards"), speed="math.random(0.1, 0.4)", accel=(0, 0.9, 0), drag=1, size="0.08 + variable.particle_random_1 * 0.08")
     # bumi

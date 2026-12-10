@@ -68,35 +68,47 @@ for _i in range(7):
     PATCH[f"collarc_{_i}"] = (128 + (_i % 4) * 32, 64 + (_i // 4) * 32)
 BODY_TEX_W = 256
 _variant = [0]
+# Kerapatan tekstur (texel per piksel model sebelum diskala). Tiap sisi kubus mengambil potongan
+# petak seukuran sisinya, jadi pola sisik tidak melar di kubus besar atau mampat di kubus kecil.
+_density = [2.0]
+_uvrnd = random.Random(99)
+_FACE_DIMS = {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}
 
 
-def faces(patch):
+def faces(patch, size=None):
     """Tiap sisi kubus bisa pakai petak berbeda: atas lebih terang, bawah lebih gelap,
     sisi berganti-ganti varian supaya tidak terlihat berulang."""
-    def uv(p):
+    def uv(p, face=None):
         u, v = PATCH[p]
-        return {"uv": [u, v], "uv_size": [CELL, CELL]}
+        if size is None or face is None or p in ("eye", "glow"):
+            return {"uv": [u, v], "uv_size": [CELL, CELL]}
+        a, b = _FACE_DIMS[face]
+        w = max(1, min(CELL, round(size[a] * _density[0])))
+        h = max(1, min(CELL, round(size[b] * _density[0])))
+        ou = _uvrnd.randint(0, CELL - w)
+        ov = _uvrnd.randint(0, CELL - h)
+        return {"uv": [u + ou, v + ov], "uv_size": [w, h]}
 
     _variant[0] += 1
     n = _variant[0]
     if patch == "skin":
         sides = ["skin_a", "skin_b", "skin_c"]
-        f = {k: uv(sides[(n + i) % 3]) for i, k in enumerate(("north", "south", "east", "west"))}
-        f["up"], f["down"] = uv("skin_top"), uv("dark")
+        f = {k: uv(sides[(n + i) % 3], k) for i, k in enumerate(("north", "south", "east", "west"))}
+        f["up"], f["down"] = uv("skin_top", "up"), uv("belly", "down")
         return f
     if patch == "vein":
-        f = {k: uv(("vein_a", "vein_b")[(n + i) % 2]) for i, k in enumerate(("north", "south", "east", "west"))}
-        f["up"], f["down"] = uv("vein_top"), uv("dark")
+        f = {k: uv(("vein_a", "vein_b")[(n + i) % 2], k) for i, k in enumerate(("north", "south", "east", "west"))}
+        f["up"], f["down"] = uv("vein_top", "up"), uv("belly", "down")
         return f
     if patch == "crystal":
-        f = {k: uv("crystal") for k in ("north", "south", "east", "west", "down")}
-        f["up"] = uv("crystal_top")
+        f = {k: uv("crystal", k) for k in ("north", "south", "east", "west", "down")}
+        f["up"] = uv("crystal_top", "up")
         return f
     if patch == "dark":
-        f = {k: uv("belly") for k in ("north", "south", "east", "west", "down")}
-        f["up"] = uv("dark")
+        f = {k: uv("belly", k) for k in ("north", "south", "east", "west", "down")}
+        f["up"] = uv("dark", "up")
         return f
-    return {k: uv(patch) for k in ("north", "south", "east", "west", "up", "down")}
+    return {k: uv(patch, k) for k in ("north", "south", "east", "west", "up", "down")}
 
 
 def r1(v):
@@ -104,7 +116,7 @@ def r1(v):
 
 
 def cube(origin, size, patch="skin", rotation=None, pivot=None):
-    c = {"origin": [r1(x) for x in origin], "size": [r1(x) for x in size], "uv": faces(patch)}
+    c = {"origin": [r1(x) for x in origin], "size": [r1(x) for x in size], "uv": faces(patch, size)}
     if rotation:
         c["rotation"] = [r1(x) for x in rotation]
         c["pivot"] = [r1(x) for x in (pivot or origin)]
@@ -176,6 +188,7 @@ def rounded(c, size, patch="skin", k=0.2, rot=None):
 
 
 def body_geo():
+    _density[0] = 0.75
     rnd = random.Random(7)
     torso = []
     # badan lonjong: dada besar dan tinggi, pinggang menyempit, pinggul lebih rendah
@@ -283,6 +296,7 @@ def cubic(p0, p1, p2, p3, t):
 
 
 def head_geo(i):
+    _density[0] = 2.2
     sx, sy, sz = SEATS[i]
     bx, by, bz = neck_base(i)
     # titik di ruang model kepala (piksel): asal = seat, depan = -Z
@@ -305,7 +319,7 @@ def head_geo(i):
         ln = math.sqrt(sum(x * x for x in d))
         w = 14 - 6 * (k / (segs - 1))
         rot = align_rotation(d)
-        cubes = [centered(mid, [w, ln * 1.35, w], "vein" if k % 3 == 1 else "skin", rot)]
+        cubes = [centered(mid, [w, ln * 1.35, w], "skin", rot)]
         if k % 2 == 0:  # duri kristal di sisi belakang ruas
             cubes.append(centered([mid[0], mid[1] + 1, mid[2] + w / 2 + 1.5], [2.5, 7 - k * 0.3, 2.5], "crystal", [rot[0] + 40, 0, rot[2]]))
         neck_bones.append({"name": f"neck{k}", "parent": "root" if k == 0 else f"neck{k - 1}", "pivot": [r1(x) for x in a], "cubes": cubes})
@@ -329,7 +343,7 @@ def head_geo(i):
         C([4.6, 11.2, -6.5], [4, 2.4, 9], "dark", [12, 0, 12]),
         C([-5.8, 7.2, -6], [2.6, 2.6, 3], "eye"),  # mata
         C([5.8, 7.2, -6], [2.6, 2.6, 3], "eye"),
-        C([0, 3.4, -13.5], [9, 1, 14], "glow"),  # langit-langit mulut menyala
+        C([0, 3.4, -13.5], [9, 1, 14], "flesh"),  # langit-langit mulut
         C([-7.6, 5.5, -1], [1.6, 9, 7], "crystal", [0, -20, -22]),  # sirip pipi
         C([7.6, 5.5, -1], [1.6, 9, 7], "crystal", [0, 20, 22]),
         C([-7.2, 3, 3], [1.4, 6, 5], "crystal", [0, -30, -30]),
@@ -350,7 +364,7 @@ def head_geo(i):
     jaw = [
         C([0, -0.6, -11], [10, 3.2, 10], "dark"),  # rahang belakang lebar
         C([0, -0.4, -19], [8, 2.8, 8], "dark", [-4, 0, 0]),  # rahang depan menyempit
-        C([0, 1.4, -15], [8, 0.8, 14], "glow"),  # lidah/dalam mulut
+        C([0, 1.4, -15], [8, 0.8, 14], "flesh"),  # lidah/dalam mulut
         C([0, -2.2, -21.5], [2, 2, 2.6], "crystal", [30, 0, 0]),  # duri dagu
     ]
     for k in range(2):  # gigi bawah
@@ -706,171 +720,166 @@ def mix(a, b, t):
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 
-def theme_skin(theme, rnd, glow, light=0.0, veins=False):
-    """Kulit menurut tema. light: -0.5 (bawah/gelap) .. 0.6 (atas/terang). veins: urat menyala lebih banyak."""
+def scale_cells(rnd, cols, rows, jitter=0.35):
+    """Titik pusat sisik pada grid berselang-seling yang diacak sedikit (nyambung di tepi petak)."""
+    pts = []
+    cw, ch = CELL / cols, CELL / rows
+    for r in range(rows):
+        for c in range(cols):
+            ox = 0.5 if r % 2 else 0.0
+            pts.append(((c + ox + 0.5 + rnd.uniform(-jitter, jitter)) * cw % CELL,
+                        (r + 0.5 + rnd.uniform(-jitter, jitter)) * ch % CELL,
+                        rnd.uniform(-1, 1)))
+    return pts, cw, ch
+
+
+def scale_at(pts, cw, ch, x, y):
+    """Sisik terdekat (jarak diperpipih supaya sisik melebar), jarak ke tepi, dan posisi relatif di dalam sisik."""
+    best = second = 1e9
+    bi, bdx, bdy = 0, 0.0, 0.0
+    for i, (px, py, _) in enumerate(pts):
+        for ox in (-CELL, 0, CELL):
+            for oy in (-CELL, 0, CELL):
+                dx = (x - px - ox) / cw
+                dy = (y - py - oy) / ch
+                # sisik bertumpuk: bagian bawah sisik "menindih" sisik di bawahnya
+                d = dx * dx + (dy * 1.15 if dy > 0 else dy * 0.85) ** 2
+                if d < best:
+                    second, best, bi, bdx, bdy = best, d, i, dx, dy
+                elif d < second:
+                    second = d
+    return bi, math.sqrt(second) - math.sqrt(best), bdx, bdy
+
+
+# palet: punggung (gelap), sisi, perut (terang), warna celah antar sisik
+PALETTE = {
+    "ignis":   {"back": (52, 24, 20), "side": (96, 38, 24), "belly": (150, 92, 52), "gap": (24, 10, 8), "cols": 5, "rows": 7},
+    "glacies": {"back": (92, 124, 150), "side": (138, 170, 192), "belly": (205, 222, 232), "gap": (52, 70, 92), "cols": 6, "rows": 8},
+    "fulgur":  {"back": (34, 36, 58), "side": (58, 62, 92), "belly": (150, 140, 104), "gap": (16, 16, 28), "cols": 6, "rows": 8},
+    "venenum": {"back": (26, 46, 24), "side": (54, 86, 38), "belly": (150, 150, 82), "gap": (12, 20, 10), "cols": 6, "rows": 8},
+    "terra":   {"back": (70, 56, 40), "side": (104, 84, 58), "belly": (150, 128, 96), "gap": (34, 26, 18), "cols": 4, "rows": 5},
+    "aqua":    {"back": (18, 70, 92), "side": (34, 118, 132), "belly": (170, 210, 200), "gap": (8, 34, 48), "cols": 7, "rows": 9},
+}
+
+
+def theme_skin(theme, rnd, glow, light=0.0, veins=False, belly=False):
+    """Kulit bersisik alami. light: -0.5 (bawah) .. 0.6 (atas). veins: celah sisik menyala (bagian urat)."""
+    if theme not in PALETTE:  # umbra & tubuh: kristal gelap (gaya awal)
+        return crystal_skin(rnd, (36, 30, 50), glow, light=light, veins=veins)
+    P = PALETTE[theme]
     n = fbm(rnd)
-    pts = facets(rnd, 10)
-    L = 1 + light * 0.45
-
-    if theme == "ignis":  # batu basal gosong dengan retakan magma
-        def f(x, y):
-            i, edge = voronoi(pts, x, y)
-            if edge < (1.6 if veins else 1.0):
-                hot = 1 - edge / 1.6
-                return (255, clamp(110 + hot * 120), clamp(20 + hot * 40), clamp(30 + (1 - hot) * 60))
-            k = (0.7 + n(x, y) * 0.6 + pts[i][2] * 0.12) * L
-            if edge < 2.6:  # pinggir lempeng memerah kena panas
-                return shade(mix((40, 30, 30), (120, 40, 20), 1 - (edge - 1) / 1.6), k) + (255,)
-            return shade((38, 32, 34), k) + (255,)
-        return f
-
-    if theme == "glacies":  # es retak, salju di bagian atas
-        def f(x, y):
-            i, edge = voronoi(pts, x, y)
+    mott = fbm(rnd)
+    if belly:
+        # perut: lempeng melintang yang lebar dan terang
+        def fb(x, y):
+            row = y % 8
             v = n(x, y)
-            if light > 0.3 and v > 0.55:  # tumpukan salju
-                k = 0.9 + (v - 0.55) * 0.5
-                return (clamp(235 * k), clamp(242 * k), clamp(250 * k), 255)
-            if edge < (1.0 if veins else 0.6):
-                return (clamp(glow[0] + 60), clamp(glow[1] + 40), 255, 60)
-            k = (0.75 + v * 0.45 + pts[i][2] * 0.1) * L
-            frost = 1 if rnd.random() < 0.04 else 0
-            c = mix((70, 110, 150), (150, 200, 235), v)
-            return shade(c, k + frost * 0.3) + (255,)
-        return f
-
-    if theme == "fulgur":  # batu badai gelap dengan urat petir zig-zag
-        bolts = []
-        for _ in range(3 if veins else 2):
-            x = rnd.uniform(0, CELL)
-            pts2 = []
-            for yy in range(0, CELL + 4, 4):
-                x += rnd.uniform(-4, 4)
-                pts2.append((x % CELL, yy))
-            bolts.append(pts2)
-
-        def near_bolt(x, y):
-            best = 9
-            for b in bolts:
-                for (ax, ay), (bx, by) in zip(b, b[1:]):
-                    if abs(ax - bx) > 10:
-                        continue
-                    vx, vy = bx - ax, by - ay
-                    L2 = vx * vx + vy * vy or 1
-                    u = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / L2))
-                    best = min(best, math.hypot(x - ax - vx * u, y - ay - vy * u))
-            return best
-
-        def f(x, y):
-            d = near_bolt(x, y)
-            if d < 0.8:
-                return (255, 250, 200, 30)
-            if d < 1.8:
-                return (clamp(glow[0]), clamp(glow[1]), clamp(glow[2] * 0.6), 110)
-            v = n(x, y)
-            k = (0.7 + v * 0.5) * L
-            sheen = 1.25 if (x + y * 2) % 23 < 2 else 1
-            return shade((48, 50, 64), k * sheen) + (255,)
-        return f
-
-    if theme == "venenum":  # sisik hijau-hitam belang dengan bintik racun menyala
-        spots = [(rnd.uniform(0, CELL), rnd.uniform(0, CELL), rnd.uniform(1.5, 3.2)) for _ in range(6 if veins else 4)]
-
-        def f(x, y):
-            for sx, sy, r in spots:
-                dx = min(abs(x - sx), CELL - abs(x - sx))
-                dy = min(abs(y - sy), CELL - abs(y - sy))
-                d = math.hypot(dx, dy)
-                if d < r:
-                    return (clamp(glow[0] * 0.8 + 40), clamp(glow[1]), clamp(glow[2] * 0.5), clamp(40 + d / r * 120))
-                if d < r + 1.2:
-                    return (20, 30, 15, 255)
-            v = n(x, y)
-            stripe = math.sin((x * 0.4 + y * 0.9) + v * 4) > 0.3
-            row = (y // 4) % 2
-            sc = ((x + row * 2) % 4 == 0) or (y % 4 == 0)  # garis sisik kecil
-            base = (40, 70, 35) if stripe else (22, 32, 24)
-            k = (0.8 + v * 0.4) * L * (0.8 if sc else 1)
+            base = mix(P["belly"], P["side"], 0.25 + v * 0.3)
+            if row == 0:
+                return shade(P["gap"], 1.4) + (255,)
+            k = 1.08 - row * 0.035 + (v - 0.5) * 0.15
             return shade(base, k) + (255,)
-        return f
+        return fb
+    pts, cw, ch = scale_cells(rnd, P["cols"], P["rows"])
+    # warna dasar: atas = punggung gelap, makin ke bawah makin ke warna sisi
+    t_side = max(0.0, min(1.0, 0.55 - light * 0.9))
+    base = mix(P["back"], P["side"], t_side)
+    # Terra: sebagian sisik berupa lempeng batu
+    stone = [rnd.random() < 0.45 for _ in pts] if theme == "terra" else [False] * len(pts)
+    bolts = []
+    if theme == "fulgur" and veins:
+        for _ in range(2):
+            x0 = rnd.uniform(0, CELL)
+            seg = []
+            for yy in range(0, CELL + 6, 6):
+                x0 += rnd.uniform(-5, 5)
+                seg.append((x0 % CELL, yy))
+            bolts.append(seg)
 
-    if theme == "terra":  # tanah dengan batu-batu tertanam, lumut di atas, retakan amber
-        stones = []
-        while len(stones) < (9 if light > 0 else 7):
-            sx, sy, r = rnd.uniform(0, CELL), rnd.uniform(0, CELL), rnd.uniform(2.5, 5.5)
-            if all(math.hypot(sx - a, sy - b) > r + c for a, b, c in stones):
-                stones.append((sx, sy, r))
-        tone = [rnd.uniform(0.8, 1.15) for _ in stones]
+    def near_bolt(x, y):
+        best = 9
+        for b in bolts:
+            for (ax, ay), (bx, by) in zip(b, b[1:]):
+                if abs(ax - bx) > 12:
+                    continue
+                vx, vy = bx - ax, by - ay
+                u = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy or 1)))
+                best = min(best, math.hypot(x - ax - vx * u, y - ay - vy * u))
+        return best
 
-        def f(x, y):
-            v = n(x, y)
-            for (sx, sy, r), t in zip(stones, tone):
-                dx = min(abs(x - sx), CELL - abs(x - sx))
-                dy = min(abs(y - sy), CELL - abs(y - sy))
-                d = math.hypot(dx * 1.1, dy)
-                if d < r:
-                    hl = 1.25 if (x - sx) + (y - sy) < -r * 0.6 else (0.75 if (x - sx) + (y - sy) > r * 0.6 else 1)
-                    g = clamp(115 * t * hl * L + v * 20)
-                    return (g, clamp(g * 0.97), clamp(g * 0.92), 255)
-                if d < r + 1:
-                    return shade((45, 33, 22), L) + (255,)
-            i, edge = voronoi(pts, x, y)
-            if veins and edge < 0.8:
-                return (clamp(glow[0]), clamp(glow[1] * 0.8), 40, 70)
-            if light > 0.3 and v > 0.58:  # lumut
-                return shade((70, 105, 40), 0.8 + v * 0.4) + (255,)
-            dirt = mix((70, 48, 30), (110, 78, 48), v)
-            grain = 0.85 if rnd.random() < 0.15 else 1
-            return shade(dirt, L * grain) + (255,)
-        return f
+    def f(x, y):
+        i, edge, dx, dy = scale_at(pts, cw, ch, x, y)
+        v = n(x, y)
+        m = mott(x, y)
+        gap = edge < 0.16
+        if bolts and near_bolt(x, y) < 0.9:
+            return (255, 245, 190, 40)
+        if gap:
+            if veins and theme in ("ignis", "terra", "glacies", "aqua") and m > 0.45:
+                hot = 0.6 + 0.3 * v
+                return (clamp(glow[0] * hot + 10), clamp(glow[1] * hot + 5), clamp(glow[2] * hot), 150)
+            return shade(mix(base, P["gap"], 0.65), 0.9 + v * 0.3) + (255,)
+        c = base
+        if stone[i]:
+            g = 88 + pts[i][2] * 18
+            c = (g, g * 0.96, g * 0.9)
+        # belang/bercak alami dari noise (bukan pola teratur)
+        if theme == "venenum" and m > 0.56:
+            c = mix(c, (12, 18, 10), 0.65)
+        if theme == "ignis" and m > 0.6:
+            c = mix(c, (20, 14, 14), 0.6)
+        if theme == "fulgur" and m > 0.58:
+            c = mix(c, (80, 84, 120), 0.5)
+        if theme == "aqua" and m > 0.6:
+            c = mix(c, (10, 40, 60), 0.5)
+        # tiap sisik membulat: atas terang, bawah gelap, tepi bawah paling gelap (bayangan tumpukan)
+        k = 1.0 + pts[i][2] * 0.07 + (v - 0.5) * 0.18
+        k += -dy * 0.35
+        if edge < 0.32 and dy > 0:
+            k -= 0.18
+        if dx * dx + (dy + 0.25) ** 2 < 0.04:  # kilau kecil di puncak sisik
+            k += 0.22 if theme in ("aqua", "glacies", "fulgur") else 0.1
+        k *= 1 + light * 0.3
+        rgb = shade(c, k)
+        if theme == "glacies" and light > 0.3 and m > 0.52:  # bunga es / salju tipis
+            rgb = mix(rgb, (236, 244, 252), min(1, (m - 0.52) * 5))
+        if theme == "terra" and light > 0.2 and m > 0.6 and not stone[i]:  # lumut di bagian atas
+            rgb = mix(rgb, (66, 96, 40), min(1, (m - 0.6) * 5))
+        if theme == "venenum" and veins and m < 0.3 and dy < 0:  # bintik racun hanya di bagian urat
+            return (clamp(glow[0] * 0.8 + 30), clamp(glow[1]), clamp(glow[2] * 0.4), 90)
+        return (clamp(rgb[0]), clamp(rgb[1]), clamp(rgb[2]), 255)
 
-    if theme == "aqua":  # sisik ikan tumpang tindih, basah mengilap
-        def f(x, y):
-            row = y // 6
-            ox = 4 if row % 2 else 0
-            cx = ((x + ox) // 8) * 8 + 4 - ox
-            cy = row * 6
-            d = math.hypot(x - cx, (y - cy) * 1.2)
-            v = n(x, y)
-            if d > 5.4:  # celah antar sisik
-                return shade((10, 40, 55), L) + (255,)
-            t = d / 5.4
-            if veins and t > 0.82:
-                return (clamp(glow[0] * 0.6 + 60), clamp(glow[1]), clamp(glow[2]), 80)
-            base = mix((40, 150, 160), (15, 70, 100), t)
-            k = (0.85 + v * 0.3) * L
-            if t < 0.25 and (x - cx) < 0:  # kilau basah
-                k *= 1.5
-            if rnd.random() < 0.006:
-                return (255, 245, 230, 140)  # mutiara kecil
-            return shade(base, k) + (255,)
-        return f
-
-    # umbra & tubuh: kristal gelap
-    return crystal_skin(rnd, (36, 30, 50), glow, light=light, veins=veins)
+    return f
 
 
 def theme_horn(theme, rnd, glow, top=False):
-    """Tanduk/kristal per tema. Terra pakai batu, Ignis obsidian berpijar, lainnya kaca berwarna."""
+    """Tanduk/sirip: gradasi pangkal gelap ke ujung terang dengan guratan memanjang, bukan pola kotak-kotak."""
+    n = fbm(rnd)
+    streak = [rnd.uniform(-1, 1) for _ in range(CELL)]
     if theme == "terra":
-        n = fbm(rnd)
+        lo, hi = (70, 64, 56), (150, 142, 128)
+    elif theme == "ignis":
+        lo, hi = (30, 18, 18), (90, 50, 36)
+    elif theme == "umbra" or theme not in PALETTE:
+        lo, hi = shade(glow, 0.35), shade(glow, 1.0)
+    else:
+        lo = mix(PALETTE[theme]["back"], (20, 20, 24), 0.4)
+        hi = mix(PALETTE[theme]["belly"], glow, 0.35)
 
-        def f(x, y):
-            v = n(x, y)
-            g = clamp(90 + v * 70 + (20 if x < 12 else 0))
-            if abs((x * 2 + y) % 17 - 8) < 1 and y > 6:
-                return (clamp(glow[0]), clamp(glow[1] * 0.8), 40, 80)
-            return (g, clamp(g * 0.93), clamp(g * 0.85), 255)
-        return f
-    if theme == "ignis":
-        def f(x, y):
-            t = y / CELL if not top else (abs(x - 16) + abs(y - 16)) / 32
-            if (x + y * 3) % 13 < 1 or t < 0.12:
-                return (255, clamp(150 + (1 - t) * 90), 60, 40)
-            k = 0.6 + (1 - t) * 0.5
-            return (clamp(60 * k + 30), clamp(20 * k), clamp(25 * k), 255)
-        return f
-    return crystal_glass(rnd, glow, top)
+    def f(x, y):
+        t = 1 - y / (CELL - 1) if not top else 1 - (abs(x - 15.5) + abs(y - 15.5)) / 31
+        v = n(x, y)
+        c = mix(lo, hi, max(0, min(1, t * 0.85 + (v - 0.5) * 0.3)))
+        k = 1 + streak[x] * 0.08 + (0.12 if x < 6 else (-0.12 if x > 25 else 0))
+        rgb = shade(c, k)
+        if theme == "ignis" and t > 0.82:
+            return (255, clamp(140 + v * 80), 50, 60)  # ujung membara
+        if theme in ("glacies", "aqua", "fulgur", "venenum", "umbra") or theme not in PALETTE:
+            if t > 0.86:
+                return (clamp(rgb[0] + 30), clamp(rgb[1] + 30), clamp(rgb[2] + 30), 120)  # ujung sedikit berpendar
+        return (clamp(rgb[0]), clamp(rgb[1]), clamp(rgb[2]), 255)
+
+    return f
 
 
 def texture(path, glow, seed, theme="umbra"):
@@ -882,7 +891,7 @@ def texture(path, glow, seed, theme="umbra"):
     paint(img, "skin_c", sk(light=0.1))
     paint(img, "skin_top", sk(light=0.6))
     paint(img, "dark", sk(light=-0.5))
-    paint(img, "belly", sk(light=-0.4))
+    paint(img, "belly", sk(light=-0.4, belly=True))
     paint(img, "vein_a", sk(veins=True))
     paint(img, "vein_b", sk(light=-0.2, veins=True))
     paint(img, "vein_top", sk(light=0.5, veins=True))
@@ -914,8 +923,8 @@ def texture(path, glow, seed, theme="umbra"):
         i, edge = voronoi(pts, x, y)
         k = pts[i][2] * 25
         if edge < 1.5:
-            return (clamp(90 + k), 10, 25, 255)
-        return (clamp(170 + k), clamp(30 + k * 0.3), clamp(50 + k * 0.4), 255)
+            return (clamp(60 + k), 12, 22, 255)
+        return (clamp(125 + k), clamp(30 + k * 0.3), clamp(42 + k * 0.4), 255)
 
     paint(img, "flesh", flesh)
 

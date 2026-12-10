@@ -29,8 +29,8 @@
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "(0.3 * (1 - variable.particle_age / variable.particle_lifetime)) * 2.236",
-     "(0.3 * (1 - variable.particle_age / variable.particle_lifetime)) * 2.236"
+     "(0.42 * (1 - variable.particle_age / variable.particle_lifetime)) * 3.624",
+     "(0.42 * (1 - variable.particle_age / variable.particle_lifetime)) * 3.624"
     ],
     "facing_camera_mode": "rotate_xyz",
     "uv": {
@@ -57,6 +57,10 @@
    "minecraft:emitter_shape_sphere": {
     "radius": 0.33540000000000003,
     "direction": "outwards"
+   },
+   "minecraft:particle_initial_spin": {
+    "rotation": "math.random(0, 360)",
+    "rotation_rate": "math.random(-200, 200)"
    }
   }
  }

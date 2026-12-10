@@ -29,8 +29,8 @@
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "(0.9 * math.min(1, variable.particle_age / variable.particle_lifetime * 8)) * 2.236",
-     "(0.9 * math.min(1, variable.particle_age / variable.particle_lifetime * 8)) * 2.236"
+     "(0.9 * math.min(1, variable.particle_age / variable.particle_lifetime * 8)) * 3.624",
+     "(0.9 * math.min(1, variable.particle_age / variable.particle_lifetime * 8)) * 3.624"
     ],
     "facing_camera_mode": "lookat_xyz",
     "uv": {

@@ -1,5 +1,5 @@
 import { EntityDamageCause, system } from "@minecraft/server";
-import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX } from "./config.js";
+import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX, VANILLA as V } from "./config.js";
 import {
   add,
   center,
@@ -19,6 +19,8 @@ import {
   tintedRing,
   tintedDir,
   tintedScatter,
+  shake,
+  vanilla,
 } from "./util.js";
 
 /**
@@ -168,7 +170,10 @@ function fireBreath(ctx) {
     }
     const end = add(from, scale(dir, reach));
     tinted(dim, P.smoke, end, color(slot));
+    if (wave % 2 === 1) vanilla(dim, V.lava, end);
     if (wave === 5) {
+      vanilla(dim, V.boom, end);
+      shake(dim, end, 10 * A, 0.25, 0.4);
       tinted(dim, P.burst, end, color(slot));
       tinted(dim, P.streak, end, color(slot));
       tintedScatter(dim, P.ember, end, 1, color(slot), 3);
@@ -203,6 +208,8 @@ function iceSpike(ctx) {
   });
   later(12, () => {
     playLayered(dim, SFX.ice, spot, 2.5, 0.8);
+    vanilla(dim, V.wind, flat(spot, 0.5));
+    shake(dim, spot, 8 * A, 0.2, 0.3);
     for (let y = 0; y < 3.2 * A; y += 0.5 * A) tinted(dim, P.burst, { x: spot.x, y: spot.y + y, z: spot.z }, color(slot));
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
@@ -272,6 +279,9 @@ function lightning(ctx) {
     tinted(dim, P.streak, flat(spot, 0.5), WHITE);
     tinted(dim, P.crack, ground(spot), darker(color(slot), 0.8));
     playLayered(dim, SFX.thunder, spot, 4, 1);
+    vanilla(dim, V.boom, flat(spot, 0.5));
+    vanilla(dim, V.crit, flat(spot, 1));
+    shake(dim, spot, 14 * A, 0.45, 0.5);
     later(3, () => tintedScatter(dim, P.bolt, flat(spot, 0.6), 1.5, color(slot), 6));
     for (const e of enemies) {
       if (!isAlive(e) || distance(e.location, spot) > 2.8 * A) continue;
@@ -334,6 +344,9 @@ function earth(ctx) {
   if (near.length > 0) {
     const c = body.location;
     playLayered(dim, SFX.slam, c, 3, 0.6);
+    vanilla(dim, V.roar, flat(c, 0.5));
+    vanilla(dim, V.boom, flat(c, 0.5));
+    shake(dim, c, 10 * SCALE, 0.6, 0.7);
     tinted(dim, P.shockwave, flat(c, 0.2), color(slot));
     tinted(dim, P.ring, flat(c, 0.15), color(slot));
     tinted(dim, P.crack, ground(c), darker(color(slot), 0.7));
@@ -370,6 +383,8 @@ function earth(ctx) {
   });
   later(6, () => {
     playLayered(dim, SFX.rockHit, to, 2, 0.8);
+    vanilla(dim, V.boom, to);
+    shake(dim, to, 8 * A, 0.3, 0.4);
     tinted(dim, P.streak, to, color(slot));
     tinted(dim, P.crack, ground({ x: to.x, y: to.y - 0.9, z: to.z }), darker(color(slot), 0.7));
     tinted(dim, P.rock, to, color(slot));
@@ -455,6 +470,8 @@ function voidPulse(ctx) {
     tintedLine(dim, P.spark, mouth(head, e), center(e), color(slot), 1.2);
   }
   playLayered(dim, SFX.void, c, 3, 0.7);
+  vanilla(dim, V.sonic, flat(c, 1));
+  shake(dim, c, 14 * SCALE, 0.35, 0.6);
   tinted(dim, P.flash, flat(c, 3 * SCALE), color(slot));
   tinted(dim, P.shockwave, flat(c, 0.6), color(slot));
   tinted(dim, P.streak, flat(c, 3 * SCALE), color(slot));
@@ -488,6 +505,10 @@ export function sevenfoldRoar(hydra, enemies) {
   });
   later(30, () => {
     playLayered(dim, SFX.ultimate, c, 5, 0.6);
+    vanilla(dim, V.sonic, flat(c, 1));
+    vanilla(dim, V.roar, flat(c, 1));
+    for (let i = 0; i < 4; i++) later(i * 4, () => vanilla(dim, V.boom, flat(c, 2 + i * 2)));
+    shake(dim, c, 20 * SCALE, 0.9, 1.5);
     tinted(dim, P.flash, flat(c, 6 * SCALE), HEADS[6].color);
     tinted(dim, P.flash, flat(c, 6 * SCALE), WHITE);
     tinted(dim, P.crack, ground(c), HEADS[6].color);

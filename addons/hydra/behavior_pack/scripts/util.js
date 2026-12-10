@@ -152,3 +152,31 @@ export function safe(label, fn) {
     return undefined;
   }
 }
+
+/** Partikel vanilla (ID sudah dicek ke bedrock-samples). Tidak diwarnai. */
+export function vanilla(dimension, id, location) {
+  try {
+    dimension.spawnParticle(id, location);
+  } catch {
+    // di luar chunk termuat: abaikan
+  }
+}
+
+/** Guncang kamera pemain di sekitar titik; makin dekat makin kuat. */
+export function shake(dimension, location, radius, intensity, seconds = 0.5) {
+  let players = [];
+  try {
+    players = dimension.getPlayers({ location, maxDistance: radius });
+  } catch {
+    return;
+  }
+  for (const p of players) {
+    const k = 1 - Math.min(1, Math.hypot(p.location.x - location.x, p.location.z - location.z) / radius) * 0.7;
+    const v = Math.max(0.05, Math.min(1, intensity * k)).toFixed(2);
+    try {
+      p.runCommand(`camerashake add @s ${v} ${seconds} positional`);
+    } catch {
+      // perintah gagal: abaikan
+    }
+  }
+}

@@ -29,8 +29,8 @@
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "(0.12 + variable.particle_random_1 * 0.12) * 2.236",
-     "(0.12 + variable.particle_random_1 * 0.12) * 2.236"
+     "(0.12 + variable.particle_random_1 * 0.12) * 3.624",
+     "(0.12 + variable.particle_random_1 * 0.12) * 3.624"
     ],
     "facing_camera_mode": "rotate_xyz",
     "uv": {

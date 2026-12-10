@@ -199,3 +199,13 @@ export const PARTICLES = {
 
 /** Lama fase charge tiap kepala (tick) sebelum serangan keluar. */
 export const CHARGE_TICKS = [12, 8, 10, 8, 10, 8, 14];
+
+/** Partikel vanilla untuk benturan besar (dicek ada di bedrock-samples resource_pack/particles). */
+export const VANILLA = {
+  boom: "minecraft:explosion_manual",
+  sonic: "minecraft:sonic_explosion",
+  roar: "minecraft:knockback_roar_particle",
+  wind: "minecraft:wind_explosion_emitter",
+  lava: "minecraft:lava_particle",
+  crit: "minecraft:critical_hit_emitter",
+};
