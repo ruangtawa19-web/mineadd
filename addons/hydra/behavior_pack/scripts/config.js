@@ -11,7 +11,7 @@ export const IDS = {
   hydraFamily: "mineadd_hydra",
 };
 
-export const ACT = { none: 0, roar: 1, stomp: 2, flinch: 3, tailSweep: 4, collapse: 5 };
+export const ACT = { none: 0, roar: 1, stomp: 2, flinch: 3, tailSweep: 4, collapse: 5, leap: 6, spin: 7, rearRoar: 8, stompChain: 9, spikeArch: 10 };
 
 export const PROP = {
   // tubuh

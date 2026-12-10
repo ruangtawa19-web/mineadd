@@ -20,7 +20,12 @@
     "stomp": "animation.mineadd.hydra.stomp",
     "flinch": "animation.mineadd.hydra.flinch",
     "tail_sweep": "animation.mineadd.hydra.tail_sweep",
-    "collapse": "animation.mineadd.hydra.collapse"
+    "collapse": "animation.mineadd.hydra.collapse",
+    "leap": "animation.mineadd.hydra.leap",
+    "spin": "animation.mineadd.hydra.spin",
+    "rear_roar": "animation.mineadd.hydra.rear_roar",
+    "stomp_chain": "animation.mineadd.hydra.stomp_chain",
+    "spike_arch": "animation.mineadd.hydra.spike_arch"
    },
    "scripts": {
     "pre_animation": [
@@ -44,6 +49,21 @@
      },
      {
       "collapse": "query.property('mineadd:act') == 5"
+     },
+     {
+      "leap": "query.property('mineadd:act') == 6"
+     },
+     {
+      "spin": "query.property('mineadd:act') == 7"
+     },
+     {
+      "rear_roar": "query.property('mineadd:act') == 8"
+     },
+     {
+      "stomp_chain": "query.property('mineadd:act') == 9"
+     },
+     {
+      "spike_arch": "query.property('mineadd:act') == 10"
      }
     ]
    },

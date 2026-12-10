@@ -40,6 +40,9 @@ export function toLocal(body, p) {
 
 /** Animasi reaksi tubuh (lihat ACT). Kembali ke 0 setelah `ticks`. */
 export function bodyAct(h, kind, ticks) {
+  // animasi skill tubuh (6..10) tidak boleh dipotong raung/hentak biasa dari kepala; tumbang tetap menang
+  if (kind >= 6) h.actLock = system.currentTick + ticks;
+  else if (kind !== ACT.collapse && (h.actLock ?? 0) > system.currentTick) return;
   const token = (h.actToken = (h.actToken ?? 0) + 1);
   safe("act", () => h.body.setProperty(PROP.act, kind));
   system.runTimeout(() => {
@@ -147,7 +150,7 @@ export function bodyAttacks(h, enemies, dt) {
   const dim = body.dimension;
   if (h.charging > 0) return chargeTick(h, enemies);
   h.bodyCd -= dt;
-  if (h.bodyCd > 0) return;
+  if (h.bodyCd > 0 || (h.actLock ?? 0) > system.currentTick) return; // sedang memakai skill tubuh
   const near = enemies.filter((e) => isAlive(e)).map((e) => ({ e, l: toLocal(body, e.location) }));
 
   // hentakan: musuh di bawah perut / di antara kaki

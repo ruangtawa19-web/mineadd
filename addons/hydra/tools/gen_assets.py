@@ -400,6 +400,22 @@ BOUNCE = "(variable.act_t > 0.53 ? math.sin((variable.act_t - 0.53) * 900) * mat
 FLINCH = "(math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))"
 SWEEP = "(variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))"
 FALL = "math.clamp(variable.act_t / 1.6, 0, 1)"
+# Skill tubuh (act 6..10). Posisi torso sengaja kecil: kepala menunggang seat entity, bukan bone,
+# jadi torso yang naik/turun/miring jauh akan membuat pangkal leher terlihat lepas.
+def _seg(a, b, fade_in=0.15, fade_out=0.15):
+    return f"(math.clamp((variable.act_t - {a}) / {fade_in}, 0, 1) * (1 - math.clamp((variable.act_t - {b}) / {fade_out}, 0, 1)))"
+LEAP_CROUCH = _seg(0, 0.95, 0.7, 0.1)
+LEAP_AIR = _seg(1.0, 2.15, 0.15, 0.12)
+LEAP_LAND = "(variable.act_t > 2.25 ? math.exp(-(variable.act_t - 2.25) * 3.5) * math.clamp((variable.act_t - 2.25) / 0.06, 0, 1) : 0)"
+SPIN = _seg(0, 2.7, 0.3, 0.4)
+REAR = _seg(0, 1.8, 0.4, 0.4)
+MS_U = "math.mod(variable.act_t, 1.2)"
+MS_K = "math.floor(variable.act_t / 1.2)"
+MS_ENV = f"(math.clamp({MS_U} / 0.4, 0, 1) * (1 - math.clamp(({MS_U} - 0.45) / 0.08, 0, 1)))"
+MS_L = f"({MS_K} != 1 ? 1 : 0)"
+MS_R = f"({MS_K} >= 1 ? 1 : 0)"
+ARCH = _seg(0, 1.35, 0.3, 0.3)
+ARCH_POP = "(variable.act_t > 0.35 ? math.exp(-(variable.act_t - 0.35) * 5) * math.clamp((variable.act_t - 0.35) / 0.05, 0, 1) : 0)"
 # Gigitan menukik: rear = ancang-ancang mundur, plunge = turun ke tanah dan bertahan, lalu naik lagi
 DIVE_REAR = "(math.clamp(variable.dive_t / 0.25, 0, 1) * (1 - math.clamp((variable.dive_t - 0.25) / 0.2, 0, 1)))"
 DIVE_ENV = "(math.clamp((variable.dive_t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((variable.dive_t - 2.6) / 0.6, 0, 1)))"
@@ -516,6 +532,56 @@ def animations():
             **{leg: {"rotation": [f"{a} * {FALL}", 0, f"{b} * {FALL}"]} for leg, a, b in (("leg_fl", -50, -20), ("leg_fr", -50, 20), ("leg_bl", 50, -20), ("leg_br", 50, 20))},
             **{knee: {"rotation": [f"{a} * {FALL}", 0, 0]} for knee, a in (("knee_fl", 80), ("knee_fr", 80), ("knee_bl", -60), ("knee_br", -60))},
             "tail": {"rotation": [f"12 * {FALL}", 0, 0]}, "tail3": {"rotation": [f"8 * {FALL}", 0, 0]}}},
+        # 6 Lompatan Bumi: jongkok mengumpulkan tenaga, kaki menjulur di udara, mendarat dengan lutut menekuk
+        "animation.mineadd.hydra.leap": {"loop": True, "bones": {
+            "torso": {"rotation": [f"7 * {LEAP_CROUCH} - 9 * {LEAP_AIR} + 6 * {LEAP_LAND}", 0, 0],
+                      "position": [0, f"-2.5 * {LEAP_CROUCH} - 2.5 * {LEAP_LAND}", 0]},
+            "leg_fl": {"rotation": [f"-14 * {LEAP_CROUCH} - 48 * {LEAP_AIR} - 10 * {LEAP_LAND}", 0, f"-6 * {LEAP_LAND}"]},
+            "leg_fr": {"rotation": [f"-14 * {LEAP_CROUCH} - 48 * {LEAP_AIR} - 10 * {LEAP_LAND}", 0, f"6 * {LEAP_LAND}"]},
+            "knee_fl": {"rotation": [f"38 * {LEAP_CROUCH} + 22 * {LEAP_AIR} + 45 * {LEAP_LAND}", 0, 0]},
+            "knee_fr": {"rotation": [f"38 * {LEAP_CROUCH} + 22 * {LEAP_AIR} + 45 * {LEAP_LAND}", 0, 0]},
+            "leg_bl": {"rotation": [f"22 * {LEAP_CROUCH} + 42 * {LEAP_AIR} + 18 * {LEAP_LAND}", 0, 0]},
+            "leg_br": {"rotation": [f"22 * {LEAP_CROUCH} + 42 * {LEAP_AIR} + 18 * {LEAP_LAND}", 0, 0]},
+            "knee_bl": {"rotation": [f"-40 * {LEAP_CROUCH} - 25 * {LEAP_AIR} - 40 * {LEAP_LAND}", 0, 0]},
+            "knee_br": {"rotation": [f"-40 * {LEAP_CROUCH} - 25 * {LEAP_AIR} - 40 * {LEAP_LAND}", 0, 0]},
+            "tail": {"rotation": [f"-10 * {LEAP_CROUCH} - 16 * {LEAP_AIR} + 10 * {LEAP_LAND}", 0, 0]},
+            "tail3": {"rotation": [f"-10 * {LEAP_AIR} + 8 * {LEAP_LAND}", 0, 0]},
+            "tail5": {"rotation": [f"-8 * {LEAP_AIR}", 0, 0]},
+            "spikes": {"scale": f"1 + 0.1 * {LEAP_CROUCH} + 0.15 * {LEAP_LAND}"}}},
+        # 7 Ekor Berputar: badan diputar script (setRotation); di sini ekor terentang lurus dan tertinggal di belakang putaran
+        "animation.mineadd.hydra.spin": {"loop": True, "bones": {
+            **{name: {"rotation": [f"{-6 if k == 0 else 3} * {SPIN}", f"-{6 + k * 3} * {SPIN}", 0]} for k, name in enumerate(("tail", "tail2", "tail3", "tail4", "tail5", "tail6"))},
+            "torso": {"rotation": [0, f"-5 * {SPIN}", f"7 * {SPIN}"], "position": [0, f"-1 * {SPIN}", 0]},
+            **{leg: {"rotation": [f"math.sin(variable.act_t * 720 + {ph}) * 18 * {SPIN}", 0, 0],
+                     "position": [0, f"math.max(0, math.sin(variable.act_t * 720 + {ph})) * 2 * {SPIN}", 0]}
+               for leg, ph in (("leg_fl", 0), ("leg_br", 0), ("leg_fr", 180), ("leg_bl", 180))}}},
+        # 8 Raungan Pengusir: kaki depan terangkat tinggi, ekor menegang, duri punggung mekar, badan bergetar
+        "animation.mineadd.hydra.rear_roar": {"loop": True, "bones": {
+            "torso": {"rotation": [f"-10 * {REAR}", f"math.sin(query.life_time * 2400) * 0.6 * {REAR}", f"math.sin(query.life_time * 1900) * 1.2 * {REAR}"],
+                      "position": [0, f"2.5 * {REAR}", 0]},
+            "leg_fl": {"rotation": [f"-58 * {REAR}", 0, f"-8 * {REAR}"]}, "leg_fr": {"rotation": [f"-58 * {REAR}", 0, f"8 * {REAR}"]},
+            "knee_fl": {"rotation": [f"62 * {REAR}", 0, 0]}, "knee_fr": {"rotation": [f"62 * {REAR}", 0, 0]},
+            "leg_bl": {"rotation": [f"16 * {REAR}", 0, 0]}, "leg_br": {"rotation": [f"16 * {REAR}", 0, 0]},
+            "knee_bl": {"rotation": [f"-24 * {REAR}", 0, 0]}, "knee_br": {"rotation": [f"-24 * {REAR}", 0, 0]},
+            "tail": {"rotation": [f"-22 * {REAR}", f"math.sin(query.life_time * 1500) * 4 * {REAR}", 0]},
+            "tail3": {"rotation": [f"-10 * {REAR}", 0, 0]}, "tail5": {"rotation": [f"-8 * {REAR}", 0, 0]},
+            "spikes": {"scale": f"1 + 0.25 * {REAR}"}}},
+        # 9 Hentakan Beruntun: kiri, kanan, lalu keduanya; badan miring ke kaki yang menghentak
+        "animation.mineadd.hydra.stomp_chain": {"loop": True, "bones": {
+            "torso": {"rotation": [f"-9 * {MS_ENV} * math.max({MS_L}, {MS_R})", 0, f"5 * {MS_ENV} * ({MS_R} - {MS_L})"],
+                      "position": [0, f"2.5 * {MS_ENV} * math.max({MS_L}, {MS_R})", 0]},
+            "leg_fl": {"rotation": [f"-44 * {MS_ENV} * {MS_L}", 0, 0]}, "leg_fr": {"rotation": [f"-44 * {MS_ENV} * {MS_R}", 0, 0]},
+            "knee_fl": {"rotation": [f"50 * {MS_ENV} * {MS_L}", 0, 0]}, "knee_fr": {"rotation": [f"50 * {MS_ENV} * {MS_R}", 0, 0]},
+            "tail": {"rotation": [f"8 * {MS_ENV}", f"10 * {MS_ENV} * ({MS_L} - {MS_R})", 0]}}},
+        # 10 Duri Punggung: punggung melengkung, kaki merenggang, duri mekar besar lalu "meletus"
+        "animation.mineadd.hydra.spike_arch": {"loop": True, "bones": {
+            "torso": {"rotation": [f"6 * {ARCH}", 0, f"math.sin(query.life_time * 2600) * 1.5 * {ARCH_POP}"], "position": [0, f"1.5 * {ARCH}", 0]},
+            "spikes": {"scale": f"1 + 0.45 * {ARCH} + 0.25 * {ARCH_POP}"},
+            "leg_fl": {"rotation": [0, 0, f"-14 * {ARCH}"]}, "leg_fr": {"rotation": [0, 0, f"14 * {ARCH}"]},
+            "leg_bl": {"rotation": [0, 0, f"-12 * {ARCH}"]}, "leg_br": {"rotation": [0, 0, f"12 * {ARCH}"]},
+            "knee_fl": {"rotation": [f"20 * {ARCH}", 0, 0]}, "knee_fr": {"rotation": [f"20 * {ARCH}", 0, 0]},
+            "tail": {"rotation": [f"-14 * {ARCH}", 0, 0]}, "tail2": {"rotation": [f"-6 * {ARCH}", 0, 0]},
+            "tail6": {"rotation": [f"-14 * {ARCH}", f"math.sin(query.life_time * 1700) * 10 * {ARCH}", 0]}}},
         "animation.mineadd.hydra.flinch": {"loop": True, "bones": {
             "torso": {"rotation": [f"4 * {FLINCH}", f"math.sin(variable.act_t * 1300) * 3 * {FLINCH}", f"math.sin(variable.act_t * 1700) * 5 * {FLINCH}"],
                       "position": [f"math.sin(variable.act_t * 2100) * 0.8 * {FLINCH}", f"-1.2 * {FLINCH}", 0]},
@@ -568,10 +634,13 @@ def body_client_entity():
             "walk": "animation.mineadd.hydra.walk", "tail": "animation.mineadd.hydra.tail", "breathe": "animation.mineadd.hydra.idle_body",
             "roar": "animation.mineadd.hydra.roar", "stomp": "animation.mineadd.hydra.stomp", "flinch": "animation.mineadd.hydra.flinch",
             "tail_sweep": "animation.mineadd.hydra.tail_sweep", "collapse": "animation.mineadd.hydra.collapse",
+            "leap": "animation.mineadd.hydra.leap", "spin": "animation.mineadd.hydra.spin", "rear_roar": "animation.mineadd.hydra.rear_roar",
+            "stomp_chain": "animation.mineadd.hydra.stomp_chain", "spike_arch": "animation.mineadd.hydra.spike_arch",
         },
         "scripts": {
             "pre_animation": [f"variable.act_t = {act} == 0 ? 0 : variable.act_t + query.delta_time;"],
-            "animate": ["walk", "tail", "breathe", {"roar": f"{act} == 1"}, {"stomp": f"{act} == 2"}, {"flinch": f"{act} == 3"}, {"tail_sweep": f"{act} == 4"}, {"collapse": f"{act} == 5"}],
+            "animate": ["walk", "tail", "breathe", {"roar": f"{act} == 1"}, {"stomp": f"{act} == 2"}, {"flinch": f"{act} == 3"}, {"tail_sweep": f"{act} == 4"}, {"collapse": f"{act} == 5"},
+                        {"leap": f"{act} == 6"}, {"spin": f"{act} == 7"}, {"rear_roar": f"{act} == 8"}, {"stomp_chain": f"{act} == 9"}, {"spike_arch": f"{act} == 10"}],
         },
         "render_controllers": ["controller.render.mineadd.hydra"],
         "spawn_egg": {"base_color": "#2f4a33", "overlay_color": "#8a2be2"},
@@ -1066,7 +1135,7 @@ def patch_behavior(S):
     # langkah besar: naik bukit kecil tanpa melompat
     step = r1(min(0.5625 * S, 3.0))
     c["minecraft:variable_max_auto_step"] = {"base_value": step, "controlled_value": step, "jump_prevented_value": step}
-    d["minecraft:entity"]["description"]["properties"]["mineadd:act"] = {"type": "int", "range": [0, 5], "default": 0, "client_sync": True}
+    d["minecraft:entity"]["description"]["properties"]["mineadd:act"] = {"type": "int", "range": [0, 10], "default": 0, "client_sync": True}
     for seat, pos in zip(c["minecraft:rideable"]["seats"], SEATS):
         seat["position"] = [r1(x * S) for x in pos]
     write_json(p, d)

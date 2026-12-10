@@ -857,7 +857,7 @@ export const BODY_SKILLS = [
     const dim = body.dimension;
     const t = enemies.find((e) => isAlive(e));
     if (!t) return false;
-    bodyAct(h, ACT.roar, 20);
+    bodyAct(h, ACT.leap, 68); // jongkok 1 dtk, melayang, mendarat di tick 45
     warn(dim, t.location, 4 * A, RED);
     playLayered(dim, ["mob.ravager.roar", "mob.enderdragon.flap"], body.location, 6, 0.5);
     later(20, () => {
@@ -867,7 +867,6 @@ export const BODY_SKILLS = [
     });
     later(45, () => {
       const c = body.location;
-      bodyAct(h, ACT.stomp, 22);
       blast(dim, c, 4 * A, EARTH, "crush");
       vanilla(dim, V.roar, flat(c, 1));
       playLayered(dim, ["mace.heavy_smash_ground", "random.explode", "mob.warden.dig"], c, 6, 0.4);
@@ -885,11 +884,14 @@ export const BODY_SKILLS = [
     const dim = body.dimension;
     playLayered(dim, ["mob.enderdragon.flap", "mob.ravager.roar"], body.location, 5, 0.6);
     warn(dim, body.location, 6 * A, RED);
-    for (let k = 0; k < 2; k++) later(10 + k * 28, () => bodyAct(h, ACT.tailSweep, 28));
-    // tiap 3 tick, ujung ekor menyapu sudut berbeda; kena siapa pun dalam radius ekor
+    bodyAct(h, ACT.spin, 64);
+    // badan benar-benar diputar satu putaran penuh (kepala ikut karena yaw kepala disamakan tiap tick di hydra.js)
+    const yaw0 = body.getRotation().y;
+    repeat(54, 1, (i) => safe("spin", () => body.setRotation({ x: 0, y: yaw0 + (i + 1) * (360 / 54) })), 10);
+    // tiap 3 tick, ujung ekor (di belakang badan) menyapu; kena siapa pun dalam radius ekor
     const hitIds = new Set();
     repeat(18, 3, (i) => {
-      const yaw = body.getRotation().y + i * 40;
+      const yaw = yaw0 + (i + 1) * 20;
       const tip = localToWorld(body.location, yaw, { x: 0, y: 1.5 * SCALE, z: -9 * SCALE });
       fx(dim, P.streak, tip, WHITE);
       fx(dim, P.dust, { x: tip.x, y: body.location.y + 0.4, z: tip.z }, EARTH);
@@ -908,7 +910,7 @@ export const BODY_SKILLS = [
     const body = h.body;
     const dim = body.dimension;
     const c = body.location;
-    bodyAct(h, ACT.roar, 40);
+    bodyAct(h, ACT.rearRoar, 46);
     playLayered(dim, ["mob.enderdragon.growl", "mob.warden.roar", "mob.ravager.roar"], c, 7, 0.4);
     vanilla(dim, V.roar, flat(c, 2));
     vanilla(dim, V.sonic, flat(c, 3 * SCALE));
@@ -927,9 +929,9 @@ export const BODY_SKILLS = [
   { name: "Hentakan Beruntun", run(h, enemies, bodyAct) {
     const body = h.body;
     const dim = body.dimension;
+    bodyAct(h, ACT.stompChain, 72); // kiri, kanan, lalu keduanya; tiap hentakan 24 tick, kaki turun di tick ke-9
     for (let k = 0; k < 3; k++) {
       later(k * 24, () => {
-        bodyAct(h, ACT.stomp, 22);
         playLayered(dim, ["mob.ravager.roar"], body.location, 4, 0.6 + k * 0.1);
       });
       later(k * 24 + 9, () => {
@@ -948,7 +950,7 @@ export const BODY_SKILLS = [
     const body = h.body;
     const dim = body.dimension;
     const c = body.location;
-    bodyAct(h, ACT.roar, 30);
+    bodyAct(h, ACT.spikeArch, 34);
     playLayered(dim, ["break.amethyst_cluster", "mob.wither.shoot"], c, 6, 0.5);
     const back = flat(c, 5 * SCALE);
     repeat(6, 2, () => fx(dim, P.shard, back, color(6)));

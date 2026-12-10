@@ -91,6 +91,8 @@ Selain skill kedua, tiap kepala punya 5 skill lagi (`behavior_pack/scripts/skill
 | Umbra | Panggilan Bayangan (maks 6 vex), Kutukan Kegelapan, Lubang Hitam, Hisap Jiwa, Hujan Kristal Hampa |
 | Tubuh | Lompatan Bumi, Ekor Berputar, Raungan Pengusir, Hentakan Beruntun, Duri Punggung |
 
+Tiap skill tubuh punya animasi sendiri (property `mineadd:act` 6..10): Lompatan Bumi (jongkok, melayang, mendarat), Ekor Berputar (badan diputar satu putaran penuh lewat `setRotation`, ekor terentang), Raungan Pengusir (kaki depan terangkat, duri mekar), Hentakan Beruntun (kiri, kanan, lalu keduanya), Duri Punggung (punggung melengkung, duri meletus). Selama animasi skill tubuh, raung/hentak dari kepala dan serangan tubuh biasa ditahan supaya animasinya tidak terpotong. Gerak torso sengaja kecil karena kepala menunggang seat entity, bukan bone: torso yang bergerak jauh akan membuat pangkal leher terlihat lepas.
+
 Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).
 
 ## Bekas kehancuran

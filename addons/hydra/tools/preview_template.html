@@ -749,10 +749,17 @@ const mcTarget = mkEnt({
   getVelocity: () => ({ x: 0, y: 0, z: 0 }),
   onScreenDisplay: { setActionBar() {}, setTitle() {} },
 });
+// Badan di preview bisa diputar (Ekor Berputar) dan melompat (Lompatan Bumi) seperti di game, lalu kembali ke tempat.
+let mcYaw = 180, leap = null;
 const mcBody = mkEnt({
   id: "body", typeId: "mineadd:hydra", isValid: true, dimension: mcDim,
-  location: { x: 0, y: 0, z: 0 },
-  getRotation: () => ({ x: 0, y: 180 }),
+  get location() { return { x: hydra.position.x, y: 0, z: hydra.position.z }; },
+  getRotation: () => ({ x: 0, y: mcYaw }),
+  setRotation(r) { mcYaw = r.y; hydra.rotation.y = -(mcYaw - 180) * D2R; state.spinUntil = state.t + 0.3; },
+  applyImpulse(v) {
+    const h = Math.hypot(v.x, v.z), d = Math.min(h * 9, 30 * S / 5);
+    leap = { t0: state.t, from: hydra.position.clone(), to: hydra.position.clone().add(V3(v.x / (h || 1) * d, 0, v.z / (h || 1) * d)) };
+  },
   getViewDirection: () => ({ x: 0, y: 0, z: -1 }),
   getComponent: (k) => (k.includes("health") ? hpComp : undefined),
   getProperty: () => 0,
@@ -939,6 +946,14 @@ function frame() {
   };
   bodyCtx.Q.delta_time = dt;
   if (state.act && state.t > state.actUntil) state.act = 0;
+  if (leap) {
+    // melayang 1,25 dtk (sama dengan jeda lompat -> mendarat di skill), diam 2 dtk, lalu berjalan pulang ke tengah
+    const u = (state.t - leap.t0) / 1.25;
+    if (u <= 1) { hydra.position.lerpVectors(leap.from, leap.to, u); hydra.position.y = Math.sin(u * Math.PI) * 4 * S; }
+    else if (u < 2.6) hydra.position.copy(leap.to).setY(0);
+    else { const w = Math.min(1, (u - 2.6) / 2); hydra.position.lerpVectors(leap.to, V3(0, 0, 0), w); if (w >= 1) leap = null; }
+  }
+  if (!state.spinUntil || state.t > state.spinUntil + 3) { if (mcYaw !== 180) { mcYaw = 180; hydra.rotation.y = 0; } }
   runPre(bodyEnt, bodyCtx);
   animate(body, animList(bodyEnt, bodyCtx), bodyCtx);
   applyVisibility(body, bodyRC, bodyCtx);
@@ -948,7 +963,7 @@ function frame() {
     h.model.root.visible = !gone;
     if (gone) return;
     const diving = state.t < (h.diveUntil ?? 0);
-    if (state.auto && !diving) {
+    if (state.auto && !diving && !(state.t < (state.spinUntil ?? 0) + 3)) {
       const hp = new THREE.Vector3();
       h.model.root.getWorldPosition(hp);
       hp.y += 0.6;
