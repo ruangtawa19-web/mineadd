@@ -1,5 +1,5 @@
 import { GameMode, MolangVariableMap, Player } from "@minecraft/server";
-import { IDS } from "./config.js";
+import { HEAD_OFF, IDS } from "./config.js";
 
 /**
  * Kualitas efek. "ultra" (bawaan) menambah lapisan partikel di tiap benturan, rapal, dan tanda bahaya.
@@ -27,6 +27,12 @@ export function center(entity) {
 }
 
 /** Ubah offset lokal (x = kiri, z = depan) jadi posisi dunia, mengikuti arah hadap tubuh. */
+/** Posisi kepala Hydra yang sebenarnya (entity kepala dipasang di pangkal lehernya). */
+export function headAt(head) {
+  const slot = /** @type {number} */ (head.getProperty("mineadd:slot") ?? 0);
+  return localToWorld(head.location, head.getRotation().y, HEAD_OFF[slot] ?? HEAD_OFF[0]);
+}
+
 export function localToWorld(origin, yawDeg, offset) {
   const t = (yawDeg * Math.PI) / 180;
   const fwd = { x: -Math.sin(t), z: Math.cos(t) };

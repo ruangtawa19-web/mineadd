@@ -49,6 +49,9 @@ def main():
     # Seat dan nama kepala diambil dari behavior pack supaya tidak dobel sumber.
     seats = [s["position"] for s in load(os.path.join(BP, "entities", "hydra.json"))["minecraft:entity"]["components"]["minecraft:rideable"]["seats"]]
     config = open(os.path.join(BP, "scripts", "config.js"), encoding="utf-8").read()
+    # posisi kepala sebenarnya (seat di hydra.json kini = pangkal leher)
+    bs = re.search(r"const BASE_SEATS = \[(.*?)\];", config, re.S).group(1)
+    head_at = [[float(a), float(b), float(c)] for a, b, c in re.findall(r"x: ([-\d.]+), y: ([-\d.]+), z: ([-\d.]+)", bs)]
     heads = []
     for m in re.finditer(r'name: "(\w+)",\s*title: "([^"]+)",\s*color: \{ red: ([\d.]+), green: ([\d.]+), blue: ([\d.]+)', config):
         r, g, b = (int(float(x) * 255) for x in m.group(3, 4, 5))
@@ -69,7 +72,7 @@ def main():
             with open(os.path.join(RP, t + ".png"), "rb") as f:
                 sheets[t] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
-    data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks, "scale": scale}
+    data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "headAt": head_at, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks, "scale": scale}
     html = open(os.path.join(HERE, "preview_template.html"), encoding="utf-8").read()
     # Skill tambahan: kode asli skills3.js dibundel (esbuild) dengan pengganti API Minecraft.
     bundle = subprocess.run(["node", os.path.join(HERE, "bundle_preview.mjs")], check=True, capture_output=True, text=True).stdout

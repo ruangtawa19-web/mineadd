@@ -3,7 +3,7 @@ import { system, world } from "@minecraft/server";
 import { ACT, CORE_SLOT, HEADS, IDS, PROP, SCALE, SFX } from "./config.js";
 import { bodyAct, weakpoints } from "./battle.js";
 import { FX, charge } from "./spells.js";
-import { isAlive, localToWorld, playLayered, safe } from "./util.js";
+import { headAt, isAlive, localToWorld, playLayered, safe } from "./util.js";
 
 const RANGE = 40 + 16 * SCALE;
 const FOG_ID = "mineadd_hydra";
@@ -46,7 +46,7 @@ export function intro(h) {
       if (!isAlive(head) || !head) return;
       safe("intro cast", () => head.setProperty(PROP.cast, true));
       safe("intro fx", () => charge({ hydra: h, head, slot: s, target: undefined, enemies: [], power: 1 }));
-      playLayered(body.dimension, SFX.charge[s], head.location, 4, 0.8);
+      playLayered(body.dimension, SFX.charge[s], headAt(head), 4, 0.8);
       system.runTimeout(() => isAlive(head) && safe("intro off", () => head.setProperty(PROP.cast, false)), 24);
     }, 20 + s * 12);
   }
@@ -115,10 +115,10 @@ export function deathShow(h, onDone) {
     system.runTimeout(() => {
       if (!isAlive(head) || !head) return;
       safe("fall", () => head.setProperty(PROP.dive, true));
-      playLayered(dim, ["mob.enderdragon.hit", "mob.ravager.hurt"], head.location, 4, 0.6 + k * 0.05);
+      playLayered(dim, ["mob.enderdragon.hit", "mob.ravager.hurt"], headAt(head), 4, 0.6 + k * 0.05);
       system.runTimeout(() => {
         if (!isAlive(head) || !head) return;
-        FX.sever(dim, { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z }, i);
+        FX.sever(dim, { x: headAt(head).x, y: headAt(head).y + 0.6 * SCALE, z: headAt(head).z }, i);
         safe("rm head", () => head.remove());
       }, 30);
     }, 10 + k * 14);

@@ -4,7 +4,7 @@ import { ACT, CORE_SLOT, HEADS, IDS, PARTICLES as P, PROP, SCALE, VANILLA as V }
 import { DIVE, DIVE_TICKS } from "./dive.js";
 import { FX } from "./spells.js";
 import { scar } from "./scar.js";
-import { add, distance, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedRing, vanilla, yawTo } from "./util.js";
+import { add, distance, headAt, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedRing, vanilla, yawTo } from "./util.js";
 
 /**
  * @typedef {import("@minecraft/server").Entity} Entity
@@ -85,7 +85,7 @@ export function tryDive(h, s, head, enemies) {
   // tanda bahaya di tanah: pemain punya 0,6 detik untuk minggir
   tinted(dim, P.rune, ground, HEADS[s].color);
   tinted(dim, P.runeTri, { x: point.x, y: point.y + 2, z: point.z }, HEADS[s].color);
-  playLayered(dim, ["mob.ravager.roar"], head.location, 3, 1.2);
+  playLayered(dim, ["mob.ravager.roar"], headAt(head), 3, 1.2);
   system.runTimeout(() => safe("bite", () => bite(h, s, head, point, ground)), 12);
   return true;
 }

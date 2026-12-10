@@ -1,4 +1,4 @@
-import { FXQ } from "./util.js";
+import { FXQ, headAt } from "./util.js";
 import { big, cataclysm, geyserColumn, giantBolt, giantProjectile, skyRain, toxicCloud, within } from "./giant.js";
 import { EntityDamageCause, system } from "@minecraft/server";
 import { pillar, scar } from "./scar.js";
@@ -70,7 +70,7 @@ function hit(target, amount, source, cause = EntityDamageCause.entityAttack) {
 
 /** Posisi mulut: sedikit di depan kepala, ke arah target kalau ada. */
 export function mouth(head, target) {
-  const l = head.location;
+  const l = headAt(head);
   const base = { x: l.x, y: l.y + 0.6 * SCALE, z: l.z };
   let dir;
   if (target && isAlive(target)) dir = normalize(sub(center(target), base));
@@ -125,7 +125,7 @@ export function charge(ctx) {
   const { head, slot, target, hydra } = ctx;
   const dim = head.dimension;
   const ticks = CHARGE_TICKS[slot];
-  playLayered(dim, SFX.charge[slot], head.location, 2.2, slot === 6 ? 0.6 : 1);
+  playLayered(dim, SFX.charge[slot], headAt(head), 2.2, slot === 6 ? 0.6 : 1);
   tinted(dim, P.runeTri, mouth(head, target), color(slot));
   if (slot === 6) tinted(dim, P.runeBig, ground(hydra.body.location), color(slot));
   if (slot === 4) tinted(dim, P.rune, ground(hydra.body.location), color(slot));
@@ -311,7 +311,7 @@ function lightning(ctx) {
   playLayered(dim, SFX.thunderWarn, spot, 2, 1.6);
   tinted(dim, P.rune, ground(spot), color(slot));
   later(10, () => tinted(dim, P.rune, ground(spot), color(slot)));
-  boltPath(dim, mouth(head, target), { x: head.location.x, y: head.location.y + 6, z: head.location.z }, color(slot), 4);
+  boltPath(dim, mouth(head, target), { x: headAt(head).x, y: headAt(head).y + 6, z: headAt(head).z }, color(slot), 4);
   repeat(4, 5, (i) => {
     tintedRing(dim, P.spark, flat(spot), (2.5 - i * 0.5) * A, color(slot), 12);
     tinted(dim, P.bolt, flat(spot, 0.2), color(slot));
@@ -451,7 +451,7 @@ function earth(ctx) {
     return true;
   }
   let far;
-  for (const e of enemies) if (isAlive(e) && (!far || distance(e.location, head.location) > distance(far.location, head.location))) far = e;
+  for (const e of enemies) if (isAlive(e) && (!far || distance(e.location, headAt(head)) > distance(far.location, headAt(head)))) far = e;
   if (!far) return false;
   const from = mouth(head, far);
   const to = center(far);
@@ -477,7 +477,7 @@ function earth(ctx) {
     tinted(dim, P.dust, { x: to.x, y: to.y - 0.7, z: to.z }, color(slot));
     if (!isAlive(far)) return;
     hit(far, 6 * power, head, EntityDamageCause.projectile);
-    const away = normalize(sub(far.location, head.location));
+    const away = normalize(sub(far.location, headAt(head)));
     safe("knockback", () => far.applyKnockback({ x: away.x * 1.2, z: away.z * 1.2 }, 0.3));
   });
   return true;
@@ -532,13 +532,13 @@ function water(ctx) {
     tinted(dim, P.decal, ground({ x: to.x, y: to.y - 0.9, z: to.z }), darker(color(slot), 0.6));
   });
   hit(target, 4 * power, head, EntityDamageCause.drowning);
-  const away = normalize(sub(target.location, head.location));
+  const away = normalize(sub(target.location, headAt(head)));
   safe("knockback", () => target.applyKnockback({ x: away.x * 1.6, z: away.z * 1.6 }, 0.4));
   safe("extinguish", () => target.extinguishFire(false));
   // gelombang pasang: dinding air bergerak dari bawah kepala ke arah sasaran dan melewatinya
   const flatDir = normalize({ x: wdir.x, y: 0, z: wdir.z });
   const side = { x: -flatDir.z, y: 0, z: flatDir.x };
-  const startP = { x: head.location.x, y: target.location.y, z: head.location.z };
+  const startP = { x: headAt(head).x, y: target.location.y, z: headAt(head).z };
   const len = Math.min(distance(startP, target.location) + 3 * A, 50);
   const swept = new Set();
   playLayered(dim, ["random.splash", "bucket.empty_water", "mob.elderguardian.hit"], target.location, 3, 0.5);
@@ -611,13 +611,13 @@ export function sevenfoldRoar(hydra, enemies) {
   tinted(dim, P.runeBig, ground(c), HEADS[6].color);
   later(15, () => tinted(dim, P.runeBig, ground(c), HEADS[6].color));
   hydra.heads.forEach((h, s) => {
-    if (isAlive(h)) tinted(dim, P.runeTri, { x: h.location.x, y: h.location.y + 0.6 * SCALE, z: h.location.z }, HEADS[s].color);
+    if (isAlive(h)) tinted(dim, P.runeTri, { x: headAt(h).x, y: headAt(h).y + 0.6 * SCALE, z: headAt(h).z }, HEADS[s].color);
   });
   // charge: pusaran ungu + tiap kepala menyedot warnanya sendiri
   repeat(6, 5, (i) => {
     tinted(dim, P.vortex, flat(c, (0.4 + i * 0.5) * SCALE), HEADS[6].color);
     hydra.heads.forEach((h, s) => {
-      if (isAlive(h)) tinted(dim, P.charge, { x: h.location.x, y: h.location.y + 0.6 * SCALE, z: h.location.z }, HEADS[s].color);
+      if (isAlive(h)) tinted(dim, P.charge, { x: headAt(h).x, y: headAt(h).y + 0.6 * SCALE, z: headAt(h).z }, HEADS[s].color);
     });
   });
   later(30, () => {
@@ -637,7 +637,7 @@ export function sevenfoldRoar(hydra, enemies) {
     for (let i = 0; i < 7; i++) later(i * 2, () => tintedRing(dim, P.burst, flat(c, 6 * SCALE), (3 + i * 2) * SCALE, HEADS[i].color, 14));
     hydra.heads.forEach((h, s) => {
       if (!isAlive(h)) return;
-      const m = { x: h.location.x, y: h.location.y + 0.6 * SCALE, z: h.location.z };
+      const m = { x: headAt(h).x, y: headAt(h).y + 0.6 * SCALE, z: headAt(h).z };
       tinted(dim, P.burst, m, HEADS[s].color);
       tinted(dim, P.ring, m, HEADS[s].color);
     });
@@ -662,7 +662,7 @@ export const FX = {
   /** Panah/sihir memantul dari sisik kristal. */
   deflect(head) {
     const dim = head.dimension;
-    const p = { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z };
+    const p = { x: headAt(head).x, y: headAt(head).y + 0.6 * SCALE, z: headAt(head).z };
     tinted(dim, P.shard, p, { red: 0.7, green: 0.4, blue: 1, alpha: 1 });
     tinted(dim, P.spark, p, WHITE);
     playLayered(dim, ["hit.amethyst_block", "random.glass"], p, 1.5, 1.2);
@@ -751,7 +751,7 @@ function meteorRain(ctx) {
   const dim = head.dimension;
   const base = { ...target.location };
   const c = color(slot);
-  playLayered(dim, ["mob.blaze.shoot", "mob.ghast.charge", "mob.enderdragon.growl"], head.location, 6, 0.5);
+  playLayered(dim, ["mob.blaze.shoot", "mob.ghast.charge", "mob.enderdragon.growl"], headAt(head), 6, 0.5);
   // langit terbakar: awan + hujan api di seluruh area selama meteor berjatuhan
   skyRain(dim, base, 6 * A, 4.5, c, "fire", 0.5);
   // 5 meteor sedang (lebar ~5 blok) dulu
@@ -841,7 +841,7 @@ function chainLightning(ctx) {
   const hitIds = new Set();
   let prev = mouth(head, target);
   let cur = target;
-  playLayered(dim, ["beacon.activate", "item.trident.thunder"], head.location, 3, 1.4);
+  playLayered(dim, ["beacon.activate", "item.trident.thunder"], headAt(head), 3, 1.4);
   for (let k = 0; k < 6 && cur; k++) {
     const from = prev;
     const e = cur;
@@ -1007,7 +1007,7 @@ function voidGaze(ctx) {
   const base = Math.atan2(toT.z, toT.x);
   const pitch = Math.atan2(toT.y, Math.hypot(toT.x, toT.z));
   const range = Math.min(Math.hypot(toT.x, toT.y, toT.z) + 6 * A, 70);
-  playLayered(dim, ["mob.warden.sonic_charge", "mob.warden.heartbeat", "mob.elderguardian.curse"], head.location, 5, 0.5);
+  playLayered(dim, ["mob.warden.sonic_charge", "mob.warden.heartbeat", "mob.elderguardian.curse"], headAt(head), 5, 0.5);
   for (const e of enemies) {
     if (e.typeId === "minecraft:player") safe("gaze warn", () => /** @type {any} */ (e).onScreenDisplay.setActionBar("§5Umbra menatapmu... §fberlindung di balik blok!"));
   }

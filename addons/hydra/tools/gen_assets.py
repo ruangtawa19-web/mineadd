@@ -328,6 +328,11 @@ def head_geo(i):
         w = 18 - 7 * (k / (segs - 1))  # leher tebal, mengecil ke kepala
         rot = align_rotation(d)
         cubes = [centered(mid, [w, ln * 1.35, w], "skinv", rot)]
+        # sendi: bola di titik putar ruas (pivot) menutup celah saat leher menekuk ke arah mana pun
+        wj = w * 1.08 if k else w * 1.5
+        cubes += rounded(a, [wj, wj, wj], "skinv", 0.22)
+        if k == 0:  # pangkal melebar & terbenam di kerah punggung, supaya leher tumbuh dari badan
+            cubes += rounded([a[0], a[1] - 4, a[2]], [w * 1.9, 14, w * 1.9], "skinv", 0.25)
         # duri kristal menyala di punggung leher, kiri-kanan bergantian
         side = (-1 if k % 2 else 1) * w * 0.22
         cubes.append(centered([mid[0] + side, mid[1] + 1, mid[2] + w / 2 + 2], [3.5, 10 - k * 0.5, 3.5], "crystal", [rot[0] + 45, 0, rot[2] + side * 2]))
@@ -387,7 +392,22 @@ def head_geo(i):
         {"name": "head", "parent": f"neck{segs - 1}", "pivot": [r1(x) for x in top], "cubes": head},
         {"name": "jaw", "parent": "head", "pivot": S([0, 2, -4]), "rotation": [12, 0, 0], "cubes": jaw},
     ]
-    return geometry(f"geometry.mineadd.hydra_head_{i}", bones, visible=(13, 15, -4))
+    # Entity kepala dipasang di pangkal leher (seat = neck_base), jadi asal model digeser ke sana.
+    P = head_shift(i)
+    for b in bones:
+        b["pivot"] = [r1(b["pivot"][j] - P[j]) for j in range(3)]
+        for c in b.get("cubes", []):
+            c["origin"] = [r1(c["origin"][j] - P[j]) for j in range(3)]
+            if "pivot" in c:
+                c["pivot"] = [r1(c["pivot"][j] - P[j]) for j in range(3)]
+    return geometry(f"geometry.mineadd.hydra_head_{i}", bones, visible=(26, 26, 4))
+
+
+def head_shift(i):
+    """Pangkal leher dalam ruang model kepala lama (asal = posisi kepala), piksel."""
+    sx, sy, sz = SEATS[i]
+    bx, by, bz = neck_base(i)
+    return [-(bx - sx) * 16, (by - sy) * 16, -(bz - sz) * 16]
 
 
 T = "query.life_time"
@@ -1147,6 +1167,13 @@ def write_weakpoint(S):
         "bones": [{"name": "root", "pivot": [0, 0, 0]}]}]})
 
 
+def head_hit_pivot(i, S):
+    """Pivot hitbox kepala relatif ke pangkal leher (entity), blok; +X kiri, +Z depan seperti seat."""
+    sx, sy, sz = SEATS[i]
+    bx, by, bz = neck_base(i)
+    return [r1((sx - bx) * S), r1((sy - by + 0.8) * S), r1((sz - bz + 0.6) * S)]
+
+
 def patch_behavior(S):
     """Seat, hitbox, dan scale.js mengikuti SCALE."""
     BP = os.path.join(ROOT, "behavior_pack")
@@ -1165,14 +1192,21 @@ def patch_behavior(S):
     step = r1(min(0.5625 * S, 3.0))
     c["minecraft:variable_max_auto_step"] = {"base_value": step, "controlled_value": step, "jump_prevented_value": step}
     d["minecraft:entity"]["description"]["properties"]["mineadd:act"] = {"type": "int", "range": [0, 10], "default": 0, "client_sync": True}
-    for seat, pos in zip(c["minecraft:rideable"]["seats"], SEATS):
-        seat["position"] = [r1(x * S) for x in pos]
+    for i, seat in enumerate(c["minecraft:rideable"]["seats"]):
+        seat["position"] = [r1(x * S) for x in neck_base(i)]  # kepala dipasang di pangkal leher
     write_json(p, d)
     p = os.path.join(BP, "entities", "hydra_head.json")
     d = json.load(open(p, encoding="utf-8"))
     d["minecraft:entity"]["components"]["minecraft:collision_box"] = {"width": r1(min(1.6 * S, 6.0)), "height": r1(min(1.6 * S, 6.0))}
-    d["minecraft:entity"]["components"]["minecraft:custom_hit_test"] = {"hitboxes": [
-        {"width": r1(2.3 * S), "height": r1(1.9 * S), "pivot": [0, r1(0.8 * S), r1(0.6 * S)]}]}
+    # Hitbox tiap kepala beda tempat (relatif ke pangkal lehernya), jadi dipasang lewat component group
+    # mineadd:hit_<slot> yang dipicu script saat kepala dibuat.
+    E = d["minecraft:entity"]
+    E["components"]["minecraft:custom_hit_test"] = {"hitboxes": [
+        {"width": r1(2.3 * S), "height": r1(1.9 * S), "pivot": head_hit_pivot(0, S)}]}
+    for i in range(len(SEATS)):
+        E["component_groups"][f"mineadd:hit_{i}"] = {"minecraft:custom_hit_test": {"hitboxes": [
+            {"width": r1(2.3 * S), "height": r1(1.9 * S), "pivot": head_hit_pivot(i, S)}]}}
+        E["events"][f"mineadd:hit_{i}"] = {"add": {"component_groups": [f"mineadd:hit_{i}"]}}
     d["minecraft:entity"]["description"]["properties"]["mineadd:dive"] = {"type": "bool", "default": False, "client_sync": True}
     d["minecraft:entity"]["description"]["properties"]["mineadd:style"] = {"type": "int", "range": [0, 5], "default": 0, "client_sync": True}
     write_json(p, d)

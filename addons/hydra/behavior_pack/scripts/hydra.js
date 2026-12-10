@@ -6,9 +6,11 @@ import { buildArena, deathShow, intro, phaseShow } from "./show.js";
 import { BODY_SKILLS, HEAD_SKILLS, STYLE, STYLE_HOLD } from "./skills3.js";
 import { invoke } from "./giant.js";
 import {
+  FXQ,
   actionBar,
   clamp,
   distance,
+  headAt,
   health,
   hpRatio,
   isAlive,
@@ -20,7 +22,6 @@ import {
   safe,
   wrapDeg,
   yawTo,
-  FXQ,
 } from "./util.js";
 
 /**
@@ -97,6 +98,7 @@ function spawnHead(h, slot) {
   const head = body.dimension.spawnEntity(IDS.head, pos);
   head.setProperty(PROP.element, slot);
   head.setProperty(PROP.slot, slot);
+  head.triggerEvent(`mineadd:hit_${slot}`); // hitbox di posisi kepala (entity-nya di pangkal leher)
   head.setDynamicProperty(OWNER_KEY, body.id);
   if (slot === CORE_SLOT) head.triggerEvent(h.state.coreExposed ? "mineadd:become_core_exposed" : "mineadd:become_core");
   const gen = h.state.gen[slot];
@@ -214,10 +216,10 @@ function regrow(h, slot) {
   const head = spawnHead(h, slot);
   h.cd[slot] = 20;
   const dim = h.body.dimension;
-  playLayered(dim, SFX.regrow, head.location, 4, 0.8);
+  playLayered(dim, SFX.regrow, headAt(head), 4, 0.8);
   const stump = localToWorld(h.body.location, h.body.getRotation().y, STUMPS[slot]);
   bodyAct(h, ACT.roar, 36);
-  FX.regrow(dim, stump, { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z }, slot);
+  FX.regrow(dim, stump, { x: headAt(head).x, y: headAt(head).y + 0.6 * SCALE, z: headAt(head).z }, slot);
   actionBar(dim, h.body.location, `§4${HEADS[slot].title} tumbuh kembali, lebih kuat! §7(rage ${Math.min(3, h.state.regrows)})`);
   save(h);
 }
@@ -311,9 +313,9 @@ function chooseTarget(h, slot, head, enemies) {
   if (obeys && focus && Math.random() < 0.6) return focus;
   switch (p) {
     case "pemarah":
-      return nearest(enemies, head.location);
+      return nearest(enemies, headAt(head));
     case "pendendam":
-      return byId(enemies, h.lastAttacker) ?? nearest(enemies, head.location);
+      return byId(enemies, h.lastAttacker) ?? nearest(enemies, headAt(head));
     case "oportunis":
       return enemies.reduce((a, b) => (hp(b) < hp(a) ? b : a));
     case "penyiksa": {
@@ -334,7 +336,7 @@ function chooseTarget(h, slot, head, enemies) {
       return bestThreat > 0 ? best : nearest(enemies, h.body.location);
     }
     default:
-      return nearest(enemies, head.location);
+      return nearest(enemies, headAt(head));
   }
 }
 
@@ -342,7 +344,7 @@ function look(h, slot, head, target) {
   let yaw = 0;
   let pitch = 0;
   if (target) {
-    const from = { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z };
+    const from = { x: headAt(head).x, y: headAt(head).y + 0.6 * SCALE, z: headAt(head).z };
     const to = { x: target.location.x, y: target.location.y + 1, z: target.location.z };
     yaw = clamp(wrapDeg(yawTo(from, to) - h.body.getRotation().y), -80, 80);
     pitch = clamp(pitchTo(from, to), -50, 85); // kepala setinggi puluhan blok perlu menunduk tajam

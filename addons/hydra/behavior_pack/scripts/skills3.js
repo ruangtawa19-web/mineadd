@@ -24,7 +24,7 @@ import {
   repeat,
   spikeRing,
 } from "./spells.js";
-import { FXQ, add, center, distance, health, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedDir, tintedLine, tintedRing, vanilla } from "./util.js";
+import { FXQ, add, center, distance, headAt, health, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedDir, tintedLine, tintedRing, vanilla } from "./util.js";
 
 const DARK = { red: 0.1, green: 0.05, blue: 0.12, alpha: 1 };
 const EARTH = { red: 0.65, green: 0.45, blue: 0.25, alpha: 1 };
@@ -149,7 +149,7 @@ const ignis = [
     const { hydra, head, enemies, power } = ctx;
     const dim = head.dimension;
     const pts = pointsAlong(hydra.body.location, t.location, 2.2 * A, 3 * A).slice(0, 9);
-    playLayered(dim, ["mob.blaze.shoot"], head.location, 3, 0.6);
+    playLayered(dim, ["mob.blaze.shoot"], headAt(head), 3, 0.6);
     barrage(dim, pts, 3, 14, 1.2 * A, color(0), (p) => {
       for (let y = 0; y < 5; y++) fx(dim, P.flame, flat(p, y * A * 0.8), color(0));
       vanilla(dim, V.lava, flat(p, 1));
@@ -192,7 +192,7 @@ const ignis = [
     if (!t) return false;
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
-    playLayered(dim, ["mob.enderdragon.growl", "mob.blaze.shoot"], head.location, 5, 0.5);
+    playLayered(dim, ["mob.enderdragon.growl", "mob.blaze.shoot"], headAt(head), 5, 0.5);
     // semburan 3 detik yang terus mengikuti sasaran (bisa dihindari dengan berlindung/lari memutar)
     repeat(15, 4, (i) => {
       if (!isAlive(t) || !isAlive(head)) return;
@@ -270,7 +270,7 @@ const glacies = [
     const dim = head.dimension;
     const victims = enemies.filter((e) => isAlive(e)).slice(0, 3);
     if (!victims.length) return false;
-    playLayered(dim, ["random.bow", "chime.amethyst_block"], head.location, 3, 0.6);
+    playLayered(dim, ["random.bow", "chime.amethyst_block"], headAt(head), 3, 0.6);
     victims.forEach((e, k) => {
       later(k * 4, () => {
         if (!isAlive(e)) return;
@@ -638,9 +638,9 @@ const terra = [
     if (!t) return false;
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
-    const a = { x: head.location.x, y: head.location.y + 2 * SCALE, z: head.location.z };
+    const a = { x: headAt(head).x, y: headAt(head).y + 2 * SCALE, z: headAt(head).z };
     const b = { ...t.location };
-    playLayered(dim, ["mob.irongolem.throw", "mob.warden.dig"], head.location, 4, 0.5);
+    playLayered(dim, ["mob.irongolem.throw", "mob.warden.dig"], headAt(head), 4, 0.5);
     repeat(10, 2, () => { fx(dim, P.rock, a, color(4)); fx(dim, P.dust, a, EARTH); });
     later(20, () => {
       warn(dim, b, 5.5 * A, RED);
@@ -685,13 +685,13 @@ const terra = [
     for (const hd of hydra.heads) {
       if (!isAlive(hd) || !hd) continue;
       safe("stone skin", () => hd.addEffect("resistance", 20 * 10, { amplifier: 1, showParticles: false }));
-      const p = { x: hd.location.x, y: hd.location.y + 0.6 * SCALE, z: hd.location.z };
+      const p = { x: headAt(hd).x, y: headAt(hd).y + 0.6 * SCALE, z: headAt(hd).z };
       tintedRing(dim, P.rock, p, 1.2 * A, color(4), 8);
     }
     for (const e of ctx.enemies) {
       if (e.typeId === "minecraft:player") safe("skin msg", () => /** @type {any} */ (e).onScreenDisplay.setActionBar("§6Terra mengeraskan kulit semua kepala! §f(10 detik)"));
     }
-    repeat(5, 40, () => hydra.heads.forEach((hd) => isAlive(hd) && hd && fx(dim, P.dust, hd.location, EARTH)));
+    repeat(5, 40, () => hydra.heads.forEach((hd) => isAlive(hd) && hd && fx(dim, P.dust, headAt(hd), EARTH)));
     return true;
   } },
   { name: "Longsoran", run(ctx) {
@@ -775,7 +775,7 @@ const aqua = [
       const hc = health(hd);
       if (hc) safe("mass heal", () => hc.setCurrentValue(Math.min(hc.effectiveMax, hc.currentValue + hc.effectiveMax * 0.12 * power)));
       safe("regen", () => hd.addEffect("regeneration", 20 * 8, { amplifier: 1, showParticles: false }));
-      const p = { x: hd.location.x, y: hd.location.y + 0.6 * SCALE, z: hd.location.z };
+      const p = { x: headAt(hd).x, y: headAt(hd).y + 0.6 * SCALE, z: headAt(hd).z };
       tintedLine(dim, P.spark, mouth(head, hd), p, color(5), 2 * A);
       big(dim, "mineadd:hydra_meteor_glow", p, color(5), { size: 0.6 * SCALE });
       fx(dim, P.ring, p, color(5));
@@ -898,7 +898,7 @@ const umbra = [
     const dim = head.dimension;
     const victims = inside(enemies, hydra.body.location, 12 * A);
     if (!victims.length) return false;
-    playLayered(dim, ["mob.wither.ambient", "mob.warden.heartbeat"], head.location, 5, 0.5);
+    playLayered(dim, ["mob.wither.ambient", "mob.warden.heartbeat"], headAt(head), 5, 0.5);
     let drained = 0;
     repeat(10, 6, () => {
       for (const e of victims) {

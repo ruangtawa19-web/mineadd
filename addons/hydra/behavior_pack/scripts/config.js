@@ -124,7 +124,22 @@ const BASE_SEATS = [
 ];
 
 /** Seat dalam blok, sudah dikali SCALE (sama dengan hydra.json yang ditulis gen_assets.py). */
-export const SEATS = BASE_SEATS.map((s) => ({ x: s.x * SCALE, y: s.y * SCALE, z: s.z * SCALE }));
+/**
+ * Pangkal leher di punggung (blok, belum dikali SCALE). Sama dengan neck_base() di tools/gen_assets.py.
+ * Kepala DIPASANG di titik ini, bukan di posisi kepalanya: kalau arah hadap rider sempat beda dengan
+ * tubuh (interpolasi klien), leher cuma berayun di pangkalnya dan tidak terlihat lepas dari punggung.
+ */
+const NECK_BASES = BASE_SEATS.map((s) => ({ x: s.x * 0.4, y: 4.5, z: 2.6 + (s.z - 2.4) * 0.4 }));
+
+/** Seat di hydra.json (= pangkal leher), dalam blok, sudah dikali SCALE. */
+export const SEATS = NECK_BASES.map((s) => ({ x: s.x * SCALE, y: s.y * SCALE, z: s.z * SCALE }));
+
+/** Geser dari entity kepala (pangkal leher) ke posisi kepala sebenarnya, ruang lokal, blok. */
+export const HEAD_OFF = BASE_SEATS.map((s, i) => ({
+  x: (s.x - NECK_BASES[i].x) * SCALE,
+  y: (s.y - NECK_BASES[i].y) * SCALE,
+  z: (s.z - NECK_BASES[i].z) * SCALE,
+}));
 
 /**
  * Semua ID di bawah sudah dicek ada di sound_definitions.json vanilla (bedrock-samples 1.26.70).
