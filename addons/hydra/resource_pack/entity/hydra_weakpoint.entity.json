@@ -1,0 +1,20 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "mineadd:hydra_weakpoint",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/hydra/body"
+   },
+   "geometry": {
+    "default": "geometry.mineadd.empty"
+   },
+   "render_controllers": [
+    "controller.render.default"
+   ]
+  }
+ }
+}

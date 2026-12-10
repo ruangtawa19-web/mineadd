@@ -26,6 +26,7 @@
    },
    "animations": {
     "look": "animation.mineadd.hydra_head.look",
+    "dive": "animation.mineadd.hydra_head.dive",
     "idle_ignis": "animation.mineadd.hydra_head.idle_ignis",
     "cast_ignis": "animation.mineadd.hydra_head.cast_ignis",
     "idle_glacies": "animation.mineadd.hydra_head.idle_glacies",
@@ -50,10 +51,15 @@
      "variable.sh = (query.property('mineadd:element') == 0 ? 0.6 : (query.property('mineadd:element') == 1 ? 0.25 : (query.property('mineadd:element') == 2 ? 0.2 : (query.property('mineadd:element') == 3 ? 0.3 : (query.property('mineadd:element') == 4 ? 0.3 : (query.property('mineadd:element') == 5 ? 0.45 : 0.4))))));",
      "variable.since = variable.cast_t - variable.ct;",
      "variable.strike = math.clamp(variable.since / 0.1, 0, 1) * (1 - math.clamp((variable.since - variable.sh) / 0.45, 0, 1));",
-     "variable.whip = variable.since > 0 ? math.exp(-variable.since * 3.5) : 0;"
+     "variable.whip = variable.since > 0 ? math.exp(-variable.since * 3.5) : 0;",
+     "variable.dive_t = query.property('mineadd:dive') ? variable.dive_t + query.delta_time : 0;",
+     "variable.dive_a = (query.property('mineadd:element') == 0 ? 136.5 : (query.property('mineadd:element') == 1 ? 136.5 : (query.property('mineadd:element') == 2 ? 109.5 : (query.property('mineadd:element') == 3 ? 109.5 : (query.property('mineadd:element') == 4 ? 100.5 : (query.property('mineadd:element') == 5 ? 100.5 : 103.5))))));"
     ],
     "animate": [
      "look",
+     {
+      "dive": "query.property('mineadd:dive')"
+     },
      {
       "idle_ignis": "query.property('mineadd:element') == 0"
      },

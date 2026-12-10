@@ -6,11 +6,12 @@ export { SCALE };
 export const IDS = {
   body: "mineadd:hydra",
   head: "mineadd:hydra_head",
+  weakpoint: "mineadd:hydra_weakpoint",
   headFamily: "mineadd_hydra_head",
   hydraFamily: "mineadd_hydra",
 };
 
-export const ACT = { none: 0, roar: 1, stomp: 2, flinch: 3 };
+export const ACT = { none: 0, roar: 1, stomp: 2, flinch: 3, tailSweep: 4, collapse: 5 };
 
 export const PROP = {
   // tubuh
@@ -24,6 +25,7 @@ export const PROP = {
   yaw: "mineadd:yaw",
   pitch: "mineadd:pitch",
   cast: "mineadd:cast",
+  dive: "mineadd:dive", // kepala sedang menukik menggigit
 };
 
 export const BALANCE = {

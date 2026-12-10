@@ -324,6 +324,12 @@ ENV_ROAR = "(math.clamp(variable.act_t / 0.35, 0, 1) * (1 - math.clamp((variable
 ENV_STOMP = "(math.clamp(variable.act_t / 0.4, 0, 1) * (1 - math.clamp((variable.act_t - 0.45) / 0.08, 0, 1)))"
 BOUNCE = "(variable.act_t > 0.53 ? math.sin((variable.act_t - 0.53) * 900) * math.exp(-(variable.act_t - 0.53) * 6) : 0)"
 FLINCH = "(math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))"
+SWEEP = "(variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))"
+FALL = "math.clamp(variable.act_t / 1.6, 0, 1)"
+# Gigitan menukik: rear = ancang-ancang mundur, plunge = turun ke tanah dan bertahan, lalu naik lagi
+DIVE_REAR = "(math.clamp(variable.dive_t / 0.25, 0, 1) * (1 - math.clamp((variable.dive_t - 0.25) / 0.2, 0, 1)))"
+DIVE_ENV = "(math.clamp((variable.dive_t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((variable.dive_t - 2.6) / 0.6, 0, 1)))"
+DIVE_BITE = "(math.clamp((variable.dive_t - 0.5) / 0.1, 0, 1) * (1 - math.clamp((variable.dive_t - 0.75) / 0.15, 0, 1)))"
 # Berapa lama hentakan ditahan (detik) setelah sihir keluar, per kepala. Semburan api/air lebih lama.
 STRIKE_HOLD = [0.6, 0.25, 0.2, 0.3, 0.3, 0.45, 0.4]
 
@@ -426,10 +432,24 @@ def animations():
             "leg_fl": {"rotation": [f"-38 * {ENV_STOMP}", 0, 0]}, "leg_fr": {"rotation": [f"-38 * {ENV_STOMP}", 0, 0]},
             "knee_fl": {"rotation": [f"45 * {ENV_STOMP}", 0, 0]}, "knee_fr": {"rotation": [f"45 * {ENV_STOMP}", 0, 0]},
             "tail": {"rotation": [f"8 * {ENV_STOMP}", 0, 0]}}},
+        # 4 sapuan ekor: ekor ditarik ke satu sisi lalu disabetkan ke sisi lain
+        "animation.mineadd.hydra.tail_sweep": {"loop": True, "bones": {
+            **{name: {"rotation": [0, f"({SWEEP}) * {14 + k * 4}", 0]} for k, name in enumerate(("tail", "tail2", "tail3", "tail4", "tail5", "tail6"))},
+            "torso": {"rotation": [0, f"({SWEEP}) * -4", f"({SWEEP}) * 2"]}}},
+        # 5 tumbang: kaki tertekuk, badan ambruk dan miring
+        "animation.mineadd.hydra.collapse": {"loop": False, "bones": {
+            "torso": {"position": [0, f"-14 * {FALL}", 0], "rotation": [f"6 * {FALL}", 0, f"14 * {FALL}"]},
+            **{leg: {"rotation": [f"{a} * {FALL}", 0, f"{b} * {FALL}"]} for leg, a, b in (("leg_fl", -50, -20), ("leg_fr", -50, 20), ("leg_bl", 50, -20), ("leg_br", 50, 20))},
+            **{knee: {"rotation": [f"{a} * {FALL}", 0, 0]} for knee, a in (("knee_fl", 80), ("knee_fr", 80), ("knee_bl", -60), ("knee_br", -60))},
+            "tail": {"rotation": [f"12 * {FALL}", 0, 0]}, "tail3": {"rotation": [f"8 * {FALL}", 0, 0]}}},
         "animation.mineadd.hydra.flinch": {"loop": True, "bones": {
             "torso": {"rotation": [f"4 * {FLINCH}", f"math.sin(variable.act_t * 1300) * 3 * {FLINCH}", f"math.sin(variable.act_t * 1700) * 5 * {FLINCH}"],
                       "position": [f"math.sin(variable.act_t * 2100) * 0.8 * {FLINCH}", f"-1.2 * {FLINCH}", 0]},
             "tail": {"rotation": [0, f"math.sin(variable.act_t * 900) * 18 * {FLINCH}", 0]}}},
+        "animation.mineadd.hydra_head.dive": {"loop": True, "bones": {
+            "neck0": {"rotation": [f"variable.dive_a * {DIVE_ENV} - 14 * {DIVE_REAR}", 0, 0]},
+            "head": {"rotation": [f"-variable.dive_a * 0.62 * {DIVE_ENV} - 20 * {DIVE_REAR}", 0, 0]},
+            "jaw": {"rotation": [f"42 * {DIVE_BITE} + 10 * {DIVE_REAR} + 8 * {DIVE_ENV}", 0, 0]}}},
         "animation.mineadd.hydra_head.look": {"loop": True, "bones": {
             "head": {"rotation": ["query.property('mineadd:pitch')", "query.property('mineadd:yaw')", 0]}}},
     }
@@ -470,10 +490,11 @@ def body_client_entity():
         "animations": {
             "walk": "animation.mineadd.hydra.walk", "tail": "animation.mineadd.hydra.tail", "breathe": "animation.mineadd.hydra.idle_body",
             "roar": "animation.mineadd.hydra.roar", "stomp": "animation.mineadd.hydra.stomp", "flinch": "animation.mineadd.hydra.flinch",
+            "tail_sweep": "animation.mineadd.hydra.tail_sweep", "collapse": "animation.mineadd.hydra.collapse",
         },
         "scripts": {
             "pre_animation": [f"variable.act_t = {act} == 0 ? 0 : variable.act_t + query.delta_time;"],
-            "animate": ["walk", "tail", "breathe", {"roar": f"{act} == 1"}, {"stomp": f"{act} == 2"}, {"flinch": f"{act} == 3"}],
+            "animate": ["walk", "tail", "breathe", {"roar": f"{act} == 1"}, {"stomp": f"{act} == 2"}, {"flinch": f"{act} == 3"}, {"tail_sweep": f"{act} == 4"}, {"collapse": f"{act} == 5"}],
         },
         "render_controllers": ["controller.render.mineadd.hydra"],
         "spawn_egg": {"base_color": "#2f4a33", "overlay_color": "#8a2be2"},
@@ -485,6 +506,9 @@ def head_client_entity():
     ct = f"{CHARGE_TICKS[-1] / 20}"
     for i in range(len(keys) - 2, -1, -1):
         ct = f"({EL} == {i} ? {CHARGE_TICKS[i] / 20} : {ct})"
+    dive_ang = f"{dive_params(len(keys) - 1)[0]}"
+    for i in range(len(keys) - 2, -1, -1):
+        dive_ang = f"({EL} == {i} ? {dive_params(i)[0]} : {dive_ang})"
     sh = f"{STRIKE_HOLD[-1]}"
     for i in range(len(keys) - 2, -1, -1):
         sh = f"({EL} == {i} ? {STRIKE_HOLD[i]} : {sh})"
@@ -497,9 +521,11 @@ def head_client_entity():
         "variable.since = variable.cast_t - variable.ct;",
         "variable.strike = math.clamp(variable.since / 0.1, 0, 1) * (1 - math.clamp((variable.since - variable.sh) / 0.45, 0, 1));",
         "variable.whip = variable.since > 0 ? math.exp(-variable.since * 3.5) : 0;",
+        "variable.dive_t = query.property('mineadd:dive') ? variable.dive_t + query.delta_time : 0;",
+        f"variable.dive_a = {dive_ang};",
     ]
-    anims = {"look": "animation.mineadd.hydra_head.look"}
-    animate = ["look"]
+    anims = {"look": "animation.mineadd.hydra_head.look", "dive": "animation.mineadd.hydra_head.dive"}
+    animate = ["look", {"dive": "query.property('mineadd:dive')"}]
     for i, k in enumerate(keys):
         anims[f"idle_{k}"] = f"animation.mineadd.hydra_head.idle_{k}"
         anims[f"cast_{k}"] = f"animation.mineadd.hydra_head.cast_{k}"
@@ -879,6 +905,77 @@ def scale_anims(anims, S):
     return anims
 
 
+# ------------------------------------------------------------------ gigitan menukik
+# Saat menggigit, seluruh leher diputar di pangkalnya (neck0) sampai kepala hampir menyentuh tanah
+# di depan dada. Sudut dan titik jatuhnya dihitung di sini supaya animasi dan script (titik lemah,
+# area gigitan) memakai angka yang sama.
+DIVE_TICKS = 64  # lama property mineadd:dive menyala (3,2 detik)
+
+
+def dive_params(i):
+    sx, sy, sz = SEATS[i]
+    bx, by, bz = neck_base(i)
+    base = [-(bx - sx) * 16, (by - sy) * 16 - 6, -(bz - sz) * 16]
+    big = 1.6 if i == CORE else 1.35
+    head = [0.0, 6 * big, -8 * big]  # kira-kira tengah kepala (piksel, ruang model)
+    ry, rz = head[1] - base[1], head[2] - base[2]
+    best = None
+    for k in range(0, 300):
+        th = k * 0.5
+        a = math.radians(-th)
+        y = ry * math.cos(a) - rz * math.sin(a)
+        z = ry * math.sin(a) + rz * math.cos(a)
+        h = sy + (base[1] + y) / 16
+        if best is None or abs(h - 0.9) < abs(best[1] - 0.9):
+            best = (th, h, base[0] + (head[0] - base[0]), base[1] + y, base[2] + z)
+        if h <= 0.9:
+            break
+    th, h, px, py, pz = best
+    local = (sx - px / 16, sy + py / 16, sz - pz / 16)  # ruang entity tubuh, +Z depan
+    return r1(th), local
+
+
+def write_dive_js(S):
+    BP = os.path.join(ROOT, "behavior_pack")
+    rows = []
+    for i in range(len(SEATS)):
+        _, (x, y, z) = dive_params(i)
+        rows.append(f"  {{ x: {r1(x * S)}, y: {r1(y * S)}, z: {r1(z * S)} }},")
+    with open(os.path.join(BP, "scripts", "dive.js"), "w", encoding="utf-8") as f:
+        f.write("// Dibuat oleh tools/gen_assets.py. Titik jatuh kepala saat menggigit (ruang tubuh, blok).\n")
+        f.write(f"export const DIVE_TICKS = {DIVE_TICKS};\nexport const DIVE = [\n" + "\n".join(rows) + "\n];\n")
+
+
+def write_weakpoint(S):
+    """Titik lemah tak terlihat di tempat kepala menukik. Kerusakan ke sini diteruskan ke kepalanya."""
+    BP = os.path.join(ROOT, "behavior_pack")
+    write_json(os.path.join(BP, "entities", "hydra_weakpoint.json"), {"format_version": "1.21.0", "minecraft:entity": {
+        "description": {"identifier": "mineadd:hydra_weakpoint", "is_spawnable": False, "is_summonable": True, "is_experimental": False},
+        "components": {
+            "minecraft:type_family": {"family": ["mineadd_hydra", "mineadd_weakpoint", "inanimate"]},
+            "minecraft:health": {"value": 1000, "max": 1000},
+            "minecraft:collision_box": {"width": 1.0, "height": 1.0},
+            "minecraft:custom_hit_test": {"hitboxes": [{"width": r1(1.9 * S), "height": r1(1.7 * S), "pivot": [0, r1(0.85 * S), 0]}]},
+            "minecraft:physics": {"has_gravity": False, "has_collision": False},
+            "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
+            "minecraft:knockback_resistance": {"value": 1.0},
+            "minecraft:damage_sensitivity": {"triggers": [{"cause": "fall", "deals_damage": "no"}, {"cause": "suffocation", "deals_damage": "no"}]},
+            "minecraft:fire_immune": {},
+            "minecraft:persistent": {},
+            "minecraft:nameable": {"always_show": False},
+        }}})
+    RPd = os.path.join(ROOT, "resource_pack")
+    write_json(os.path.join(RPd, "entity", "hydra_weakpoint.entity.json"), {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "mineadd:hydra_weakpoint",
+        "materials": {"default": "entity_alphatest"},
+        "textures": {"default": "textures/entity/hydra/body"},
+        "geometry": {"default": "geometry.mineadd.empty"},
+        "render_controllers": ["controller.render.default"]}}})
+    write_json(os.path.join(RPd, "models", "entity", "empty.geo.json"), {"format_version": "1.16.0", "minecraft:geometry": [{
+        "description": {"identifier": "geometry.mineadd.empty", "texture_width": 16, "texture_height": 16},
+        "bones": [{"name": "root", "pivot": [0, 0, 0]}]}]})
+
+
 def patch_behavior(S):
     """Seat, hitbox, dan scale.js mengikuti SCALE."""
     BP = os.path.join(ROOT, "behavior_pack")
@@ -896,7 +993,7 @@ def patch_behavior(S):
     # langkah besar: naik bukit kecil tanpa melompat
     step = r1(min(0.5625 * S, 3.0))
     c["minecraft:variable_max_auto_step"] = {"base_value": step, "controlled_value": step, "jump_prevented_value": step}
-    d["minecraft:entity"]["description"]["properties"]["mineadd:act"] = {"type": "int", "range": [0, 3], "default": 0, "client_sync": True}
+    d["minecraft:entity"]["description"]["properties"]["mineadd:act"] = {"type": "int", "range": [0, 5], "default": 0, "client_sync": True}
     for seat, pos in zip(c["minecraft:rideable"]["seats"], SEATS):
         seat["position"] = [r1(x * S) for x in pos]
     write_json(p, d)
@@ -905,7 +1002,10 @@ def patch_behavior(S):
     d["minecraft:entity"]["components"]["minecraft:collision_box"] = {"width": r1(min(1.6 * S, 6.0)), "height": r1(min(1.6 * S, 6.0))}
     d["minecraft:entity"]["components"]["minecraft:custom_hit_test"] = {"hitboxes": [
         {"width": r1(1.9 * S), "height": r1(1.6 * S), "pivot": [0, r1(0.7 * S), r1(0.5 * S)]}]}
+    d["minecraft:entity"]["description"]["properties"]["mineadd:dive"] = {"type": "bool", "default": False, "client_sync": True}
     write_json(p, d)
+    write_weakpoint(S)
+    write_dive_js(S)
     with open(os.path.join(BP, "scripts", "scale.js"), "w", encoding="utf-8") as f:
         f.write(f"// Dibuat oleh tools/gen_assets.py dari SCALE. Jangan diubah manual.\nexport const SCALE = {S};\n")
 

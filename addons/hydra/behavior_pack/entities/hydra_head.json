@@ -46,6 +46,11 @@
      "type": "bool",
      "default": false,
      "client_sync": true
+    },
+    "mineadd:dive": {
+     "type": "bool",
+     "default": false,
+     "client_sync": true
     }
    }
   },

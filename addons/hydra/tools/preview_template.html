@@ -52,6 +52,13 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button id="fx-ult">Ultimate Umbra</button>
       <button id="fx-death">Efek mati</button>
     </div>
+    <h2>Serangan tubuh</h2>
+    <div class="row">
+      <button id="b-stomp">Hentak</button>
+      <button id="b-tail">Sapuan ekor</button>
+      <button id="b-roar">Raung</button>
+      <button id="b-fall">Tumbang</button>
+    </div>
     <label>Kecepatan <input id="speed" type="range" min="0" max="2" step="0.1" value="1"></label>
     <h2>Kepala</h2>
     <div id="heads"></div>
@@ -296,7 +303,7 @@ const heads = DATA.heads.map((h, i) => {
   const seat = DATA.seats[i];
   m.root.position.set(-seat[0], seat[1], -seat[2]);
   hydra.add(m.root);
-  return { ...h, model: m, yaw: 0, pitch: 0, cast: 0, castUntil: 0, texKey: null, V: {}, born: Math.random() * 100 };
+  return { ...h, model: m, yaw: 0, pitch: 0, cast: 0, castUntil: 0, diveUntil: 0, texKey: null, V: {}, born: Math.random() * 100 };
 });
 
 // target palsu yang mengelilingi hydra, untuk mode kepala otomatis
@@ -455,7 +462,7 @@ const fxq = [];
 const later = (ticks, fn) => fxq.push({ at: state.t + ticks / 20, fn });
 const repeat = (n, every, fn) => { for (let i = 0; i < n; i++) later(i * every, () => fn(i)); };
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const WHITE = [1, 1, 1], BLOOD = [0.45, 0.02, 0.05];
+const WHITE = [1, 1, 1], BLOOD = [0.45, 0.02, 0.05], EARTH = [0.65, 0.45, 0.25];
 const col = (i) => DATA.heads[i].rgb;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const up = (p, dy) => p.clone().setY(p.y + dy);
@@ -609,6 +616,26 @@ function castHead(i) {
   if (i === 4 && alt4 % 2 === 0) bodyAct(2, 22);
   later(T, () => { if (alive(i)) SPELLS[i](i); });
 }
+// meniru battle.js: tanda di tanah, gigitan di tick 12, kepala tertahan sampai tick 64
+function diveHead(i) {
+  if (!alive(i) || state.t < heads[i].diveUntil) return;
+  const h = heads[i];
+  h.diveUntil = state.t + 64 / 20;
+  h.yaw = 0; h.pitch = 0;
+  later(1, () => emit("rune_tri", headPos(i), col(i)));
+  later(10, () => emit("rune", gnd(headPos(i)), col(i)));
+  later(12, () => {
+    const p = headPos(i), g = gnd(p);
+    emit("crack", g, EARTH); emit("dust", up(g, 0.3), EARTH); emit("rock", up(g, 0.5), EARTH);
+    emit("burst", p, col(i)); emit("streak", p, col(i));
+  });
+}
+function bodyMove(kind) {
+  if (kind === 2) { bodyAct(2, 22); later(9, () => { emit("shockwave", up(BODY, 0.3), EARTH); emit("crack", gnd(BODY), EARTH); ring("dust", up(BODY, 0.3), 4 * S, EARTH, 14); }); }
+  if (kind === 4) { bodyAct(4, 28); later(11, () => { const tip = V3(0, 2 * S, 10 * S); emit("streak", tip, WHITE); emit("dust", gnd(tip), EARTH); }); }
+  if (kind === 1) bodyAct(1, 40);
+  if (kind === 5) { bodyAct(5, 200); heads.forEach((h, i) => alive(i) && later(10 + i * 14, () => { h.diveUntil = state.t + 9.5 - i * 0.7; })); later(130, () => FX.death()); }
+}
 const FX = {
   sever(i) { bodyAct(3, 20); const w = stumpPos(i); emit("flash", w, BLOOD); emit("burst", w, BLOOD); emit("streak", w, BLOOD); for (let k = 0; k < 3; k++) emit("drop", w, BLOOD); emit("shard", w, col(i)); emit("shard", w, col(i)); emit("ring", w, col(i)); repeat(4, 5, () => emit("drop", w, BLOOD)); },
   regrow(i) { bodyAct(1, 36); const w = headPos(i); line("spark", stumpPos(i), w, col(i), 0.5); emit("flash", w, col(i)); emit("burst", w, col(i)); emit("burst", w, WHITE); emit("shard", w, col(i)); emit("ring", w, col(i)); scatter("spark", w, 1.2, col(i), 8); },
@@ -652,6 +679,7 @@ list.innerHTML = heads.map((h, i) => `
     <div class="name"><span class="dot" style="background:${h.css}"></span>${h.name} <span style="color:var(--dim);font-weight:400">${h.title}</span></div>
     <div class="row">
       <button data-act="cast">Rapal</button>
+      <button data-act="dive">Gigit</button>
       <button data-act="cut" aria-pressed="false">Putus</button>
       <button data-act="burn" aria-pressed="false">Bakar leher</button>
     </div>
@@ -665,6 +693,7 @@ list.addEventListener("click", (e) => {
   const bit = 1 << i;
   const act = btn.dataset.act;
   if (act === "cast") castHead(i);
+  if (act === "dive") diveHead(i);
   if (act === "cut") {
     const was = (state.stumps | state.burnt) & bit;
     if (!was) FX.sever(i);
@@ -692,6 +721,7 @@ for (const id of ["play", "walk", "auto"]) {
 }
 document.getElementById("fx-ult").addEventListener("click", () => FX.ultimate());
 document.getElementById("fx-death").addEventListener("click", () => FX.death());
+for (const [id, k] of [["b-stomp", 2], ["b-tail", 4], ["b-roar", 1], ["b-fall", 5]]) document.getElementById(id).addEventListener("click", () => bodyMove(k));
 document.getElementById("speed").addEventListener("input", (e) => (state.speed = +e.target.value));
 
 // ---------------------------------------------------------------- loop
@@ -718,7 +748,8 @@ function frame() {
     const gone = (state.stumps | state.burnt) & (1 << i);
     h.model.root.visible = !gone;
     if (gone) return;
-    if (state.auto) {
+    const diving = state.t < (h.diveUntil ?? 0);
+    if (state.auto && !diving) {
       const hp = new THREE.Vector3();
       h.model.root.getWorldPosition(hp);
       hp.y += 0.6;
@@ -734,7 +765,7 @@ function frame() {
     h.cast = state.t < h.castUntil ? 1 : 0;
     const ctx = {
       Q: { life_time: state.t + h.born, delta_time: dt },
-      P: (k) => ({ "mineadd:element": i, "mineadd:yaw": h.yaw, "mineadd:pitch": h.pitch, "mineadd:cast": h.cast }[k] ?? 0),
+      P: (k) => ({ "mineadd:element": i, "mineadd:yaw": h.yaw, "mineadd:pitch": h.pitch, "mineadd:cast": h.cast, "mineadd:dive": diving ? 1 : 0 }[k] ?? 0),
       V: h.V,
     };
     runPre(headEnt, ctx);
@@ -754,6 +785,8 @@ window.__cam = (p) => { camera.position.set(p[0] * S, p[1] * S, p[2] * S); contr
 window.__cast = castHead;
 window.__heads = heads;
 window.__fx = FX;
+window.__dive = diveHead;
+window.__body = bodyMove;
 window.__ready = true;
 }
 </script>

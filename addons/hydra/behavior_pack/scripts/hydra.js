@@ -1,6 +1,8 @@
 import { EquipmentSlot, system, world } from "@minecraft/server";
 import { ACT, BALANCE, CORE_SLOT, HEADS, IDS, PROP, SCALE, SEATS, SFX, STUMPS } from "./config.js";
 import { FX, SPELLS, canCast, charge, sevenfoldRoar } from "./spells.js";
+import { bodyAct, bodyAttacks, comboFollow, initBattle, onWeakpointHurt, tickDive, tryDive, updatePhase } from "./battle.js";
+import { buildArena, deathShow, intro, phaseShow } from "./show.js";
 import {
   actionBar,
   clamp,
@@ -25,6 +27,7 @@ import {
  *   regrowLeft: number[],
  *   regrows: number,
  *   coreExposed: boolean,
+ *   phase: number,
  * }} SavedState
  * @typedef {{
  *   body: Entity,
@@ -39,6 +42,7 @@ import {
  *   recheck: number,
  *   ultCooldown: number,
  *   lastLook: number[],
+ *   [key: string]: any,
  * }} Hydra
  */
 
@@ -53,7 +57,7 @@ const hydras = new Map();
 const headIndex = new Map();
 
 function freshState() {
-  return { gen: [0, 0, 0, 0, 0, 0, 0], regrowLeft: [-1, -1, -1, -1, -1, -1, -1], regrows: 0, coreExposed: false };
+  return { gen: [0, 0, 0, 0, 0, 0, 0], regrowLeft: [-1, -1, -1, -1, -1, -1, -1], regrows: 0, coreExposed: false, phase: 1 };
 }
 
 function save(h) {
@@ -139,6 +143,7 @@ function adopt(body) {
     ultCooldown: 0,
     lastLook: [0, 0, 0, 0, 0, 0, 0],
   };
+  initBattle(h);
   hydras.set(body.id, h);
   for (const r of rideable(body)?.getRiders() ?? []) {
     if (r.typeId !== IDS.head) continue;
@@ -151,13 +156,14 @@ function adopt(body) {
     playLayered(body.dimension, SFX.roar, body.location, 5, 0.7);
     actionBar(body.dimension, body.location, "§5Hydra Tujuh Kepala §fbangkit!");
     save(h);
+    h.warmup = Math.max(BALANCE.warmupTicks, safe("intro", () => intro(h)) ?? 0);
   }
 }
 
 /** Setelah load dari disk, kepala bisa ter-load belakangan. Cari yang lepas, baru spawn yang benar-benar hilang. */
 function recheckHeads(h) {
   const body = h.body;
-  for (const e of body.dimension.getEntities({ type: IDS.head, location: body.location, maxDistance: 20 })) {
+  for (const e of body.dimension.getEntities({ type: IDS.head, location: body.location, maxDistance: 20 * SCALE })) {
     if (e.getDynamicProperty(OWNER_KEY) !== body.id) continue;
     const slot = /** @type {number} */ (e.getProperty(PROP.slot));
     if (!isAlive(h.heads[slot])) {
@@ -175,19 +181,9 @@ function recheckHeads(h) {
 
 // ---------------------------------------------------------------- putus, tumbuh, bakar
 
-/** Mainkan animasi reaksi tubuh (lihat ACT). Kembali ke 0 setelah `ticks`. */
-function bodyAct(h, kind, ticks) {
-  const token = (h.actToken = (h.actToken ?? 0) + 1);
-  safe("act", () => h.body.setProperty(PROP.act, kind));
-  system.runTimeout(() => {
-    if (h.actToken !== token || !isAlive(h.body)) return;
-    safe("act off", () => h.body.setProperty(PROP.act, ACT.none));
-  }, ticks);
-}
-
 function onHeadDied(info) {
   const h = hydras.get(info.bodyId);
-  if (!h || !isAlive(h.body)) return;
+  if (!h || !isAlive(h.body) || h.dying) return;
   const slot = info.slot;
   h.heads[slot] = undefined;
   const dim = h.body.dimension;
@@ -262,19 +258,19 @@ function checkCore(h) {
 }
 
 function killHydra(h) {
+  if (h.dying) return;
   const body = h.body;
-  const dim = body.dimension;
-  const loc = { ...body.location };
-  hydras.delete(body.id);
-  for (const head of h.heads) if (isAlive(head)) safe("kill head", () => head?.remove());
-  playLayered(dim, SFX.death, loc, 6, 0.8);
-  FX.death(dim, loc);
-  actionBar(dim, loc, "§6§lHYDRA TUMBANG!");
-  safe("kill body", () => {
-    body.triggerEvent("mineadd:expose_body");
-    system.runTimeout(() => {
-      if (isAlive(body)) body.kill();
-    }, 1);
+  actionBar(body.dimension, body.location, "§6§lKepala Abadi tumbang!");
+  deathShow(h, () => {
+    hydras.delete(body.id);
+    for (const head of h.heads) if (isAlive(head)) safe("kill head", () => head?.remove());
+    safe("kill body", () => {
+      if (!isAlive(body)) return;
+      body.triggerEvent("mineadd:expose_body");
+      system.runTimeout(() => {
+        if (isAlive(body)) body.kill();
+      }, 1);
+    });
   });
 }
 
@@ -361,6 +357,7 @@ function look(h, slot, head, target) {
 function think(h) {
   const body = h.body;
   const dt = BALANCE.thinkInterval;
+  if (h.dying) return;
 
   if (h.recheck > 0) {
     h.recheck -= dt;
@@ -392,6 +389,13 @@ function think(h) {
 
   const enemies = enemiesOf(h);
   const severed = h.heads.filter((x, i) => !isAlive(x) && i !== CORE_SLOT).length;
+  h.lastEnemies = enemies;
+  const outerGone = severed;
+  const phaseMul = updatePhase(h, outerGone, (p) => {
+    phaseShow(h, p);
+    save(h);
+  });
+  safe("body attacks", () => bodyAttacks(h, enemies, dt));
 
   // Kepala Abadi: menentukan target fokus
   const core = h.heads[CORE_SLOT];
@@ -407,11 +411,12 @@ function think(h) {
     for (let s = 0; s < 7; s++) h.cd[s] = 20 + s * 4;
   }
 
-  const rageMul = 1 - 0.15 * (body.getProperty(PROP.rage) ?? 0);
+  const rageMul = (1 - 0.15 * (body.getProperty(PROP.rage) ?? 0)) * phaseMul;
   let castsThisTick = 0;
   for (let s = 0; s < 7; s++) {
     const head = h.heads[s];
     if (!isAlive(head) || !head) continue;
+    if (safe("dive tick", () => tickDive(h, s, head, dt))) continue;
     const target = chooseTarget(h, s, head, enemies);
     look(h, s, head, target);
 
@@ -426,6 +431,12 @@ function think(h) {
       h.cd[s] = 20;
       continue;
     }
+    // gigitan menukik: hanya kalau ada musuh di titik jatuh kepala ini
+    if (h.castTicks[s] <= 0 && castsThisTick < 2 && safe("dive", () => tryDive(h, s, head, enemies))) {
+      castsThisTick++;
+      h.cd[s] = Math.max(h.cd[s], 70);
+      continue;
+    }
     const ctx = { hydra: h, head, slot: s, target, enemies, power: power(h, s) };
     if (!safe("canCast", () => canCast(ctx))) {
       h.cd[s] = 10;
@@ -435,6 +446,7 @@ function think(h) {
     h.cd[s] = Math.floor(HEADS[s].cooldown * rageMul * rand(0.85, 1.15));
     const wait = safe("charge", () => charge(ctx)) ?? 0;
     h.castTicks[s] = wait + 25;
+    comboFollow(h, s, wait);
     if (s === 6) bodyAct(h, ACT.roar, 36);
     if (s === 4 && enemies.some((e) => isAlive(e) && distance(e.location, body.location) < 7 * SCALE)) bodyAct(h, ACT.stomp, 22);
     safe("cast on", () => head.setProperty(PROP.cast, true));
@@ -488,6 +500,10 @@ export function start() {
   });
 
   world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource, damage }) => {
+    if (hurtEntity.typeId === IDS.weakpoint) {
+      safe("weakpoint", () => onWeakpointHurt(hydras, hurtEntity, damage, damageSource.damagingEntity));
+      return;
+    }
     trackThreat(hurtEntity, damageSource.damagingEntity, damage);
   });
 
@@ -506,6 +522,13 @@ export function start() {
     if (damagingEntity.typeId !== "minecraft:player") return;
     if (hitEntity.typeId !== IDS.body) return;
     if (hasFireAspect(damagingEntity)) cauterize(hitEntity, damagingEntity);
+  });
+
+  // /scriptevent mineadd:hydra_arena  -> bangun arena di posisi pemain lalu panggil Hydra
+  system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+    if (id !== "mineadd:hydra_arena") return;
+    if (sourceEntity?.typeId !== "minecraft:player") return;
+    safe("arena", () => buildArena(/** @type {import("@minecraft/server").Player} */ (sourceEntity)));
   });
 
   system.runInterval(() => {

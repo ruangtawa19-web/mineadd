@@ -36,7 +36,9 @@ def main():
     entities = {}
     for p in glob.glob(os.path.join(RP, "entity", "*.json")):
         d = load(p)["minecraft:client_entity"]["description"]
-        entities["head" if d["identifier"].endswith("_head") else "body"] = d
+        role = {"mineadd:hydra": "body", "mineadd:hydra_head": "head"}.get(d["identifier"])
+        if role:
+            entities[role] = d
     textures = {}
     for d in entities.values():
         for t in d["textures"].values():

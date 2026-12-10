@@ -18,7 +18,9 @@
     "breathe": "animation.mineadd.hydra.idle_body",
     "roar": "animation.mineadd.hydra.roar",
     "stomp": "animation.mineadd.hydra.stomp",
-    "flinch": "animation.mineadd.hydra.flinch"
+    "flinch": "animation.mineadd.hydra.flinch",
+    "tail_sweep": "animation.mineadd.hydra.tail_sweep",
+    "collapse": "animation.mineadd.hydra.collapse"
    },
    "scripts": {
     "pre_animation": [
@@ -36,6 +38,12 @@
      },
      {
       "flinch": "query.property('mineadd:act') == 3"
+     },
+     {
+      "tail_sweep": "query.property('mineadd:act') == 4"
+     },
+     {
+      "collapse": "query.property('mineadd:act') == 5"
      }
     ]
    },

@@ -42,6 +42,17 @@ Perilaku tambahan:
 
 Ini sengaja meniru mitos Hydra Lerna (Herakles membakar leher supaya kepala tidak tumbuh lagi, dan satu kepala abadi). Bedanya, di mitos satu kepala putus tumbuh jadi dua. Di sini tetap satu karena jumlah seat tubuh tetap 7.
 
+## Pertarungan (tahap 4)
+
+- **Gigitan menukik.** Kepala yang punya musuh di dekat titik jatuhnya bisa menukik ke tanah. Ada tanda rune di tanah selama 0,6 detik (waktu untuk minggir), lalu gigitan 9 damage + knockback. Setelah itu kepala **tertahan di tanah sekitar 2 detik** dan muncul **titik lemah** (entity tak terlihat bernama "tebas sekarang!"). Pukulan ke titik lemah diteruskan ke kepala itu x1,5. Ini cara utama memukul kepala dengan pedang, karena di ukuran 5x kepala biasanya setinggi 30+ blok.
+- **Serangan tubuh:** hentakan kalau ada pemain di bawah perut/di antara kaki, sapuan ekor kalau ada pemain di belakang, serudukan lurus ke depan (fase 2+).
+- **3 fase:** fase 1 normal; fase 2 "MENGAMUK" setelah 3 kepala luar hilang (cooldown x0,8, kepala berpasangan merapal beruntun: Glacies lalu Fulgur, Ignis lalu Venenum, Terra lalu Ignis, Aqua lalu Glacies); fase 3 "KEGELAPAN UMBRA" saat Umbra terbuka (cooldown x0,7, kabut End untuk pemain di sekitar).
+- **Adegan masuk** (hanya saat spawn baru, sekitar 8,5 detik): pemain di sekitar dikunci gerak, kamera menyorot dari depan, ketujuh kepala bangkit satu per satu, judul "HYDRA", lalu musik pertarungan ender dragon (vanilla) diputar berulang.
+- **Adegan mati:** tubuh ambruk, kepala tersisa jatuh satu per satu, judul "HYDRA TUMBANG", musik berhenti, kabut dibersihkan.
+- **Arena otomatis:** ketik `/scriptevent mineadd:hydra_arena` (butuh cheat aktif). Membangun lantai bundar radius 70 blok, membersihkan udara di atasnya, dinding rendah, lampu, 8 pilar dengan scaffolding (tempat naik untuk memukul kepala), lalu memanggil Hydra di depanmu. Dikerjakan 6 perintah per tick supaya tidak macet. Bagian di chunk yang belum termuat gagal dibangun (akan diberi tahu); jalankan lagi dari tengah arena.
+
+Risiko yang belum bisa dicek tanpa main: perintah `camera`/`inputpermission`/`fog`/`music` dijalankan dari script (perlu dicek apakah jalan di semua versi target), `applyImpulse` untuk serudukan pada entity sebesar ini, dan apakah titik lemah tepat di posisi kepala yang menukik.
+
 ## Preview tanpa Minecraft
 
 `python3 tools/build_preview.py` membuat `dist/preview.html`. Buka di browser (butuh internet untuk memuat three.js). Model, tekstur, animasi, dan render controller dibaca dari `resource_pack/`, jadi yang terlihat sama dengan file yang dipakai game. Bisa diputar, dizoom, mode berjalan, dan tiap kepala bisa diputus, dibakar, atau disuruh merapal. Partikel dibaca dari `particles/*.json` asli dan sihir dimainkan ulang meniru `scripts/spells.js` (kalau spells.js diubah, salinan JS di `tools/preview_template.html` perlu ikut diubah). Suara tidak diputar di preview.

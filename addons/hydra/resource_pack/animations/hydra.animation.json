@@ -294,6 +294,147 @@
     }
    }
   },
+  "animation.mineadd.hydra.tail_sweep": {
+   "loop": true,
+   "bones": {
+    "tail": {
+     "rotation": [
+      0,
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * 14",
+      0
+     ]
+    },
+    "tail2": {
+     "rotation": [
+      0,
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * 18",
+      0
+     ]
+    },
+    "tail3": {
+     "rotation": [
+      0,
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * 22",
+      0
+     ]
+    },
+    "tail4": {
+     "rotation": [
+      0,
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * 26",
+      0
+     ]
+    },
+    "tail5": {
+     "rotation": [
+      0,
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * 30",
+      0
+     ]
+    },
+    "tail6": {
+     "rotation": [
+      0,
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * 34",
+      0
+     ]
+    },
+    "torso": {
+     "rotation": [
+      0,
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * -4",
+      "((variable.act_t < 0.45 ? -math.clamp(variable.act_t / 0.4, 0, 1) : math.clamp(-1 + (variable.act_t - 0.45) / 0.12 * 2, -1, 1) * (1 - math.clamp((variable.act_t - 0.9) / 0.4, 0, 1)))) * 2"
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra.collapse": {
+   "loop": false,
+   "bones": {
+    "torso": {
+     "position": [
+      0,
+      "(-14 * math.clamp(variable.act_t / 1.6, 0, 1)) * 5.0",
+      0
+     ],
+     "rotation": [
+      "6 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      "14 * math.clamp(variable.act_t / 1.6, 0, 1)"
+     ]
+    },
+    "leg_fl": {
+     "rotation": [
+      "-50 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      "-20 * math.clamp(variable.act_t / 1.6, 0, 1)"
+     ]
+    },
+    "leg_fr": {
+     "rotation": [
+      "-50 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      "20 * math.clamp(variable.act_t / 1.6, 0, 1)"
+     ]
+    },
+    "leg_bl": {
+     "rotation": [
+      "50 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      "-20 * math.clamp(variable.act_t / 1.6, 0, 1)"
+     ]
+    },
+    "leg_br": {
+     "rotation": [
+      "50 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      "20 * math.clamp(variable.act_t / 1.6, 0, 1)"
+     ]
+    },
+    "knee_fl": {
+     "rotation": [
+      "80 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      0
+     ]
+    },
+    "knee_fr": {
+     "rotation": [
+      "80 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      0
+     ]
+    },
+    "knee_bl": {
+     "rotation": [
+      "-60 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      0
+     ]
+    },
+    "knee_br": {
+     "rotation": [
+      "-60 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      0
+     ]
+    },
+    "tail": {
+     "rotation": [
+      "12 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      0
+     ]
+    },
+    "tail3": {
+     "rotation": [
+      "8 * math.clamp(variable.act_t / 1.6, 0, 1)",
+      0,
+      0
+     ]
+    }
+   }
+  },
   "animation.mineadd.hydra.flinch": {
    "loop": true,
    "bones": {
@@ -313,6 +454,32 @@
      "rotation": [
       0,
       "math.sin(variable.act_t * 900) * 18 * (math.exp(-variable.act_t * 4) * math.clamp(variable.act_t / 0.05, 0, 1))",
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.dive": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.dive_a * (math.clamp((variable.dive_t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((variable.dive_t - 2.6) / 0.6, 0, 1))) - 14 * (math.clamp(variable.dive_t / 0.25, 0, 1) * (1 - math.clamp((variable.dive_t - 0.25) / 0.2, 0, 1)))",
+      0,
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "-variable.dive_a * 0.62 * (math.clamp((variable.dive_t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((variable.dive_t - 2.6) / 0.6, 0, 1))) - 20 * (math.clamp(variable.dive_t / 0.25, 0, 1) * (1 - math.clamp((variable.dive_t - 0.25) / 0.2, 0, 1)))",
+      0,
+      0
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "42 * (math.clamp((variable.dive_t - 0.5) / 0.1, 0, 1) * (1 - math.clamp((variable.dive_t - 0.75) / 0.15, 0, 1))) + 10 * (math.clamp(variable.dive_t / 0.25, 0, 1) * (1 - math.clamp((variable.dive_t - 0.25) / 0.2, 0, 1))) + 8 * (math.clamp((variable.dive_t - 0.25) / 0.35, 0, 1) * (1 - math.clamp((variable.dive_t - 2.6) / 0.6, 0, 1)))",
+      0,
       0
      ]
     }
