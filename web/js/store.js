@@ -78,6 +78,11 @@ export function docsToProject(docs) {
   return p;
 }
 
+/** Data dari db dibekukan (read-only). Salin dalam supaya web bisa mengubahnya. */
+function thaw(d) {
+  return d == null ? d : JSON.parse(JSON.stringify(d));
+}
+
 function makeDbStore(db) {
   /** path -> JSON terakhir yang diketahui sama di server */
   const known = new Map();
@@ -89,11 +94,11 @@ function makeDbStore(db) {
     const docs = new Map();
     for (const path of ["proj/meta", "proj/spells", "proj/spell_overrides"]) {
       const snap = await db.doc(path).get();
-      if (snap.exists) docs.set(path, snap.data());
+      if (snap.exists) docs.set(path, thaw(snap.data()));
     }
     for (const k of KIND_KEYS) {
       const q = await db.collection(k).get();
-      for (const s of q.docs) docs.set(`${k}/${s.id}`, s.data());
+      for (const s of q.docs) docs.set(`${k}/${s.id}`, thaw(s.data()));
     }
     return docs;
   }
