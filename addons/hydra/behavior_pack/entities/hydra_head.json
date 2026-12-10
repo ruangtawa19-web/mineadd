@@ -107,8 +107,8 @@
     ]
    },
    "minecraft:collision_box": {
-    "width": 8.0,
-    "height": 8.0
+    "width": 6.0,
+    "height": 6.0
    },
    "minecraft:physics": {
     "has_gravity": false
@@ -145,6 +145,19 @@
      {
       "cause": "drowning",
       "deals_damage": "no"
+     }
+    ]
+   },
+   "minecraft:custom_hit_test": {
+    "hitboxes": [
+     {
+      "width": 9.5,
+      "height": 8.0,
+      "pivot": [
+       0,
+       3.5,
+       2.5
+      ]
      }
     ]
    }

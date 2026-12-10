@@ -40,6 +40,8 @@ import {
  */
 
 const P = PARTICLES;
+/** Faktor area efek sihir di sekitar target: akar SCALE, sama dengan faktor ukuran partikel. */
+const A = Math.sqrt(SCALE);
 const WHITE = { red: 1, green: 1, blue: 1, alpha: 1 };
 const BLOOD = { red: 0.45, green: 0.02, blue: 0.05, alpha: 1 };
 
@@ -79,7 +81,7 @@ const darker = (c, k = 0.45) => ({ red: c.red * k, green: c.green * k, blue: c.b
 function spikeRing(dim, c, r, n, col) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
-    tinted(dim, P.spike, { x: c.x + Math.cos(a) * r, y: c.y + 1.2, z: c.z + Math.sin(a) * r }, col);
+    tinted(dim, P.spike, { x: c.x + Math.cos(a) * r, y: c.y + 1.2 * A, z: c.z + Math.sin(a) * r }, col);
   }
 }
 
@@ -155,15 +157,16 @@ function fireBreath(ctx) {
   const gy = target.location.y;
   playLayered(dim, SFX.fire, from, 2.5, 0.7);
   tinted(dim, P.flash, from, color(slot));
+  const reach = Math.min(distance(from, center(target)) + 3 * A, 60);
   repeat(6, 2, (wave) => {
     for (let j = 0; j < 2; j++) tintedDir(dim, P.jet, from, color(slot), dir);
-    for (let d = 0.8; d <= 11; d += 1.1) {
-      const spread = 0.2 + d * 0.16;
+    for (let d = 0.8; d <= reach; d += 1.1 * A) {
+      const spread = 0.2 + Math.min(d, 11 * A) * 0.16;
       const p = add(from, scale(dir, d));
       tinted(dim, P.flame, { x: p.x + rand(-spread, spread), y: p.y + rand(-spread, spread), z: p.z + rand(-spread, spread) }, color(slot));
       if (wave % 2 === 0 && Math.random() < 0.3) tinted(dim, P.ember, p, color(slot));
     }
-    const end = add(from, scale(dir, 11));
+    const end = add(from, scale(dir, reach));
     tinted(dim, P.smoke, end, color(slot));
     if (wave === 5) {
       tinted(dim, P.burst, end, color(slot));
@@ -175,7 +178,7 @@ function fireBreath(ctx) {
   for (const e of enemies) {
     const to = sub(center(e), from);
     const d = Math.sqrt(dot(to, to));
-    if (d > 11.5) continue;
+    if (d > reach + 0.5) continue;
     if (dot(normalize(to), dir) < 0.9) continue; // di luar kerucut ±25°
     hit(e, 6 * power, head, EntityDamageCause.fire);
     safe("fire", () => e.setOnFire(4, true));
@@ -196,27 +199,27 @@ function iceSpike(ctx) {
   repeat(3, 4, (i) => {
     tinted(dim, P.ring, flat(spot), color(slot));
     tinted(dim, P.frost, flat(spot), color(slot));
-    tintedRing(dim, P.spark, flat(spot), 2.2 - i * 0.4, color(slot), 12);
+    tintedRing(dim, P.spark, flat(spot), (2.2 - i * 0.4) * A, color(slot), 12);
   });
   later(12, () => {
     playLayered(dim, SFX.ice, spot, 2.5, 0.8);
-    for (let y = 0; y < 3.2; y += 0.5) tinted(dim, P.burst, { x: spot.x, y: spot.y + y, z: spot.z }, color(slot));
+    for (let y = 0; y < 3.2 * A; y += 0.5 * A) tinted(dim, P.burst, { x: spot.x, y: spot.y + y, z: spot.z }, color(slot));
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
-      const p = { x: spot.x + Math.cos(a) * 1.2, y: spot.y + 0.3, z: spot.z + Math.sin(a) * 1.2 };
-      for (let y = 0; y < 1.8; y += 0.45) tinted(dim, P.spark, { x: p.x, y: p.y + y, z: p.z }, color(slot));
+      const p = { x: spot.x + Math.cos(a) * 1.2 * A, y: spot.y + 0.3, z: spot.z + Math.sin(a) * 1.2 * A };
+      for (let y = 0; y < 1.8 * A; y += 0.45 * A) tinted(dim, P.spark, { x: p.x, y: p.y + y, z: p.z }, color(slot));
     }
     tinted(dim, P.shard, flat(spot, 1), color(slot));
     tinted(dim, P.shard, flat(spot, 2), color(slot));
     tinted(dim, P.flash, flat(spot, 1), color(slot));
     tinted(dim, P.frost, flat(spot, 0.3), color(slot));
-    tinted(dim, P.spike, flat(spot, 1.2), color(slot));
-    spikeRing(dim, spot, 1.3, 6, color(slot));
-    later(3, () => spikeRing(dim, spot, 2.2, 8, color(slot)));
+    tinted(dim, P.spike, flat(spot, 1.2 * A), color(slot));
+    spikeRing(dim, spot, 1.3 * A, 6, color(slot));
+    later(3, () => spikeRing(dim, spot, 2.2 * A, 8, color(slot)));
     tinted(dim, P.decal, ground(spot), darker(color(slot), 0.6));
     tinted(dim, P.streak, flat(spot, 1), color(slot));
     for (const e of enemies) {
-      if (!isAlive(e) || distance(e.location, spot) > 2.5) continue;
+      if (!isAlive(e) || distance(e.location, spot) > 2.5 * A) continue;
       hit(e, 5 * power, head, EntityDamageCause.freezing);
       safe("ice", () => {
         e.addEffect("slowness", 100, { amplifier: 2 });
@@ -254,11 +257,11 @@ function lightning(ctx) {
   later(10, () => tinted(dim, P.rune, ground(spot), color(slot)));
   boltPath(dim, mouth(head, target), { x: head.location.x, y: head.location.y + 6, z: head.location.z }, color(slot), 4);
   repeat(4, 5, (i) => {
-    tintedRing(dim, P.spark, flat(spot), 2.5 - i * 0.5, color(slot), 12);
+    tintedRing(dim, P.spark, flat(spot), (2.5 - i * 0.5) * A, color(slot), 12);
     tinted(dim, P.bolt, flat(spot, 0.2), color(slot));
   });
   later(20, () => {
-    const sky = { x: spot.x, y: spot.y + 16, z: spot.z };
+    const sky = { x: spot.x, y: spot.y + 16 * A, z: spot.z };
     boltPath(dim, sky, spot, color(slot));
     boltPath(dim, sky, spot, WHITE, 6);
     tinted(dim, P.flash, flat(spot, 1), color(slot));
@@ -271,7 +274,7 @@ function lightning(ctx) {
     playLayered(dim, SFX.thunder, spot, 4, 1);
     later(3, () => tintedScatter(dim, P.bolt, flat(spot, 0.6), 1.5, color(slot), 6));
     for (const e of enemies) {
-      if (!isAlive(e) || distance(e.location, spot) > 2.8) continue;
+      if (!isAlive(e) || distance(e.location, spot) > 2.8 * A) continue;
       hit(e, 9 * power, head, EntityDamageCause.lightning);
     }
   });
@@ -305,12 +308,12 @@ function poisonCloud(ctx) {
   });
   repeat(3, 20, (pulse) => {
     later(10, () => {
-      for (let i = 0; i < 7; i++) tinted(dim, P.mist, { x: spot.x + rand(-2.5, 2.5), y: spot.y + rand(0, 1.2), z: spot.z + rand(-2.5, 2.5) }, color(slot));
-      tintedScatter(dim, P.bubble, flat(spot, 0.4), 2, color(slot), 3);
+      for (let i = 0; i < 7; i++) tinted(dim, P.mist, { x: spot.x + rand(-2.5, 2.5) * A, y: spot.y + rand(0, 1.2) * A, z: spot.z + rand(-2.5, 2.5) * A }, color(slot));
+      tintedScatter(dim, P.bubble, flat(spot, 0.4), 2 * A, color(slot), 3);
       if (pulse > 0) tinted(dim, P.decal, ground({ x: spot.x + rand(-1, 1), y: spot.y, z: spot.z + rand(-1, 1) }), darker(color(slot), 0.5));
       if (pulse > 0) playLayered(dim, ["bubble.pop"], spot, 1, 0.6);
       for (const e of enemies) {
-        if (!isAlive(e) || distance(e.location, spot) > 3.2) continue;
+        if (!isAlive(e) || distance(e.location, spot) > 3.2 * A) continue;
         hit(e, 2 * power, head, EntityDamageCause.magic);
         safe("poison", () => {
           e.addEffect("poison", 80, { amplifier: 1 });

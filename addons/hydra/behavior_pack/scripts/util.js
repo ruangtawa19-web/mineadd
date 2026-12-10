@@ -111,9 +111,11 @@ export function tintedDir(dimension, id, location, color, dir) {
   }
 }
 
+/** Garis partikel. Jumlah titik dibatasi 40 supaya garis panjang (kepala setinggi 60 blok) tidak bikin lag. */
 export function tintedLine(dimension, id, a, b, color, step = 0.7) {
   const dir = sub(b, a);
   const len = length(dir);
+  step = Math.max(step, len / 40);
   const n = normalize(dir);
   for (let d = 0; d <= len; d += step) tinted(dimension, id, add(a, scale(n, d)), color);
 }

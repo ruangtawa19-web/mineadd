@@ -61,6 +61,12 @@ PATCH = {
     "glow": (0, 64), "tooth": (32, 64), "flesh": (64, 64), "burnt": (96, 64),
     "crystal_top": (0, 96), "eye": (32, 96), "belly": (64, 96), "vein_top": (96, 96),
 }
+# Tubuh memakai tekstur 256x128: separuh kanan berisi kulit tiap elemen untuk pangkal leher,
+# supaya kulit kepala menyambung ke badan.
+for _i in range(7):
+    PATCH[f"collar_{_i}"] = (128 + (_i % 4) * 32, (_i // 4) * 32)
+    PATCH[f"collarc_{_i}"] = (128 + (_i % 4) * 32, 64 + (_i // 4) * 32)
+BODY_TEX_W = 256
 _variant = [0]
 
 
@@ -223,9 +229,16 @@ def body_geo():
     for i in range(len(SEATS)):
         bx, by, bz = neck_base(i)
         mx, mz = -bx * 16, -bz * 16
+        # kerah: kulit elemen kepala ini melebar di pangkal leher, ada serpih kristal elemennya
+        collar = [centered([mx, 79, mz], [24, 6, 24], f"collar_{i}"), centered([mx, 74, mz], [30, 6, 30], f"collar_{i}")]
+        for k in range(4):
+            a = math.radians(k * 90 + 45 + i * 13)
+            collar.append(crystal([mx + math.cos(a) * 14, 82, mz + math.sin(a) * 14], 10 - k % 2 * 3, 3, math.cos(a) * 35, -math.sin(a) * 35, f"collarc_{i}"))
+        collar.append(cube([mx - 1, 62, mz - 1], [2, 12, 2], f"collar_{i}"))
+        bones.append({"name": f"collar_{i}", "parent": "torso", "pivot": [mx, 80, mz], "cubes": collar})
         bones.append({"name": f"stump_{i}", "parent": "root", "pivot": [mx, 82, mz], "cubes": [cube([mx - 7, 80, mz - 7], [14, 7, 14], "flesh")]})
         bones.append({"name": f"burnt_{i}", "parent": "root", "pivot": [mx, 82, mz], "cubes": [cube([mx - 7.5, 80, mz - 7.5], [15, 5, 15], "burnt")]})
-    return geometry("geometry.mineadd.hydra", bones, visible=(16, 12, 4))
+    return geometry("geometry.mineadd.hydra", bones, w=BODY_TEX_W, visible=(16, 12, 4))
 
 
 # ------------------------------------------------------------------ kepala
@@ -872,14 +885,26 @@ def patch_behavior(S):
     p = os.path.join(BP, "entities", "hydra.json")
     d = json.load(open(p, encoding="utf-8"))
     c = d["minecraft:entity"]["components"]
-    c["minecraft:collision_box"] = {"width": r1(4.0 * S), "height": r1(4.6 * S)}
+    # Kotak tabrakan sengaja kecil supaya pathfinding tetap jalan (entity selebar 20 blok tidak
+    # bisa mencari jalan). Area kena pukul/panah memakai custom_hit_test yang mengikuti ukuran model.
+    c["minecraft:collision_box"] = {"width": r1(min(4.0 * S, 6.0)), "height": r1(min(4.6 * S, 9.0))}
+    c["minecraft:custom_hit_test"] = {"hitboxes": [
+        {"width": r1(5.0 * S), "height": r1(5.8 * S), "pivot": [0, r1(2.9 * S), r1(2.4 * S)]},
+        {"width": r1(4.4 * S), "height": r1(5.2 * S), "pivot": [0, r1(2.6 * S), r1(-2.0 * S)]},
+        {"width": r1(2.0 * S), "height": r1(2.0 * S), "pivot": [0, r1(3.0 * S), r1(-7.0 * S)]},
+    ]}
+    # langkah besar: naik bukit kecil tanpa melompat
+    step = r1(min(0.5625 * S, 3.0))
+    c["minecraft:variable_max_auto_step"] = {"base_value": step, "controlled_value": step, "jump_prevented_value": step}
     d["minecraft:entity"]["description"]["properties"]["mineadd:act"] = {"type": "int", "range": [0, 3], "default": 0, "client_sync": True}
     for seat, pos in zip(c["minecraft:rideable"]["seats"], SEATS):
         seat["position"] = [r1(x * S) for x in pos]
     write_json(p, d)
     p = os.path.join(BP, "entities", "hydra_head.json")
     d = json.load(open(p, encoding="utf-8"))
-    d["minecraft:entity"]["components"]["minecraft:collision_box"] = {"width": r1(1.6 * S), "height": r1(1.6 * S)}
+    d["minecraft:entity"]["components"]["minecraft:collision_box"] = {"width": r1(min(1.6 * S, 6.0)), "height": r1(min(1.6 * S, 6.0))}
+    d["minecraft:entity"]["components"]["minecraft:custom_hit_test"] = {"hitboxes": [
+        {"width": r1(1.9 * S), "height": r1(1.6 * S), "pivot": [0, r1(0.7 * S), r1(0.5 * S)]}]}
     write_json(p, d)
     with open(os.path.join(BP, "scripts", "scale.js"), "w", encoding="utf-8") as f:
         f.write(f"// Dibuat oleh tools/gen_assets.py dari SCALE. Jangan diubah manual.\nexport const SCALE = {S};\n")
@@ -901,7 +926,16 @@ def main():
     write_json(os.path.join(RP, "animations", "hydra.animation.json"), scale_anims(animations(), SCALE))
     write_json(os.path.join(RP, "entity", "hydra_head.entity.json"), head_client_entity())
     write_json(os.path.join(RP, "entity", "hydra.entity.json"), body_client_entity())
-    texture(os.path.join(RP, "textures", "entity", "hydra", "body.png"), BODY_GLOW, 1)
+    body_png = os.path.join(RP, "textures", "entity", "hydra", "body.png")
+    texture(body_png, BODY_GLOW, 1)
+    small = Image.open(body_png)
+    img = Image.new("RGBA", (BODY_TEX_W, TEX))
+    img.paste(small, (0, 0))
+    for i, (key, rgb) in enumerate(ELEMENTS):
+        rnd = random.Random(500 + i)
+        paint(img, f"collar_{i}", theme_skin(key, rnd, rgb, light=0.2, veins=True))
+        paint(img, f"collarc_{i}", theme_horn(key, rnd, rgb))
+    img.save(body_png)
     for i, (key, rgb) in enumerate(ELEMENTS):
         texture(os.path.join(RP, "textures", "entity", "hydra", f"head_{key}.png"), rgb, 10 + i * 7, key)
     print(f"geometry + animasi + tekstur dibuat ({count} kubus terlihat)")

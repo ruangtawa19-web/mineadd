@@ -24,6 +24,11 @@ SPRITES = {
     "splat": (64, 32, 32, 32), "rune2": (96, 32, 32, 32),
 }
 
+# Efek ikut membesar sebesar akar SCALE (bukan SCALE penuh, supaya tidak menutupi layar dan tidak berat).
+import re as _re
+_scale_js = open(os.path.join(HERE, "..", "behavior_pack", "scripts", "scale.js"), encoding="utf-8").read()
+PF = round(math.sqrt(float(_re.search(r"SCALE = ([\d.]+)", _scale_js).group(1))), 3)
+
 AGE = "variable.particle_age / variable.particle_lifetime"
 FADE = f"1 - {AGE}"
 TINT = ["variable.color.r", "variable.color.g", "variable.color.b"]
@@ -159,6 +164,11 @@ def sprite_sheet():
 
 def particle(ident, *, material="particles_add", sprite="orb", count=10, lifetime="0.6", shape=("sphere", 0.2, "outwards"),
              speed="1", accel=(0, 0, 0), drag=0.0, size="0.15", color=None, spin=None, collide=False, facing="rotate_xyz", size2=None):
+    size = f"({size}) * {PF}"
+    size2 = f"({size2}) * {PF}" if size2 else None
+    speed = f"({speed}) * {PF}"
+    accel = tuple(a * PF for a in accel)
+    shape = (shape[0], shape[1] * PF, shape[2])
     comps = {
         "minecraft:emitter_rate_instant": {"num_particles": count},
         "minecraft:emitter_lifetime_once": {"active_time": 0.05},

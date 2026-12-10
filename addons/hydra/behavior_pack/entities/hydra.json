@@ -76,8 +76,8 @@
     "name": "Hydra Tujuh Kepala"
    },
    "minecraft:collision_box": {
-    "width": 20.0,
-    "height": 23.0
+    "width": 6.0,
+    "height": 9.0
    },
    "minecraft:physics": {},
    "minecraft:pushable": {
@@ -271,6 +271,42 @@
       "interact_text": "action.interact.mineadd_burn"
      }
     ]
+   },
+   "minecraft:custom_hit_test": {
+    "hitboxes": [
+     {
+      "width": 25.0,
+      "height": 29.0,
+      "pivot": [
+       0,
+       14.5,
+       12.0
+      ]
+     },
+     {
+      "width": 22.0,
+      "height": 26.0,
+      "pivot": [
+       0,
+       13.0,
+       -10.0
+      ]
+     },
+     {
+      "width": 10.0,
+      "height": 10.0,
+      "pivot": [
+       0,
+       15.0,
+       -35.0
+      ]
+     }
+    ]
+   },
+   "minecraft:variable_max_auto_step": {
+    "base_value": 2.812,
+    "controlled_value": 2.812,
+    "jump_prevented_value": 2.812
    }
   },
   "events": {

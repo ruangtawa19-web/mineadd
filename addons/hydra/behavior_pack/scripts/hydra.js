@@ -346,7 +346,7 @@ function look(h, slot, head, target) {
     const from = { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z };
     const to = { x: target.location.x, y: target.location.y + 1, z: target.location.z };
     yaw = clamp(wrapDeg(yawTo(from, to) - head.getRotation().y), -80, 80);
-    pitch = clamp(pitchTo(from, to), -50, 60);
+    pitch = clamp(pitchTo(from, to), -50, 85); // kepala setinggi puluhan blok perlu menunduk tajam
   }
   // kirim ke klien hanya kalau berubah cukup jauh (hemat jaringan)
   const key = Math.round(yaw / 4) * 1000 + Math.round(pitch / 4);

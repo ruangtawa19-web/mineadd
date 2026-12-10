@@ -52,6 +52,13 @@ Model diubah lewat `tools/gen_assets.py` (posisi seat, leher, kepala, tubuh), la
 
 Ukuran diatur oleh satu angka `SCALE` di `tools/gen_assets.py` (1 = kira-kira sebesar ender dragon, sekarang 5 sesuai pilihan Zero). Setelah diganti, jalankan `python3 tools/gen_assets.py`: geometry, posisi animasi, seat dan hitbox di `hydra.json`/`hydra_head.json`, serta `behavior_pack/scripts/scale.js` (dipakai jangkauan sihir dan efek) ikut menyesuaikan. Catatan: makin besar, makin sulit hydra berjalan di medan tidak rata, dan kepala makin jauh dari jangkauan pedang.
 
+### Supaya ukuran besar tetap lancar
+
+- **Tabrakan:** kotak tabrakan tubuh sengaja dibatasi (maks 6×9 blok). Pathfinding Bedrock tidak bisa mencari jalan untuk entity selebar 20 blok. Area yang bisa dipukul/dipanah memakai `minecraft:custom_hit_test` (3 kotak mengikuti dada, pinggul, ekor), jadi tetap terasa sebesar modelnya. Akibatnya pemain bisa berjalan masuk ke bawah perut tanpa terdorong.
+- **Langkah:** `minecraft:variable_max_auto_step` membuat hydra naik undakan sampai 3 blok tanpa melompat.
+- **Partikel:** ukuran partikel dan area sihir di sekitar target ikut membesar sebesar akar SCALE (bukan SCALE penuh), supaya terlihat tanpa menutupi layar HP. Garis partikel dibatasi 40 titik.
+- Pangkal tiap leher di badan memakai kulit elemen kepalanya (`collar_N`, tekstur badan 256×128), jadi kepala menyambung ke badan.
+
 ## Animasi
 
 - Leher terdiri dari 11 ruas berantai, jadi bisa melengkung. Tiap kepala punya animasi idle sendiri (`idle_<elemen>`) sesuai sifatnya: Ignis gelisah dan sesekali menggeram, Glacies kaku dan menatap dengan kepala miring, Fulgur berkedut dan melirik tiba-tiba, Venenum meliuk seperti kobra dengan kepala tetap mengunci sasaran, Terra berat dan merunduk berjaga, Aqua mengalir seperti rumput laut, Umbra tenang dengan pandangan datar. Pengaturannya ada di `PERSONA` di `tools/gen_assets.py`.
