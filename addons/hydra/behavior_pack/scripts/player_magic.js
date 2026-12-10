@@ -35,7 +35,7 @@ const CD = [10, 30, 80, 20 * 25, 20 * 60];
 const HOLD = [0, 0, 0, 30, 50]; // tick tahan untuk Ultimate / Super Ultimate
 const SKIP = new Set(["minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting"]);
 
-/** @type {Map<string, {tier: number, start: number, timer?: number}>} */
+/** @type {Map<string, any>} pegangan tongkat yang sedang ditahan (lihat roda sihir) */
 const holding = new Map();
 /** @type {Map<string, number[]>} cooldown berakhir di tick berapa, per pemain per sihir (35) */
 const cooldown = new Map();
@@ -101,6 +101,8 @@ function hurtAll(caster, p, r, amount, cause, extra) {
 
 /** Titik bidik: makhluk yang dilihat, atau blok yang dilihat, atau 40 blok ke depan. */
 function aim(p) {
+  const fixed = aimDir.get(p.id);
+  if (fixed) return aimAlong(p, fixed);
   const hit = safe("aim e", () => p.getEntitiesFromViewDirection({ maxDistance: 120 }).find((h) => h.entity.typeId !== "minecraft:player"));
   if (hit) return hit.entity.typeId === IDS.head ? posOf(hit.entity) : { ...hit.entity.location };
   const b = safe("aim b", () => p.getBlockFromViewDirection({ maxDistance: 120 }));
@@ -108,6 +110,15 @@ function aim(p) {
   const v = p.getViewDirection();
   const h = p.getHeadLocation();
   return { x: h.x + v.x * 40, y: p.location.y, z: h.z + v.z * 40 };
+}
+/** Sama dengan aim(), tapi ke arah tertentu (arah kamera saat roda sihir mulai ditahan). */
+function aimAlong(p, d) {
+  const h = p.getHeadLocation();
+  const hit = safe("aim re", () => p.dimension.getEntitiesFromRay(h, d, { maxDistance: 120 }).find((x) => x.entity.typeId !== "minecraft:player"));
+  if (hit) return hit.entity.typeId === IDS.head ? posOf(hit.entity) : { ...hit.entity.location };
+  const b = safe("aim rb", () => p.dimension.getBlockFromRay(h, d, { maxDistance: 120 }));
+  if (b) return { x: b.block.location.x + 0.5, y: b.block.location.y + 1, z: b.block.location.z + 0.5 };
+  return { x: h.x + d.x * 40, y: p.location.y, z: h.z + d.z * 40 };
 }
 const hand = (p) => {
   const h = p.getHeadLocation();
@@ -815,29 +826,129 @@ function openMenu(p, tier) {
   }).catch(() => {});
 }
 
+// ---------------------------------------------------------------- roda sihir (tahan + geser)
+//
+// Tahan tongkat lalu geser jari/kamera ke satu arah = pilih di roda (tanpa melepas, seperti jurus God Hand):
+//   1. roda elemen (7 elemen, + Legendaris kalau Tongkat Legenda): diam di satu arah 0,5 dtk = terkunci
+//   2. roda kelas (C, B, A, S, SS): diam di satu arah 0,5 dtk = terkunci, lalu energi terkumpul
+//   3. lepas = rapal. Kelas S/SS/Legendaris harus ditahan sampai penuh dulu.
+// Arah dibaca dari perubahan rotasi kamera pemain selama menahan. Setelah dilepas kamera dikembalikan
+// ke arah semula dan sihir dibidik ke arah itu.
+
+const DEAD = 7; // derajat geser minimum sebelum roda membaca arah
+const DWELL = 10; // tick diam di satu arah untuk mengunci pilihan
+
+const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+/** Arah geser -> nomor sektor (0 = atas, searah jarum jam). */
+function sector(dx, dy, n) {
+  const a = Math.atan2(dx, dy); // 0 = atas
+  return ((Math.round(a / ((Math.PI * 2) / n)) % n) + n) % n;
+}
+function dirOf(rot) {
+  const y = (rot.y * Math.PI) / 180, x = (rot.x * Math.PI) / 180;
+  return { x: -Math.sin(y) * Math.cos(x), y: -Math.sin(x), z: Math.cos(y) * Math.cos(x) };
+}
+
+/** Gambar roda: bola-bola kecil melingkar di depan mata pemain (arah awal), yang dipilih membesar. */
+function drawWheel(p, st, n, colors, sel, locked) {
+  const y = (st.base.y * Math.PI) / 180;
+  const f = { x: -Math.sin(y), z: Math.cos(y) };
+  const right = { x: -Math.cos(y), z: -Math.sin(y) };
+  const eye = p.getHeadLocation();
+  const c = { x: eye.x + f.x * 3, y: eye.y - 0.2, z: eye.z + f.z * 3 };
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, r = 1.3;
+    const q = { x: c.x + right.x * Math.sin(a) * r, y: c.y + Math.cos(a) * r, z: c.z + right.z * Math.sin(a) * r };
+    const on = i === sel;
+    big(p.dimension, "mineadd:hydra_meteor_glow", q, locked?.[i] ? { red: 0.25, green: 0.25, blue: 0.25, alpha: 1 } : colors[i], { size: on ? 0.7 : 0.28, life: 0.15 });
+    if (on) big(p.dimension, "mineadd:hydra_sigil", q, colors[i], { size: 0.5, life: 0.15 });
+  }
+  big(p.dimension, "mineadd:hydra_sigil", c, { red: 0.8, green: 0.7, blue: 1, alpha: 1 }, { size: 1.6, life: 0.15 });
+}
+function wheelText(labels, sel, title) {
+  return `§7${title}: ` + labels.map((l, i) => (i === sel ? `§l§e» ${l} «§r` : `§8${l}`)).join(" §8| ");
+}
+
+/** @type {Map<string, {x: number, y: number, z: number}>} arah bidik pengganti saat merapal dari roda */
+const aimDir = new Map();
+
 export function startPlayerMagic() {
   world.afterEvents.itemStartUse.subscribe(({ itemStack, source }) => {
     const tier = tierOf(itemStack);
     if (tier < 0 || source.typeId !== "minecraft:player") return;
-    const p = source;
-    const st = { tier, start: system.currentTick, timer: 0 };
+    const p = /** @type {import("@minecraft/server").Player} */ (source);
+    const r0 = p.getRotation();
+    const cur = picked(p);
+    const st = { tier, start: system.currentTick, timer: 0, base: { x: r0.x, y: r0.y }, anchor: { x: r0.x, y: r0.y },
+      stage: 1, sel: -1, selSince: 0, moved: false, el: cur.el, rank: cur.rank, chargeFrom: -1, ready: false };
     holding.set(p.id, st);
-    const { el, rank } = picked(p);
-    if (rank < 3) return;
-    // Ultimate / Super Ultimate: energi berkumpul selama ditahan, lingkaran raksasa saat siap
+    const elN = tier >= 4 ? 8 : 7;
+    const elColors = [...HEADS.map((h) => h.color), { red: 1, green: 1, blue: 1, alpha: 1 }];
+    const elLabels = [...EL_NAMES, "LEGENDA"];
     st.timer = system.runInterval(() => {
       if (!isAlive(p) || holding.get(p.id) !== st) return system.clearRun(st.timer ?? 0);
       const t = system.currentTick - st.start;
-      if (t < 4) return;
-      const H = holdOf(rank), c = rank === 5 ? col(t % 7) : col(el);
-      big(p.dimension, "mineadd:hydra_gather", hand(p), c, { size: t >= H ? 7 : 3 + t * 0.08 });
-      if (rank === 5 && t % 12 === 0) big(p.dimension, "mineadd:hydra_sigil_ground", flat(p.location, 0.2), c, { size: 4 + t * 0.12, life: 0.8 });
-      if (t >= H && t < H + 3) {
+      const r = p.getRotation();
+      const dx = wrap(r.y - st.anchor.y), dy = -(r.x - st.anchor.x);
+      const far = Math.hypot(dx, dy) > DEAD;
+      if (st.stage === 1 || st.stage === 2) {
+        if (far) {
+          st.moved = true;
+          const n = st.stage === 1 ? elN : 5;
+          const i = sector(dx, dy, n);
+          if (i !== st.sel) {
+            st.sel = i;
+            st.selSince = t;
+            playLayered(p.dimension, ["random.click"], p.location, 1, 1 + i * 0.1);
+          }
+        }
+        if (st.stage === 1) {
+          if (st.moved) {
+            drawWheel(p, st, elN, elColors, st.sel);
+            p.onScreenDisplay.setActionBar(wheelText(elLabels.slice(0, elN), st.sel, "Elemen"));
+          }
+          if (st.moved && st.sel >= 0 && t - st.selSince >= DWELL) {
+            if (st.sel === 7) {
+              st.el = 6; st.rank = 5; st.stage = 3; st.chargeFrom = t;
+            } else {
+              st.el = st.sel; st.stage = 2; st.anchor = { x: r.x, y: r.y }; st.sel = -1;
+            }
+            playLayered(p.dimension, ["chime.amethyst_block", "beacon.power"], p.location, 2, 1.2);
+          }
+        } else {
+          const lock = [0, 1, 2, 3, 4].map((k) => k + 1 > STAFFS[tier].rank);
+          drawWheel(p, st, 5, new Array(5).fill(col(st.el)), st.sel, lock);
+          p.onScreenDisplay.setActionBar(wheelText(RANK_NAMES.map((n2, k) => `${n2.slice(6)} ${SPELL_NAMES[st.el][k]}${lock[k] ? "(x)" : ""}`), st.sel, EL_NAMES[st.el]));
+          if (st.sel >= 0 && t - st.selSince >= DWELL) {
+            if (lock[st.sel]) {
+              p.onScreenDisplay.setActionBar(`§cTerkunci: butuh ${STAFFS[st.sel].name}`);
+              st.selSince = t + 20;
+            } else {
+              st.rank = st.sel; st.stage = 3; st.chargeFrom = t;
+              playLayered(p.dimension, ["chime.amethyst_block", "mob.evocation_illager.prepare_attack"], p.location, 2, 1);
+            }
+          }
+        }
+        if (st.stage === 3) p.setDynamicProperty(PICK, st.rank === 5 ? LEGEND_PICK : st.el * 5 + st.rank);
+        if (st.moved) return;
+      }
+      // mengumpulkan energi: sihir terpilih dari roda (tahap 3), atau sihir aktif kalau ditahan tanpa digeser
+      const rank = st.rank, el = st.el;
+      const from = st.stage === 3 ? st.chargeFrom : 0;
+      const H = holdOf(rank), k = t - from;
+      if (rank < 3 && st.stage !== 3) return;
+      if (k < 2) return;
+      const c = rank === 5 ? col(t % 7) : col(el);
+      big(p.dimension, "mineadd:hydra_gather", hand(p), c, { size: k >= H ? 7 : 3 + k * 0.08 });
+      if (rank === 5 && t % 12 === 0) big(p.dimension, "mineadd:hydra_sigil_ground", flat(p.location, 0.2), c, { size: 4 + k * 0.12, life: 0.8 });
+      if (!st.ready) p.onScreenDisplay.setActionBar(`§d${nameOf(el, rank)} §7mengumpulkan ${Math.min(100, Math.round((k / Math.max(1, H)) * 100))}%`);
+      if (k >= H && !st.ready) {
+        st.ready = true;
         p.onScreenDisplay.setActionBar(`§l§6${rank === 5 ? "LEGENDARIS" : RANK_NAMES[rank].toUpperCase()} SIAP: ${nameOf(el, rank)} §r§7(lepas)`);
-        big(p.dimension, "mineadd:hydra_sigil_ground", flat(p.location, 0.2), c, { size: rank >= 4 ? 14 : 8, life: 3 });
+        if (rank >= 3) big(p.dimension, "mineadd:hydra_sigil_ground", flat(p.location, 0.2), c, { size: rank >= 4 ? 14 : 8, life: 3 });
         playLayered(p.dimension, ["beacon.activate", "mob.warden.sonic_charge"], p.location, 3, 0.8);
       }
-    }, 3);
+    }, 2);
   });
   /** @param {{ itemStack?: any, source: any }} ev */
   const release = ({ itemStack, source }) => {
@@ -849,14 +960,33 @@ export function startPlayerMagic() {
     if (itemStack && tierOf(itemStack) !== st.tier) return;
     const t = system.currentTick - st.start;
     const p = /** @type {import("@minecraft/server").Player} */ (source);
-    if (p.isSneaking && t < 10) return openMenu(p, st.tier);
-    const { el, rank } = picked(p);
-    if (rank >= 3 && t < holdOf(rank)) {
-      p.onScreenDisplay.setActionBar(`§7Tahan ${holdOf(rank) / 20} dtk untuk ${nameOf(el, rank)}`);
+    if (!st.moved) {
+      // tanpa geser: cara lama (ketuk = rapal sihir aktif, jongkok + ketuk = menu)
+      if (p.isSneaking && t < 10) return openMenu(p, st.tier);
+      const { el, rank } = picked(p);
+      if (rank >= 3 && t < holdOf(rank)) {
+        p.onScreenDisplay.setActionBar(`§7Tahan ${holdOf(rank) / 20} dtk untuk ${nameOf(el, rank)}, atau tahan + geser untuk roda sihir`);
+        return;
+      }
+      return rank === 5 ? castLegend(p, st.tier) : cast(p, st.tier, el, rank);
+    }
+    // dari roda: kembalikan kamera ke arah semula, bidik ke arah itu
+    safe("cam back", () => p.teleport(p.location, { rotation: { x: st.base.x, y: st.base.y } }));
+    if (st.stage < 3) {
+      p.onScreenDisplay.setActionBar("§7Roda sihir dibatalkan");
       return;
     }
-    if (rank === 5) castLegend(p, st.tier);
-    else cast(p, st.tier, el, rank);
+    if (!st.ready) {
+      p.onScreenDisplay.setActionBar(`§7${nameOf(st.el, st.rank)} jadi sihir aktif (belum penuh, belum dirapal)`);
+      return;
+    }
+    aimDir.set(p.id, dirOf(st.base));
+    try {
+      if (st.rank === 5) castLegend(p, st.tier);
+      else cast(p, st.tier, st.el, st.rank);
+    } finally {
+      aimDir.delete(p.id);
+    }
   };
   world.afterEvents.itemReleaseUse.subscribe(release);
   world.afterEvents.itemStopUse.subscribe(release);

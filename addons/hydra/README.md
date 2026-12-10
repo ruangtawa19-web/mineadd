@@ -131,7 +131,17 @@ Tiap tongkat dibuat dari tongkat sebelumnya, jadi tongkat bisa di-upgrade. Resep
 | Tahan 1,5 dtk lalu lepas | Kelas S (Ultimate) |
 | Tahan 2,5 dtk lalu lepas | Kelas SS (Super Ultimate) |
 | Tahan 5 dtk lalu lepas | Legendaris |
-| Jongkok + ketuk | Menu: pilih elemen, lalu pilih sihir (yang di atas batas tongkat terkunci) |
+| **Tahan + geser** | **Roda sihir** (lihat di bawah) |
+| Jongkok + ketuk | Menu tombol: pilih elemen, lalu pilih sihir (cadangan kalau roda tidak nyaman) |
+
+**Roda sihir (tahan terus dari awal sampai merapal):**
+
+1. Tahan tongkat, lalu geser jari/kamera ke satu arah. Roda 7 elemen muncul di depan mata (8 dengan Legendaris kalau memegang Tongkat Legenda). Arah geser memilih elemen: atas = Api, lalu searah jarum jam.
+2. Diam di satu arah 0,5 detik untuk mengunci elemen. Setelah itu muncul roda 5 kelas (C, B, A, S, SS). Geser lagi untuk memilih, lalu diam 0,5 detik untuk mengunci.
+3. Energi mulai terkumpul. Kelas C, B, dan A langsung siap. S butuh 1,5 detik, SS 2,5 detik, Legendaris 5 detik.
+4. Lepas untuk merapal. Kamera dikembalikan ke arah semula dan sihir dibidik ke arah itu. Kalau dilepas sebelum penuh, sihir itu hanya jadi sihir aktif (bisa dirapal lagi dengan ketuk). Kalau dilepas sebelum memilih, roda batal.
+
+Arah dibaca dari perubahan rotasi kamera selama menahan.
 
 Mana 0-100. Bar mana dan sihir aktif tampil saat memegang tongkat. Tidak ada friendly fire ke pemain lain.
 
