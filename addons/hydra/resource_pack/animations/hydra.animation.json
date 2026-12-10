@@ -488,10 +488,31 @@
   "animation.mineadd.hydra_head.look": {
    "loop": true,
    "bones": {
+    "neck10": {
+     "rotation": [
+      "query.property('mineadd:pitch') * 0.25",
+      "query.property('mineadd:yaw') * 0.25",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "query.property('mineadd:pitch') * 0.2",
+      "query.property('mineadd:yaw') * 0.2",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "query.property('mineadd:pitch') * 0.15",
+      "query.property('mineadd:yaw') * 0.15",
+      0
+     ]
+    },
     "head": {
      "rotation": [
-      "query.property('mineadd:pitch')",
-      "query.property('mineadd:yaw')",
+      "query.property('mineadd:pitch') * 0.4",
+      "query.property('mineadd:yaw') * 0.4",
       0
      ]
     }

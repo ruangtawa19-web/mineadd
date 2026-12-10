@@ -1,4 +1,5 @@
 import { EntityDamageCause, system } from "@minecraft/server";
+import { scar } from "./scar.js";
 import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX, VANILLA as V } from "./config.js";
 import {
   add,
@@ -44,6 +45,12 @@ import {
 const P = PARTICLES;
 /** Faktor area efek sihir di sekitar target: akar SCALE, sama dengan faktor ukuran partikel. */
 const A = Math.sqrt(SCALE);
+
+/** Benturan seram: asap hitam membubung + percikan roh warna elemen. */
+function dread(dim, p, c) {
+  tinted(dim, P.dread, p, { red: 0.1, green: 0.05, blue: 0.12, alpha: 1 });
+  tinted(dim, P.soul, p, c);
+}
 const WHITE = { red: 1, green: 1, blue: 1, alpha: 1 };
 const BLOOD = { red: 0.45, green: 0.02, blue: 0.05, alpha: 1 };
 
@@ -174,6 +181,8 @@ function fireBreath(ctx) {
     if (wave === 5) {
       vanilla(dim, V.boom, end);
       shake(dim, end, 10 * A, 0.25, 0.4);
+      dread(dim, end, color(slot));
+      scar(dim, { x: end.x, y: gy, z: end.z }, 3 * A, "fire");
       tinted(dim, P.burst, end, color(slot));
       tinted(dim, P.streak, end, color(slot));
       tintedScatter(dim, P.ember, end, 1, color(slot), 3);
@@ -210,6 +219,7 @@ function iceSpike(ctx) {
     playLayered(dim, SFX.ice, spot, 2.5, 0.8);
     vanilla(dim, V.wind, flat(spot, 0.5));
     shake(dim, spot, 8 * A, 0.2, 0.3);
+    scar(dim, spot, 2.6 * A, "ice", 0.7);
     for (let y = 0; y < 3.2 * A; y += 0.5 * A) tinted(dim, P.burst, { x: spot.x, y: spot.y + y, z: spot.z }, color(slot));
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
@@ -282,6 +292,8 @@ function lightning(ctx) {
     vanilla(dim, V.boom, flat(spot, 0.5));
     vanilla(dim, V.crit, flat(spot, 1));
     shake(dim, spot, 14 * A, 0.45, 0.5);
+    dread(dim, flat(spot, 0.5), color(slot));
+    scar(dim, spot, 2.6 * A, "thunder", 0.6);
     later(3, () => tintedScatter(dim, P.bolt, flat(spot, 0.6), 1.5, color(slot), 6));
     for (const e of enemies) {
       if (!isAlive(e) || distance(e.location, spot) > 2.8 * A) continue;
@@ -309,6 +321,7 @@ function poisonCloud(ctx) {
   });
   later(10, () => {
     playLayered(dim, SFX.poisonLand, spot, 2, 0.7);
+    scar(dim, spot, 2.6 * A, "poison", 0.6);
     tinted(dim, P.flash, flat(spot, 0.5), color(slot));
     tinted(dim, P.ring, flat(spot), color(slot));
     tinted(dim, P.drop, flat(spot, 0.4), color(slot));
@@ -347,6 +360,8 @@ function earth(ctx) {
     vanilla(dim, V.roar, flat(c, 0.5));
     vanilla(dim, V.boom, flat(c, 0.5));
     shake(dim, c, 10 * SCALE, 0.6, 0.7);
+    dread(dim, flat(c, 0.5), color(slot));
+    scar(dim, c, 4 * A, "earth", 0.5);
     tinted(dim, P.shockwave, flat(c, 0.2), color(slot));
     tinted(dim, P.ring, flat(c, 0.15), color(slot));
     tinted(dim, P.crack, ground(c), darker(color(slot), 0.7));
@@ -385,6 +400,7 @@ function earth(ctx) {
     playLayered(dim, SFX.rockHit, to, 2, 0.8);
     vanilla(dim, V.boom, to);
     shake(dim, to, 8 * A, 0.3, 0.4);
+    scar(dim, to, 1.6 * A, "earth", 0.7);
     tinted(dim, P.streak, to, color(slot));
     tinted(dim, P.crack, ground({ x: to.x, y: to.y - 0.9, z: to.z }), darker(color(slot), 0.7));
     tinted(dim, P.rock, to, color(slot));
@@ -472,6 +488,8 @@ function voidPulse(ctx) {
   playLayered(dim, SFX.void, c, 3, 0.7);
   vanilla(dim, V.sonic, flat(c, 1));
   shake(dim, c, 14 * SCALE, 0.35, 0.6);
+  dread(dim, flat(c, 0.5), color(slot));
+  scar(dim, c, 10, "void", 0.35);
   tinted(dim, P.flash, flat(c, 3 * SCALE), color(slot));
   tinted(dim, P.shockwave, flat(c, 0.6), color(slot));
   tinted(dim, P.streak, flat(c, 3 * SCALE), color(slot));
@@ -509,6 +527,8 @@ export function sevenfoldRoar(hydra, enemies) {
     vanilla(dim, V.roar, flat(c, 1));
     for (let i = 0; i < 4; i++) later(i * 4, () => vanilla(dim, V.boom, flat(c, 2 + i * 2)));
     shake(dim, c, 20 * SCALE, 0.9, 1.5);
+    for (let i = 0; i < 6; i++) dread(dim, flat({ x: c.x + Math.cos(i) * 4 * A, y: c.y, z: c.z + Math.sin(i) * 4 * A }, 0.5), HEADS[i].color);
+    scar(dim, c, 12, "void", 0.6);
     tinted(dim, P.flash, flat(c, 6 * SCALE), HEADS[6].color);
     tinted(dim, P.flash, flat(c, 6 * SCALE), WHITE);
     tinted(dim, P.crack, ground(c), HEADS[6].color);

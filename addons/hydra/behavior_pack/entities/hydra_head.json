@@ -156,12 +156,12 @@
    "minecraft:custom_hit_test": {
     "hitboxes": [
      {
-      "width": 9.5,
-      "height": 8.0,
+      "width": 11.5,
+      "height": 9.5,
       "pivot": [
        0,
-       3.5,
-       2.5
+       4.0,
+       3.0
       ]
      }
     ]

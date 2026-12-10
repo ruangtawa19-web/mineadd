@@ -53,7 +53,7 @@
      "variable.strike = math.clamp(variable.since / 0.1, 0, 1) * (1 - math.clamp((variable.since - variable.sh) / 0.45, 0, 1));",
      "variable.whip = variable.since > 0 ? math.exp(-variable.since * 3.5) : 0;",
      "variable.dive_t = query.property('mineadd:dive') ? variable.dive_t + query.delta_time : 0;",
-     "variable.dive_a = (query.property('mineadd:element') == 0 ? 136.5 : (query.property('mineadd:element') == 1 ? 136.5 : (query.property('mineadd:element') == 2 ? 109.5 : (query.property('mineadd:element') == 3 ? 109.5 : (query.property('mineadd:element') == 4 ? 100.5 : (query.property('mineadd:element') == 5 ? 100.5 : 103.5))))));"
+     "variable.dive_a = (query.property('mineadd:element') == 0 ? 133.0 : (query.property('mineadd:element') == 1 ? 133.0 : (query.property('mineadd:element') == 2 ? 108.0 : (query.property('mineadd:element') == 3 ? 108.0 : (query.property('mineadd:element') == 4 ? 99.5 : (query.property('mineadd:element') == 5 ? 99.5 : 102.0))))));"
     ],
     "animate": [
      "look",

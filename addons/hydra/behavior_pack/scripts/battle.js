@@ -3,6 +3,7 @@ import { EntityDamageCause, system } from "@minecraft/server";
 import { ACT, CORE_SLOT, HEADS, IDS, PARTICLES as P, PROP, SCALE, VANILLA as V } from "./config.js";
 import { DIVE, DIVE_TICKS } from "./dive.js";
 import { FX } from "./spells.js";
+import { scar } from "./scar.js";
 import { add, distance, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedRing, vanilla, yawTo } from "./util.js";
 
 /**
@@ -93,6 +94,8 @@ function bite(h, s, head, point, ground) {
   vanilla(dim, V.boom, ground);
   vanilla(dim, V.crit, point);
   shake(dim, point, 10 * A, 0.45, 0.5);
+  tinted(dim, P.dread, ground, { red: 0.1, green: 0.05, blue: 0.12, alpha: 1 });
+  scar(dim, ground, BITE_RADIUS, "crush", 0.6);
   tinted(dim, P.crack, ground, EARTH);
   tinted(dim, P.dust, { ...ground, y: ground.y + 0.3 }, EARTH);
   tinted(dim, P.rock, { ...ground, y: ground.y + 0.5 }, EARTH);
@@ -160,6 +163,8 @@ export function bodyAttacks(h, enemies, dt) {
       vanilla(dim, V.roar, { x: c.x, y: c.y + 1, z: c.z });
       for (let k = 0; k < 4; k++) vanilla(dim, V.boom, localToWorld(c, body.getRotation().y, { x: (k % 2 ? 1 : -1) * 3 * SCALE, y: 0.5, z: (k < 2 ? 1 : -1) * 3 * SCALE }));
       shake(dim, c, 12 * SCALE, 0.8, 0.8);
+      tinted(dim, P.dread, { x: c.x, y: c.y + 0.5, z: c.z }, EARTH);
+      scar(dim, c, 12, "crush", 0.45);
       tinted(dim, P.shockwave, { x: c.x, y: c.y + 0.3, z: c.z }, EARTH);
       tinted(dim, P.crack, { x: c.x, y: c.y + 0.06, z: c.z }, EARTH);
       tintedRing(dim, P.dust, { x: c.x, y: c.y + 0.3, z: c.z }, 4 * SCALE, EARTH, 14);

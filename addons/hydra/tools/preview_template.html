@@ -511,7 +511,7 @@ const SPELLS = [
       }
       const end = from.clone().addScaledVector(dir, reach);
       emit("smoke", end, col(i));
-      if (wave === 5) { emit("burst", end, col(i)); emit("streak", end, col(i)); scatter("ember", end, 1, col(i), 3); emit("decal", gnd(end), darker(col(i), 0.35)); }
+      if (wave === 5) { emit("dread", end, [0.1, 0.05, 0.12]); emit("soul", end, col(i)); emit("burst", end, col(i)); emit("streak", end, col(i)); scatter("ember", end, 1, col(i), 3); emit("decal", gnd(end), darker(col(i), 0.35)); }
     });
   },
   (i) => { // Glacies
@@ -536,7 +536,7 @@ const SPELLS = [
       const sky = up(spot, 16 * A);
       boltPath(sky, spot, col(i)); boltPath(sky, spot, WHITE, 6);
       emit("flash", up(spot, 1), col(i)); emit("burst", up(spot, 0.5), col(i)); emit("shockwave", up(spot, 0.2), col(i)); emit("ring", up(spot, 0.1), col(i));
-      emit("streak", up(spot, 0.5), col(i)); emit("streak", up(spot, 0.5), WHITE); emit("crack", gnd(spot), darker(col(i), 0.8));
+      emit("streak", up(spot, 0.5), col(i)); emit("streak", up(spot, 0.5), WHITE); emit("crack", gnd(spot), darker(col(i), 0.8)); emit("dread", up(spot, 0.5), [0.1, 0.05, 0.12]); emit("soul", up(spot, 0.5), col(i));
       later(3, () => scatter("bolt", up(spot, 0.6), 1.5, col(i), 6));
     });
   },

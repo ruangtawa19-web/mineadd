@@ -341,7 +341,7 @@ function look(h, slot, head, target) {
   if (target) {
     const from = { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z };
     const to = { x: target.location.x, y: target.location.y + 1, z: target.location.z };
-    yaw = clamp(wrapDeg(yawTo(from, to) - head.getRotation().y), -80, 80);
+    yaw = clamp(wrapDeg(yawTo(from, to) - h.body.getRotation().y), -80, 80);
     pitch = clamp(pitchTo(from, to), -50, 85); // kepala setinggi puluhan blok perlu menunduk tajam
   }
   // kirim ke klien hanya kalau berubah cukup jauh (hemat jaringan)
@@ -523,6 +523,20 @@ export function start() {
     if (hitEntity.typeId !== IDS.body) return;
     if (hasFireAspect(damagingEntity)) cauterize(hitEntity, damagingEntity);
   });
+
+  // Kepala menunggang tubuh, tapi arah hadap rider tidak selalu ikut berputar bersama tubuh.
+  // Kalau beda, model leher ikut berputar di sekitar seat dan terlihat lepas dari punggung.
+  // Jadi tiap tick arah kepala disamakan dengan arah tubuh (menoleh tetap lewat animasi).
+  system.runInterval(() => {
+    for (const h of hydras.values()) {
+      if (!h.body.isValid) continue;
+      const yaw = h.body.getRotation().y;
+      for (const head of h.heads) {
+        if (!head || !head.isValid) continue;
+        if (Math.abs(wrapDeg(head.getRotation().y - yaw)) > 0.5) safe("sync yaw", () => head.setRotation({ x: 0, y: yaw }));
+      }
+    }
+  }, 1);
 
   // /scriptevent mineadd:hydra_arena  -> bangun arena di posisi pemain lalu panggil Hydra
   system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {

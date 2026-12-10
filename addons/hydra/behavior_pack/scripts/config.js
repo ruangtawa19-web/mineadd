@@ -133,8 +133,8 @@ export const SEATS = BASE_SEATS.map((s) => ({ x: s.x * SCALE, y: s.y * SCALE, z:
 export const STUMPS = BASE_SEATS.map((s) => ({ x: s.x * 0.4 * SCALE, y: 5.4 * SCALE, z: (2.6 + (s.z - 2.4) * 0.4) * SCALE }));
 
 export const SFX = {
-  roar: ["mob.enderdragon.growl", "mob.ravager.roar"],
-  sever: ["mob.ravager.hurt", "random.break", "mob.enderdragon.hit", "break.amethyst_cluster"],
+  roar: ["mob.enderdragon.growl", "mob.ravager.roar", "mob.warden.roar", "mob.hoglin.angry"],
+  sever: ["mob.ravager.hurt", "random.break", "mob.enderdragon.hit", "break.amethyst_cluster", "mob.wither.hurt", "mob.ghast.death"],
   regrowWarn: ["mob.warden.heartbeat"],
   regrow: ["mob.zombie.unfect", "bloom.sculk_catalyst", "mob.ravager.roar", "place.amethyst_cluster"],
   burn: ["random.fizz", "fire.fire", "mob.blaze.hit", "mob.ghast.scream"],
@@ -148,21 +148,21 @@ export const SFX = {
     ["bucket.fill_water", "conduit.activate"],
     ["mob.warden.heartbeat", "mob.evocation_illager.prepare_summon"],
   ],
-  fire: ["mob.blaze.shoot", "mob.ghast.fireball", "fire.fire"],
+  fire: ["mob.blaze.shoot", "mob.ghast.fireball", "fire.fire", "mob.wither.shoot", "mob.enderdragon.growl"],
   iceWarn: ["chime.amethyst_block"],
-  ice: ["random.glass", "break.amethyst_cluster", "hit.amethyst_block"],
+  ice: ["random.glass", "break.amethyst_cluster", "hit.amethyst_block", "mace.smash_ground", "mob.wither.break_block"],
   thunderWarn: ["beacon.activate"],
-  thunder: ["ambient.weather.thunder", "ambient.weather.lightning.impact", "item.trident.thunder"],
-  poison: ["mob.witch.throw"],
-  poisonLand: ["mob.slime.big", "random.fizz", "bubble.pop"],
-  slam: ["mace.heavy_smash_ground", "random.explode", "mob.irongolem.throw"],
+  thunder: ["ambient.weather.thunder", "ambient.weather.lightning.impact", "item.trident.thunder", "random.explode"],
+  poison: ["mob.witch.throw", "mob.ghast.moan", "mob.vex.charge"],
+  poisonLand: ["mob.slime.big", "random.fizz", "bubble.pop", "mob.zombie.unfect", "mob.endermen.stare"],
+  slam: ["mace.heavy_smash_ground", "random.explode", "mob.irongolem.throw", "mob.warden.dig", "mob.enderdragon.growl"],
   rockThrow: ["mob.irongolem.throw", "mob.ravager.bite"],
-  rockHit: ["random.anvil_land", "dig.stone"],
+  rockHit: ["random.anvil_land", "dig.stone", "random.explode"],
   heal: ["beacon.power", "random.orb", "mob.allay.item_given"],
-  water: ["bucket.empty_water", "random.splash", "item.trident.riptide_1"],
-  void: ["mob.warden.sonic_boom", "mob.elderguardian.curse"],
+  water: ["bucket.empty_water", "random.splash", "item.trident.riptide_1", "mob.elderguardian.hit"],
+  void: ["mob.warden.sonic_boom", "mob.elderguardian.curse", "mob.wither.shoot", "mob.warden.listening_angry"],
   ultimateCharge: ["mob.warden.emerge", "mob.warden.heartbeat"],
-  ultimate: ["mob.wither.spawn", "mob.enderdragon.growl", "mob.warden.roar", "mace.heavy_smash_ground"],
+  ultimate: ["mob.wither.spawn", "mob.enderdragon.growl", "mob.warden.roar", "mace.heavy_smash_ground", "mob.endermen.scream", "ambient.weather.thunder"],
   coreExposed: ["mob.wither.spawn", "block.end_portal.spawn", "break.amethyst_block"],
   death: ["mob.enderdragon.death", "random.explode", "mob.elderguardian.death"],
 };
@@ -195,6 +195,8 @@ export const PARTICLES = {
   streak: "mineadd:hydra_streak", // (warna) percikan memanjang ke segala arah
   jet: "mineadd:hydra_jet", // (warna) semburan memanjang searah variable.dir
   spike: "mineadd:hydra_spike", // (warna) duri kristal mencuat dari tanah
+  dread: "mineadd:hydra_dread", // asap hitam pekat membubung di titik benturan
+  soul: "mineadd:hydra_soul", // (warna) percikan roh naik berliku
 };
 
 /** Lama fase charge tiap kepala (tick) sebelum serangan keluar. */

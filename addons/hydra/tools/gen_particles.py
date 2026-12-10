@@ -166,8 +166,10 @@ def sprite_sheet():
 
 def particle(ident, *, material="particles_add", sprite="orb", count=10, lifetime="0.6", shape=("sphere", 0.2, "outwards"),
              speed="1", accel=(0, 0, 0), drag=0.0, size="0.15", color=None, spin=None, collide=False, facing="rotate_xyz", size2=None):
-    size = f"({size}) * {PS}"
-    size2 = f"({size2}) * {PS}" if size2 else None
+    # asap/kabut (blend) tidak diperbesar sebanyak partikel menyala: kalau terlalu besar menutupi layar pemain
+    k = PF if material == "particles_blend" else PS
+    size = f"({size}) * {k}"
+    size2 = f"({size2}) * {k}" if size2 else None
     speed = f"({speed}) * {PF}"
     accel = tuple(a * PF for a in accel)
     shape = (shape[0], shape[1] * PF, shape[2])
@@ -226,7 +228,7 @@ def main():
     # umum (diwarnai elemen)
     particle("mineadd:hydra_spark", sprite="star", count=3, lifetime="0.4 + math.random(0, 0.3)", speed="math.random(0.3, 1.2)", drag=2, size=f"0.16 * ({FADE})")
     particle("mineadd:hydra_burst", sprite="star", count=28, lifetime="0.35 + math.random(0, 0.3)", speed="math.random(5, 9)", drag=6, size=f"0.22 * ({FADE})")
-    particle("mineadd:hydra_mist", material="particles_blend", sprite="smoke", count=2, lifetime="0.8 + math.random(0, 0.4)", shape=("sphere", 0.5, "outwards"), speed="math.random(0.2, 0.5)", accel=(0, 0.3, 0), drag=1, size=f"0.3 + {AGE} * 0.3", color=TINT + [f"0.45 * ({FADE})"])
+    particle("mineadd:hydra_mist", material="particles_blend", sprite="smoke", count=2, lifetime="0.8 + math.random(0, 0.4)", shape=("sphere", 0.5, "outwards"), speed="math.random(0.2, 0.5)", accel=(0, 0.3, 0), drag=1, size=f"0.22 + {AGE} * 0.25", color=TINT + [f"0.28 * ({FADE})"])
     particle("mineadd:hydra_charge", sprite="orb", count=6, lifetime="0.35", shape=("sphere", 1.4, "inwards"), speed="3.5", size=f"0.12 + {AGE} * 0.1")
     particle("mineadd:hydra_flash", sprite="orb", count=1, lifetime="0.18", shape=("point", 0, "outwards"), speed="0", size=f"2.2 * ({FADE})")
     particle("mineadd:hydra_shockwave", sprite="orb", count=48, lifetime="0.55", shape=("disc", 0.6, "outwards"), speed="14", drag=3, size=f"0.35 * ({FADE})")
@@ -274,6 +276,11 @@ def main():
              facing="lookat_direction")
     particle("mineadd:hydra_spike", sprite="spike", count=1, lifetime="1.1", shape=("point", 0, "outwards"), speed="0", size="0.45", size2=f"1.3 * math.min(1, {AGE} * 12)",
              facing="rotate_y", color=TINT + [f"math.min(1, (1 - {AGE}) * 3)"])
+    # asap hitam pekat yang membubung di titik benturan (kesan seram)
+    particle("mineadd:hydra_dread", material="particles_blend", sprite="smoke", count=10, lifetime="1.6 + math.random(0, 0.8)", shape=("disc", 1.5, "outwards"), speed="math.random(0.8, 2)", accel=(0, 1.6, 0), drag=1.2,
+             size=f"0.6 + {AGE} * 1.2", spin="math.random(-40, 40)", color=[f"0.06 + variable.particle_random_2 * 0.05", "0.03", f"0.07 + variable.particle_random_2 * 0.06", f"0.75 * ({FADE})"])
+    # percikan api roh: naik berliku, diwarnai elemen
+    particle("mineadd:hydra_soul", sprite="star", count=8, lifetime="1 + math.random(0, 0.8)", shape=("disc", 2, "outwards"), speed="math.random(0.5, 1.5)", accel=(0, 3, 0), drag=1, size=f"0.1 * ({FADE})")
     print("partikel + sprite sheet dibuat")
 
 

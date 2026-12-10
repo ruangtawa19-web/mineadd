@@ -53,6 +53,10 @@ Ini sengaja meniru mitos Hydra Lerna (Herakles membakar leher supaya kepala tida
 
 Risiko yang belum bisa dicek tanpa main: perintah `camera`/`inputpermission`/`fog`/`music` dijalankan dari script (perlu dicek apakah jalan di semua versi target), `applyImpulse` untuk serudukan pada entity sebesar ini, dan apakah titik lemah tepat di posisi kepala yang menukik.
 
+## Bekas kehancuran
+
+Setiap sihir besar dan serangan tubuh meninggalkan bekas sementara di tanah: hangus dan magma (Ignis), es (Glacies), obsidian gosong (Fulgur), sculk dan lumpur (Venenum), batu retak (Terra, gigitan, hentakan), lumpur dan prismarine (Aqua), crying obsidian (Umbra). Bekas pulih sendiri sekitar 25 detik kemudian. Blok tidak pernah dihancurkan, jadi tidak ada item yang jatuh. Yang diubah hanya blok alam sederhana yang di atasnya kosong (tanaman, peti, dan bangunan tidak disentuh). Maksimal 600 blok berubah sekaligus. Kalau dunia ditutup sebelum pulih, sisanya dipulihkan saat dunia dibuka lagi. Ubah daftar blok di `behavior_pack/scripts/scar.js`.
+
 ## Preview tanpa Minecraft
 
 `python3 tools/build_preview.py` membuat `dist/preview.html`. Buka di browser (butuh internet untuk memuat three.js). Model, tekstur, animasi, dan render controller dibaca dari `resource_pack/`, jadi yang terlihat sama dengan file yang dipakai game. Bisa diputar, dizoom, mode berjalan, dan tiap kepala bisa diputus, dibakar, atau disuruh merapal. Partikel dibaca dari `particles/*.json` asli dan sihir dimainkan ulang meniru `scripts/spells.js` (kalau spells.js diubah, salinan JS di `tools/preview_template.html` perlu ikut diubah). Suara tidak diputar di preview.

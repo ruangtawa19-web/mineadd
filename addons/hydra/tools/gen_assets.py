@@ -37,6 +37,9 @@ CORE = 6
 # gen_assets.py: geometry, animasi, seat, hitbox, dan scripts/scale.js ikut menyesuaikan.
 SCALE = 5.0
 SEGS = 11  # ruas leher
+# Gaya kulit kepala: "kristal" = kristal hitam dengan nyala warna elemen (sesuai gambar referensi Zero),
+# "alami" = kulit bersisik per elemen (PALETTE).
+STYLE = "kristal"
 # Lama charge tiap kepala (tick), sama dengan CHARGE_TICKS di config.js
 CHARGE_TICKS = [12, 8, 10, 8, 10, 8, 14]
 
@@ -94,6 +97,11 @@ def faces(patch, size=None):
     if patch == "skin":
         sides = ["skin_a", "skin_b", "skin_c"]
         f = {k: uv(sides[(n + i) % 3], k) for i, k in enumerate(("north", "south", "east", "west"))}
+        f["up"], f["down"] = uv("skin_top", "up"), uv("belly", "down")
+        return f
+    if patch == "skinv":  # kulit dengan sebagian sisi berurat menyala (acak, bukan berpola cincin)
+        pool = ["skin_a", "skin_b", "skin_c", "vein_a", "skin_a", "vein_b"]
+        f = {k: uv(pool[_uvrnd.randrange(len(pool))], k) for k in ("north", "south", "east", "west")}
         f["up"], f["down"] = uv("skin_top", "up"), uv("belly", "down")
         return f
     if patch == "vein":
@@ -280,7 +288,7 @@ def body_geo():
         bones.append({"name": f"collar_{i}", "parent": "torso", "pivot": [mx, 80, mz], "cubes": collar})
         bones.append({"name": f"stump_{i}", "parent": "root", "pivot": [mx, 82, mz], "cubes": [cube([mx - 7, 80, mz - 7], [14, 7, 14], "flesh")]})
         bones.append({"name": f"burnt_{i}", "parent": "root", "pivot": [mx, 82, mz], "cubes": [cube([mx - 7.5, 80, mz - 7.5], [15, 5, 15], "burnt")]})
-    return geometry("geometry.mineadd.hydra", bones, w=BODY_TEX_W, visible=(16, 12, 4))
+    return geometry("geometry.mineadd.hydra", bones, w=BODY_TEX_W, visible=(20, 16, 4))
 
 
 # ------------------------------------------------------------------ kepala
@@ -317,14 +325,15 @@ def head_geo(i):
         mid = [(a[j] + b[j]) / 2 for j in range(3)]
         d = [b[j] - a[j] for j in range(3)]
         ln = math.sqrt(sum(x * x for x in d))
-        w = 14 - 6 * (k / (segs - 1))
+        w = 18 - 7 * (k / (segs - 1))  # leher tebal, mengecil ke kepala
         rot = align_rotation(d)
-        cubes = [centered(mid, [w, ln * 1.35, w], "skin", rot)]
-        if k % 2 == 0:  # duri kristal di sisi belakang ruas
-            cubes.append(centered([mid[0], mid[1] + 1, mid[2] + w / 2 + 1.5], [2.5, 7 - k * 0.3, 2.5], "crystal", [rot[0] + 40, 0, rot[2]]))
+        cubes = [centered(mid, [w, ln * 1.35, w], "skinv", rot)]
+        # duri kristal menyala di punggung leher, kiri-kanan bergantian
+        side = (-1 if k % 2 else 1) * w * 0.22
+        cubes.append(centered([mid[0] + side, mid[1] + 1, mid[2] + w / 2 + 2], [3.5, 10 - k * 0.5, 3.5], "crystal", [rot[0] + 45, 0, rot[2] + side * 2]))
         neck_bones.append({"name": f"neck{k}", "parent": "root" if k == 0 else f"neck{k - 1}", "pivot": [r1(x) for x in a], "cubes": cubes})
 
-    big = 1.6 if i == CORE else 1.35
+    big = 1.9 if i == CORE else 1.6
 
     def S(v):
         return [x * big for x in v]
@@ -333,6 +342,7 @@ def head_geo(i):
         return centered(S(c), S(sz), patch, rot)
 
     head = rounded(S([0, 6, -0.5]), S([13, 10, 13]), "skin", 0.18)  # tengkorak
+    head += rounded(S([0, 4.5, 5.5]), S([10, 9, 8]), "skin", 0.2)  # tengkuk, menutup sambungan leher
     head += [
         C([0, 6, -13.5], [11, 7, 9]),  # pangkal moncong
         C([0, 6.3, -20.5], [8.5, 5.6, 7], "skin", [5, 0, 0]),  # ujung moncong, sedikit menunduk
@@ -343,7 +353,7 @@ def head_geo(i):
         C([4.6, 11.2, -6.5], [4, 2.4, 9], "dark", [12, 0, 12]),
         C([-5.8, 7.2, -6], [2.6, 2.6, 3], "eye"),  # mata
         C([5.8, 7.2, -6], [2.6, 2.6, 3], "eye"),
-        C([0, 3.4, -13.5], [9, 1, 14], "flesh"),  # langit-langit mulut
+        C([0, 3.4, -13.5], [9, 1, 14], "glow"),  # langit-langit mulut menyala
         C([-7.6, 5.5, -1], [1.6, 9, 7], "crystal", [0, -20, -22]),  # sirip pipi
         C([7.6, 5.5, -1], [1.6, 9, 7], "crystal", [0, 20, 22]),
         C([-7.2, 3, 3], [1.4, 6, 5], "crystal", [0, -30, -30]),
@@ -364,7 +374,7 @@ def head_geo(i):
     jaw = [
         C([0, -0.6, -11], [10, 3.2, 10], "dark"),  # rahang belakang lebar
         C([0, -0.4, -19], [8, 2.8, 8], "dark", [-4, 0, 0]),  # rahang depan menyempit
-        C([0, 1.4, -15], [8, 0.8, 14], "flesh"),  # lidah/dalam mulut
+        C([0, 1.4, -15], [8, 0.8, 14], "glow"),  # dalam mulut menyala
         C([0, -2.2, -21.5], [2, 2, 2.6], "crystal", [30, 0, 0]),  # duri dagu
     ]
     for k in range(2):  # gigi bawah
@@ -374,10 +384,10 @@ def head_geo(i):
     bones = [
         {"name": "root", "pivot": [0, 0, 0]},
         *neck_bones,
-        {"name": "head", "parent": f"neck{segs - 1}", "pivot": [0, 4, 0], "cubes": head},
+        {"name": "head", "parent": f"neck{segs - 1}", "pivot": [r1(x) for x in top], "cubes": head},
         {"name": "jaw", "parent": "head", "pivot": S([0, 2, -4]), "rotation": [12, 0, 0], "cubes": jaw},
     ]
-    return geometry(f"geometry.mineadd.hydra_head_{i}", bones, visible=(8, 12, -3))
+    return geometry(f"geometry.mineadd.hydra_head_{i}", bones, visible=(13, 15, -4))
 
 
 T = "query.life_time"
@@ -514,8 +524,11 @@ def animations():
             "neck0": {"rotation": [f"variable.dive_a * {DIVE_ENV} - 14 * {DIVE_REAR}", 0, 0]},
             "head": {"rotation": [f"-variable.dive_a * 0.62 * {DIVE_ENV} - 20 * {DIVE_REAR}", 0, 0]},
             "jaw": {"rotation": [f"42 * {DIVE_BITE} + 10 * {DIVE_REAR} + 8 * {DIVE_ENV}", 0, 0]}}},
+        # menoleh dibagi ke 3 ruas leher terakhir + kepala, supaya sambungan tidak patah
         "animation.mineadd.hydra_head.look": {"loop": True, "bones": {
-            "head": {"rotation": ["query.property('mineadd:pitch')", "query.property('mineadd:yaw')", 0]}}},
+            **{f"neck{SEGS - 1 - k}": {"rotation": [f"query.property('mineadd:pitch') * {w}", f"query.property('mineadd:yaw') * {w}", 0]}
+               for k, w in enumerate((0.25, 0.2, 0.15))},
+            "head": {"rotation": ["query.property('mineadd:pitch') * 0.4", "query.property('mineadd:yaw') * 0.4", 0]}}},
     }
     for key, P in PERSONA.items():
         bones = {}
@@ -764,8 +777,9 @@ PALETTE = {
 
 def theme_skin(theme, rnd, glow, light=0.0, veins=False, belly=False):
     """Kulit bersisik alami. light: -0.5 (bawah) .. 0.6 (atas). veins: celah sisik menyala (bagian urat)."""
-    if theme not in PALETTE:  # umbra & tubuh: kristal gelap (gaya awal)
-        return crystal_skin(rnd, (36, 30, 50), glow, light=light, veins=veins)
+    if theme not in PALETTE:  # umbra, tubuh, dan gaya "kristal": kristal gelap, kepala lain sedikit diwarnai elemennya
+        base = (36, 30, 50) if theme == "umbra" else tuple(int(v) for v in mix((30, 26, 40), glow, 0.1))
+        return crystal_skin(rnd, base, glow, light=light, veins=veins)
     P = PALETTE[theme]
     n = fbm(rnd)
     mott = fbm(rnd)
@@ -975,7 +989,7 @@ def dive_params(i):
     sx, sy, sz = SEATS[i]
     bx, by, bz = neck_base(i)
     base = [-(bx - sx) * 16, (by - sy) * 16 - 6, -(bz - sz) * 16]
-    big = 1.6 if i == CORE else 1.35
+    big = 1.9 if i == CORE else 1.6
     head = [0.0, 6 * big, -8 * big]  # kira-kira tengah kepala (piksel, ruang model)
     ry, rz = head[1] - base[1], head[2] - base[2]
     best = None
@@ -1060,7 +1074,7 @@ def patch_behavior(S):
     d = json.load(open(p, encoding="utf-8"))
     d["minecraft:entity"]["components"]["minecraft:collision_box"] = {"width": r1(min(1.6 * S, 6.0)), "height": r1(min(1.6 * S, 6.0))}
     d["minecraft:entity"]["components"]["minecraft:custom_hit_test"] = {"hitboxes": [
-        {"width": r1(1.9 * S), "height": r1(1.6 * S), "pivot": [0, r1(0.7 * S), r1(0.5 * S)]}]}
+        {"width": r1(2.3 * S), "height": r1(1.9 * S), "pivot": [0, r1(0.8 * S), r1(0.6 * S)]}]}
     d["minecraft:entity"]["description"]["properties"]["mineadd:dive"] = {"type": "bool", "default": False, "client_sync": True}
     write_json(p, d)
     write_weakpoint(S)
@@ -1092,11 +1106,12 @@ def main():
     img.paste(small, (0, 0))
     for i, (key, rgb) in enumerate(ELEMENTS):
         rnd = random.Random(500 + i)
-        paint(img, f"collar_{i}", theme_skin(key, rnd, rgb, light=0.2, veins=True))
-        paint(img, f"collarc_{i}", theme_horn(key, rnd, rgb))
+        tk = key if STYLE == "alami" or key == "umbra" else "kristal"
+        paint(img, f"collar_{i}", theme_skin(tk, rnd, rgb, light=0.2, veins=True))
+        paint(img, f"collarc_{i}", theme_horn(tk, rnd, rgb))
     img.save(body_png)
     for i, (key, rgb) in enumerate(ELEMENTS):
-        texture(os.path.join(RP, "textures", "entity", "hydra", f"head_{key}.png"), rgb, 10 + i * 7, key)
+        texture(os.path.join(RP, "textures", "entity", "hydra", f"head_{key}.png"), rgb, 10 + i * 7, key if STYLE == "alami" or key == "umbra" else "kristal")
     print(f"geometry + animasi + tekstur dibuat ({count} kubus terlihat)")
 
 

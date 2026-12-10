@@ -29,8 +29,8 @@
    },
    "minecraft:particle_appearance_billboard": {
     "size": [
-     "(0.3 + variable.particle_age / variable.particle_lifetime * 0.3) * 3.624",
-     "(0.3 + variable.particle_age / variable.particle_lifetime * 0.3) * 3.624"
+     "(0.22 + variable.particle_age / variable.particle_lifetime * 0.25) * 2.236",
+     "(0.22 + variable.particle_age / variable.particle_lifetime * 0.25) * 2.236"
     ],
     "facing_camera_mode": "rotate_xyz",
     "uv": {
@@ -51,7 +51,7 @@
      "variable.color.r",
      "variable.color.g",
      "variable.color.b",
-     "0.45 * (1 - variable.particle_age / variable.particle_lifetime)"
+     "0.28 * (1 - variable.particle_age / variable.particle_lifetime)"
     ]
    },
    "minecraft:emitter_shape_sphere": {
