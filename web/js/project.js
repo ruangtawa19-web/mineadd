@@ -3,13 +3,14 @@ import { generateNpc } from "./gen/npc.js";
 import { generateMob } from "./gen/mob.js";
 import { MODEL_DEFAULTS, generateModel } from "./gen/model.js";
 import { generateRecipe } from "./gen/recipe.js";
+import { generateVfx, vfxIndex } from "./gen/vfx.js";
 import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
 import { ID_RE, json } from "./util.js";
 
 export const PROJECT_VERSION = 1;
 
 export function emptyProject() {
-  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
+  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
 }
 
 /** Rapikan proyek hasil import supaya field yang hilang tidak bikin crash. */
@@ -24,6 +25,7 @@ export function normalizeProject(p) {
     recipes: Array.isArray(p.recipes) ? p.recipes : [],
     mobs: Array.isArray(p.mobs) ? p.mobs : [],
     models: Array.isArray(p.models) ? p.models : [],
+    vfx: Array.isArray(p.vfx) ? p.vfx : [],
     spells: normalizeSpells(p.spells),
   };
 }
@@ -44,6 +46,7 @@ function normalizeSpells(sp) {
 
 export const KINDS = {
   models: { label: "Model", gen: generateModel },
+  vfx: { label: "VFX", gen: generateVfx },
   npcs: { label: "NPC", gen: generateNpc },
   mobs: { label: "Mob", gen: generateMob },
   items: { label: "Item", gen: generateItem },
@@ -82,6 +85,8 @@ export function generateAll(project) {
   out.files.push({ path: "behavior_pack/scripts/data/recipes/index.js", content: recipeIndex(recipes) });
   const mobs = out.files.filter((f) => /^behavior_pack\/scripts\/data\/mobs\/[a-z0-9_]+\.js$/.test(f.path));
   out.files.push({ path: "behavior_pack/scripts/data/mobs/index.js", content: recipeIndex(mobs).replace("RECIPES", "MOBS") });
+
+  out.files.push({ path: "behavior_pack/scripts/data/vfx/index.js", content: vfxIndex(project.vfx ?? [], project.namespace) });
 
   // Sihir: file di addons/sihir (path dari root repo, bukan bedrock/)
   const sp = generateSpellFiles(project.spells);

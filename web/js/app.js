@@ -1,6 +1,7 @@
 import { COLOR_KEYS, PART_TYPES, applyTemplate, buildModel } from "./gen/model.js";
 import { gridSize } from "./gen/recipe.js";
 import { buildSpells } from "./gen/spell.js";
+import { VFX_DEFAULTS, buildVfx } from "./gen/vfx.js";
 import { KINDS, emptyProject, exportFiles, generateAll, modelMap, normalizeProject } from "./project.js";
 import { SCHEMAS } from "./schema.js";
 import { renderSpells } from "./spells_ui.js";
@@ -20,9 +21,9 @@ const COMMON_ITEMS = [
 
 const state = {
   project: emptyProject(),
-  search: { models: "", npcs: "", mobs: "", items: "", recipes: "" },
+  search: { models: "", vfx: "", npcs: "", mobs: "", items: "", recipes: "" },
   tab: "npcs",
-  selected: { models: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 },
+  selected: { models: 0, vfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 },
   previewFile: 0,
 };
 
@@ -112,7 +113,7 @@ function render() {
       sample: claudeCapability("sample"),
     });
   }
-  const has3d = ["models", "mobs", "npcs"].includes(state.tab);
+  const has3d = ["models", "vfx", "mobs", "npcs"].includes(state.tab);
   main.append(renderList(), el("div", { class: "editor" }, renderForm(), el("div", { class: "side" }, has3d ? el("div", { id: "view3d" }) : null, el("div", { id: "preview" }))));
   if (has3d) schedule3d(0);
   renderPreview();
@@ -257,7 +258,7 @@ function renderAskBox(entry) {
 
 function onEdit(rerenderForm = false) {
   save();
-  if (["models", "mobs", "npcs"].includes(state.tab)) schedule3d();
+  if (["models", "vfx", "mobs", "npcs"].includes(state.tab)) schedule3d();
   if (rerenderForm) render();
   else {
     renderPreview();
@@ -319,17 +320,49 @@ function renderField(entry, f) {
           id,
           onchange: async (ev) => {
             const v = ev.target.value;
-            if (entry.parts?.length && !(await confirmDialog("Ganti template? Badan dan bagian yang sudah diatur akan ditimpa.", "Ya, ganti"))) {
-              ev.target.value = value;
+            if (!v) return;
+            const dirty = f.apply ? true : entry.parts?.length;
+            if (dirty && !(await confirmDialog(f.confirm ?? "Ganti template? Badan dan bagian yang sudah diatur akan ditimpa.", "Ya, ganti"))) {
+              ev.target.value = value ?? "";
               return;
             }
-            applyTemplate(entry, v);
+            (f.apply ?? applyTemplate)(entry, v);
             onEdit(true);
           },
         },
+        el("option", { value: "", selected: !value }, "— pilih —"),
         f.options.map(([v, label]) => el("option", { value: v, selected: v === value }, label)),
       );
       break;
+    case "extras": {
+      const list = () => String(entry[f.key] ?? "").split(/[\s,]+/).filter(Boolean);
+      const chips = el("div", { class: "chips" });
+      const draw = () =>
+        chips.replaceChildren(
+          ...list().map((x) =>
+            el("span", { class: "chip" }, (f.options.find(([k]) => k === x || k === "minecraft:" + x)?.[1] ?? x) + " ", el("button", { type: "button", class: "icon", title: "Hapus", onclick: () => ((entry[f.key] = list().filter((y) => y !== x).join(", ")), draw(), onEdit()) }, "✕")),
+          ),
+        );
+      draw();
+      const pick = el(
+        "select",
+        {
+          id,
+          onchange: (ev) => {
+            const v = ev.target.value;
+            ev.target.value = "";
+            if (!v || list().includes(v)) return;
+            entry[f.key] = [...list(), v].join(", ");
+            draw();
+            onEdit();
+          },
+        },
+        el("option", { value: "" }, "+ tambah partikel vanilla…"),
+        f.options.map(([k, l]) => el("option", { value: k }, `${l} (${k.replace("minecraft:", "")})`)),
+      );
+      input = el("div", {}, chips, pick);
+      break;
+    }
     case "parts":
       input = renderParts(entry);
       break;
@@ -438,6 +471,37 @@ function renderParts(entry) {
   return el("div", {}, el("div", { class: "tablewrap" }, t), addBtn);
 }
 
+// ---------------- pratinjau VFX ----------------
+async function updateVfx3d(box) {
+  const entry = currentEntry();
+  const stage = el("div", { class: "stage" });
+  const bar = el("div", { class: "animbar" });
+  box.replaceChildren(el("h3", {}, "Pratinjau efek"), stage, bar);
+  if (!entry) return stage.append(el("p", { class: "muted" }, "Pilih atau tambah efek."));
+  const b = buildVfx({ ...VFX_DEFAULTS, ...entry, id: entry.id || "pratinjau" }, state.project.namespace);
+  if (b.errors.length) return stage.append(el("p", { class: "err" }, b.errors.join(" ")));
+  stage.append(el("p", { class: "muted" }, "Memuat penampil…"));
+  try {
+    const { createStage, flatPng } = await import("./vfx_preview.js");
+    const st = await createStage(stage, { view: Math.max(6, (Number(entry.radius) || 1) * 3 + 4) });
+    const v = { ...VFX_DEFAULTS, ...entry };
+    const len = (v.mode === "aliran" ? Number(v.duration) : 0.1) + Number(v.lifeMax) + 0.6;
+    st.add(b.particle, b.previewPng, { pos: [0, 0.1, 0], repeat: len });
+    // partikel vanilla: hanya penanda kira-kira (tekstur & gerak asli ada di game)
+    for (const x of b.extras) {
+      const mark = buildVfx({ ...VFX_DEFAULTS, id: "x", mode: "ledakan", count: 12, shape: "bola", radius: 0.3, speed: 2, drag: 2, lifeMin: 0.4, lifeMax: 0.8, sizeStart: 0.2, sizeEnd: 0.05, colorStart: "#ffffff", colorEnd: "#ffffff", glow: true }, "pv");
+      st.add(mark.particle, flatPng("#cccccc"), { pos: [0, 0.6, 0], repeat: len });
+    }
+    viewer3d = st;
+    bar.replaceChildren(
+      el("button", { type: "button", onclick: () => update3d() }, "Putar ulang"),
+      el("span", { class: "muted" }, ` ±${b.total} partikel · kotak grid = 1 blok · boneka = tinggi pemain` + (b.extras.length ? ` · partikel vanilla hanya ditandai titik abu-abu` : "")),
+    );
+  } catch (e) {
+    stage.replaceChildren(el("p", { class: "err" }, String(e?.message ?? e)));
+  }
+}
+
 // ---------------- pratinjau 3D ----------------
 let viewer3d;
 let timer3d;
@@ -477,6 +541,7 @@ async function update3d() {
   if (!box) return;
   viewer3d?.dispose();
   viewer3d = undefined;
+  if (state.tab === "vfx") return updateVfx3d(box);
   const src = previewSource(currentEntry());
   const stage = el("div", { class: "stage" });
   const bar = el("div", { class: "animbar" });
@@ -673,7 +738,7 @@ function init() {
     if (!file) return;
     try {
       state.project = stampEntries(normalizeProject(JSON.parse(await file.text())));
-      state.selected = { models: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
+      state.selected = { models: 0, vfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
       save();
       render();
       setStatus(`Proyek ${file.name} dibuka.`);
@@ -685,7 +750,7 @@ function init() {
   $("#reset").addEventListener("click", async () => {
     if (!(await confirmDialog("Hapus semua isi proyek? Simpan proyek dulu kalau masih perlu.", "Ya, reset"))) return;
     state.project = stampEntries(emptyProject());
-    state.selected = { models: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
+    state.selected = { models: 0, vfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
     save();
     render();
   });

@@ -183,7 +183,7 @@ test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const files = exportFiles(p, out);
   const zip = makeZip(files);
   const ms = Date.now() - t0;
-  assert.equal(out.files.length, 3000 * 3 + 3000 + 3 + 9); // + 3 index + 9 file sihir
+  assert.equal(out.files.length, 3000 * 3 + 3000 + 4 + 9); // + 4 index (companions, recipes, mobs, vfx) + 9 file sihir
   assert.ok(zip.length > 0);
   assert.ok(ms < 15000, `terlalu lambat: ${ms} ms`);
 });
@@ -374,4 +374,21 @@ test("mob: model dari generator jadi geo + png + animasi", () => {
   assert.ok(paths.some((p) => p.endsWith(".png")));
   const bad = generateMob({ name: "X", id: "x", model: "gen", modelRef: "tidak_ada" }, project, { models: new Map() });
   assert.ok(bad.errors.length > 0);
+});
+
+test("vfx: preset & butiran blok jadi partikel Bedrock valid", async () => {
+  const { VFX_DEFAULTS, VFX_PRESETS, applyVfxPreset, generateVfx, buildVfx } = await import("../js/gen/vfx.js");
+  for (const k of Object.keys(VFX_PRESETS)) {
+    const e = applyVfxPreset({ ...structuredClone(VFX_DEFAULTS), id: "fx_" + k }, k);
+    const r = generateVfx(e, { namespace: "mineadd" });
+    assert.deepEqual(r.errors, [], k);
+    const p = JSON.parse(r.files[0].content);
+    assert.equal(p.particle_effect.description.identifier, "mineadd:fx_" + k);
+    assert.equal(r.files[0].path, `resource_pack/particles/mineadd/fx_${k}.particle.json`);
+    assert.equal(Buffer.from(r.files[1].content).subarray(1, 4).toString(), "PNG");
+  }
+  const blk = generateVfx({ ...VFX_DEFAULTS, id: "batu", texSource: "blok", block: "stone" }, { namespace: "mineadd" });
+  assert.equal(blk.files.length, 1, "tekstur blok vanilla tidak ikut diekspor");
+  assert.equal(JSON.parse(blk.files[0].content).particle_effect.description.basic_render_parameters.texture, "textures/blocks/stone");
+  assert.ok(buildVfx({ ...VFX_DEFAULTS, id: "x", texSource: "blok", block: "gak_ada" }).errors.length);
 });

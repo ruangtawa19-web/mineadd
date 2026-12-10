@@ -3,12 +3,75 @@ import { ITEM_DEFAULTS } from "./gen/item.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./gen/mob.js";
 import { DETAILS, MODEL_DEFAULTS, PATTERNS, TEMPLATES } from "./gen/model.js";
 import { NPC_DEFAULTS } from "./gen/npc.js";
+import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
 
 /** Pilihan model diisi dari proyek saat form digambar (lihat app.js: options boleh fungsi). */
 const modelOptions = (project) => [["", "— pilih —"], ...(project?.models ?? []).filter((m) => m.id).map((m) => [m.id, m.name || m.id])];
 
 export const SCHEMAS = {
+  vfx: {
+    defaults: VFX_DEFAULTS,
+    title: (e) => e.name || e.id || "VFX baru",
+    sections: [
+      {
+        title: "Efek partikel",
+        fields: [
+          { key: "name", label: "Nama", type: "text", placeholder: "Ledakan api", autoId: true },
+          { key: "id", label: "ID", type: "text", help: "Jadi <namespace>:<id> di game." },
+          { key: "preset", label: "Mulai dari preset", type: "template", options: Object.entries(VFX_PRESETS).map(([k, p]) => [k, p.label]), apply: applyVfxPreset, confirm: "Ganti preset? Pengaturan efek ini akan ditimpa." },
+          { key: "mode", label: "Cara muncul", type: "select", options: Object.entries(VFX_MODES) },
+          { key: "count", label: "Jumlah partikel", type: "number", min: 1, max: 2000, show: (e) => e.mode !== "aliran" },
+          { key: "rate", label: "Partikel per detik", type: "number", min: 1, max: 1000, show: (e) => e.mode === "aliran" },
+          { key: "duration", label: "Lama aliran (detik)", type: "number", min: 0.05, max: 30, step: 0.05, show: (e) => e.mode === "aliran" },
+        ],
+      },
+      {
+        title: "Bentuk & gerak (satuan blok)",
+        fields: [
+          { key: "shape", label: "Bentuk sumber", type: "select", options: Object.entries(VFX_SHAPES) },
+          { key: "radius", label: "Radius / setengah lebar", type: "number", min: 0, max: 64, step: 0.05 },
+          { key: "height", label: "Tinggi tiang", type: "number", min: 0, max: 64, step: 0.1, show: (e) => e.shape === "tiang" },
+          { key: "direction", label: "Arah", type: "select", options: Object.entries(VFX_DIRS) },
+          { key: "speed", label: "Kecepatan (blok/detik)", type: "number", min: 0, max: 100, step: 0.1 },
+          { key: "gravity", label: "Gravitasi (+ jatuh, - naik)", type: "number", min: -50, max: 50, step: 0.5 },
+          { key: "drag", label: "Hambatan udara", type: "number", min: 0, max: 20, step: 0.1 },
+          { key: "lifeMin", label: "Umur partikel min (detik)", type: "number", min: 0.05, max: 20, step: 0.05 },
+          { key: "lifeMax", label: "Umur partikel maks (detik)", type: "number", min: 0.05, max: 20, step: 0.05 },
+        ],
+      },
+      {
+        title: "Tampilan",
+        fields: [
+          { key: "texSource", label: "Butiran", type: "select", options: [["piksel", "Piksel kotak buatan generator"], ["blok", "Serpihan tekstur blok"]] },
+          { key: "pixel", label: "Bentuk piksel", type: "select", options: Object.entries(VFX_PIXELS), show: (e) => e.texSource !== "blok" },
+          {
+            key: "block",
+            label: "Blok",
+            type: "select",
+            options: (project) => [
+              ...Object.keys(BLOCK_TEXTURES).map((k) => [k, k.split("/").pop().replace(/_/g, " ")]),
+              ...(project?.blocks ?? []).filter((b) => b.id).map((b) => [`textures/blocks/${project.namespace}/${b.id}`, `${b.name || b.id} (buatanmu)`]),
+            ],
+            show: (e) => e.texSource === "blok",
+            help: "Di game memakai tekstur asli blok. Di pratinjau web blok vanilla tampil sebagai warna mirip.",
+          },
+          { key: "tint", label: "Warnai serpihan blok dengan warna di bawah", type: "checkbox", show: (e) => e.texSource === "blok" },
+          { key: "sizeStart", label: "Ukuran awal (blok)", type: "number", min: 0, max: 16, step: 0.05 },
+          { key: "sizeEnd", label: "Ukuran akhir (blok)", type: "number", min: 0, max: 16, step: 0.05 },
+          { key: "colorStart", label: "Warna awal", type: "color" },
+          { key: "colorEnd", label: "Warna akhir", type: "color" },
+          { key: "fade", label: "Memudar di akhir", type: "checkbox" },
+          { key: "glow", label: "Menyala (tidak terpengaruh gelap)", type: "checkbox" },
+          { key: "seed", label: "Variasi (angka acak)", type: "number", min: 1 },
+        ],
+      },
+      {
+        title: "Partikel vanilla tambahan",
+        fields: [{ key: "extras", label: "Ikut dimunculkan bersama efek ini", type: "extras", options: Object.entries(VANILLA_PARTICLES) }],
+      },
+    ],
+  },
   models: {
     defaults: MODEL_DEFAULTS,
     title: (e) => e.name || e.id || "Model baru",
