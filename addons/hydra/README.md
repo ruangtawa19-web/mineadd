@@ -73,6 +73,26 @@ Tiap kepala punya skill kedua yang sesekali menggantikan sihir utamanya (jeda mi
 - Supaya tidak lag: hanya 1 serangan besar (skill kedua / kombo / Gerhana) dalam satu waktu, dan tetap maksimal 2 kepala merapal per tick.
 - Pilar Bumi hanya mengisi blok udara dan tidak menimbun entity. Pilar hilang sendiri tanpa menjatuhkan item.
 
+## 5 skill tambahan per kepala + 5 skill tubuh
+
+Selain skill kedua, tiap kepala punya 5 skill lagi (`behavior_pack/scripts/skills3.js`). Skill khusus kepala dipilih acak dari kumpulan yang makin besar tiap fase, dan tidak mengulang skill yang sama dua kali berturut-turut:
+
+- Fase 1: skill kedua + 1 skill baru. Fase 2: + 3 skill baru. Fase 3: semua 6.
+- Skill tubuh: 2 di fase 1, 4 di fase 2, 5 di fase 3. Jeda sekitar 20 detik (lebih cepat saat marah/fase tinggi).
+
+| Kepala | Skill baru (urutan terbuka) |
+|---|---|
+| Ignis | Lautan Api, Pilar Api, Bola Api Raksasa, Napas Neraka, Hujan Bara |
+| Glacies | Hujan Es, Tombak Es, Badai Salju, Dinding Es, Napas Beku |
+| Fulgur | Bola Plasma, Jaring Petir, Petir Berjalan, Medan Statis (jangan bergerak), Halilintar |
+| Venenum | Ludah Asam, Kabut Racun, Duri Racun, Kutukan Busuk, Telur Racun |
+| Terra | Gempa, Batu Raksasa, Retakan Bumi, Kulit Batu (Hydra dapat resistance), Longsoran |
+| Aqua | Tsunami, Peluru Air, Penyembuhan Massal, Gelembung Penjara, Geyser |
+| Umbra | Panggilan Bayangan (maks 6 vex), Kutukan Kegelapan, Lubang Hitam, Hisap Jiwa, Hujan Kristal Hampa |
+| Tubuh | Lompatan Bumi, Ekor Berputar, Raungan Pengusir, Hentakan Beruntun, Duri Punggung |
+
+Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Petir dibatasi sekitar 48 partikel per sambaran. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).
+
 ## Bekas kehancuran
 
 Setiap sihir besar dan serangan tubuh meninggalkan bekas sementara di tanah: hangus dan magma (Ignis), es (Glacies), obsidian gosong (Fulgur), sculk dan lumpur (Venenum), batu retak (Terra, gigitan, hentakan), lumpur dan prismarine (Aqua), crying obsidian (Umbra). Bekas pulih sendiri sekitar 25 detik kemudian. Blok tidak pernah dihancurkan, jadi tidak ada item yang jatuh. Yang diubah hanya blok alam sederhana yang di atasnya kosong (tanaman, peti, dan bangunan tidak disentuh). Maksimal 600 blok berubah sekaligus. Kalau dunia ditutup sebelum pulih, sisanya dipulihkan saat dunia dibuka lagi. Ubah daftar blok di `behavior_pack/scripts/scar.js`.

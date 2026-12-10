@@ -289,7 +289,8 @@ function boltPath(dim, a, b, c, segments = 8) {
       y: a.y + (b.y - a.y) * t,
       z: a.z + (b.z - a.z) * t + rand(-jitter, jitter),
     };
-    tintedLine(dim, P.bolt, prev, p, c, 0.45);
+    // maksimal ~48 partikel per petir: partikel petir sudah besar, lebih rapat cuma menambah lag
+    tintedLine(dim, P.bolt, prev, p, c, Math.max(0.7, Math.hypot(p.x - prev.x, p.y - prev.y, p.z - prev.z) / Math.ceil(48 / segments)));
     prev = p;
   }
 }
@@ -1132,3 +1133,6 @@ export function eclipse(h, enemies, ctxFor) {
   });
   return 30 + order.length * 12 + 20;
 }
+
+// dipakai skills3.js
+export { A, P, RED, WHITE, around, boltPath, color, darker, dread, flat, ground, hit, later, repeat, spikeRing };

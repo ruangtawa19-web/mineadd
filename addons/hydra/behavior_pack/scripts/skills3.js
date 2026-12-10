@@ -1,0 +1,968 @@
+// Skill tambahan: 5 per kepala + 5 untuk tubuh.
+// Semua disusun dari beberapa pola dasar (tanda di tanah, hujan serangan, zona, garis, proyektil, gelombang)
+// supaya ringan: tiap pola memakai sedikit partikel berukuran besar, dan hydra.js hanya menjalankan
+// satu serangan besar dalam satu waktu.
+import { EntityDamageCause as DC } from "@minecraft/server";
+import { ACT, HEADS, IDS, SCALE, VANILLA as V } from "./config.js";
+import { pillar, scar } from "./scar.js";
+import {
+  A,
+  P,
+  RED,
+  WHITE,
+  around,
+  boltPath,
+  color,
+  darker,
+  dread,
+  flat,
+  ground,
+  hit,
+  later,
+  mouth,
+  repeat,
+  spikeRing,
+} from "./spells.js";
+import { add, center, distance, health, isAlive, localToWorld, normalize, playLayered, rand, safe, scale, shake, sub, tinted, tintedDir, tintedLine, tintedRing, vanilla } from "./util.js";
+
+const DARK = { red: 0.1, green: 0.05, blue: 0.12, alpha: 1 };
+const EARTH = { red: 0.65, green: 0.45, blue: 0.25, alpha: 1 };
+
+// ---------------------------------------------------------------- pola dasar
+
+/** Musuh dalam radius r dari p. */
+function inside(enemies, p, r) {
+  return enemies.filter((e) => isAlive(e) && distance(e.location, p) <= r);
+}
+
+/** Tanda bahaya di tanah. */
+function warn(dim, p, r, c) {
+  tinted(dim, r > 2 * A ? P.runeBig : P.rune, ground(p), c);
+  tintedRing(dim, P.spark, flat(p, 0.3), r, c, Math.min(16, 6 + Math.round(r)));
+}
+
+/**
+ * Hujan serangan: tiap titik diberi tanda dulu, lalu meledak `delay` tick kemudian.
+ * @param {(p: any, k: number) => void} impact
+ */
+function barrage(dim, points, every, delay, r, c, impact) {
+  points.forEach((p, k) => {
+    later(k * every, () => warn(dim, p, r, c));
+    later(k * every + delay, () => impact(p, k));
+  });
+}
+
+/**
+ * Zona yang bertahan: tiap `every` tick memanggil fx dan efek ke musuh di dalam.
+ * @param {(i: number) => void} fx
+ * @param {(e: any) => void} effect
+ */
+function zone(dim, spot, r, pulses, every, enemies, fx, effect) {
+  repeat(pulses, every, (i) => {
+    fx(i);
+    for (const e of inside(enemies, spot, r)) effect(e);
+  });
+}
+
+/** Titik-titik di sepanjang garis dari a ke b, jarak antar titik `step`. */
+function pointsAlong(a, b, step, extra = 0) {
+  const d = sub(b, a);
+  const len = Math.hypot(d.x, d.z) + extra;
+  const dir = normalize({ x: d.x, y: 0, z: d.z });
+  const out = [];
+  for (let s = step; s <= len; s += step) out.push({ x: a.x + dir.x * s, y: b.y, z: a.z + dir.z * s });
+  return out;
+}
+
+/** Proyektil lurus/melengkung dari a ke b dalam `ticks`, lalu onHit. */
+function projectile(dim, a, b, ticks, arc, fx, onHit) {
+  repeat(ticks, 1, (i) => {
+    const t = (i + 1) / ticks;
+    const p = add(a, scale(sub(b, a), t));
+    fx({ x: p.x, y: p.y + Math.sin(t * Math.PI) * arc, z: p.z }, i);
+  });
+  later(ticks, onHit);
+}
+
+/** Gelombang cincin yang melebar dari c; musuh kena sekali saat cincin melewatinya. */
+function ringWave(dim, c, maxR, steps, every, col, enemies, onHit, fxId = P.burst) {
+  const done = new Set();
+  repeat(steps, every, (i) => {
+    const r = ((i + 1) / steps) * maxR;
+    tintedRing(dim, fxId, flat(c, 0.4), r, col, Math.min(24, 8 + Math.round(r / 2)));
+    for (const e of enemies) {
+      if (!isAlive(e) || done.has(e.id)) continue;
+      if (Math.abs(distance(e.location, c) - r) > maxR / steps + 1) continue;
+      done.add(e.id);
+      onHit(e);
+    }
+  });
+}
+
+/** Ledakan standar di titik p. */
+function blast(dim, p, r, c, kind) {
+  tinted(dim, P.flash, flat(p, 1), c);
+  tinted(dim, P.shockwave, flat(p, 0.3), c);
+  vanilla(dim, V.boom, flat(p, 0.5));
+  dread(dim, flat(p, 0.5), c);
+  shake(dim, p, 8 * A, 0.4, 0.4);
+  if (kind) scar(dim, p, r, kind, 0.6);
+}
+
+const fx = (dim, id, p, c) => tinted(dim, id, p, c);
+const tgt = (ctx) => (ctx.target && isAlive(ctx.target) ? ctx.target : undefined);
+
+// ---------------------------------------------------------------- 0 Ignis
+
+const ignis = [
+  { name: "Lautan Api", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    playLayered(dim, ["mob.blaze.shoot", "fire.ignite", "mob.enderdragon.growl"], c, 5, 0.5);
+    warn(dim, c, 3 * A, color(0));
+    later(15, () => ringWave(dim, c, 9 * A, 8, 3, color(0), enemies, (e) => {
+      hit(e, 6 * power, head, DC.fire);
+      safe("burn", () => e.setOnFire(4, true));
+    }, P.flame));
+    later(15, () => scar(dim, c, 12, "fire", 0.3));
+    return true;
+  } },
+  { name: "Pilar Api", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const pts = pointsAlong(hydra.body.location, t.location, 2.2 * A, 3 * A).slice(0, 9);
+    playLayered(dim, ["mob.blaze.shoot"], head.location, 3, 0.6);
+    barrage(dim, pts, 3, 14, 1.2 * A, color(0), (p) => {
+      for (let y = 0; y < 5; y++) fx(dim, P.flame, flat(p, y * A * 0.8), color(0));
+      vanilla(dim, V.lava, flat(p, 1));
+      playLayered(dim, ["mob.ghast.fireball"], p, 2, 0.6);
+      scar(dim, p, 1 * A, "fire", 0.8);
+      for (const e of inside(enemies, p, 1.3 * A)) {
+        hit(e, 5 * power, head, DC.fire);
+        safe("burn", () => e.setOnFire(3, true));
+        safe("up", () => e.applyKnockback({ x: 0, z: 0 }, 0.9));
+      }
+    });
+    return true;
+  } },
+  { name: "Bola Api Raksasa", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const a = mouth(head, t);
+    const b = { ...t.location };
+    warn(dim, b, 2.5 * A, RED);
+    playLayered(dim, ["mob.ghast.charge", "mob.blaze.shoot"], a, 4, 0.4);
+    projectile(dim, a, b, 20, 3 * A, (p) => {
+      fx(dim, P.flame, p, color(0));
+      fx(dim, P.smoke, p, color(0));
+    }, () => {
+      blast(dim, b, 2.5 * A, color(0), "fire");
+      playLayered(dim, ["random.explode", "mob.blaze.death"], b, 5, 0.5);
+      vanilla(dim, V.lava, flat(b, 1));
+      for (const e of inside(enemies, b, 2.5 * A)) {
+        hit(e, 10 * power, head, DC.fire);
+        const away = normalize(sub(e.location, b));
+        safe("kb", () => e.applyKnockback({ x: away.x * 2.5, z: away.z * 2.5 }, 0.8));
+        safe("burn", () => e.setOnFire(5, true));
+      }
+    });
+    return true;
+  } },
+  { name: "Napas Neraka", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    playLayered(dim, ["mob.enderdragon.growl", "mob.blaze.shoot"], head.location, 5, 0.5);
+    // semburan 3 detik yang terus mengikuti sasaran (bisa dihindari dengan berlindung/lari memutar)
+    repeat(15, 4, (i) => {
+      if (!isAlive(t) || !isAlive(head)) return;
+      const from = mouth(head, t);
+      const to = center(t);
+      const dir = normalize(sub(to, from));
+      tintedDir(dim, P.jet, from, color(0), dir);
+      tintedLine(dim, P.flame, from, to, color(0), 2.2 * A);
+      if (i % 3 === 0) playLayered(dim, ["fire.fire"], to, 2, 0.6);
+      if (i % 5 === 0) scar(dim, t.location, 1.2 * A, "fire", 0.5);
+      for (const e of inside(enemies, t.location, 1.4 * A)) {
+        hit(e, 2 * power, head, DC.fire);
+        safe("burn", () => e.setOnFire(2, true));
+      }
+    });
+    return true;
+  } },
+  { name: "Hujan Bara", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const spot = { ...t.location };
+    playLayered(dim, ["mob.blaze.breathe", "fire.fire"], spot, 4, 0.5);
+    warn(dim, spot, 5 * A, color(0));
+    zone(dim, spot, 5 * A, 12, 5, enemies, (i) => {
+      for (let k = 0; k < 4; k++) fx(dim, P.ember, flat(around(spot, 5 * A), 6 * A), color(0));
+      if (i % 3 === 0) fx(dim, P.flame, flat(around(spot, 4 * A), 0.5), color(0));
+    }, (e) => {
+      if (Math.random() < 0.5) hit(e, 1.5 * power, head, DC.fire);
+    });
+    return true;
+  } },
+];
+
+// ---------------------------------------------------------------- 1 Glacies
+
+const glacies = [
+  { name: "Hujan Es", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const pts = Array.from({ length: 10 }, () => around(t.location, 4 * A));
+    playLayered(dim, ["chime.amethyst_block", "mob.elderguardian.curse"], t.location, 3, 0.6);
+    barrage(dim, pts, 2, 16, 1 * A, color(1), (p) => {
+      fx(dim, P.spike, flat(p, 1.2 * A), color(1));
+      fx(dim, P.shard, flat(p, 1), color(1));
+      playLayered(dim, ["random.glass"], p, 2, 0.8);
+      scar(dim, p, 0.8 * A, "ice", 0.8);
+      for (const e of inside(enemies, p, 1.1 * A)) {
+        hit(e, 4 * power, head, DC.freezing);
+        safe("slow", () => e.addEffect("slowness", 40, { amplifier: 1 }));
+      }
+    });
+    return true;
+  } },
+  { name: "Tombak Es", run(ctx) {
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const victims = enemies.filter((e) => isAlive(e)).slice(0, 3);
+    if (!victims.length) return false;
+    playLayered(dim, ["random.bow", "chime.amethyst_block"], head.location, 3, 0.6);
+    victims.forEach((e, k) => {
+      later(k * 4, () => {
+        if (!isAlive(e)) return;
+        const a = mouth(head, e);
+        const b = center(e);
+        projectile(dim, a, b, 6, 0, (p) => fx(dim, P.streak, p, color(1)), () => {
+          fx(dim, P.shard, b, color(1));
+          fx(dim, P.burst, b, WHITE);
+          if (isAlive(e) && distance(e.location, b) < 1.5 * A) {
+            hit(e, 7 * power, head, DC.freezing);
+            safe("slow", () => e.addEffect("slowness", 60, { amplifier: 2 }));
+          }
+        });
+      });
+    });
+    return true;
+  } },
+  { name: "Badai Salju", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    const R = 7 * A;
+    playLayered(dim, ["mob.elderguardian.curse", "item.trident.riptide_1"], c, 5, 0.5);
+    zone(dim, c, R, 16, 5, enemies, (i) => {
+      for (let k = 0; k < 4; k++) fx(dim, P.frost, flat(around(c, R), rand(0.5, 3) * A * 0.5), WHITE);
+      if (i % 4 === 0) playLayered(dim, ["item.trident.riptide_1"], c, 2, 0.5);
+    }, (e) => {
+      safe("blizzard", () => e.addEffect("slowness", 30, { amplifier: 2 }));
+      if (Math.random() < 0.4) hit(e, 1.5 * power, head, DC.freezing);
+    });
+    later(10, () => scar(dim, c, 12, "ice", 0.25));
+    return true;
+  } },
+  { name: "Dinding Es", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { hydra, head } = ctx;
+    const dim = head.dimension;
+    // dinding melintang di belakang pemain: menutup jalan mundur
+    const away = normalize(sub(t.location, hydra.body.location));
+    const back = add(t.location, scale({ x: away.x, y: 0, z: away.z }, 2.2 * A));
+    const side = { x: -away.z, y: 0, z: away.x };
+    playLayered(dim, ["random.glass", "break.amethyst_cluster", "mob.wither.break_block"], back, 4, 0.6);
+    for (let k = -6; k <= 6; k++) {
+      const p = add(back, scale(side, k * 1.6));
+      later(Math.abs(k), () => {
+        pillar(dim, p.x, p.y, p.z, 5, k % 2 ? "minecraft:packed_ice" : "minecraft:blue_ice", 20 * 8);
+        fx(dim, P.frost, flat(p, 1), color(1));
+      });
+    }
+    return true;
+  } },
+  { name: "Napas Beku", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const from = mouth(head, t);
+    const dir = normalize(sub(center(t), from));
+    const reach = Math.min(distance(from, center(t)) + 3 * A, 60);
+    playLayered(dim, ["item.trident.riptide_1", "random.glass", "mob.elderguardian.curse"], from, 4, 0.6);
+    repeat(6, 2, () => {
+      tintedDir(dim, P.jet, from, color(1), dir);
+      for (let d = 1; d <= reach; d += 1.4 * A) fx(dim, P.frost, add(from, scale(dir, d)), WHITE);
+    });
+    later(8, () => {
+      for (const e of enemies) {
+        if (!isAlive(e)) continue;
+        const v = sub(center(e), from);
+        const d = Math.hypot(v.x, v.y, v.z);
+        if (d > reach || (v.x * dir.x + v.y * dir.y + v.z * dir.z) / d < 0.85) continue;
+        hit(e, 6 * power, head, DC.freezing);
+        safe("freeze", () => e.addEffect("slowness", 60, { amplifier: 4 }));
+        scar(dim, e.location, 1 * A, "ice", 0.8);
+      }
+    });
+    return true;
+  } },
+];
+
+// ---------------------------------------------------------------- 2 Fulgur
+
+const fulgur = [
+  { name: "Bola Plasma", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    let p = mouth(head, t);
+    playLayered(dim, ["beacon.activate", "respawn_anchor.charge"], p, 3, 1.2);
+    // bola melayang mengejar pelan, menyetrum yang dekat tiap 10 tick
+    repeat(24, 3, (i) => {
+      if (isAlive(t)) p = add(p, scale(normalize(sub(center(t), p)), 0.6 * A));
+      fx(dim, P.bolt, p, color(2));
+      fx(dim, P.charge, p, color(2));
+      if (i % 3 === 0) {
+        for (const e of inside(enemies, p, 2.2 * A)) {
+          boltPath(dim, p, center(e), WHITE, 3);
+          hit(e, 3 * power, head, DC.lightning);
+        }
+        playLayered(dim, ["ambient.weather.lightning.impact"], p, 1.5, 1.5);
+      }
+    });
+    later(72, () => blast(dim, p, 1.5 * A, color(2), "thunder"));
+    return true;
+  } },
+  { name: "Jaring Petir", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = { ...t.location };
+    const R = 3 * A;
+    const corners = [0, 1, 2, 3].map((k) => ({ x: c.x + Math.cos(k * Math.PI / 2 + 0.4) * R, y: c.y, z: c.z + Math.sin(k * Math.PI / 2 + 0.4) * R }));
+    corners.forEach((p) => warn(dim, p, 1 * A, color(2)));
+    playLayered(dim, ["beacon.activate"], c, 3, 1.4);
+    repeat(8, 6, (i) => {
+      // garis jaring digambar selang-seling supaya partikel per tick tetap rendah
+      for (let k = i % 2; k < 4; k += 2) boltPath(dim, flat(corners[k], 1), flat(corners[(k + 1) % 4], 1), i % 4 < 2 ? WHITE : color(2), 4);
+      if (i % 2 === 0) playLayered(dim, ["ambient.weather.lightning.impact"], c, 2, 1.3);
+      // yang berdiri di garis jaring tersetrum
+      for (const e of enemies) {
+        if (!isAlive(e)) continue;
+        for (let k = 0; k < 4; k++) {
+          const a = corners[k];
+          const b = corners[(k + 1) % 4];
+          const ab = sub(b, a);
+          const ae = sub(e.location, a);
+          const u = Math.max(0, Math.min(1, (ae.x * ab.x + ae.z * ab.z) / (ab.x * ab.x + ab.z * ab.z)));
+          const off = Math.hypot(ae.x - ab.x * u, ae.z - ab.z * u);
+          if (off < 0.9 * A) {
+            hit(e, 3 * power, head, DC.lightning);
+            break;
+          }
+        }
+      }
+    }, 10);
+    return true;
+  } },
+  { name: "Petir Berjalan", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const pts = pointsAlong(hydra.body.location, t.location, 2 * A, 5 * A).slice(0, 12);
+    barrage(dim, pts, 3, 12, 0.9 * A, color(2), (p, k) => {
+      boltPath(dim, { x: p.x, y: p.y + 12 * A, z: p.z }, p, k % 2 ? WHITE : color(2), 5);
+      fx(dim, P.flash, flat(p, 1), color(2));
+      fx(dim, P.crack, ground(p), darker(color(2), 0.8));
+      if (k % 2 === 0) playLayered(dim, ["ambient.weather.lightning.impact"], p, 3, 1);
+      if (k % 3 === 0) scar(dim, p, 0.8 * A, "thunder", 0.7);
+      for (const e of inside(enemies, p, 1.1 * A)) hit(e, 5 * power, head, DC.lightning);
+    });
+    return true;
+  } },
+  { name: "Medan Statis", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    const R = 8 * A;
+    const last = new Map();
+    for (const e of enemies) last.set(e.id, { ...e.location });
+    playLayered(dim, ["beacon.ambient", "respawn_anchor.charge"], c, 5, 0.8);
+    for (const e of enemies) {
+      if (e.typeId === "minecraft:player") safe("static msg", () => /** @type {any} */ (e).onScreenDisplay.setActionBar("§eMedan statis! §fJangan bergerak!"));
+    }
+    // yang bergerak di dalam medan tersetrum
+    zone(dim, c, R, 10, 6, enemies, () => {
+      for (let k = 0; k < 4; k++) fx(dim, P.bolt, flat(around(c, R), rand(0.5, 2) * A), color(2));
+    }, (e) => {
+      const before = last.get(e.id);
+      const now = { ...e.location };
+      last.set(e.id, now);
+      if (before && Math.hypot(now.x - before.x, now.z - before.z) > 0.6) {
+        boltPath(dim, flat(now, 8 * A), now, WHITE, 4);
+        hit(e, 3 * power, head, DC.lightning);
+      }
+    });
+    return true;
+  } },
+  { name: "Halilintar", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const spot = { ...t.location };
+    const R = 3.2 * A;
+    playLayered(dim, ["beacon.activate", "ambient.weather.thunder"], spot, 5, 0.6);
+    repeat(4, 10, () => warn(dim, spot, R, RED));
+    later(40, () => {
+      for (let k = 0; k < 3; k++) later(k * 2, () => boltPath(dim, { x: spot.x + rand(-1, 1), y: spot.y + 20 * A, z: spot.z + rand(-1, 1) }, spot, k % 2 ? WHITE : color(2), 6));
+      blast(dim, spot, R, color(2), "thunder");
+      vanilla(dim, V.sonic, flat(spot, 1));
+      playLayered(dim, ["ambient.weather.thunder", "ambient.weather.lightning.impact", "random.explode"], spot, 6, 0.6);
+      shake(dim, spot, 14 * A, 0.8, 0.8);
+      for (const e of inside(enemies, spot, R)) hit(e, 16 * power, head, DC.lightning);
+    });
+    return true;
+  } },
+];
+
+// ---------------------------------------------------------------- 3 Venenum
+
+const venenum = [
+  { name: "Ludah Asam", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const a = mouth(head, t);
+    playLayered(dim, ["mob.witch.throw", "mob.slime.attack"], a, 3, 0.6);
+    for (let k = -1; k <= 1; k++) {
+      const side = normalize({ x: -(t.location.z - a.z), y: 0, z: t.location.x - a.x });
+      const b = add(t.location, scale(side, k * 2.5 * A));
+      later(Math.abs(k) * 3, () => projectile(dim, a, b, 12, 2 * A, (p) => fx(dim, P.drop, p, color(3)), () => {
+        fx(dim, P.decal, ground(b), darker(color(3), 0.5));
+        fx(dim, P.burst, flat(b, 0.5), color(3));
+        scar(dim, b, 1.2 * A, "poison", 0.7);
+        zone(dim, b, 1.4 * A, 6, 10, enemies, () => fx(dim, P.bubble, flat(b, 0.3), color(3)), (e) => {
+          hit(e, 1.5 * power, head, DC.magic);
+          safe("acid", () => e.addEffect("poison", 40, { amplifier: 1 }));
+        });
+      }));
+    }
+    return true;
+  } },
+  { name: "Kabut Racun", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    const R = 8 * A;
+    playLayered(dim, ["mob.ghast.moan", "random.fizz"], c, 5, 0.5);
+    zone(dim, c, R, 12, 8, enemies, () => {
+      for (let k = 0; k < 4; k++) fx(dim, P.mist, flat(around(c, R), rand(0.5, 2) * A * 0.5), color(3));
+    }, (e) => {
+      safe("fog", () => {
+        e.addEffect("poison", 30, { amplifier: 0 });
+        e.addEffect("nausea", 80, { amplifier: 0 });
+      });
+      if (Math.random() < 0.3) hit(e, 1 * power, head, DC.magic);
+    });
+    return true;
+  } },
+  { name: "Duri Racun", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    // duri mengejar posisi pemain saat ini, langkah demi langkah
+    let p = { ...hydra.body.location };
+    playLayered(dim, ["mob.warden.dig", "mob.slime.big"], t.location, 3, 0.7);
+    repeat(14, 3, () => {
+      if (!isAlive(t)) return;
+      const step = normalize({ x: t.location.x - p.x, y: 0, z: t.location.z - p.z });
+      p = { x: p.x + step.x * 1.8 * A, y: t.location.y, z: p.z + step.z * 1.8 * A };
+      fx(dim, P.spike, flat(p, 1.2 * A), color(3));
+      fx(dim, P.crack, ground(p), darker(color(3), 0.6));
+      for (const e of inside(enemies, p, 1 * A)) {
+        hit(e, 4 * power, head, DC.magic);
+        safe("spike poison", () => e.addEffect("poison", 60, { amplifier: 1 }));
+      }
+    }, 8);
+    return true;
+  } },
+  { name: "Kutukan Busuk", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    playLayered(dim, ["mob.evocation_illager.cast_spell", "mob.zombie.unfect"], t.location, 3, 0.6);
+    if (t.typeId === "minecraft:player") safe("curse msg", () => /** @type {any} */ (t).onScreenDisplay.setActionBar("§2Kutukan busuk! §fMenjauh dari temanmu!"));
+    safe("curse", () => t.addEffect("wither", 100, { amplifier: 0 }));
+    repeat(10, 5, () => isAlive(t) && fx(dim, P.soul, center(t), color(3)));
+    // 5 detik kemudian meledak di tempat ia berdiri, kena juga teman di dekatnya
+    later(100, () => {
+      if (!isAlive(t)) return;
+      const p = { ...t.location };
+      blast(dim, p, 2 * A, color(3), "poison");
+      for (const e of inside(enemies, p, 2.2 * A)) {
+        hit(e, 7 * power, head, DC.magic);
+        safe("curse poison", () => e.addEffect("poison", 80, { amplifier: 1 }));
+      }
+    });
+    return true;
+  } },
+  { name: "Telur Racun", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const eggs = Array.from({ length: 4 }, () => around(t.location, 4 * A));
+    playLayered(dim, ["mob.slime.small", "mob.witch.throw"], t.location, 3, 0.5);
+    barrage(dim, eggs, 2, 70, 2 * A, color(3), (p) => {
+      fx(dim, P.burst, flat(p, 0.5), color(3));
+      playLayered(dim, ["mob.slime.big", "random.fizz"], p, 2, 0.5);
+      scar(dim, p, 1.5 * A, "poison", 0.6);
+      zone(dim, p, 2 * A, 5, 10, enemies, () => fx(dim, P.mist, flat(p, 0.8), color(3)), (e) => {
+        hit(e, 1.5 * power, head, DC.magic);
+        safe("egg", () => e.addEffect("poison", 40, { amplifier: 1 }));
+      });
+    });
+    // tanda telur berdenyut selama menunggu
+    repeat(6, 10, () => eggs.forEach((p) => fx(dim, P.bubble, flat(p, 0.3), color(3))));
+    return true;
+  } },
+];
+
+// ---------------------------------------------------------------- 4 Terra
+
+const terra = [
+  { name: "Gempa", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    const R = 9 * A;
+    playLayered(dim, ["mob.warden.dig", "mace.heavy_smash_ground", "ambient.weather.thunder"], c, 6, 0.4);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      later(k, () => fx(dim, P.crack, ground({ x: c.x + Math.cos(a) * R * 0.5, y: c.y, z: c.z + Math.sin(a) * R * 0.5 }), darker(EARTH, 0.7)));
+    }
+    zone(dim, c, R, 8, 8, enemies, (i) => {
+      shake(dim, c, R + 10, 0.6, 0.5);
+      tintedRing(dim, P.dust, flat(c, 0.3), R * ((i % 4) + 1) / 4, EARTH, 12);
+    }, (e) => {
+      hit(e, 2 * power, head, DC.entityAttack);
+      safe("quake", () => e.applyKnockback({ x: rand(-0.3, 0.3), z: rand(-0.3, 0.3) }, 0.35));
+    });
+    later(5, () => scar(dim, c, 12, "earth", 0.3));
+    return true;
+  } },
+  { name: "Batu Raksasa", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const a = { x: head.location.x, y: head.location.y + 2 * SCALE, z: head.location.z };
+    const b = { ...t.location };
+    playLayered(dim, ["mob.irongolem.throw", "mob.warden.dig"], head.location, 4, 0.5);
+    repeat(10, 2, () => { fx(dim, P.rock, a, color(4)); fx(dim, P.dust, a, EARTH); });
+    later(20, () => {
+      warn(dim, b, 2.6 * A, RED);
+      projectile(dim, a, b, 16, 4 * A, (p) => { fx(dim, P.rock, p, color(4)); fx(dim, P.dust, p, EARTH); }, () => {
+        blast(dim, b, 2.6 * A, EARTH, "earth");
+        playLayered(dim, ["random.anvil_land", "random.explode", "mace.heavy_smash_ground"], b, 5, 0.5);
+        for (const e of inside(enemies, b, 2.6 * A)) {
+          hit(e, 11 * power, head, DC.entityAttack);
+          const away = normalize(sub(e.location, b));
+          safe("kb", () => e.applyKnockback({ x: away.x * 2, z: away.z * 2 }, 0.7));
+        }
+      });
+    });
+    return true;
+  } },
+  { name: "Retakan Bumi", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const pts = pointsAlong(hydra.body.location, t.location, 1.6 * A, 4 * A).slice(0, 16);
+    playLayered(dim, ["mob.warden.dig", "mace.heavy_smash_ground"], t.location, 4, 0.5);
+    pts.forEach((p, k) => {
+      later(k * 2, () => fx(dim, P.crack, ground(p), darker(EARTH, 0.7)));
+      later(10 + k * 2, () => {
+        spikeRing(dim, p, 0.5 * A, 2, color(4));
+        fx(dim, P.rock, flat(p, 0.5), color(4));
+        if (k % 3 === 0) scar(dim, p, 0.9 * A, "earth", 0.8);
+        for (const e of inside(enemies, p, 1.1 * A)) {
+          hit(e, 5 * power, head, DC.entityAttack);
+          safe("up", () => e.applyKnockback({ x: 0, z: 0 }, 1));
+        }
+      });
+    });
+    return true;
+  } },
+  { name: "Kulit Batu", run(ctx) {
+    const { hydra, head } = ctx;
+    const dim = head.dimension;
+    playLayered(dim, ["mob.irongolem.repair", "dig.stone", "mob.warden.dig"], hydra.body.location, 4, 0.5);
+    for (const hd of hydra.heads) {
+      if (!isAlive(hd) || !hd) continue;
+      safe("stone skin", () => hd.addEffect("resistance", 20 * 10, { amplifier: 1, showParticles: false }));
+      const p = { x: hd.location.x, y: hd.location.y + 0.6 * SCALE, z: hd.location.z };
+      tintedRing(dim, P.rock, p, 1.2 * A, color(4), 8);
+    }
+    for (const e of ctx.enemies) {
+      if (e.typeId === "minecraft:player") safe("skin msg", () => /** @type {any} */ (e).onScreenDisplay.setActionBar("§6Terra mengeraskan kulit semua kepala! §f(10 detik)"));
+    }
+    repeat(5, 40, () => hydra.heads.forEach((hd) => isAlive(hd) && hd && fx(dim, P.dust, hd.location, EARTH)));
+    return true;
+  } },
+  { name: "Longsoran", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const pts = Array.from({ length: 9 }, (_, k) => {
+      const a = (k / 9) * Math.PI * 2;
+      return { x: t.location.x + Math.cos(a) * 2.6 * A, y: t.location.y, z: t.location.z + Math.sin(a) * 2.6 * A };
+    });
+    pts.push({ ...t.location });
+    playLayered(dim, ["mob.warden.dig", "dig.stone"], t.location, 4, 0.5);
+    barrage(dim, pts, 2, 16, 1.2 * A, color(4), (p) => {
+      for (let y = 4; y >= 0; y--) fx(dim, P.rock, flat(p, y * A), color(4));
+      blast(dim, p, 1 * A, EARTH, "earth");
+      for (const e of inside(enemies, p, 1.3 * A)) hit(e, 6 * power, head, DC.entityAttack);
+    });
+    return true;
+  } },
+];
+
+// ---------------------------------------------------------------- 5 Aqua
+
+const aqua = [
+  { name: "Tsunami", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    playLayered(dim, ["random.splash", "item.trident.riptide_3", "mob.elderguardian.hit"], c, 6, 0.4);
+    warn(dim, c, 3 * A, color(5));
+    later(12, () => ringWave(dim, c, 10 * A, 10, 2, color(5), enemies, (e) => {
+      hit(e, 5 * power, head, DC.drowning);
+      const away = normalize(sub(e.location, c));
+      safe("tsunami", () => e.applyKnockback({ x: away.x * 3, z: away.z * 3 }, 0.7));
+    }, P.drop));
+    return true;
+  } },
+  { name: "Peluru Air", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    repeat(8, 3, () => {
+      if (!isAlive(t) || !isAlive(head)) return;
+      const a = mouth(head, t);
+      const b = add(center(t), { x: rand(-1, 1), y: rand(-0.5, 0.5), z: rand(-1, 1) });
+      playLayered(dim, ["random.splash"], a, 1.5, 1.4);
+      projectile(dim, a, b, 4, 0, (p) => fx(dim, P.streak, p, color(5)), () => {
+        fx(dim, P.drop, b, color(5));
+        for (const e of inside(enemies, b, 1 * A)) hit(e, 2.5 * power, head, DC.drowning);
+      });
+    });
+    return true;
+  } },
+  { name: "Penyembuhan Massal", run(ctx) {
+    const { hydra, head, power } = ctx;
+    const dim = head.dimension;
+    playLayered(dim, ["beacon.power", "conduit.activate", "random.totem"], hydra.body.location, 5, 0.6);
+    tinted(dim, P.runeBig, ground(hydra.body.location), color(5));
+    for (const hd of hydra.heads) {
+      if (!isAlive(hd) || !hd) continue;
+      const hc = health(hd);
+      if (hc) safe("mass heal", () => hc.setCurrentValue(Math.min(hc.effectiveMax, hc.currentValue + hc.effectiveMax * 0.12 * power)));
+      safe("regen", () => hd.addEffect("regeneration", 20 * 8, { amplifier: 1, showParticles: false }));
+      const p = { x: hd.location.x, y: hd.location.y + 0.6 * SCALE, z: hd.location.z };
+      tintedLine(dim, P.spark, mouth(head, hd), p, color(5), 2 * A);
+      fx(dim, P.ring, p, color(5));
+    }
+    return true;
+  } },
+  { name: "Gelembung Penjara", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const spot = { ...t.location };
+    playLayered(dim, ["bubble.pop", "bucket.fill_water"], spot, 3, 0.5);
+    warn(dim, spot, 1.6 * A, color(5));
+    later(16, () => {
+      for (const e of inside(enemies, spot, 1.6 * A)) {
+        safe("bubble", () => e.addEffect("levitation", 50, { amplifier: 1 }));
+        hit(e, 3 * power, head, DC.drowning);
+        repeat(10, 5, () => isAlive(e) && fx(dim, P.bubble, center(e), color(5)));
+      }
+      fx(dim, P.ring, flat(spot, 1), color(5));
+    });
+    return true;
+  } },
+  { name: "Geyser", run(ctx) {
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const pts = enemies.filter((e) => isAlive(e)).slice(0, 4).map((e) => ({ ...e.location }));
+    if (!pts.length) return false;
+    while (pts.length < 4) pts.push(around(pts[0], 3 * A));
+    barrage(dim, pts, 5, 20, 1.3 * A, color(5), (p) => {
+      for (let y = 0; y < 6; y++) fx(dim, P.drop, flat(p, y * A * 0.8), color(5));
+      tintedDir(dim, P.jet, flat(p, 0.3), color(5), { x: 0, y: 1, z: 0 });
+      vanilla(dim, V.wind, flat(p, 0.5));
+      playLayered(dim, ["random.splash", "item.trident.riptide_2"], p, 3, 0.6);
+      scar(dim, p, 1 * A, "water", 0.7);
+      for (const e of inside(enemies, p, 1.4 * A)) {
+        hit(e, 5 * power, head, DC.drowning);
+        safe("geyser", () => e.applyKnockback({ x: 0, z: 0 }, 1.6));
+      }
+    });
+    return true;
+  } },
+];
+
+// ---------------------------------------------------------------- 6 Umbra
+
+const umbra = [
+  { name: "Panggilan Bayangan", run(ctx) {
+    const { hydra, head } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    const near = safe("vex count", () => dim.getEntities({ type: "minecraft:vex", location: c, maxDistance: 40 * A }).length) ?? 0;
+    if (near >= 6) return false; // batas supaya tidak lag
+    playLayered(dim, ["mob.evocation_illager.prepare_summon", "mob.wither.ambient"], c, 5, 0.5);
+    for (let k = 0; k < 3; k++) {
+      const p = localToWorld(c, hydra.body.getRotation().y, { x: (k - 1) * 3 * A, y: 3 * SCALE, z: 3 * SCALE });
+      later(k * 6, () => {
+        fx(dim, P.dread, p, DARK);
+        fx(dim, P.runeTri, p, color(6));
+        safe("vex", () => dim.spawnEntity("minecraft:vex", p));
+      });
+    }
+    return true;
+  } },
+  { name: "Kutukan Kegelapan", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    playLayered(dim, ["mob.elderguardian.curse", "mob.warden.heartbeat", "mob.endermen.stare"], c, 6, 0.5);
+    tinted(dim, P.runeBig, ground(c), color(6));
+    for (const e of inside(enemies, c, 12 * A)) {
+      fx(dim, P.dread, e.location, DARK);
+      hit(e, 2 * power, head, DC.magic);
+      safe("dark curse", () => {
+        e.addEffect("darkness", 20 * 8, { amplifier: 0 });
+        e.addEffect("weakness", 20 * 8, { amplifier: 1 });
+        e.addEffect("slowness", 20 * 3, { amplifier: 0 });
+      });
+    }
+    return true;
+  } },
+  { name: "Lubang Hitam", run(ctx) {
+    const t = tgt(ctx);
+    if (!t) return false;
+    const { head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = flat(t.location, 2 * A);
+    const R = 7 * A;
+    playLayered(dim, ["mob.warden.sonic_charge", "portal.trigger"], c, 5, 0.4);
+    repeat(15, 4, (i) => {
+      fx(dim, P.vortex, c, color(6));
+      fx(dim, P.dread, c, DARK);
+      if (i % 3 === 0) fx(dim, P.charge, c, color(6));
+      for (const e of inside(enemies, c, R)) {
+        const pull = normalize(sub(c, e.location));
+        safe("hole", () => e.applyKnockback({ x: pull.x * 0.7, z: pull.z * 0.7 }, 0.05));
+      }
+    });
+    later(62, () => {
+      vanilla(dim, V.sonic, c);
+      blast(dim, t.location, 2 * A, color(6), "void");
+      playLayered(dim, ["mob.warden.sonic_boom", "random.explode"], c, 6, 0.5);
+      for (const e of inside(enemies, c, 2.5 * A)) hit(e, 12 * power, head, DC.magic);
+    });
+    return true;
+  } },
+  { name: "Hisap Jiwa", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const victims = inside(enemies, hydra.body.location, 12 * A);
+    if (!victims.length) return false;
+    playLayered(dim, ["mob.wither.ambient", "mob.warden.heartbeat"], head.location, 5, 0.5);
+    let drained = 0;
+    repeat(10, 6, () => {
+      for (const e of victims) {
+        if (!isAlive(e) || !isAlive(head)) continue;
+        tintedLine(dim, P.soul, center(e), mouth(head, e), color(6), 2.5 * A);
+        hit(e, 1.5 * power, head, DC.magic);
+        drained += 1.5 * power;
+      }
+    });
+    later(62, () => {
+      // hasil hisapan menyembuhkan kepala yang paling terluka
+      let worst;
+      for (const hd of hydra.heads) if (isAlive(hd) && hd && (!worst || (health(hd)?.currentValue ?? 0) < (health(worst)?.currentValue ?? 0))) worst = hd;
+      const hc = worst && health(worst);
+      if (hc) safe("drain heal", () => hc.setCurrentValue(Math.min(hc.effectiveMax, hc.currentValue + drained * 3)));
+    });
+    return true;
+  } },
+  { name: "Hujan Kristal Hampa", run(ctx) {
+    const { hydra, head, enemies, power } = ctx;
+    const dim = head.dimension;
+    const c = hydra.body.location;
+    const pts = Array.from({ length: 14 }, () => around(c, 12 * A));
+    for (const e of enemies.slice(0, 4)) if (isAlive(e)) pts.push({ ...e.location });
+    playLayered(dim, ["mob.wither.spawn", "break.amethyst_cluster"], c, 6, 0.5);
+    barrage(dim, pts, 2, 20, 1.2 * A, color(6), (p) => {
+      fx(dim, P.spike, flat(p, 1.2 * A), color(6));
+      fx(dim, P.shard, flat(p, 1), color(6));
+      fx(dim, P.burst, flat(p, 0.5), color(6));
+      playLayered(dim, ["break.amethyst_cluster"], p, 2, 0.7);
+      scar(dim, p, 0.8 * A, "void", 0.7);
+      for (const e of inside(enemies, p, 1.3 * A)) hit(e, 6 * power, head, DC.magic);
+    });
+    return true;
+  } },
+];
+
+/** HEAD_SKILLS[slot] = 5 skill tambahan kepala itu. */
+export const HEAD_SKILLS = [ignis, glacies, fulgur, venenum, terra, aqua, umbra];
+
+// ---------------------------------------------------------------- tubuh
+
+/** Skill tubuh. bodyAct dioper dari hydra.js supaya tidak ada import melingkar. */
+export const BODY_SKILLS = [
+  { name: "Lompatan Bumi", run(h, enemies, bodyAct) {
+    const body = h.body;
+    const dim = body.dimension;
+    const t = enemies.find((e) => isAlive(e));
+    if (!t) return false;
+    bodyAct(h, ACT.roar, 20);
+    warn(dim, t.location, 4 * A, RED);
+    playLayered(dim, ["mob.ravager.roar", "mob.enderdragon.flap"], body.location, 6, 0.5);
+    later(20, () => {
+      const d = normalize(sub(t.location, body.location));
+      const dist = Math.min(distance(t.location, body.location), 40);
+      safe("leap", () => body.applyImpulse({ x: d.x * dist * 0.09, y: 1.6, z: d.z * dist * 0.09 }));
+    });
+    later(45, () => {
+      const c = body.location;
+      bodyAct(h, ACT.stomp, 22);
+      blast(dim, c, 4 * A, EARTH, "crush");
+      vanilla(dim, V.roar, flat(c, 1));
+      playLayered(dim, ["mace.heavy_smash_ground", "random.explode", "mob.warden.dig"], c, 6, 0.4);
+      shake(dim, c, 16 * A, 0.9, 1);
+      for (const e of inside(enemies, c, 5 * A)) {
+        hit(e, 12, body, DC.entityAttack);
+        const away = normalize(sub(e.location, c));
+        safe("kb", () => e.applyKnockback({ x: away.x * 2.6, z: away.z * 2.6 }, 1));
+      }
+    });
+    return true;
+  } },
+  { name: "Ekor Berputar", run(h, enemies, bodyAct) {
+    const body = h.body;
+    const dim = body.dimension;
+    playLayered(dim, ["mob.enderdragon.flap", "mob.ravager.roar"], body.location, 5, 0.6);
+    warn(dim, body.location, 6 * A, RED);
+    for (let k = 0; k < 2; k++) later(10 + k * 28, () => bodyAct(h, ACT.tailSweep, 28));
+    // tiap 3 tick, ujung ekor menyapu sudut berbeda; kena siapa pun dalam radius ekor
+    const hitIds = new Set();
+    repeat(18, 3, (i) => {
+      const yaw = body.getRotation().y + i * 40;
+      const tip = localToWorld(body.location, yaw, { x: 0, y: 1.5 * SCALE, z: -9 * SCALE });
+      fx(dim, P.streak, tip, WHITE);
+      fx(dim, P.dust, { x: tip.x, y: body.location.y + 0.4, z: tip.z }, EARTH);
+      if (i % 4 === 0) playLayered(dim, ["mace.smash_air"], tip, 3, 0.5);
+      for (const e of inside(enemies, tip, 3 * SCALE)) {
+        if (hitIds.has(e.id)) continue;
+        hitIds.add(e.id);
+        hit(e, 10, body, DC.entityAttack);
+        const away = normalize(sub(e.location, body.location));
+        safe("kb", () => e.applyKnockback({ x: away.x * 3, z: away.z * 3 }, 0.8));
+      }
+    }, 10);
+    return true;
+  } },
+  { name: "Raungan Pengusir", run(h, enemies, bodyAct) {
+    const body = h.body;
+    const dim = body.dimension;
+    const c = body.location;
+    bodyAct(h, ACT.roar, 40);
+    playLayered(dim, ["mob.enderdragon.growl", "mob.warden.roar", "mob.ravager.roar"], c, 7, 0.4);
+    vanilla(dim, V.roar, flat(c, 2));
+    vanilla(dim, V.sonic, flat(c, 3 * SCALE));
+    shake(dim, c, 20 * A, 0.7, 1.2);
+    ringWave(dim, c, 9 * A, 6, 2, color(6), enemies, (e) => {
+      hit(e, 4, body, DC.sonicBoom);
+      const away = normalize(sub(e.location, c));
+      safe("fear", () => {
+        e.applyKnockback({ x: away.x * 3.2, z: away.z * 3.2 }, 0.6);
+        e.addEffect("slowness", 60, { amplifier: 1 });
+        e.addEffect("weakness", 100, { amplifier: 0 });
+      });
+    }, P.ring);
+    return true;
+  } },
+  { name: "Hentakan Beruntun", run(h, enemies, bodyAct) {
+    const body = h.body;
+    const dim = body.dimension;
+    for (let k = 0; k < 3; k++) {
+      later(k * 24, () => {
+        bodyAct(h, ACT.stomp, 22);
+        playLayered(dim, ["mob.ravager.roar"], body.location, 4, 0.6 + k * 0.1);
+      });
+      later(k * 24 + 9, () => {
+        const c = body.location;
+        blast(dim, c, 3 * A, EARTH, k === 2 ? "crush" : undefined);
+        playLayered(dim, ["mace.heavy_smash_ground", "random.explode"], c, 5, 0.5);
+        ringWave(dim, c, (5 + k * 2) * A, 5, 1, EARTH, enemies, (e) => {
+          hit(e, 6 + k * 2, body, DC.entityAttack);
+          safe("up", () => e.applyKnockback({ x: 0, z: 0 }, 0.8));
+        }, P.dust);
+      });
+    }
+    return true;
+  } },
+  { name: "Duri Punggung", run(h, enemies, bodyAct) {
+    const body = h.body;
+    const dim = body.dimension;
+    const c = body.location;
+    bodyAct(h, ACT.roar, 30);
+    playLayered(dim, ["break.amethyst_cluster", "mob.wither.shoot"], c, 6, 0.5);
+    const back = flat(c, 5 * SCALE);
+    repeat(6, 2, () => fx(dim, P.shard, back, color(6)));
+    const pts = Array.from({ length: 12 }, () => around(c, 10 * A));
+    for (const e of enemies.slice(0, 4)) if (isAlive(e)) pts.push({ ...e.location });
+    barrage(dim, pts, 1, 22, 1 * A, color(6), (p) => {
+      projectile(dim, back, flat(p, 0.5), 1, 0, () => {}, () => {});
+      fx(dim, P.spike, flat(p, 1.2 * A), color(6));
+      fx(dim, P.burst, flat(p, 0.5), color(6));
+      playLayered(dim, ["break.amethyst_cluster"], p, 2, 0.8);
+      for (const e of inside(enemies, p, 1.2 * A)) hit(e, 6, body, DC.projectile);
+    });
+    return true;
+  } },
+];
+
+

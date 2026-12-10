@@ -3,6 +3,7 @@ import { ACT, BALANCE, CORE_SLOT, HEADS, IDS, PROP, SCALE, SEATS, SFX, STUMPS } 
 import { COMBOS, FX, SKILL2_NAMES, SKILLS2, SPELLS, canCast, charge, eclipse, sevenfoldRoar } from "./spells.js";
 import { bodyAct, bodyAttacks, comboFollow, initBattle, onWeakpointHurt, tickDive, tryDive, updatePhase } from "./battle.js";
 import { buildArena, deathShow, intro, phaseShow } from "./show.js";
+import { BODY_SKILLS, HEAD_SKILLS } from "./skills3.js";
 import {
   actionBar,
   clamp,
@@ -443,6 +444,21 @@ function think(h) {
     }
   }
 
+  // skill tubuh: 2 di fase 1, 4 di fase 2, semua (5) di fase 3; tetap ikut kunci serangan besar
+  h.bodySkillCd = Math.max(0, (h.bodySkillCd ?? 400) - dt);
+  if (h.bodySkillCd === 0 && h.bigBusy === 0 && enemies.length > 0) {
+    const open = BODY_SKILLS.slice(0, h.phase >= 3 ? 5 : h.phase >= 2 ? 4 : 2);
+    const pick = open.filter((_, k) => k !== h.lastBody);
+    const k = BODY_SKILLS.indexOf(pick[Math.floor(Math.random() * pick.length)]);
+    if (k >= 0) {
+      h.lastBody = k;
+      h.bodySkillCd = Math.floor(20 * 20 * (1 - 0.15 * (body.getProperty(PROP.rage) ?? 0)) * phaseMul);
+      h.bigBusy = 60;
+      actionBar(body.dimension, body.location, `§6§lHydra: ${BODY_SKILLS[k].name}!`);
+      safe("body skill", () => BODY_SKILLS[k].run(h, enemies, bodyAct));
+    }
+  }
+
   // Kepala Abadi: menentukan target fokus
   const core = h.heads[CORE_SLOT];
   if (isAlive(core)) h.focus = chooseTarget(h, CORE_SLOT, core, enemies)?.id;
@@ -493,10 +509,18 @@ function think(h) {
     h.cd[s] = Math.floor(HEADS[s].cooldown * rageMul * rand(0.85, 1.15));
     // skill kedua: sesekali, kalau tidak ada serangan besar lain yang sedang jalan
     const useAlt = !!target && h.altCd[s] <= 0 && h.bigBusy === 0 && Math.random() < 0.45;
+    // kumpulan skill khusus kepala ini: [skill kedua, 5 skill tambahan]; makin tinggi fase makin banyak yang terbuka
+    let alt = -1;
     if (useAlt) {
+      const n = h.phase >= 3 ? 6 : h.phase >= 2 ? 4 : 2;
+      h.lastAlt ??= [-1, -1, -1, -1, -1, -1, -1];
+      const pool = Array.from({ length: n }, (_, k) => k).filter((k) => k !== h.lastAlt[s]);
+      alt = pool[Math.floor(Math.random() * pool.length)];
+      h.lastAlt[s] = alt;
       h.altCd[s] = Math.floor(20 * 18 * rageMul);
       h.bigBusy = 50;
-      actionBar(body.dimension, body.location, `§d${HEADS[s].name}: §l${SKILL2_NAMES[s]}`);
+      const name = alt === 0 ? SKILL2_NAMES[s] : HEAD_SKILLS[s][alt - 1].name;
+      actionBar(body.dimension, body.location, `§d${HEADS[s].name}: §l${name}`);
     }
     const wait = safe("charge", () => charge(ctx)) ?? 0;
     h.castTicks[s] = wait + 25;
@@ -510,7 +534,7 @@ function think(h) {
       const fresh = enemiesOf(h);
       const t = ctx.target && isAlive(ctx.target) && fresh.some((e) => e.id === ctx.target?.id) ? ctx.target : chooseTarget(h, s, head, fresh);
       const c = { ...ctx, target: t, enemies: fresh };
-      safe("spell", () => (useAlt && SKILLS2[s](c)) || SPELLS[s](c));
+      safe("spell", () => (alt >= 0 && (alt === 0 ? SKILLS2[s](c) : HEAD_SKILLS[s][alt - 1].run(c))) || SPELLS[s](c));
     }, wait);
   }
 }
