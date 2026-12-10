@@ -91,7 +91,7 @@ Selain skill kedua, tiap kepala punya 5 skill lagi (`behavior_pack/scripts/skill
 | Umbra | Panggilan Bayangan (maks 6 vex), Kutukan Kegelapan, Lubang Hitam, Hisap Jiwa, Hujan Kristal Hampa |
 | Tubuh | Lompatan Bumi, Ekor Berputar, Raungan Pengusir, Hentakan Beruntun, Duri Punggung |
 
-Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Petir dibatasi sekitar 48 partikel per sambaran. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).
+Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).
 
 ## Bekas kehancuran
 

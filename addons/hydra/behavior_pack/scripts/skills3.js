@@ -359,8 +359,8 @@ const fulgur = [
     corners.forEach((p) => warn(dim, p, 1 * A, color(2)));
     playLayered(dim, ["beacon.activate"], c, 3, 1.4);
     repeat(8, 6, (i) => {
-      // garis jaring digambar selang-seling supaya partikel per tick tetap rendah
-      for (let k = i % 2; k < 4; k += 2) boltPath(dim, flat(corners[k], 1), flat(corners[(k + 1) % 4], 1), i % 4 < 2 ? WHITE : color(2), 4);
+      // keempat garis tetap digambar penuh, tapi tiap garis di tick berbeda supaya beban tersebar
+      for (let k = 0; k < 4; k++) later(k, () => boltPath(dim, flat(corners[k], 1), flat(corners[(k + 1) % 4], 1), i % 2 ? WHITE : color(2), 5));
       if (i % 2 === 0) playLayered(dim, ["ambient.weather.lightning.impact"], c, 2, 1.3);
       // yang berdiri di garis jaring tersetrum
       for (const e of enemies) {
@@ -432,7 +432,7 @@ const fulgur = [
     playLayered(dim, ["beacon.activate", "ambient.weather.thunder"], spot, 5, 0.6);
     repeat(4, 10, () => warn(dim, spot, R, RED));
     later(40, () => {
-      for (let k = 0; k < 3; k++) later(k * 2, () => boltPath(dim, { x: spot.x + rand(-1, 1), y: spot.y + 20 * A, z: spot.z + rand(-1, 1) }, spot, k % 2 ? WHITE : color(2), 6));
+      for (let k = 0; k < 4; k++) later(k, () => boltPath(dim, { x: spot.x + rand(-1, 1), y: spot.y + 20 * A, z: spot.z + rand(-1, 1) }, spot, k % 2 ? WHITE : color(2), 8));
       blast(dim, spot, R, color(2), "thunder");
       vanilla(dim, V.sonic, flat(spot, 1));
       playLayered(dim, ["ambient.weather.thunder", "ambient.weather.lightning.impact", "random.explode"], spot, 6, 0.6);
