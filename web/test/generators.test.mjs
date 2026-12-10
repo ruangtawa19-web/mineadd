@@ -441,3 +441,23 @@ test("sfx: semua preset jadi WAV mono 16-bit valid, sound_definitions benar", as
   const d = soundDefinitions([{ id: "bola_api", category: "player", pitchVar: 0.1 }], "mineadd");
   assert.deepEqual(d.sound_definitions["mineadd.bola_api"].sounds[0], { name: "sounds/mineadd/bola_api", volume: 1, pitch: [0.9, 1.1] });
 });
+
+test("CLI export: dump db dan file proyek menghasilkan file yang sama", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, readdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { projectToDocs } = await import("../js/store.js");
+  const p = emptyProject();
+  p.mobs.push({ id: "golem", name: "Golem", _uid: "a1", _order: 0 });
+  p.sfx.push({ id: "dor", name: "Dor", _uid: "b1", _order: 0 });
+  const dir = mkdtempSync(join(tmpdir(), "mx-"));
+  writeFileSync(join(dir, "p.json"), JSON.stringify(p));
+  writeFileSync(join(dir, "d.json"), JSON.stringify(Object.fromEntries(projectToDocs(p))));
+  const cli = new URL("../tools/export.mjs", import.meta.url).pathname;
+  const a = execFileSync("node", [cli, join(dir, "p.json"), join(dir, "A"), "--dry-run"]).toString();
+  const b = execFileSync("node", [cli, join(dir, "d.json"), join(dir, "B"), "--dry-run"]).toString();
+  assert.equal(a.replace(/exports\/mineadd-generator-project.json\n/, ""), b.replace(/exports\/mineadd-generator-project.json\n/, ""));
+  assert.match(a, /bedrock\/behavior_pack\/entities\/golem\.json/);
+  assert.match(a, /addons\/sihir\/behavior_pack\/scripts\/data\/spells\/fx\.js/);
+});
