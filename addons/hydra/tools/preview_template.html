@@ -781,7 +781,7 @@ function frame() {
 }
 resize();
 frame();
-window.__cam = (p) => { camera.position.set(p[0] * S, p[1] * S, p[2] * S); controls.target.set(0, 5 * S, 0); controls.update(); };
+window.__cam = (p, t = [0, 5, 0]) => { camera.position.set(p[0] * S, p[1] * S, p[2] * S); controls.target.set(t[0] * S, t[1] * S, t[2] * S); controls.update(); };
 window.__cast = castHead;
 window.__heads = heads;
 window.__fx = FX;

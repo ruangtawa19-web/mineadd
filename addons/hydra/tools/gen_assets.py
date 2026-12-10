@@ -165,25 +165,48 @@ def neck_base(i):
     return (sx * 0.4, 4.5, 2.6 + (sz - 2.4) * 0.4)
 
 
+def rounded(c, size, patch="skin", k=0.2, rot=None):
+    """Tiga kubus bertumpuk yang meniru bentuk lonjong (sudut-sudutnya terpangkas)."""
+    w, h, l = size
+    return [
+        centered(c, [w, h * (1 - 2 * k), l * (1 - k)], patch, rot),
+        centered(c, [w * (1 - 2 * k), h, l * (1 - k)], patch, rot),
+        centered(c, [w * (1 - k), h * (1 - k), l], patch, rot),
+    ]
+
+
 def body_geo():
     rnd = random.Random(7)
-    torso = [
-        cube([-34, 36, -64], [68, 40, 64]),  # dada
-        cube([-28, 34, -2], [56, 34, 54]),  # pinggul
-        cube([-24, 66, -4], [48, 6, 50]),  # punggung membulat
-        cube([-26, 30, -58], [52, 8, 104], "dark"),  # perut
-        cube([-30, 26, -50], [60, 6, 40], "dark"),
-        cube([-40, 62, -84], [80, 18, 54]),  # gundukan leher
-        cube([-34, 78, -80], [68, 5, 44], "dark"),
-        cube([-44, 44, -62], [12, 30, 42]),  # bahu
-        cube([32, 44, -62], [12, 30, 42]),
-        cube([-35, 42, -56], [1, 6, 50], "vein"),  # urat menyala di sisi
-        cube([34, 42, -56], [1, 6, 50], "vein"),
-        cube([-29, 40, 4], [1, 5, 44], "vein"),
-        cube([-20, 40, -65], [40, 18, 1], "vein"),  # pelat dada dengan urat menyala
-        cube([-14, 58, -65.5], [28, 3, 1], "crystal"),
-        cube([28, 40, 4], [1, 5, 44], "vein"),
-    ]
+    torso = []
+    # badan lonjong: dada besar dan tinggi, pinggang menyempit, pinggul lebih rendah
+    torso += rounded([0, 56, -34], [72, 44, 62])  # dada
+    torso += rounded([0, 70, -50], [80, 20, 42])  # gundukan pangkal leher
+    torso += rounded([0, 53, -2], [62, 36, 28])  # pinggang
+    torso += rounded([0, 51, 26], [58, 34, 46])  # pinggul
+    torso += rounded([-38, 54, -40], [16, 30, 34])  # bahu
+    torso += rounded([38, 54, -40], [16, 30, 34])
+    torso += rounded([-31, 50, 30], [12, 26, 30])  # pangkal paha belakang
+    torso += rounded([31, 50, 30], [12, 26, 30])
+    # punggung: lempeng menurun dari dada ke pinggul
+    for k in range(6):
+        z = -24 + k * 12
+        y = 78 - k * 1.6
+        torso.append(centered([0, y, z], [44 - k * 2.5, 4, 13], "dark", [-6, 0, 0]))
+    # perut bersisik terang, lempeng melintang
+    for k in range(9):
+        z = -56 + k * 11
+        wid = 50 - abs(k - 3) * 3
+        torso.append(centered([0, 33.5 + abs(k - 3) * 0.5, z], [wid, 3, 10], "belly"))
+    # urat menyala mengikuti lengkung sisi badan
+    for side in (-1, 1):
+        for k in range(7):
+            z = -54 + k * 13
+            y = 58 - abs(k - 2) * 1.8
+            x = side * (36.2 - abs(k - 2) * 1.4 - (5 if k >= 3 else 0))
+            torso.append(centered([x, y, z], [1, 2.5, 12], "vein", [0, side * (8 if k >= 3 else 0), side * 8]))
+    torso.append(centered([0, 48, -65.2], [36, 20, 1], "vein"))  # pelat dada menyala
+    torso.append(centered([0, 59, -65.8], [24, 3, 1], "crystal"))
+    torso.append(centered([0, 40, -64], [26, 6, 4], "dark"))
     bones = [
         {"name": "root", "pivot": [0, 0, 0]},
         {"name": "torso", "parent": "root", "pivot": [0, 40, 0], "cubes": torso},
@@ -199,15 +222,21 @@ def body_geo():
 
     for name, x, z in (("leg_fl", 32, -40), ("leg_fr", -32, -40), ("leg_bl", 28, 32), ("leg_br", -28, 32)):
         s = 1 if x > 0 else -1
-        cx = x + s * 4
-        thigh = [centered([cx, 38, z], [24, 24, 28])]  # paha
-        lower = [
-            centered([cx, 18, z - 1], [18, 22, 18]),  # betis
-            centered([cx, 3, z - 4], [24, 6, 26], "dark"),  # telapak
-            centered([cx, 12, z + 6], [12, 4, 1], "vein"),
-        ]
-        for k in (-8, 0, 8):
-            lower.append(cube([cx + k - 2, 0, z - 22], [4, 4, 7], "crystal"))  # cakar kristal
+        cx = x + s * 6
+        front = z < 0
+        # paha tebal, sedikit miring (depan ke belakang, belakang ke depan)
+        tilt = 12 if front else -14
+        thigh = rounded([cx, 40, z], [24, 26, 28], "skin", 0.2, [tilt, 0, s * 4])
+        thigh.append(centered([cx + s * 11.5, 42, z], [1, 14, 16], "vein", [tilt, 0, 0]))
+        thigh.append(crystal([cx + s * 9, 50, z + 4], 10, 3, 20, s * 40))
+        kz = z + (3 if front else -3)
+        lower = rounded([cx, 20, kz], [18, 20, 18], "skin", 0.2, [-tilt * 0.8, 0, 0])
+        lower.append(centered([cx, 30, kz + (8 if front else -8)], [12, 8, 6], "dark"))  # siku
+        lower += rounded([cx, 4.5, z - 4], [24, 9, 26], "dark", 0.25)  # telapak
+        for k in (-8, 0, 8):  # jari + cakar kristal
+            lower.append(centered([cx + k, 3, z - 18], [6, 6, 8], "skin"))
+            lower.append(centered([cx + k, 2, z - 24], [3.5, 3.5, 6], "crystal", [25, 0, 0]))
+        lower.append(centered([cx, 4, z + 9], [5, 4, 6], "crystal", [-30, 0, 0]))  # taji belakang
         bones.append({"name": name, "parent": "root", "pivot": [x, 48, z], "cubes": thigh})
         bones.append({"name": name.replace("leg", "knee"), "parent": name, "pivot": [cx, 28, z], "cubes": lower})
 
@@ -248,6 +277,11 @@ def bezier(p0, p1, p2, t):
     return [(1 - t) ** 2 * p0[k] + 2 * (1 - t) * t * p1[k] + t * t * p2[k] for k in range(3)]
 
 
+def cubic(p0, p1, p2, p3, t):
+    u = 1 - t
+    return [u ** 3 * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t ** 3 * p3[k] for k in range(3)]
+
+
 def head_geo(i):
     sx, sy, sz = SEATS[i]
     bx, by, bz = neck_base(i)
@@ -255,9 +289,12 @@ def head_geo(i):
     top = [0.0, 3.0, 5.0]
     base = [-(bx - sx) * 16, (by - sy) * 16 - 6, -(bz - sz) * 16]
     # leher naik dari punggung lalu melengkung ke depan menuju kepala (leher angsa)
-    ctrl = [base[0] * 0.75, top[1] - 6, base[2] * 0.8]
+    # kubik: keluar ke samping lebih dulu, naik ke belakang, lalu melengkung maju ke kepala (bentuk S)
+    hgt = top[1] - base[1]
+    c1 = [base[0] + (top[0] - base[0]) * 0.9, base[1] + hgt * 0.38, base[2] + 10]
+    c2 = [top[0] * 1.05, top[1] - hgt * 0.3, top[2] + 22]
     segs = SEGS
-    pts = [bezier(base, ctrl, top, t / segs) for t in range(segs + 1)]
+    pts = [cubic(base, c1, c2, top, t / segs) for t in range(segs + 1)]
     # Leher = rantai bone neck0..neck10 (tiap ruas anak ruas sebelumnya), supaya bisa
     # melengkung seperti ular. Kepala jadi anak ruas terakhir dan ikut gerak ujung leher.
     neck_bones = []
@@ -278,17 +315,28 @@ def head_geo(i):
     def S(v):
         return [x * big for x in v]
 
-    head = [
-        cube(S([-6.5, 1, -6]), S([13, 10, 13])),  # tengkorak
-        cube(S([-7.5, 9, -9]), S([15, 3, 7]), "dark"),  # alis
-        cube(S([-5, 3, -21]), S([10, 6, 16])),  # moncong atas
-        cube(S([-4, 6, -24]), S([8, 3, 4])),  # ujung hidung
-        cube(S([-3.5, 8.5, -23.5]), S([2, 1, 2]), "glow"),  # lubang hidung
-        cube(S([1.5, 8.5, -23.5]), S([2, 1, 2]), "glow"),
-        cube(S([-7, 6, -7.5]), S([2.5, 2.5, 3]), "eye"),  # mata
-        cube(S([4.5, 6, -7.5]), S([2.5, 2.5, 3]), "eye"),
-        cube(S([-4.5, 3, -20]), S([9, 1, 14]), "glow"),  # langit-langit mulut menyala
+    def C(c, sz, patch="skin", rot=None):
+        return centered(S(c), S(sz), patch, rot)
+
+    head = rounded(S([0, 6, -0.5]), S([13, 10, 13]), "skin", 0.18)  # tengkorak
+    head += [
+        C([0, 6, -13.5], [11, 7, 9]),  # pangkal moncong
+        C([0, 6.3, -20.5], [8.5, 5.6, 7], "skin", [5, 0, 0]),  # ujung moncong, sedikit menunduk
+        C([0, 7.6, -24.3], [6, 2.6, 2.4]),  # ujung hidung
+        C([-2, 8.9, -24.6], [1.6, 0.8, 1.2], "glow"),  # lubang hidung
+        C([2, 8.9, -24.6], [1.6, 0.8, 1.2], "glow"),
+        C([-4.6, 11.2, -6.5], [4, 2.4, 9], "dark", [12, 0, -12]),  # alis menonjol
+        C([4.6, 11.2, -6.5], [4, 2.4, 9], "dark", [12, 0, 12]),
+        C([-5.8, 7.2, -6], [2.6, 2.6, 3], "eye"),  # mata
+        C([5.8, 7.2, -6], [2.6, 2.6, 3], "eye"),
+        C([0, 3.4, -13.5], [9, 1, 14], "glow"),  # langit-langit mulut menyala
+        C([-7.6, 5.5, -1], [1.6, 9, 7], "crystal", [0, -20, -22]),  # sirip pipi
+        C([7.6, 5.5, -1], [1.6, 9, 7], "crystal", [0, 20, 22]),
+        C([-7.2, 3, 3], [1.4, 6, 5], "crystal", [0, -30, -30]),
+        C([7.2, 3, 3], [1.4, 6, 5], "crystal", [0, 30, 30]),
     ]
+    for k in range(4):  # sisik di punggung moncong
+        head.append(C([0, 9.6 - k * 0.35, -9 - k * 3.6], [3 - k * 0.4, 1.4, 3], "dark", [10, 0, 0]))
     for k in range(3):  # gigi atas
         z = -20 + k * 5
         head.append(cube(S([-4.6, 1, z]), S([1.6, 2.5, 1.6]), "tooth"))
@@ -300,8 +348,10 @@ def head_geo(i):
     for x, y, z, h, tx, tz in horns:
         head.append(crystal(S([x, y + h / 3, z + h / 3]), h * big, 3 * big, tx, tz))
     jaw = [
-        cube(S([-4.5, -2, -20]), S([9, 3, 16]), "dark"),
-        cube(S([-4, 1, -19]), S([8, 1, 13]), "glow"),
+        C([0, -0.6, -11], [10, 3.2, 10], "dark"),  # rahang belakang lebar
+        C([0, -0.4, -19], [8, 2.8, 8], "dark", [-4, 0, 0]),  # rahang depan menyempit
+        C([0, 1.4, -15], [8, 0.8, 14], "glow"),  # lidah/dalam mulut
+        C([0, -2.2, -21.5], [2, 2, 2.6], "crystal", [30, 0, 0]),  # duri dagu
     ]
     for k in range(2):  # gigi bawah
         z = -19 + k * 6
