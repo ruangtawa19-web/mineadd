@@ -48,9 +48,15 @@ Ini sengaja meniru mitos Hydra Lerna (Herakles membakar leher supaya kepala tida
 
 Model diubah lewat `tools/gen_assets.py` (posisi seat, leher, kepala, tubuh), lalu jalankan lagi `build_preview.py`.
 
+## Animasi
+
+- Leher terdiri dari 11 ruas berantai, jadi bisa melengkung. Tiap kepala punya animasi idle sendiri (`idle_<elemen>`) sesuai sifatnya: Ignis gelisah dan sesekali menggeram, Glacies kaku dan menatap dengan kepala miring, Fulgur berkedut dan melirik tiba-tiba, Venenum meliuk seperti kobra dengan kepala tetap mengunci sasaran, Terra berat dan merunduk berjaga, Aqua mengalir seperti rumput laut, Umbra tenang dengan pandangan datar. Pengaturannya ada di `PERSONA` di `tools/gen_assets.py`.
+- Saat merapal (`cast_<elemen>`), kepala ancang-ancang selama fase charge lalu menghentak saat sihir keluar. Waktunya dihitung di klien dari `pre_animation` (`variable.hold`, `variable.strike`), jadi `CHARGE_TICKS` di config.js dan di gen_assets.py harus sama. Pengaturannya ada di `CAST`.
+- Jalan: kaki diagonal berpasangan, lutut menekuk saat diangkat, badan naik-turun dan bergoyang, ekor mengibas lebih cepat.
+
 ## Efek visual dan suara
 
-- Partikel dibuat oleh `tools/gen_particles.py` (18 partikel + sprite sheet `textures/particle/mineadd_hydra.png`). Sebagian besar diwarnai dari script lewat `variable.color`, jadi satu partikel dipakai semua elemen.
+- Partikel dibuat oleh `tools/gen_particles.py` (26 partikel + sprite sheet 128px `textures/particle/mineadd_hydra.png`), termasuk lingkaran sihir dan bekas yang rebah di tanah, duri kristal yang mencuat, dan semburan yang memanjang searah gerak. Sebagian besar diwarnai dari script lewat `variable.color`, jadi satu partikel dipakai semua elemen.
 - Tiap sihir punya fase charge di mulut (`CHARGE_TICKS` di config.js, 0,4 sampai 0,7 detik) dengan partikel dan suara khas elemennya, baru serangannya keluar. Ini juga jadi tanda bagi pemain untuk menghindar.
 - Suara memakai suara vanilla yang dilapis (`SFX` di config.js), pitch diacak sedikit. Semua ID sudah dicek ada di `sound_definitions.json` vanilla. Tidak ada file suara baru.
 - Efek peristiwa (putus, hampir tumbuh, tumbuh, bakar, inti terbuka, ultimate, mati) ada di `FX` di spells.js.
@@ -61,6 +67,6 @@ Semua ada di `behavior_pack/scripts/config.js` (waktu tumbuh, cooldown, jarak pa
 
 ## Yang masih placeholder / belum pasti
 
-- **Model dan tekstur** dibuat otomatis oleh `tools/gen_assets.py` (gaya kristal hitam-ungu, sekitar 390 kubus). Bagian menyala memakai material `entity_emissive_alpha`: piksel dengan alpha < 255 di tekstur akan menyala. Ganti dengan model Blockbench kalau sudah ada. Nama bone yang dipakai animasi: `neck`, `head`, `jaw` (kepala; animasi `pose` memutar dan memanjangkan leher per elemen supaya menyambung ke tubuh) dan `leg_*`, `tail*`, `stump_N`, `burnt_N` (tubuh).
+- **Model dan tekstur** dibuat otomatis oleh `tools/gen_assets.py` (gaya kristal hitam-ungu, sekitar 390 kubus). Bagian menyala memakai material `entity_emissive_alpha`: piksel dengan alpha < 255 di tekstur akan menyala. Ganti dengan model Blockbench kalau sudah ada. Nama bone yang dipakai animasi: `neck0`..`neck10` (rantai ruas leher, tiap ruas anak ruas sebelumnya), `head`, `jaw` (kepala) dan `leg_*`, `knee_*`, `torso`, `spikes`, `tail*`, `stump_N`, `burnt_N` (tubuh). Kalau diganti model Blockbench, nama bone ini harus sama.
 - **Sound** memakai sound vanilla yang ditumpuk.
 - **Belum dites di game.** Kode lolos cek tipe dan semua JSON valid, tapi posisi seat, arah putaran kepala, dan ukuran partikel kemungkinan perlu disetel setelah dilihat langsung. Yang paling mungkin meleset: (1) kepala melayang terlalu tinggi/rendah dari leher, (2) kepala menoleh ke arah kebalikan (tinggal balik tanda `mineadd:yaw` di animasi), (3) potongan leher tidak tepat di bawah kepala.

@@ -33,6 +33,9 @@ SEATS = [
     (0.0, 11.4, 3.8),
 ]
 CORE = 6
+SEGS = 11  # ruas leher
+# Lama charge tiap kepala (tick), sama dengan CHARGE_TICKS di config.js
+CHARGE_TICKS = [12, 8, 10, 8, 10, 8, 14]
 
 # Warna nyala tiap kepala (urutan = HEADS di config.js)
 ELEMENTS = [
@@ -188,15 +191,16 @@ def body_geo():
     for name, x, z in (("leg_fl", 32, -40), ("leg_fr", -32, -40), ("leg_bl", 28, 32), ("leg_br", -28, 32)):
         s = 1 if x > 0 else -1
         cx = x + s * 4
-        cubes = [
-            centered([cx, 38, z], [24, 24, 28]),  # paha
+        thigh = [centered([cx, 38, z], [24, 24, 28])]  # paha
+        lower = [
             centered([cx, 18, z - 1], [18, 22, 18]),  # betis
             centered([cx, 3, z - 4], [24, 6, 26], "dark"),  # telapak
             centered([cx, 12, z + 6], [12, 4, 1], "vein"),
         ]
         for k in (-8, 0, 8):
-            cubes.append(cube([cx + k - 2, 0, z - 22], [4, 4, 7], "crystal"))  # cakar kristal
-        bones.append({"name": name, "parent": "root", "pivot": [x, 48, z], "cubes": cubes})
+            lower.append(cube([cx + k - 2, 0, z - 22], [4, 4, 7], "crystal"))  # cakar kristal
+        bones.append({"name": name, "parent": "root", "pivot": [x, 48, z], "cubes": thigh})
+        bones.append({"name": name.replace("leg", "knee"), "parent": name, "pivot": [cx, 28, z], "cubes": lower})
 
     # ekor 6 ruas, makin kecil, ujungnya gugusan kristal
     parent, pz, py = "root", 52, 50
@@ -236,9 +240,11 @@ def head_geo(i):
     base = [-(bx - sx) * 16, (by - sy) * 16 - 6, -(bz - sz) * 16]
     # leher naik dari punggung lalu melengkung ke depan menuju kepala (leher angsa)
     ctrl = [base[0] * 0.75, top[1] - 6, base[2] * 0.8]
-    segs = 11
+    segs = SEGS
     pts = [bezier(base, ctrl, top, t / segs) for t in range(segs + 1)]
-    neck = []
+    # Leher = rantai bone neck0..neck10 (tiap ruas anak ruas sebelumnya), supaya bisa
+    # melengkung seperti ular. Kepala jadi anak ruas terakhir dan ikut gerak ujung leher.
+    neck_bones = []
     for k in range(segs):
         a, b = pts[k], pts[k + 1]
         mid = [(a[j] + b[j]) / 2 for j in range(3)]
@@ -246,9 +252,10 @@ def head_geo(i):
         ln = math.sqrt(sum(x * x for x in d))
         w = 14 - 6 * (k / (segs - 1))
         rot = align_rotation(d)
-        neck.append(centered(mid, [w, ln * 1.35, w], "vein" if k % 3 == 1 else "skin", rot))
+        cubes = [centered(mid, [w, ln * 1.35, w], "vein" if k % 3 == 1 else "skin", rot)]
         if k % 2 == 0:  # duri kristal di sisi belakang ruas
-            neck.append(centered([mid[0], mid[1] + 1, mid[2] + w / 2 + 1.5], [2.5, 7 - k * 0.3, 2.5], "crystal", [rot[0] + 40, 0, rot[2]]))
+            cubes.append(centered([mid[0], mid[1] + 1, mid[2] + w / 2 + 1.5], [2.5, 7 - k * 0.3, 2.5], "crystal", [rot[0] + 40, 0, rot[2]]))
+        neck_bones.append({"name": f"neck{k}", "parent": "root" if k == 0 else f"neck{k - 1}", "pivot": [r1(x) for x in a], "cubes": cubes})
 
     big = 1.6 if i == CORE else 1.35
 
@@ -286,44 +293,155 @@ def head_geo(i):
         jaw.append(cube(S([2.7, 1, z]), S([1.5, 2.2, 1.5]), "tooth"))
     bones = [
         {"name": "root", "pivot": [0, 0, 0]},
-        {"name": "neck", "parent": "root", "pivot": top, "cubes": neck},
-        {"name": "head", "parent": "root", "pivot": [0, 4, 0], "cubes": head},
+        *neck_bones,
+        {"name": "head", "parent": f"neck{segs - 1}", "pivot": [0, 4, 0], "cubes": head},
         {"name": "jaw", "parent": "head", "pivot": S([0, 2, -4]), "rotation": [12, 0, 0], "cubes": jaw},
     ]
     return geometry(f"geometry.mineadd.hydra_head_{i}", bones, visible=(8, 12, -3))
 
 
+T = "query.life_time"
+EL = "query.property('mineadd:element')"
+
+# Sifat gerak tiap kepala. Tiap sumbu: (amplitudo per ruas dalam derajat, kecepatan derajat/detik, jeda fase antar ruas).
+# Jeda fase besar = gelombang merambat sepanjang leher (lentur seperti ular); kecil = leher bergerak kaku satu batang.
+PERSONA = {
+    # pemarah: cepat, gelisah, sesekali menggeram dan menggeleng
+    "ignis": {"yaw": (2.0, 120, 22), "pitch": (1.2, 170, 18), "roll": (0.6, 90, 20), "counter": 0.5,
+              "head": ["0", "0", f"math.sin({T} * 1500) * 4 * math.pow(math.max(0, math.sin({T} * 40)), 12)"],
+              "jaw": f"math.pow(math.max(0, math.sin({T} * 75 + 40)), 8) * 30"},
+    # pendendam: dingin, kaku, menatap dengan kepala dimiringkan
+    "glacies": {"yaw": (0.5, 30, 8), "pitch": (0.35, 22, 6), "roll": (0, 1, 0), "counter": 0.9,
+                "head": ["4", "0", f"math.sin({T} * 18) * 7"], "jaw": "0"},
+    # oportunis: kedutan cepat, kepala melirik ke sana-sini secara tiba-tiba
+    "fulgur": {"yaw": (0.9, 210, 14), "pitch": (0.6, 260, 12), "roll": (0.4, 240, 10), "counter": 0.3,
+               "head": [f"math.sin({T} * 2600) * 0.8", f"math.sin(math.floor({T} * 2.2) * 137.5) * 18", "0"],
+               "jaw": f"math.pow(math.max(0, math.sin({T} * 130)), 20) * 18"},
+    # penyiksa: meliuk seperti kobra, kepala tetap mengunci sasaran, mendesis
+    "venenum": {"yaw": (3.2, 55, 38), "pitch": (0.6, 55, 38), "roll": (0, 1, 0), "counter": 0.85,
+                "head": ["0", "0", "0"], "jaw": f"6 + math.sin({T} * 500) * 3"},
+    # pelindung: berat, pelan, kepala merunduk berjaga
+    "terra": {"yaw": (0.4, 25, 10), "pitch": (0.9, 40, 10), "roll": (0, 1, 0), "counter": 0.6,
+              "head": [f"6 + math.sin({T} * 40) * 2", "0", "0"], "jaw": "0"},
+    # penyembuh: mengalir seperti rumput laut
+    "aqua": {"yaw": (2.2, 45, 30), "pitch": (0.5, 35, 30), "roll": (1.4, 38, 30), "counter": 0.5,
+             "head": ["0", "0", f"math.sin({T} * 38 - 200) * 6"], "jaw": f"math.sin({T} * 60) * 3 + 3"},
+    # otak: tenang, berwibawa, pandangan selalu datar
+    "umbra": {"yaw": (1.0, 22, 20), "pitch": (0.4, 18, 15), "roll": (0, 1, 0), "counter": 1.0,
+              "head": ["0", "0", f"math.sin({T} * 15) * 5"], "jaw": "0"},
+}
+
+# Gerak merapal: hold = ancang-ancang selama charge (0..1), strike = hentakan saat sihir keluar (0..1).
+# neck: (pitch per ruas saat hold, pitch per ruas saat strike); head: (pitch hold, pitch strike); jaw: (hold, strike)
+CAST = {
+    "ignis": {"neck": (-2.5, 3.5), "head": (-18, 14), "jaw": (22, 34), "shake": f"math.sin({T} * 2200) * 2"},
+    "glacies": {"neck": (-2.2, 2.8), "head": (-30, 18), "jaw": (26, 30), "shake": "0"},
+    "fulgur": {"neck": (-1.2, 3.0), "head": (-10, 12), "jaw": (20, 28), "shake": f"math.sin({T} * 3200) * 4",
+               "coil": (1.5, 900, 40)},
+    "venenum": {"neck": (-3.0, 5.0), "head": (18, 6), "jaw": (36, 40), "shake": "0"},
+    "terra": {"neck": (-3.5, 6.0), "head": (-15, 30), "jaw": (4, 10), "shake": f"math.sin({T} * 700) * 1.5"},
+    "aqua": {"neck": (-1.5, 3.0), "head": (-12, 10), "jaw": (18, 30), "shake": "0", "coil": (2.5, 360, 30)},
+    "umbra": {"neck": (-2.0, 1.5), "head": (-14, -22), "jaw": (24, 45), "shake": f"math.sin({T} * 60) * 8", "grow": 0.12},
+}
+
+
+def _wave(A, f, p, k):
+    if A == 0:
+        return "0"
+    return f"math.sin({T} * {f} - {r1(k * p)}) * {A}"
+
+
+def _wave_sum(A, f, p):
+    """Jumlah gelombang semua ruas = R sin(x - phi). Dipakai untuk menahan arah kepala."""
+    re = sum(math.cos(math.radians(k * p)) for k in range(SEGS))
+    im = sum(math.sin(math.radians(k * p)) for k in range(SEGS))
+    return A * math.hypot(re, im), math.degrees(math.atan2(im, re))
+
+
+def _counter(axis, cf):
+    A, f, p = axis
+    if A == 0 or cf == 0:
+        return "0"
+    R, phi = _wave_sum(A, f, p)
+    return f"-math.sin({T} * {f} - {r1(phi)}) * {r1(R * cf)}"
+
+
 def animations():
-    sway = "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51)"
-    sway2 = "math.sin(query.life_time * 40 + query.property('mineadd:element') * 37)"
-    walk = "math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed"
-    return {
-        "format_version": "1.8.0",
-        "animations": {
-            "animation.mineadd.hydra.walk": {"loop": True, "bones": {
-                "leg_fl": {"rotation": [walk, 0, 0]},
-                "leg_br": {"rotation": [walk, 0, 0]},
-                "leg_fr": {"rotation": ["-" + walk, 0, 0]},
-                "leg_bl": {"rotation": ["-" + walk, 0, 0]}}},
-            "animation.mineadd.hydra.tail": {"loop": True, "bones": {
-                "tail": {"rotation": [-6, "math.sin(query.life_time * 45) * 8", 0]},
-                "tail2": {"rotation": [5, "math.sin(query.life_time * 45 - 30) * 10", 0]},
-                "tail3": {"rotation": [5, "math.sin(query.life_time * 45 - 60) * 12", 0]},
-                "tail4": {"rotation": [6, "math.sin(query.life_time * 45 - 90) * 14", 0]},
-                "tail5": {"rotation": [6, "math.sin(query.life_time * 45 - 120) * 16", 0]},
-                "tail6": {"rotation": [-10, "math.sin(query.life_time * 45 - 150) * 18", 0]}}},
-            "animation.mineadd.hydra.idle_body": {"loop": True, "bones": {
-                "torso": {"position": [0, "math.sin(query.life_time * 90) * 0.4", 0]}}},
-            "animation.mineadd.hydra_head.look": {"loop": True, "bones": {
-                "head": {"rotation": ["query.property('mineadd:pitch')", "query.property('mineadd:yaw')", 0]}}},
-            "animation.mineadd.hydra_head.idle": {"loop": True, "bones": {
-                "neck": {"rotation": [f"{sway} * 2", f"{sway2} * 3", f"{sway2} * 1.5"]},
-                "head": {"position": [0, f"{sway} * 0.3", 0]}}},
-            "animation.mineadd.hydra_head.cast": {"loop": True, "bones": {
-                "jaw": {"rotation": ["query.property('mineadd:cast') * 28", 0, 0]},
-                "head": {"rotation": ["query.property('mineadd:cast') * -12", 0, 0], "scale": "1 + query.property('mineadd:cast') * 0.06"}}},
-        },
+    walk_p = "query.modified_distance_moved * 22"
+    spd = "query.modified_move_speed"
+    anims = {
+        # jalan: pasangan kaki diagonal, lutut menekuk saat kaki diangkat, badan naik-turun dan bergoyang
+        "animation.mineadd.hydra.walk": {"loop": True, "bones": {
+            **{leg: {"rotation": [f"{sgn}math.cos({walk_p}) * 24 * {spd}", 0, 0],
+                     "position": [0, f"math.max(0, {sgn}math.sin({walk_p})) * 2.5 * {spd}", 0]}
+               for leg, sgn in (("leg_fl", ""), ("leg_br", ""), ("leg_fr", "-"), ("leg_bl", "-"))},
+            **{knee: {"rotation": [f"math.max(0, {sgn}math.sin({walk_p})) * 38 * {spd}", 0, 0]}
+               for knee, sgn in (("knee_fl", ""), ("knee_br", ""), ("knee_fr", "-"), ("knee_bl", "-"))},
+            "torso": {"position": [0, f"math.abs(math.sin({walk_p})) * 1.2 * {spd}", 0],
+                      "rotation": [f"math.sin({walk_p} * 2) * 1.2 * {spd}", 0, f"math.sin({walk_p}) * 2.5 * {spd}"]}}},
+        "animation.mineadd.hydra.tail": {"loop": True, "bones": {
+            name: {"rotation": [pitch, f"math.sin(query.life_time * (45 + 60 * {spd}) - {k * 30}) * {8 + k * 2} * (1 + {spd} * 0.6)", 0]}
+            for k, (name, pitch) in enumerate((("tail", -6), ("tail2", 5), ("tail3", 5), ("tail4", 6), ("tail5", 6), ("tail6", -10)))}},
+        "animation.mineadd.hydra.idle_body": {"loop": True, "bones": {
+            "torso": {"position": [0, "math.sin(query.life_time * 90) * 0.4", 0], "scale": [1, "1 + math.sin(query.life_time * 90) * 0.01", 1]},
+            "spikes": {"scale": "1 + math.pow(math.max(0, math.sin(query.life_time * 90)), 6) * 0.04"}}},
+        "animation.mineadd.hydra_head.look": {"loop": True, "bones": {
+            "head": {"rotation": ["query.property('mineadd:pitch')", "query.property('mineadd:yaw')", 0]}}},
     }
+    for key, P in PERSONA.items():
+        bones = {}
+        for k in range(SEGS):
+            bones[f"neck{k}"] = {"rotation": [_wave(*P["pitch"], k), _wave(*P["yaw"], k), _wave(*P["roll"], k)]}
+        hx, hy, hz = P["head"]
+        bones["head"] = {"rotation": [f"{hx} + {_counter(P['pitch'], P['counter'])}", f"{hy} + {_counter(P['yaw'], P['counter'])}", f"{hz} + {_counter(P['roll'], P['counter'])}"]}
+        bones["jaw"] = {"rotation": [P["jaw"], 0, 0]}
+        anims[f"animation.mineadd.hydra_head.idle_{key}"] = {"loop": True, "bones": bones}
+
+        C = CAST[key]
+        bones = {}
+        for k in range(SEGS):
+            ry = "0"
+            if "coil" in C:
+                A, f, p = C["coil"]
+                ry = f"variable.hold * math.sin({T} * {f} - {k * p}) * {A}"
+            bones[f"neck{k}"] = {"rotation": [f"variable.hold * {C['neck'][0]} + variable.strike * {C['neck'][1]}", ry, 0]}
+        bones["head"] = {"rotation": [f"variable.hold * {C['head'][0]} + variable.strike * {C['head'][1]}",
+                                      f"variable.hold * {C['shake']} * 0.5", f"variable.hold * {C['shake']}"]}
+        if "grow" in C:
+            bones["head"]["scale"] = f"1 + variable.strike * {C['grow']}"
+        bones["jaw"] = {"rotation": [f"variable.hold * {C['jaw'][0]} + variable.strike * {C['jaw'][1]}", 0, 0]}
+        anims[f"animation.mineadd.hydra_head.cast_{key}"] = {"loop": True, "bones": bones}
+    return {"format_version": "1.8.0", "animations": anims}
+
+
+def head_client_entity():
+    keys = [k for k, _ in ELEMENTS]
+    ct = f"{CHARGE_TICKS[-1] / 20}"
+    for i in range(len(keys) - 2, -1, -1):
+        ct = f"({EL} == {i} ? {CHARGE_TICKS[i] / 20} : {ct})"
+    pre = [
+        f"variable.ct = {ct};",
+        "variable.cast_t = query.property('mineadd:cast') ? variable.cast_t + query.delta_time : 0;",
+        "variable.h0 = math.clamp(variable.cast_t / variable.ct, 0, 1);",
+        "variable.hold = variable.h0 * variable.h0 * (3 - 2 * variable.h0) * (1 - math.clamp((variable.cast_t - variable.ct) / 0.12, 0, 1));",
+        "variable.strike = math.clamp((variable.cast_t - variable.ct) / 0.1, 0, 1) * (1 - math.clamp((variable.cast_t - variable.ct - 0.25) / 0.45, 0, 1));",
+    ]
+    anims = {"look": "animation.mineadd.hydra_head.look"}
+    animate = ["look"]
+    for i, k in enumerate(keys):
+        anims[f"idle_{k}"] = f"animation.mineadd.hydra_head.idle_{k}"
+        anims[f"cast_{k}"] = f"animation.mineadd.hydra_head.cast_{k}"
+        animate.append({f"idle_{k}": f"{EL} == {i}"})
+        animate.append({f"cast_{k}": f"{EL} == {i}"})
+    return {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "mineadd:hydra_head",
+        "materials": {"default": "entity_emissive_alpha"},
+        "textures": {k: f"textures/entity/hydra/head_{k}" for k in keys},
+        "geometry": {f"g{i}": f"geometry.mineadd.hydra_head_{i}" for i in range(len(keys))},
+        "animations": anims,
+        "scripts": {"pre_animation": pre, "animate": animate},
+        "render_controllers": ["controller.render.mineadd.hydra_head"],
+    }}}
 
 
 # ------------------------------------------------------------------ tekstur
@@ -475,6 +593,7 @@ def main():
         count += sum(len(b.get("cubes", [])) for b in g["minecraft:geometry"][0]["bones"])
         write_json(os.path.join(RP, "models", "entity", f"hydra_head_{i}.geo.json"), g)
     write_json(os.path.join(RP, "animations", "hydra.animation.json"), animations())
+    write_json(os.path.join(RP, "entity", "hydra_head.entity.json"), head_client_entity())
     texture(os.path.join(RP, "textures", "entity", "hydra", "body.png"), BODY_GLOW, 1)
     for i, (key, rgb) in enumerate(ELEMENTS):
         texture(os.path.join(RP, "textures", "entity", "hydra", f"head_{key}.png"), rgb, 10 + i * 7)

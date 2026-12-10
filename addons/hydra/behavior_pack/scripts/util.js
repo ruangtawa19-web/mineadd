@@ -99,6 +99,18 @@ export function tinted(dimension, id, location, color) {
   }
 }
 
+/** Partikel berwarna dengan arah (variable.dir), untuk semburan memanjang seperti hydra_jet. */
+export function tintedDir(dimension, id, location, color, dir) {
+  try {
+    const vars = new MolangVariableMap();
+    vars.setColorRGBA("variable.color", color);
+    vars.setVector3("variable.dir", dir);
+    dimension.spawnParticle(id, location, vars);
+  } catch {
+    // chunk belum ter-load: aman diabaikan
+  }
+}
+
 export function tintedLine(dimension, id, a, b, color, step = 0.7) {
   const dir = sub(b, a);
   const len = length(dir);

@@ -2749,7 +2749,18 @@
          ]
         }
        }
-      },
+      }
+     ]
+    },
+    {
+     "name": "knee_fl",
+     "parent": "leg_fl",
+     "pivot": [
+      36,
+      28,
+      -40
+     ],
+     "cubes": [
       {
        "origin": [
         27.0,
@@ -3278,7 +3289,18 @@
          ]
         }
        }
-      },
+      }
+     ]
+    },
+    {
+     "name": "knee_fr",
+     "parent": "leg_fr",
+     "pivot": [
+      -36,
+      28,
+      -40
+     ],
+     "cubes": [
       {
        "origin": [
         -45.0,
@@ -3807,7 +3829,18 @@
          ]
         }
        }
-      },
+      }
+     ]
+    },
+    {
+     "name": "knee_bl",
+     "parent": "leg_bl",
+     "pivot": [
+      32,
+      28,
+      32
+     ],
+     "cubes": [
       {
        "origin": [
         23.0,
@@ -4336,7 +4369,18 @@
          ]
         }
        }
-      },
+      }
+     ]
+    },
+    {
+     "name": "knee_br",
+     "parent": "leg_br",
+     "pivot": [
+      -32,
+      28,
+      32
+     ],
+     "cubes": [
       {
        "origin": [
         -41.0,

@@ -6,30 +6,90 @@
    "bones": {
     "leg_fl": {
      "rotation": [
-      "math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
+      "math.cos(query.modified_distance_moved * 22) * 24 * query.modified_move_speed",
       0,
+      0
+     ],
+     "position": [
+      0,
+      "math.max(0, math.sin(query.modified_distance_moved * 22)) * 2.5 * query.modified_move_speed",
       0
      ]
     },
     "leg_br": {
      "rotation": [
-      "math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
+      "math.cos(query.modified_distance_moved * 22) * 24 * query.modified_move_speed",
       0,
+      0
+     ],
+     "position": [
+      0,
+      "math.max(0, math.sin(query.modified_distance_moved * 22)) * 2.5 * query.modified_move_speed",
       0
      ]
     },
     "leg_fr": {
      "rotation": [
-      "-math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
+      "-math.cos(query.modified_distance_moved * 22) * 24 * query.modified_move_speed",
       0,
+      0
+     ],
+     "position": [
+      0,
+      "math.max(0, -math.sin(query.modified_distance_moved * 22)) * 2.5 * query.modified_move_speed",
       0
      ]
     },
     "leg_bl": {
      "rotation": [
-      "-math.cos(query.modified_distance_moved * 22) * 26 * query.modified_move_speed",
+      "-math.cos(query.modified_distance_moved * 22) * 24 * query.modified_move_speed",
       0,
       0
+     ],
+     "position": [
+      0,
+      "math.max(0, -math.sin(query.modified_distance_moved * 22)) * 2.5 * query.modified_move_speed",
+      0
+     ]
+    },
+    "knee_fl": {
+     "rotation": [
+      "math.max(0, math.sin(query.modified_distance_moved * 22)) * 38 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "knee_br": {
+     "rotation": [
+      "math.max(0, math.sin(query.modified_distance_moved * 22)) * 38 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "knee_fr": {
+     "rotation": [
+      "math.max(0, -math.sin(query.modified_distance_moved * 22)) * 38 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "knee_bl": {
+     "rotation": [
+      "math.max(0, -math.sin(query.modified_distance_moved * 22)) * 38 * query.modified_move_speed",
+      0,
+      0
+     ]
+    },
+    "torso": {
+     "position": [
+      0,
+      "math.abs(math.sin(query.modified_distance_moved * 22)) * 1.2 * query.modified_move_speed",
+      0
+     ],
+     "rotation": [
+      "math.sin(query.modified_distance_moved * 22 * 2) * 1.2 * query.modified_move_speed",
+      0,
+      "math.sin(query.modified_distance_moved * 22) * 2.5 * query.modified_move_speed"
      ]
     }
    }
@@ -40,42 +100,42 @@
     "tail": {
      "rotation": [
       -6,
-      "math.sin(query.life_time * 45) * 8",
+      "math.sin(query.life_time * (45 + 60 * query.modified_move_speed) - 0) * 8 * (1 + query.modified_move_speed * 0.6)",
       0
      ]
     },
     "tail2": {
      "rotation": [
       5,
-      "math.sin(query.life_time * 45 - 30) * 10",
+      "math.sin(query.life_time * (45 + 60 * query.modified_move_speed) - 30) * 10 * (1 + query.modified_move_speed * 0.6)",
       0
      ]
     },
     "tail3": {
      "rotation": [
       5,
-      "math.sin(query.life_time * 45 - 60) * 12",
+      "math.sin(query.life_time * (45 + 60 * query.modified_move_speed) - 60) * 12 * (1 + query.modified_move_speed * 0.6)",
       0
      ]
     },
     "tail4": {
      "rotation": [
       6,
-      "math.sin(query.life_time * 45 - 90) * 14",
+      "math.sin(query.life_time * (45 + 60 * query.modified_move_speed) - 90) * 14 * (1 + query.modified_move_speed * 0.6)",
       0
      ]
     },
     "tail5": {
      "rotation": [
       6,
-      "math.sin(query.life_time * 45 - 120) * 16",
+      "math.sin(query.life_time * (45 + 60 * query.modified_move_speed) - 120) * 16 * (1 + query.modified_move_speed * 0.6)",
       0
      ]
     },
     "tail6": {
      "rotation": [
       -10,
-      "math.sin(query.life_time * 45 - 150) * 18",
+      "math.sin(query.life_time * (45 + 60 * query.modified_move_speed) - 150) * 18 * (1 + query.modified_move_speed * 0.6)",
       0
      ]
     }
@@ -89,7 +149,15 @@
       0,
       "math.sin(query.life_time * 90) * 0.4",
       0
+     ],
+     "scale": [
+      1,
+      "1 + math.sin(query.life_time * 90) * 0.01",
+      1
      ]
+    },
+    "spikes": {
+     "scale": "1 + math.pow(math.max(0, math.sin(query.life_time * 90)), 6) * 0.04"
     }
    }
   },
@@ -105,42 +173,1348 @@
     }
    }
   },
-  "animation.mineadd.hydra_head.idle": {
+  "animation.mineadd.hydra_head.idle_ignis": {
    "loop": true,
    "bones": {
-    "neck": {
+    "neck0": {
      "rotation": [
-      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 2",
-      "math.sin(query.life_time * 40 + query.property('mineadd:element') * 37) * 3",
-      "math.sin(query.life_time * 40 + query.property('mineadd:element') * 37) * 1.5"
+      "math.sin(query.life_time * 170 - 0) * 1.2",
+      "math.sin(query.life_time * 120 - 0) * 2.0",
+      "math.sin(query.life_time * 90 - 0) * 0.6"
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 18) * 1.2",
+      "math.sin(query.life_time * 120 - 22) * 2.0",
+      "math.sin(query.life_time * 90 - 20) * 0.6"
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 36) * 1.2",
+      "math.sin(query.life_time * 120 - 44) * 2.0",
+      "math.sin(query.life_time * 90 - 40) * 0.6"
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 54) * 1.2",
+      "math.sin(query.life_time * 120 - 66) * 2.0",
+      "math.sin(query.life_time * 90 - 60) * 0.6"
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 72) * 1.2",
+      "math.sin(query.life_time * 120 - 88) * 2.0",
+      "math.sin(query.life_time * 90 - 80) * 0.6"
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 90) * 1.2",
+      "math.sin(query.life_time * 120 - 110) * 2.0",
+      "math.sin(query.life_time * 90 - 100) * 0.6"
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 108) * 1.2",
+      "math.sin(query.life_time * 120 - 132) * 2.0",
+      "math.sin(query.life_time * 90 - 120) * 0.6"
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 126) * 1.2",
+      "math.sin(query.life_time * 120 - 154) * 2.0",
+      "math.sin(query.life_time * 90 - 140) * 0.6"
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 144) * 1.2",
+      "math.sin(query.life_time * 120 - 176) * 2.0",
+      "math.sin(query.life_time * 90 - 160) * 0.6"
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 162) * 1.2",
+      "math.sin(query.life_time * 120 - 198) * 2.0",
+      "math.sin(query.life_time * 90 - 180) * 0.6"
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "math.sin(query.life_time * 170 - 180) * 1.2",
+      "math.sin(query.life_time * 120 - 220) * 2.0",
+      "math.sin(query.life_time * 90 - 200) * 0.6"
      ]
     },
     "head": {
-     "position": [
+     "rotation": [
+      "0 + -math.sin(query.life_time * 170 - 90.0) * 3.788",
+      "0 + -math.sin(query.life_time * 120 - 110.0) * 4.492",
+      "math.sin(query.life_time * 1500) * 4 * math.pow(math.max(0, math.sin(query.life_time * 40)), 12) + -math.sin(query.life_time * 90 - 100.0) * 1.623"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "math.pow(math.max(0, math.sin(query.life_time * 75 + 40)), 8) * 30",
       0,
-      "math.sin(query.life_time * 60 + query.property('mineadd:element') * 51) * 0.3",
       0
      ]
     }
    }
   },
-  "animation.mineadd.hydra_head.cast": {
+  "animation.mineadd.hydra_head.cast_ignis": {
    "loop": true,
    "bones": {
-    "jaw": {
+    "neck0": {
      "rotation": [
-      "query.property('mineadd:cast') * 28",
-      0,
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -2.5 + variable.strike * 3.5",
+      "0",
       0
      ]
     },
     "head": {
      "rotation": [
-      "query.property('mineadd:cast') * -12",
+      "variable.hold * -18 + variable.strike * 14",
+      "variable.hold * math.sin(query.life_time * 2200) * 2 * 0.5",
+      "variable.hold * math.sin(query.life_time * 2200) * 2"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 22 + variable.strike * 34",
       0,
       0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.idle_glacies": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 0) * 0.35",
+      "math.sin(query.life_time * 30 - 0) * 0.5",
+      "0"
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 6) * 0.35",
+      "math.sin(query.life_time * 30 - 8) * 0.5",
+      "0"
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 12) * 0.35",
+      "math.sin(query.life_time * 30 - 16) * 0.5",
+      "0"
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 18) * 0.35",
+      "math.sin(query.life_time * 30 - 24) * 0.5",
+      "0"
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 24) * 0.35",
+      "math.sin(query.life_time * 30 - 32) * 0.5",
+      "0"
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 30) * 0.35",
+      "math.sin(query.life_time * 30 - 40) * 0.5",
+      "0"
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 36) * 0.35",
+      "math.sin(query.life_time * 30 - 48) * 0.5",
+      "0"
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 42) * 0.35",
+      "math.sin(query.life_time * 30 - 56) * 0.5",
+      "0"
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 48) * 0.35",
+      "math.sin(query.life_time * 30 - 64) * 0.5",
+      "0"
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 54) * 0.35",
+      "math.sin(query.life_time * 30 - 72) * 0.5",
+      "0"
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "math.sin(query.life_time * 22 - 60) * 0.35",
+      "math.sin(query.life_time * 30 - 80) * 0.5",
+      "0"
+     ]
+    },
+    "head": {
+     "rotation": [
+      "4 + -math.sin(query.life_time * 22 - 30.0) * 3.278",
+      "0 + -math.sin(query.life_time * 30 - 40.0) * 4.481",
+      "math.sin(query.life_time * 18) * 7 + 0"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "0",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.cast_glacies": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -2.2 + variable.strike * 2.8",
+      "0",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -30 + variable.strike * 18",
+      "variable.hold * 0 * 0.5",
+      "variable.hold * 0"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 26 + variable.strike * 30",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.idle_fulgur": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 0) * 0.6",
+      "math.sin(query.life_time * 210 - 0) * 0.9",
+      "math.sin(query.life_time * 240 - 0) * 0.4"
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 12) * 0.6",
+      "math.sin(query.life_time * 210 - 14) * 0.9",
+      "math.sin(query.life_time * 240 - 10) * 0.4"
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 24) * 0.6",
+      "math.sin(query.life_time * 210 - 28) * 0.9",
+      "math.sin(query.life_time * 240 - 20) * 0.4"
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 36) * 0.6",
+      "math.sin(query.life_time * 210 - 42) * 0.9",
+      "math.sin(query.life_time * 240 - 30) * 0.4"
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 48) * 0.6",
+      "math.sin(query.life_time * 210 - 56) * 0.9",
+      "math.sin(query.life_time * 240 - 40) * 0.4"
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 60) * 0.6",
+      "math.sin(query.life_time * 210 - 70) * 0.9",
+      "math.sin(query.life_time * 240 - 50) * 0.4"
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 72) * 0.6",
+      "math.sin(query.life_time * 210 - 84) * 0.9",
+      "math.sin(query.life_time * 240 - 60) * 0.4"
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 84) * 0.6",
+      "math.sin(query.life_time * 210 - 98) * 0.9",
+      "math.sin(query.life_time * 240 - 70) * 0.4"
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 96) * 0.6",
+      "math.sin(query.life_time * 210 - 112) * 0.9",
+      "math.sin(query.life_time * 240 - 80) * 0.4"
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 108) * 0.6",
+      "math.sin(query.life_time * 210 - 126) * 0.9",
+      "math.sin(query.life_time * 240 - 90) * 0.4"
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "math.sin(query.life_time * 260 - 120) * 0.6",
+      "math.sin(query.life_time * 210 - 140) * 0.9",
+      "math.sin(query.life_time * 240 - 100) * 0.4"
+     ]
+    },
+    "head": {
+     "rotation": [
+      "math.sin(query.life_time * 2600) * 0.8 + -math.sin(query.life_time * 260 - 60.0) * 1.573",
+      "math.sin(math.floor(query.life_time * 2.2) * 137.5) * 18 + -math.sin(query.life_time * 210 - 70.0) * 2.159",
+      "0 + -math.sin(query.life_time * 240 - 50.0) * 1.128"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "math.pow(math.max(0, math.sin(query.life_time * 130)), 20) * 18",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.cast_fulgur": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 0) * 1.5",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 40) * 1.5",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 80) * 1.5",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 120) * 1.5",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 160) * 1.5",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 200) * 1.5",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 240) * 1.5",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 280) * 1.5",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 320) * 1.5",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 360) * 1.5",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -1.2 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 900 - 400) * 1.5",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -10 + variable.strike * 12",
+      "variable.hold * math.sin(query.life_time * 3200) * 4 * 0.5",
+      "variable.hold * math.sin(query.life_time * 3200) * 4"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 20 + variable.strike * 28",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.idle_venenum": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 0) * 0.6",
+      "math.sin(query.life_time * 55 - 0) * 3.2",
+      "0"
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 38) * 0.6",
+      "math.sin(query.life_time * 55 - 38) * 3.2",
+      "0"
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 76) * 0.6",
+      "math.sin(query.life_time * 55 - 76) * 3.2",
+      "0"
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 114) * 0.6",
+      "math.sin(query.life_time * 55 - 114) * 3.2",
+      "0"
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 152) * 0.6",
+      "math.sin(query.life_time * 55 - 152) * 3.2",
+      "0"
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 190) * 0.6",
+      "math.sin(query.life_time * 55 - 190) * 3.2",
+      "0"
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 228) * 0.6",
+      "math.sin(query.life_time * 55 - 228) * 3.2",
+      "0"
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 266) * 0.6",
+      "math.sin(query.life_time * 55 - 266) * 3.2",
+      "0"
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 304) * 0.6",
+      "math.sin(query.life_time * 55 - 304) * 3.2",
+      "0"
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 342) * 0.6",
+      "math.sin(query.life_time * 55 - 342) * 3.2",
+      "0"
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "math.sin(query.life_time * 55 - 380) * 0.6",
+      "math.sin(query.life_time * 55 - 380) * 3.2",
+      "0"
+     ]
+    },
+    "head": {
+     "rotation": [
+      "0 + -math.sin(query.life_time * 55 - 10.0) * 0.759",
+      "0 + -math.sin(query.life_time * 55 - 10.0) * 4.05",
+      "0 + 0"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "6 + math.sin(query.life_time * 500) * 3",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.cast_venenum": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -3.0 + variable.strike * 5.0",
+      "0",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * 18 + variable.strike * 6",
+      "variable.hold * 0 * 0.5",
+      "variable.hold * 0"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 36 + variable.strike * 40",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.idle_terra": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 0) * 0.9",
+      "math.sin(query.life_time * 25 - 0) * 0.4",
+      "0"
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 10) * 0.9",
+      "math.sin(query.life_time * 25 - 10) * 0.4",
+      "0"
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 20) * 0.9",
+      "math.sin(query.life_time * 25 - 20) * 0.4",
+      "0"
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 30) * 0.9",
+      "math.sin(query.life_time * 25 - 30) * 0.4",
+      "0"
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 40) * 0.9",
+      "math.sin(query.life_time * 25 - 40) * 0.4",
+      "0"
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 50) * 0.9",
+      "math.sin(query.life_time * 25 - 50) * 0.4",
+      "0"
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 60) * 0.9",
+      "math.sin(query.life_time * 25 - 60) * 0.4",
+      "0"
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 70) * 0.9",
+      "math.sin(query.life_time * 25 - 70) * 0.4",
+      "0"
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 80) * 0.9",
+      "math.sin(query.life_time * 25 - 80) * 0.4",
+      "0"
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 90) * 0.9",
+      "math.sin(query.life_time * 25 - 90) * 0.4",
+      "0"
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "math.sin(query.life_time * 40 - 100) * 0.9",
+      "math.sin(query.life_time * 25 - 100) * 0.4",
+      "0"
+     ]
+    },
+    "head": {
+     "rotation": [
+      "6 + math.sin(query.life_time * 40) * 2 + -math.sin(query.life_time * 40 - 50.0) * 5.075",
+      "0 + -math.sin(query.life_time * 25 - 50.0) * 2.256",
+      "0 + 0"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "0",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.cast_terra": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -3.5 + variable.strike * 6.0",
+      "0",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -15 + variable.strike * 30",
+      "variable.hold * math.sin(query.life_time * 700) * 1.5 * 0.5",
+      "variable.hold * math.sin(query.life_time * 700) * 1.5"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 4 + variable.strike * 10",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.idle_aqua": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 0) * 0.5",
+      "math.sin(query.life_time * 45 - 0) * 2.2",
+      "math.sin(query.life_time * 38 - 0) * 1.4"
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 30) * 0.5",
+      "math.sin(query.life_time * 45 - 30) * 2.2",
+      "math.sin(query.life_time * 38 - 30) * 1.4"
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 60) * 0.5",
+      "math.sin(query.life_time * 45 - 60) * 2.2",
+      "math.sin(query.life_time * 38 - 60) * 1.4"
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 90) * 0.5",
+      "math.sin(query.life_time * 45 - 90) * 2.2",
+      "math.sin(query.life_time * 38 - 90) * 1.4"
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 120) * 0.5",
+      "math.sin(query.life_time * 45 - 120) * 2.2",
+      "math.sin(query.life_time * 38 - 120) * 1.4"
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 150) * 0.5",
+      "math.sin(query.life_time * 45 - 150) * 2.2",
+      "math.sin(query.life_time * 38 - 150) * 1.4"
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 180) * 0.5",
+      "math.sin(query.life_time * 45 - 180) * 2.2",
+      "math.sin(query.life_time * 38 - 180) * 1.4"
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 210) * 0.5",
+      "math.sin(query.life_time * 45 - 210) * 2.2",
+      "math.sin(query.life_time * 38 - 210) * 1.4"
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 240) * 0.5",
+      "math.sin(query.life_time * 45 - 240) * 2.2",
+      "math.sin(query.life_time * 38 - 240) * 1.4"
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 270) * 0.5",
+      "math.sin(query.life_time * 45 - 270) * 2.2",
+      "math.sin(query.life_time * 38 - 270) * 1.4"
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "math.sin(query.life_time * 35 - 300) * 0.5",
+      "math.sin(query.life_time * 45 - 300) * 2.2",
+      "math.sin(query.life_time * 38 - 300) * 1.4"
+     ]
+    },
+    "head": {
+     "rotation": [
+      "0 + -math.sin(query.life_time * 35 - 150.0) * 0.25",
+      "0 + -math.sin(query.life_time * 45 - 150.0) * 1.1",
+      "math.sin(query.life_time * 38 - 200) * 6 + -math.sin(query.life_time * 38 - 150.0) * 0.7"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "math.sin(query.life_time * 60) * 3 + 3",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.cast_aqua": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 0) * 2.5",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 30) * 2.5",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 60) * 2.5",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 90) * 2.5",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 120) * 2.5",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 150) * 2.5",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 180) * 2.5",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 210) * 2.5",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 240) * 2.5",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 270) * 2.5",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -1.5 + variable.strike * 3.0",
+      "variable.hold * math.sin(query.life_time * 360 - 300) * 2.5",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -12 + variable.strike * 10",
+      "variable.hold * 0 * 0.5",
+      "variable.hold * 0"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 18 + variable.strike * 30",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.idle_umbra": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 0) * 0.4",
+      "math.sin(query.life_time * 22 - 0) * 1.0",
+      "0"
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 15) * 0.4",
+      "math.sin(query.life_time * 22 - 20) * 1.0",
+      "0"
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 30) * 0.4",
+      "math.sin(query.life_time * 22 - 40) * 1.0",
+      "0"
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 45) * 0.4",
+      "math.sin(query.life_time * 22 - 60) * 1.0",
+      "0"
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 60) * 0.4",
+      "math.sin(query.life_time * 22 - 80) * 1.0",
+      "0"
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 75) * 0.4",
+      "math.sin(query.life_time * 22 - 100) * 1.0",
+      "0"
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 90) * 0.4",
+      "math.sin(query.life_time * 22 - 120) * 1.0",
+      "0"
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 105) * 0.4",
+      "math.sin(query.life_time * 22 - 140) * 1.0",
+      "0"
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 120) * 0.4",
+      "math.sin(query.life_time * 22 - 160) * 1.0",
+      "0"
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 135) * 0.4",
+      "math.sin(query.life_time * 22 - 180) * 1.0",
+      "0"
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "math.sin(query.life_time * 18 - 150) * 0.4",
+      "math.sin(query.life_time * 22 - 200) * 1.0",
+      "0"
+     ]
+    },
+    "head": {
+     "rotation": [
+      "0 + -math.sin(query.life_time * 18 - 75.0) * 3.038",
+      "0 + -math.sin(query.life_time * 22 - 100.0) * 5.411",
+      "math.sin(query.life_time * 15) * 5 + 0"
+     ]
+    },
+    "jaw": {
+     "rotation": [
+      "0",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.mineadd.hydra_head.cast_umbra": {
+   "loop": true,
+   "bones": {
+    "neck0": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck1": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck2": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck3": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck4": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck5": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck6": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck7": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck8": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck9": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "neck10": {
+     "rotation": [
+      "variable.hold * -2.0 + variable.strike * 1.5",
+      "0",
+      0
+     ]
+    },
+    "head": {
+     "rotation": [
+      "variable.hold * -14 + variable.strike * -22",
+      "variable.hold * math.sin(query.life_time * 60) * 8 * 0.5",
+      "variable.hold * math.sin(query.life_time * 60) * 8"
      ],
-     "scale": "1 + query.property('mineadd:cast') * 0.06"
+     "scale": "1 + variable.strike * 0.12"
+    },
+    "jaw": {
+     "rotation": [
+      "variable.hold * 24 + variable.strike * 45",
+      0,
+      0
+     ]
     }
    }
   }

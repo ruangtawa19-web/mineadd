@@ -14,10 +14,15 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 RP = os.path.abspath(os.path.join(HERE, "..", "resource_pack"))
 SHEET = "textures/particle/mineadd_hydra"
-SW = 64
+SW = 128
 
-# Sprite 16x16 di sheet 64x64
-SPRITES = {"orb": (0, 0), "star": (16, 0), "shard": (32, 0), "smoke": (48, 0), "rock": (0, 16), "drop": (16, 16), "ring": (32, 16), "bubble": (48, 16)}
+# Sprite di sheet 128x128: (x, y, lebar, tinggi)
+SPRITES = {
+    "orb": (0, 0, 16, 16), "star": (16, 0, 16, 16), "shard": (32, 0, 16, 16), "smoke": (48, 0, 16, 16),
+    "rock": (0, 16, 16, 16), "drop": (16, 16, 16, 16), "ring": (32, 16, 16, 16), "bubble": (48, 16, 16, 16),
+    "streak": (0, 32, 32, 8), "spike": (32, 32, 16, 32), "rune": (64, 0, 32, 32), "crack": (96, 0, 32, 32),
+    "splat": (64, 32, 32, 32), "rune2": (96, 32, 32, 32),
+}
 
 AGE = "variable.particle_age / variable.particle_lifetime"
 FADE = f"1 - {AGE}"
@@ -29,10 +34,10 @@ def sprite_sheet():
     rnd = random.Random(3)
 
     def draw(name, fn):
-        x0, y0 = SPRITES[name]
-        for y in range(16):
-            for x in range(16):
-                img.putpixel((x0 + x, y0 + y), fn(x - 7.5, y - 7.5))
+        x0, y0, w, h = SPRITES[name]
+        for y in range(h):
+            for x in range(w):
+                img.putpixel((x0 + x, y0 + y), fn(x - (w - 1) / 2, y - (h - 1) / 2))
 
     def orb(x, y):
         d = math.hypot(x, y) / 8
@@ -77,7 +82,75 @@ def sprite_sheet():
         hi = 255 if (-4 < x < -1 and -4 < y < -1) else 0
         return (255, 255, 255, max(int(a * 255), hi))
 
-    for name, fn in (("orb", orb), ("star", star), ("shard", shard), ("smoke", smoke), ("rock", rock), ("drop", drop), ("ring", ring), ("bubble", bubble)):
+    def streak(x, y):  # 32x8, memanjang di sumbu u, terang di tengah
+        a = max(0, 1 - (abs(x) / 16) ** 2) * max(0, 1 - abs(y) / 4) ** 1.5
+        return (255, 255, 255, int(min(1, a * 1.4) * 255))
+
+    def spike(x, y):  # 16x32, duri kristal ujung di atas
+        t = (y + 15.5) / 31  # 0 = ujung atas, 1 = pangkal
+        half = 7 * t
+        inside = abs(x) <= half
+        light = 255 if x < 0 else 200
+        edge = abs(abs(x) - half) < 1
+        return (light, light, 255, (255 if edge else 210) if inside else 0)
+
+    def rune(x, y, hexa=True):  # 32x32 lingkaran sihir
+        d = math.hypot(x, y)
+        ang = math.atan2(y, x)
+        a = 0.0
+        a = max(a, 1 - abs(d - 14.5) / 0.9)
+        a = max(a, 1 - abs(d - 11.5) / 0.7)
+        # tanda-tanda kecil di antara dua cincin
+        if 11.5 < d < 14.5 and int((ang + math.pi) / (2 * math.pi) * 24) % 3 == 0:
+            a = max(a, 0.8)
+        # bintang segi enam / segitiga di dalam
+        n = 6 if hexa else 3
+        for k in range(n):
+            t0 = 2 * math.pi * k / n
+            t1 = 2 * math.pi * (k + (2 if hexa else 1)) / n
+            ax, ay = math.cos(t0) * 11, math.sin(t0) * 11
+            bx, by = math.cos(t1) * 11, math.sin(t1) * 11
+            vx, vy = bx - ax, by - ay
+            L = math.hypot(vx, vy)
+            u = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / (L * L)))
+            dist = math.hypot(x - ax - vx * u, y - ay - vy * u)
+            a = max(a, 1 - dist / 0.8)
+        a = max(a, 1 - abs(d - 4) / 0.6)
+        return (255, 255, 255, int(max(0, min(1, a)) * 255))
+
+    crack_lines = []
+    for k in range(7):
+        ang = k / 7 * 2 * math.pi + rnd.uniform(-0.3, 0.3)
+        pts = [(0.0, 0.0)]
+        r = 0
+        while r < 15:
+            r += rnd.uniform(2.5, 4)
+            ang += rnd.uniform(-0.45, 0.45)
+            pts.append((math.cos(ang) * r, math.sin(ang) * r))
+        crack_lines.append(pts)
+
+    def crack(x, y):
+        best = 9
+        for pts in crack_lines:
+            for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+                vx, vy = bx - ax, by - ay
+                L2 = vx * vx + vy * vy or 1
+                u = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / L2))
+                best = min(best, math.hypot(x - ax - vx * u, y - ay - vy * u))
+        width = 0.75 - math.hypot(x, y) / 40
+        a = 1 if best < width else max(0, 1 - (best - width) / 0.7) * 0.4
+        a *= max(0, 1 - (math.hypot(x, y) / 16) ** 3)
+        return (255, 255, 255, int(a * 255))
+
+    blob = [(rnd.uniform(-8, 8), rnd.uniform(-8, 8), rnd.uniform(6, 10)) for _ in range(9)]
+
+    def splat(x, y):
+        v = sum(max(0, 1 - math.hypot(x - bx, y - by) / r) for bx, by, r in blob)
+        a = min(1, v * 1.6) * (0.75 + 0.25 * rnd.random())
+        return (255, 255, 255, int(a * 230) if v > 0.12 and math.hypot(x, y) < 15.5 else 0)
+
+    for name, fn in (("orb", orb), ("star", star), ("shard", shard), ("smoke", smoke), ("rock", rock), ("drop", drop), ("ring", ring), ("bubble", bubble),
+                     ("streak", streak), ("spike", spike), ("rune", rune), ("crack", crack), ("splat", splat), ("rune2", lambda x, y: rune(x, y, False))):
         draw(name, fn)
     path = os.path.join(RP, SHEET + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -85,7 +158,7 @@ def sprite_sheet():
 
 
 def particle(ident, *, material="particles_add", sprite="orb", count=10, lifetime="0.6", shape=("sphere", 0.2, "outwards"),
-             speed="1", accel=(0, 0, 0), drag=0.0, size="0.15", color=None, spin=None, collide=False):
+             speed="1", accel=(0, 0, 0), drag=0.0, size="0.15", color=None, spin=None, collide=False, facing="rotate_xyz", size2=None):
     comps = {
         "minecraft:emitter_rate_instant": {"num_particles": count},
         "minecraft:emitter_lifetime_once": {"active_time": 0.05},
@@ -93,13 +166,17 @@ def particle(ident, *, material="particles_add", sprite="orb", count=10, lifetim
         "minecraft:particle_initial_speed": speed,
         "minecraft:particle_motion_dynamic": {"linear_acceleration": list(accel), "linear_drag_coefficient": drag},
         "minecraft:particle_appearance_billboard": {
-            "size": [size, size],
-            "facing_camera_mode": "rotate_xyz",
-            "uv": {"texture_width": SW, "texture_height": SW, "uv": list(SPRITES[sprite]), "uv_size": [16, 16]},
+            "size": [size, size2 or size],
+            "facing_camera_mode": facing,
+            "uv": {"texture_width": SW, "texture_height": SW, "uv": list(SPRITES[sprite][:2]), "uv_size": list(SPRITES[sprite][2:])},
         },
         "minecraft:particle_appearance_tinting": {"color": color or TINT + [FADE]},
     }
+    if facing == "lookat_direction":
+        comps["minecraft:particle_appearance_billboard"]["direction"] = {"mode": "derive_from_velocity", "min_speed_threshold": 0.01}
     kind, radius, direction = shape
+    if direction == "dir":  # arah dari script: variable.dir (MolangVariableMap.setVector3), sedikit diacak
+        direction = [f"variable.dir.{a} + math.random(-0.12, 0.12)" for a in "xyz"]
     if kind == "sphere":
         comps["minecraft:emitter_shape_sphere"] = {"radius": radius, "direction": direction}
     elif kind == "disc":
@@ -167,6 +244,24 @@ def main():
     # air
     particle("mineadd:hydra_drop", sprite="drop", count=6, lifetime="0.7 + math.random(0, 0.4)", speed="math.random(2, 5)", accel=(0, -14, 0), size="0.07 + variable.particle_random_1 * 0.04", collide=True,
              color=TINT + ["0.9"])
+    # ---- tahap 2: lingkaran sihir & bekas di tanah (rebah di bidang XZ), jejak memanjang, duri
+    APPEAR = f"math.min(1, {AGE} * 8)"
+    particle("mineadd:hydra_rune", sprite="rune", count=1, lifetime="1.1", shape=("point", 0, "outwards"), speed="0", size=f"1.7 * {APPEAR}",
+             facing="emitter_transform_xz", spin="70", color=TINT + [f"math.min(1, (1 - {AGE}) * 4)"])
+    particle("mineadd:hydra_rune_big", sprite="rune", count=1, lifetime="1.6", shape=("point", 0, "outwards"), speed="0", size=f"5 * {APPEAR}",
+             facing="emitter_transform_xz", spin="-40", color=TINT + [f"math.min(1, (1 - {AGE}) * 3)"])
+    particle("mineadd:hydra_rune_tri", sprite="rune2", count=1, lifetime="0.9", shape=("point", 0, "outwards"), speed="0", size=f"0.9 * {APPEAR}",
+             facing="lookat_xyz", spin="160", color=TINT + [f"math.min(1, (1 - {AGE}) * 4)"])
+    particle("mineadd:hydra_crack", material="particles_blend", sprite="crack", count=1, lifetime="3", shape=("point", 0, "outwards"), speed="0", size=f"2.4 * math.min(1, {AGE} * 15)",
+             facing="emitter_transform_xz", color=TINT + [f"math.min(1, (1 - {AGE}) * 3)"])
+    particle("mineadd:hydra_decal", material="particles_blend", sprite="splat", count=1, lifetime="3.5", shape=("point", 0, "outwards"), speed="0", size=f"1.5 * math.min(1, {AGE} * 10)",
+             facing="emitter_transform_xz", color=TINT + [f"0.8 * math.min(1, (1 - {AGE}) * 3)"])
+    particle("mineadd:hydra_streak", sprite="streak", count=10, lifetime="0.25 + math.random(0, 0.2)", speed="math.random(8, 15)", drag=4, size=f"0.55 * ({FADE})", size2="0.07",
+             facing="lookat_direction")
+    particle("mineadd:hydra_jet", sprite="streak", count=6, lifetime="0.35 + math.random(0, 0.15)", shape=("sphere", 0.2, "dir"), speed="math.random(14, 22)", drag=1.5, size="0.7", size2=f"0.12 * ({FADE})",
+             facing="lookat_direction")
+    particle("mineadd:hydra_spike", sprite="spike", count=1, lifetime="1.1", shape=("point", 0, "outwards"), speed="0", size="0.45", size2=f"1.3 * math.min(1, {AGE} * 12)",
+             facing="rotate_y", color=TINT + [f"math.min(1, (1 - {AGE}) * 3)"])
     print("partikel + sprite sheet dibuat")
 
 

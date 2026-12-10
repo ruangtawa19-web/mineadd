@@ -17,6 +17,7 @@ import {
   tinted,
   tintedLine,
   tintedRing,
+  tintedDir,
   tintedScatter,
 } from "./util.js";
 
@@ -71,6 +72,16 @@ function repeat(times, every, fn) {
 
 const color = (slot) => HEADS[slot].color;
 const flat = (p, dy = 0.1) => ({ x: p.x, y: p.y + dy, z: p.z });
+const ground = (p) => flat(p, 0.06);
+const darker = (c, k = 0.45) => ({ red: c.red * k, green: c.green * k, blue: c.blue * k, alpha: 1 });
+
+/** Duri kristal melingkar di tanah. */
+function spikeRing(dim, c, r, n, col) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+    tinted(dim, P.spike, { x: c.x + Math.cos(a) * r, y: c.y + 1.2, z: c.z + Math.sin(a) * r }, col);
+  }
+}
 
 // ---------------------------------------------------------------- tahap 1: charge
 
@@ -95,6 +106,9 @@ export function charge(ctx) {
   const dim = head.dimension;
   const ticks = CHARGE_TICKS[slot];
   playLayered(dim, SFX.charge[slot], head.location, 2.2, slot === 6 ? 0.6 : 1);
+  tinted(dim, P.runeTri, mouth(head, target), color(slot));
+  if (slot === 6) tinted(dim, P.runeBig, ground(hydra.body.location), color(slot));
+  if (slot === 4) tinted(dim, P.rune, ground(hydra.body.location), color(slot));
   repeat(Math.ceil(ticks / 2), 2, (i) => {
     if (!isAlive(head)) return;
     const m = mouth(head, target);
@@ -138,9 +152,11 @@ function fireBreath(ctx) {
   const dim = head.dimension;
   const from = mouth(head, target);
   const dir = normalize(sub(center(target), from));
+  const gy = target.location.y;
   playLayered(dim, SFX.fire, from, 2.5, 0.7);
   tinted(dim, P.flash, from, color(slot));
   repeat(6, 2, (wave) => {
+    for (let j = 0; j < 2; j++) tintedDir(dim, P.jet, from, color(slot), dir);
     for (let d = 0.8; d <= 11; d += 1.1) {
       const spread = 0.2 + d * 0.16;
       const p = add(from, scale(dir, d));
@@ -151,7 +167,9 @@ function fireBreath(ctx) {
     tinted(dim, P.smoke, end, color(slot));
     if (wave === 5) {
       tinted(dim, P.burst, end, color(slot));
+      tinted(dim, P.streak, end, color(slot));
       tintedScatter(dim, P.ember, end, 1, color(slot), 3);
+      tinted(dim, P.decal, ground({ x: end.x, y: gy, z: end.z }), darker(color(slot), 0.35));
     }
   });
   for (const e of enemies) {
@@ -174,6 +192,7 @@ function iceSpike(ctx) {
   const from = mouth(head, target);
   tintedLine(dim, P.spark, from, flat(spot, 0.3), color(slot), 0.8);
   playLayered(dim, SFX.iceWarn, spot, 2, 0.6);
+  tinted(dim, P.rune, ground(spot), color(slot));
   repeat(3, 4, (i) => {
     tinted(dim, P.ring, flat(spot), color(slot));
     tinted(dim, P.frost, flat(spot), color(slot));
@@ -191,6 +210,11 @@ function iceSpike(ctx) {
     tinted(dim, P.shard, flat(spot, 2), color(slot));
     tinted(dim, P.flash, flat(spot, 1), color(slot));
     tinted(dim, P.frost, flat(spot, 0.3), color(slot));
+    tinted(dim, P.spike, flat(spot, 1.2), color(slot));
+    spikeRing(dim, spot, 1.3, 6, color(slot));
+    later(3, () => spikeRing(dim, spot, 2.2, 8, color(slot)));
+    tinted(dim, P.decal, ground(spot), darker(color(slot), 0.6));
+    tinted(dim, P.streak, flat(spot, 1), color(slot));
     for (const e of enemies) {
       if (!isAlive(e) || distance(e.location, spot) > 2.5) continue;
       hit(e, 5 * power, head, EntityDamageCause.freezing);
@@ -226,6 +250,8 @@ function lightning(ctx) {
   const dim = head.dimension;
   const spot = { ...target.location };
   playLayered(dim, SFX.thunderWarn, spot, 2, 1.6);
+  tinted(dim, P.rune, ground(spot), color(slot));
+  later(10, () => tinted(dim, P.rune, ground(spot), color(slot)));
   boltPath(dim, mouth(head, target), { x: head.location.x, y: head.location.y + 6, z: head.location.z }, color(slot), 4);
   repeat(4, 5, (i) => {
     tintedRing(dim, P.spark, flat(spot), 2.5 - i * 0.5, color(slot), 12);
@@ -239,6 +265,9 @@ function lightning(ctx) {
     tinted(dim, P.burst, flat(spot, 0.5), color(slot));
     tinted(dim, P.shockwave, flat(spot, 0.2), color(slot));
     tinted(dim, P.ring, flat(spot), color(slot));
+    tinted(dim, P.streak, flat(spot, 0.5), color(slot));
+    tinted(dim, P.streak, flat(spot, 0.5), WHITE);
+    tinted(dim, P.crack, ground(spot), darker(color(slot), 0.8));
     playLayered(dim, SFX.thunder, spot, 4, 1);
     later(3, () => tintedScatter(dim, P.bolt, flat(spot, 0.6), 1.5, color(slot), 6));
     for (const e of enemies) {
@@ -271,11 +300,14 @@ function poisonCloud(ctx) {
     tinted(dim, P.ring, flat(spot), color(slot));
     tinted(dim, P.drop, flat(spot, 0.4), color(slot));
     tinted(dim, P.drop, flat(spot, 0.4), color(slot));
+    tinted(dim, P.streak, flat(spot, 0.4), color(slot));
+    tinted(dim, P.decal, ground(spot), darker(color(slot), 0.5));
   });
   repeat(3, 20, (pulse) => {
     later(10, () => {
       for (let i = 0; i < 7; i++) tinted(dim, P.mist, { x: spot.x + rand(-2.5, 2.5), y: spot.y + rand(0, 1.2), z: spot.z + rand(-2.5, 2.5) }, color(slot));
       tintedScatter(dim, P.bubble, flat(spot, 0.4), 2, color(slot), 3);
+      if (pulse > 0) tinted(dim, P.decal, ground({ x: spot.x + rand(-1, 1), y: spot.y, z: spot.z + rand(-1, 1) }), darker(color(slot), 0.5));
       if (pulse > 0) playLayered(dim, ["bubble.pop"], spot, 1, 0.6);
       for (const e of enemies) {
         if (!isAlive(e) || distance(e.location, spot) > 3.2) continue;
@@ -301,6 +333,10 @@ function earth(ctx) {
     playLayered(dim, SFX.slam, c, 3, 0.6);
     tinted(dim, P.shockwave, flat(c, 0.2), color(slot));
     tinted(dim, P.ring, flat(c, 0.15), color(slot));
+    tinted(dim, P.crack, ground(c), darker(color(slot), 0.7));
+    tinted(dim, P.runeBig, ground(c), darker(color(slot), 0.8));
+    later(2, () => spikeRing(dim, c, 4.5, 7, color(slot)));
+    later(5, () => spikeRing(dim, c, 6.5, 9, color(slot)));
     for (let r = 1; r <= 7; r += 1.5) {
       later(r, () => {
         tintedRing(dim, P.dust, flat(c, 0.2), r, color(slot), Math.round(4 + r));
@@ -331,9 +367,11 @@ function earth(ctx) {
   });
   later(6, () => {
     playLayered(dim, SFX.rockHit, to, 2, 0.8);
+    tinted(dim, P.streak, to, color(slot));
+    tinted(dim, P.crack, ground({ x: to.x, y: to.y - 0.9, z: to.z }), darker(color(slot), 0.7));
     tinted(dim, P.rock, to, color(slot));
     tinted(dim, P.rock, to, color(slot));
-    tinted(dim, P.dust, flat(far.location ?? to, 0.2), color(slot));
+    tinted(dim, P.dust, { x: to.x, y: to.y - 0.7, z: to.z }, color(slot));
     if (!isAlive(far)) return;
     hit(far, 6 * power, head, EntityDamageCause.projectile);
     const away = normalize(sub(far.location, head.location));
@@ -365,14 +403,20 @@ function water(ctx) {
       tinted(dim, P.bubble, { x: wc.x - Math.cos(a) * 1.1, y: wc.y - 1 + i * 0.25, z: wc.z - Math.sin(a) * 1.1 }, color(slot));
     });
     tinted(dim, P.ring, wc, color(slot));
-    later(10, () => tinted(dim, P.burst, wc, WHITE));
+    tinted(dim, P.runeTri, wc, color(slot));
+    later(10, () => {
+      tinted(dim, P.burst, wc, WHITE);
+      tinted(dim, P.streak, wc, color(slot));
+    });
     return true;
   }
   if (!target || !isAlive(target)) return false;
   const from = mouth(head, target);
   const to = center(target);
   playLayered(dim, SFX.water, from, 2, 0.8);
+  const wdir = normalize(sub(to, from));
   repeat(4, 2, () => {
+    tintedDir(dim, P.jet, from, color(slot), wdir);
     tintedLine(dim, P.drop, from, to, color(slot), 0.9);
     tintedLine(dim, P.mist, from, to, color(slot), 1.6);
   });
@@ -381,6 +425,8 @@ function water(ctx) {
     tinted(dim, P.drop, to, color(slot));
     tinted(dim, P.ring, to, color(slot));
     tinted(dim, P.bubble, to, color(slot));
+    tinted(dim, P.streak, to, color(slot));
+    tinted(dim, P.decal, ground({ x: to.x, y: to.y - 0.9, z: to.z }), darker(color(slot), 0.6));
   });
   hit(target, 4 * power, head, EntityDamageCause.drowning);
   const away = normalize(sub(target.location, head.location));
@@ -408,6 +454,8 @@ function voidPulse(ctx) {
   playLayered(dim, SFX.void, c, 3, 0.7);
   tinted(dim, P.flash, flat(c, 3), color(slot));
   tinted(dim, P.shockwave, flat(c, 0.6), color(slot));
+  tinted(dim, P.streak, flat(c, 3), color(slot));
+  tinted(dim, P.crack, ground(c), color(slot));
   later(3, () => tinted(dim, P.shockwave, flat(c, 1.6), color(slot)));
   for (let r = 2; r <= 14; r += 4) later(r / 2, () => tintedRing(dim, P.spark, flat(c, 0.6), r, color(slot), 8 + r));
   return any;
@@ -423,6 +471,11 @@ export function sevenfoldRoar(hydra, enemies) {
   const dim = body.dimension;
   const c = { ...body.location };
   playLayered(dim, SFX.ultimateCharge, c, 4, 0.6);
+  tinted(dim, P.runeBig, ground(c), HEADS[6].color);
+  later(15, () => tinted(dim, P.runeBig, ground(c), HEADS[6].color));
+  hydra.heads.forEach((h, s) => {
+    if (isAlive(h)) tinted(dim, P.runeTri, { x: h.location.x, y: h.location.y + 0.6, z: h.location.z }, HEADS[s].color);
+  });
   // charge: pusaran ungu + tiap kepala menyedot warnanya sendiri
   repeat(6, 5, (i) => {
     tinted(dim, P.vortex, flat(c, 0.4 + i * 0.5), HEADS[6].color);
@@ -434,6 +487,9 @@ export function sevenfoldRoar(hydra, enemies) {
     playLayered(dim, SFX.ultimate, c, 5, 0.6);
     tinted(dim, P.flash, flat(c, 6), HEADS[6].color);
     tinted(dim, P.flash, flat(c, 6), WHITE);
+    tinted(dim, P.crack, ground(c), HEADS[6].color);
+    for (let i = 0; i < 3; i++) tinted(dim, P.streak, flat(c, 4 + i * 2), HEADS[i * 3].color);
+    spikeRing(dim, c, 8, 12, HEADS[6].color);
     for (let i = 0; i < 3; i++) later(i * 3, () => tinted(dim, P.shockwave, flat(c, 0.3 + i), HEADS[6].color));
     for (let i = 0; i < 7; i++) later(i * 2, () => tintedRing(dim, P.burst, flat(c, 6), 3 + i * 2, HEADS[i].color, 14));
     hydra.heads.forEach((h, s) => {
@@ -465,6 +521,7 @@ export const FX = {
     const c = color(slot);
     tinted(dim, P.flash, where, BLOOD);
     tinted(dim, P.burst, where, BLOOD);
+    tinted(dim, P.streak, where, BLOOD);
     for (let i = 0; i < 3; i++) tinted(dim, P.drop, where, BLOOD);
     tinted(dim, P.shard, where, c);
     tinted(dim, P.shard, where, c);
@@ -507,6 +564,8 @@ export const FX = {
   death(dim, loc) {
     tinted(dim, P.flash, flat(loc, 5), WHITE);
     tinted(dim, P.shockwave, flat(loc, 0.3), HEADS[6].color);
+    tinted(dim, P.runeBig, ground(loc), HEADS[6].color);
+    tinted(dim, P.crack, ground(loc), HEADS[6].color);
     for (let i = 0; i < 7; i++) {
       later(i * 3, () => {
         const p = { x: loc.x + rand(-2, 2), y: loc.y + 3 + rand(0, 6), z: loc.z + rand(-2, 2) };

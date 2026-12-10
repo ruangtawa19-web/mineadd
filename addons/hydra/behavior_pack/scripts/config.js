@@ -176,6 +176,14 @@ export const PARTICLES = {
   frost: "mineadd:hydra_frost", // kabut es
   rock: "mineadd:hydra_rock", // pecahan batu
   dust: "mineadd:hydra_dust", // debu tanah
+  rune: "mineadd:hydra_rune", // (warna) lingkaran sihir rebah di tanah
+  runeBig: "mineadd:hydra_rune_big", // (warna) lingkaran sihir besar di tanah
+  runeTri: "mineadd:hydra_rune_tri", // (warna) lingkaran kecil menghadap kamera, di mulut saat charge
+  crack: "mineadd:hydra_crack", // (warna) retakan di tanah
+  decal: "mineadd:hydra_decal", // (warna) bekas/genangan di tanah
+  streak: "mineadd:hydra_streak", // (warna) percikan memanjang ke segala arah
+  jet: "mineadd:hydra_jet", // (warna) semburan memanjang searah variable.dir
+  spike: "mineadd:hydra_spike", // (warna) duri kristal mencuat dari tanah
 };
 
 /** Lama fase charge tiap kepala (tick) sebelum serangan keluar. */

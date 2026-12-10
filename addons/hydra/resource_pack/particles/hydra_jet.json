@@ -1,0 +1,71 @@
+{
+ "format_version": "1.10.0",
+ "particle_effect": {
+  "description": {
+   "identifier": "mineadd:hydra_jet",
+   "basic_render_parameters": {
+    "material": "particles_add",
+    "texture": "textures/particle/mineadd_hydra"
+   }
+  },
+  "components": {
+   "minecraft:emitter_rate_instant": {
+    "num_particles": 6
+   },
+   "minecraft:emitter_lifetime_once": {
+    "active_time": 0.05
+   },
+   "minecraft:particle_lifetime_expression": {
+    "max_lifetime": "0.35 + math.random(0, 0.15)"
+   },
+   "minecraft:particle_initial_speed": "math.random(14, 22)",
+   "minecraft:particle_motion_dynamic": {
+    "linear_acceleration": [
+     0,
+     0,
+     0
+    ],
+    "linear_drag_coefficient": 1.5
+   },
+   "minecraft:particle_appearance_billboard": {
+    "size": [
+     "0.7",
+     "0.12 * (1 - variable.particle_age / variable.particle_lifetime)"
+    ],
+    "facing_camera_mode": "lookat_direction",
+    "uv": {
+     "texture_width": 128,
+     "texture_height": 128,
+     "uv": [
+      0,
+      32
+     ],
+     "uv_size": [
+      32,
+      8
+     ]
+    },
+    "direction": {
+     "mode": "derive_from_velocity",
+     "min_speed_threshold": 0.01
+    }
+   },
+   "minecraft:particle_appearance_tinting": {
+    "color": [
+     "variable.color.r",
+     "variable.color.g",
+     "variable.color.b",
+     "1 - variable.particle_age / variable.particle_lifetime"
+    ]
+   },
+   "minecraft:emitter_shape_sphere": {
+    "radius": 0.2,
+    "direction": [
+     "variable.dir.x + math.random(-0.12, 0.12)",
+     "variable.dir.y + math.random(-0.12, 0.12)",
+     "variable.dir.z + math.random(-0.12, 0.12)"
+    ]
+   }
+  }
+ }
+}

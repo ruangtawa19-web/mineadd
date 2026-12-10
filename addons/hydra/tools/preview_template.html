@@ -205,6 +205,18 @@ function animate(model, animNames, ctx) {
   }
 }
 
+// scripts.pre_animation ("variable.x = ...;") dan daftar animate bersyarat ({"nama": "kondisi"})
+function runPre(entity, ctx) {
+  for (const line of entity.scripts.pre_animation || []) {
+    const m = /^\s*(?:variable|v)\.(\w+)\s*=\s*(.+?);?\s*$/i.exec(line);
+    if (m) ctx.V[m[1].toLowerCase()] = molang(m[2])(ctx);
+  }
+}
+function animList(entity, ctx) {
+  return entity.scripts.animate.flatMap((e) => typeof e === "string" ? [entity.animations[e]]
+    : Object.entries(e).filter(([, c]) => molang(c)(ctx) !== 0).map(([n]) => entity.animations[n]));
+}
+
 function applyVisibility(model, rc, ctx) {
   for (const n in model.bones) model.bones[n].obj.visible = true;
   for (const rule of rc.part_visibility || []) {
@@ -281,7 +293,7 @@ const heads = DATA.heads.map((h, i) => {
   const seat = DATA.seats[i];
   m.root.position.set(-seat[0], seat[1], -seat[2]);
   hydra.add(m.root);
-  return { ...h, model: m, yaw: 0, pitch: 0, cast: 0, castUntil: 0, texKey: null };
+  return { ...h, model: m, yaw: 0, pitch: 0, cast: 0, castUntil: 0, texKey: null, V: {}, born: Math.random() * 100 };
 });
 
 // target palsu yang mengelilingi hydra, untuk mode kepala otomatis
@@ -290,9 +302,10 @@ scene.add(dummy);
 
 
 // ---------------------------------------------------------------- partikel
-// Memutar file particles/*.json asli: emitter instant, bentuk sphere/disc/point,
-// kecepatan awal, percepatan, drag, ukuran & warna (ekspresi atau gradasi), tabrakan tanah.
-const PMAX = 5000;
+// Memutar file particles/*.json asli: emitter instant, bentuk sphere/disc/point (arah bisa dari variable.dir),
+// kecepatan awal, percepatan, drag, ukuran & warna (ekspresi atau gradasi), putaran, tabrakan tanah,
+// dan mode hadap: menghadap kamera, tegak (rotate_y), rebah di tanah (emitter_transform_xz), searah gerak (lookat_direction).
+const PMAX = 6000;
 const sheetTex = {};
 for (const [k, src] of Object.entries(DATA.sheets)) {
   const t = new THREE.TextureLoader().load(src);
@@ -300,32 +313,29 @@ for (const [k, src] of Object.entries(DATA.sheets)) {
   t.flipY = false;
   sheetTex[k] = t;
 }
-const pvert = `
-attribute float psize; attribute vec4 pcolor; attribute vec2 puv;
-uniform float uScale; varying vec4 vColor; varying vec2 vUv;
-void main(){ vColor = pcolor; vUv = puv; vec4 mv = modelViewMatrix * vec4(position,1.0);
-  gl_PointSize = psize * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`;
-const pfrag = `
-uniform sampler2D uTex; uniform float uCut; varying vec4 vColor; varying vec2 vUv;
-void main(){ vec4 t = texture2D(uTex, (vUv + gl_PointCoord * 16.0) / 64.0); vec4 c = t * vColor;
-  if (c.a < uCut) discard; gl_FragColor = c; }`;
+const pvert = `attribute vec4 pcolor; varying vec4 vColor; varying vec2 vUv;
+void main(){ vColor = pcolor; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const pfrag = `uniform sampler2D uTex; uniform float uCut; varying vec4 vColor; varying vec2 vUv;
+void main(){ vec4 c = texture2D(uTex, vUv) * vColor; if (c.a < uCut) discard; gl_FragColor = c; }`;
 function pgroup(kind, tex) {
   const g = new THREE.BufferGeometry();
-  const pos = new Float32Array(PMAX * 3), size = new Float32Array(PMAX), col = new Float32Array(PMAX * 4), uv = new Float32Array(PMAX * 2);
+  const pos = new Float32Array(PMAX * 12), col = new Float32Array(PMAX * 16), uv = new Float32Array(PMAX * 8);
+  const idx = new Uint32Array(PMAX * 6);
+  for (let i = 0; i < PMAX; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("psize", new THREE.BufferAttribute(size, 1));
   g.setAttribute("pcolor", new THREE.BufferAttribute(col, 4));
-  g.setAttribute("puv", new THREE.BufferAttribute(uv, 2));
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTex: { value: tex }, uScale: { value: 500 }, uCut: { value: kind === "particles_alpha" ? 0.5 : 0.003 } },
-    vertexShader: pvert, fragmentShader: pfrag, transparent: kind !== "particles_alpha",
+    uniforms: { uTex: { value: tex }, uCut: { value: kind === "particles_alpha" ? 0.5 : 0.003 } },
+    vertexShader: pvert, fragmentShader: pfrag, transparent: kind !== "particles_alpha", side: THREE.DoubleSide,
     depthWrite: kind === "particles_alpha", blending: kind === "particles_add" ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
-  const pts = new THREE.Points(g, mat);
-  pts.frustumCulled = false;
-  pts.renderOrder = kind === "particles_add" ? 3 : 2;
-  scene.add(pts);
-  return { g, pos, size, col, uv, mat, list: [] };
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = kind === "particles_add" ? 3 : 2;
+  scene.add(mesh);
+  return { g, pos, col, uv, list: [] };
 }
 const pgroups = {};
 function groupFor(def) {
@@ -338,17 +348,21 @@ function randDir() {
   return new THREE.Vector3(s * Math.cos(a), u, s * Math.sin(a));
 }
 function pval(expr, V) { return molang(expr)({ Q: {}, P: () => 0, V }); }
-/** Ganti emitter: id partikel, posisi dunia three.js, warna [r,g,b] (untuk variable.color). */
-function emit(id, at, rgb = [1, 1, 1]) {
+/** Ganti spawnParticle: id partikel, posisi dunia three.js, warna [r,g,b] (variable.color), arah opsional (variable.dir). */
+function emit(id, at, rgb = [1, 1, 1], dirVar) {
   const def = DATA.particles["mineadd:hydra_" + id];
-  if (!def) return;
+  if (!def) { console.warn("partikel tidak ada", id); return; }
   const c = def.components, grp = groupFor(def);
   const n = c["minecraft:emitter_rate_instant"].num_particles;
   const color = { r: rgb[0], g: rgb[1], b: rgb[2], a: 1 };
+  // variable.dir di game memakai koordinat dunia Minecraft; di sini koordinat three (sudah dibalik oleh pemanggil)
+  const dv = dirVar ? { x: dirVar.x, y: dirVar.y, z: dirVar.z } : { x: 0, y: 0, z: 0 };
   for (let i = 0; i < n && grp.list.length < PMAX; i++) {
-    const V = { color, particle_age: 0, particle_lifetime: 1, particle_random_1: Math.random(), particle_random_2: Math.random(), particle_random_3: Math.random(), particle_random_4: Math.random() };
-    let off = new THREE.Vector3(), dir;
-    const sph = c["minecraft:emitter_shape_sphere"], disc = c["minecraft:emitter_shape_disc"];
+    const V = { color, dir: dv, particle_age: 0, particle_lifetime: 1, particle_random_1: Math.random(), particle_random_2: Math.random(), particle_random_3: Math.random(), particle_random_4: Math.random() };
+    const off = new THREE.Vector3();
+    let dir;
+    const sph = c["minecraft:emitter_shape_sphere"], disc = c["minecraft:emitter_shape_disc"], pt = c["minecraft:emitter_shape_point"];
+    const shape = sph || disc || pt;
     if (sph) {
       dir = randDir();
       off.copy(dir).multiplyScalar(sph.radius * Math.cbrt(Math.random()));
@@ -359,14 +373,17 @@ function emit(id, at, rgb = [1, 1, 1]) {
       off.copy(dir).multiplyScalar(disc.radius);
       if (disc.direction === "inwards") dir.negate();
     } else dir = randDir();
+    if (Array.isArray(shape.direction)) dir = new THREE.Vector3(...shape.direction.map((e) => pval(e, V))).normalize();
     V.particle_lifetime = pval(c["minecraft:particle_lifetime_expression"].max_lifetime, V);
     const speed = pval(c["minecraft:particle_initial_speed"] ?? 0, V);
     const mot = c["minecraft:particle_motion_dynamic"] || {};
     const bb = c["minecraft:particle_appearance_billboard"];
+    const spin = c["minecraft:particle_initial_spin"];
     grp.list.push({
       p: at.clone().add(off), v: dir.multiplyScalar(speed), V,
       acc: (mot.linear_acceleration || [0, 0, 0]).map(Number), drag: mot.linear_drag_coefficient || 0,
-      size: bb.size[0], uv: bb.uv.uv, tint: c["minecraft:particle_appearance_tinting"].color,
+      size: bb.size, face: bb.facing_camera_mode, uv: bb.uv, tint: c["minecraft:particle_appearance_tinting"].color,
+      rot: spin ? pval(spin.rotation, V) : 0, rotRate: spin ? pval(spin.rotation_rate, V) : 0,
       collide: !!c["minecraft:particle_motion_collision"],
     });
   }
@@ -381,11 +398,11 @@ function tintOf(tint, V) {
   const f = hi === lo ? 0 : (t - lo) / (hi - lo);
   return A.map((x, i) => x + (B[i] - x) * f);
 }
+const _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _t = new THREE.Vector3();
 function stepParticles(dt) {
-  const h = view.clientHeight || 600;
-  const sc = (h / 2) / Math.tan((camera.fov * D2R) / 2) * renderer.getPixelRatio();
+  _cr.setFromMatrixColumn(camera.matrixWorld, 0);
+  _cu.setFromMatrixColumn(camera.matrixWorld, 1);
   for (const grp of Object.values(pgroups)) {
-    grp.mat.uniforms.uScale.value = sc;
     let w = 0;
     for (const q of grp.list) {
       q.V.particle_age += dt;
@@ -394,17 +411,39 @@ function stepParticles(dt) {
       q.v.y += (q.acc[1] - q.v.y * q.drag) * dt;
       q.v.z += (q.acc[2] - q.v.z * q.drag) * dt;
       q.p.addScaledVector(q.v, dt);
+      q.rot += q.rotRate * dt;
       if (q.collide && q.p.y < 0.05) { q.p.y = 0.05; q.v.y = Math.abs(q.v.y) * 0.25; q.v.x *= 0.6; q.v.z *= 0.6; }
+      // sumbu quad sesuai facing_camera_mode
+      if (q.face === "emitter_transform_xz") { _r.set(1, 0, 0); _u.set(0, 0, 1); }
+      else if (q.face === "rotate_y" || q.face === "lookat_y") { _u.set(0, 1, 0); _r.set(_cr.x, 0, _cr.z).normalize(); }
+      else if (q.face === "lookat_direction" && q.v.lengthSq() > 1e-4) {
+        _r.copy(q.v).normalize();
+        _t.copy(camera.position).sub(q.p);
+        _u.crossVectors(_r, _t).normalize();
+      } else { _r.copy(_cr); _u.copy(_cu); }
+      if (q.rot) {
+        const a = q.rot * D2R, ca = Math.cos(a), sa = Math.sin(a);
+        _t.copy(_r).multiplyScalar(ca).addScaledVector(_u, sa);
+        _u.multiplyScalar(ca).addScaledVector(_r, -sa);
+        _r.copy(_t);
+      }
+      const sx = Math.max(0, pval(q.size[0], q.V)), sy = Math.max(0, pval(q.size[1], q.V));
+      const p = q.p;
+      const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
+      corners.forEach(([a, b], k) => {
+        grp.pos.set([p.x + _r.x * sx * a + _u.x * sy * b, p.y + _r.y * sx * a + _u.y * sy * b, p.z + _r.z * sx * a + _u.z * sy * b], (w * 4 + k) * 3);
+      });
+      const U = q.uv, TW = U.texture_width, TH = U.texture_height;
+      const u0 = U.uv[0] / TW, v0 = U.uv[1] / TH, u1 = (U.uv[0] + U.uv_size[0]) / TW, v1 = (U.uv[1] + U.uv_size[1]) / TH;
+      grp.uv.set([u0, v0, u1, v0, u1, v1, u0, v1], w * 8);
       const c = tintOf(q.tint, q.V);
-      grp.pos.set([q.p.x, q.p.y, q.p.z], w * 3);
-      grp.size[w] = 2 * Math.max(0, pval(q.size, q.V));
-      grp.col.set([c[0], c[1], c[2], c[3] ?? 1], w * 4);
-      grp.uv.set(q.uv, w * 2);
+      const cc = [c[0], c[1], c[2], c[3] ?? 1];
+      grp.col.set([...cc, ...cc, ...cc, ...cc], w * 16);
       grp.list[w++] = q;
     }
     grp.list.length = w;
-    for (const k of ["position", "psize", "pcolor", "puv"]) grp.g.attributes[k].needsUpdate = true;
-    grp.g.setDrawRange(0, w);
+    for (const k of ["position", "pcolor", "uv"]) grp.g.attributes[k].needsUpdate = true;
+    grp.g.setDrawRange(0, w * 6);
   }
 }
 
@@ -440,12 +479,18 @@ function boltPath(a, b, c, seg = 8) {
 }
 const alive = (i) => !((state.stumps | state.burnt) & (1 << i));
 const BODY = V3(0, 0, 0);
+const gnd = (p) => V3(p.x, 0.06, p.z);
+const darker = (c, k = 0.45) => c.map((x) => x * k);
+function spikeRing(c0, r, n, c) {
+  for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + Math.random() * 0.4; emit("spike", V3(c0.x + Math.cos(a) * r, 1.2, c0.z + Math.sin(a) * r), c); }
+}
 let alt4 = 0, alt5 = 0;
 const SPELLS = [
   (i) => { // Ignis
     const from = mouthOf(i, targetCenter()), dir = targetCenter().sub(from).normalize();
     emit("flash", from, col(i));
     repeat(6, 2, (wave) => {
+      for (let j = 0; j < 2; j++) emit("jet", from, col(i), dir);
       for (let d = 0.8; d <= 11; d += 1.1) {
         const s = 0.2 + d * 0.16, p = from.clone().addScaledVector(dir, d);
         emit("flame", V3(p.x + rnd(-s, s), p.y + rnd(-s, s), p.z + rnd(-s, s)), col(i));
@@ -453,27 +498,32 @@ const SPELLS = [
       }
       const end = from.clone().addScaledVector(dir, 11);
       emit("smoke", end, col(i));
-      if (wave === 5) { emit("burst", end, col(i)); scatter("ember", end, 1, col(i), 3); }
+      if (wave === 5) { emit("burst", end, col(i)); emit("streak", end, col(i)); scatter("ember", end, 1, col(i), 3); emit("decal", gnd(end), darker(col(i), 0.35)); }
     });
   },
   (i) => { // Glacies
     const spot = targetFeet();
     line("spark", mouthOf(i, targetCenter()), up(spot, 0.3), col(i), 0.8);
+    emit("rune", gnd(spot), col(i));
     repeat(3, 4, (k) => { emit("ring", up(spot, 0.1), col(i)); emit("frost", up(spot, 0.1), col(i)); ring("spark", up(spot, 0.1), 2.2 - k * 0.4, col(i), 12); });
     later(12, () => {
       for (let y = 0; y < 3.2; y += 0.5) emit("burst", up(spot, y), col(i));
       for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; for (let y = 0; y < 1.8; y += 0.45) emit("spark", V3(spot.x + Math.cos(a) * 1.2, 0.3 + y, spot.z + Math.sin(a) * 1.2), col(i)); }
       emit("shard", up(spot, 1), col(i)); emit("shard", up(spot, 2), col(i)); emit("flash", up(spot, 1), col(i)); emit("frost", up(spot, 0.3), col(i));
+      emit("spike", up(spot, 1.2), col(i)); spikeRing(spot, 1.3, 6, col(i)); later(3, () => spikeRing(spot, 2.2, 8, col(i)));
+      emit("decal", gnd(spot), darker(col(i), 0.6)); emit("streak", up(spot, 1), col(i));
     });
   },
   (i) => { // Fulgur
     const spot = targetFeet(), hp = headPos(i);
     boltPath(mouthOf(i, targetCenter()), up(hp, 6), col(i), 4);
+    emit("rune", gnd(spot), col(i)); later(10, () => emit("rune", gnd(spot), col(i)));
     repeat(4, 5, (k) => { ring("spark", up(spot, 0.1), 2.5 - k * 0.5, col(i), 12); emit("bolt", up(spot, 0.2), col(i)); });
     later(20, () => {
       const sky = up(spot, 16);
       boltPath(sky, spot, col(i)); boltPath(sky, spot, WHITE, 6);
       emit("flash", up(spot, 1), col(i)); emit("burst", up(spot, 0.5), col(i)); emit("shockwave", up(spot, 0.2), col(i)); emit("ring", up(spot, 0.1), col(i));
+      emit("streak", up(spot, 0.5), col(i)); emit("streak", up(spot, 0.5), WHITE); emit("crack", gnd(spot), darker(col(i), 0.8));
       later(3, () => scatter("bolt", up(spot, 0.6), 1.5, col(i), 6));
     });
   },
@@ -483,8 +533,9 @@ const SPELLS = [
       const t = k / 10, p = from.clone().lerp(spot, t); p.y += Math.sin(t * Math.PI) * 3;
       emit("burst", p, col(i)); emit("bubble", p, col(i)); emit("drop", p, col(i));
     });
-    later(10, () => { emit("flash", up(spot, 0.5), col(i)); emit("ring", up(spot, 0.1), col(i)); emit("drop", up(spot, 0.4), col(i)); emit("drop", up(spot, 0.4), col(i)); });
-    repeat(3, 20, () => later(10, () => {
+    later(10, () => { emit("flash", up(spot, 0.5), col(i)); emit("ring", up(spot, 0.1), col(i)); emit("drop", up(spot, 0.4), col(i)); emit("drop", up(spot, 0.4), col(i)); emit("streak", up(spot, 0.4), col(i)); emit("decal", gnd(spot), darker(col(i), 0.5)); });
+    repeat(3, 20, (pulse) => later(10, () => {
+      if (pulse > 0) emit("decal", gnd(V3(spot.x + rnd(-1, 1), 0, spot.z + rnd(-1, 1))), darker(col(i), 0.5));
       for (let k = 0; k < 7; k++) emit("mist", V3(spot.x + rnd(-2.5, 2.5), rnd(0, 1.2), spot.z + rnd(-2.5, 2.5)), col(i));
       scatter("bubble", up(spot, 0.4), 2, col(i), 3);
     }));
@@ -492,13 +543,15 @@ const SPELLS = [
   (i) => { // Terra: bergantian hantaman tanah dan lempar batu
     if (alt4++ % 2 === 0) {
       emit("shockwave", up(BODY, 0.2), col(i)); emit("ring", up(BODY, 0.15), col(i));
+      emit("crack", gnd(BODY), darker(col(i), 0.7)); emit("rune_big", gnd(BODY), darker(col(i), 0.8));
+      later(2, () => spikeRing(BODY, 4.5, 7, col(i))); later(5, () => spikeRing(BODY, 6.5, 9, col(i)));
       for (let r = 1; r <= 7; r += 1.5) later(r, () => { ring("dust", up(BODY, 0.2), r, col(i), Math.round(4 + r)); ring("rock", up(BODY, 0.3), r, col(i), Math.round(3 + r * 0.8)); });
       return;
     }
     const to = targetCenter(), from = mouthOf(i, to), lift = Math.min(4, from.distanceTo(to) * 0.2);
     emit("rock", from, col(i));
     repeat(7, 1, (k) => { const t = (k + 1) / 7, p = from.clone().lerp(to, t); p.y += Math.sin(t * Math.PI) * lift; emit("burst", p, col(i)); emit("dust", p, col(i)); });
-    later(6, () => { emit("rock", to, col(i)); emit("rock", to, col(i)); emit("dust", targetFeet(), col(i)); });
+    later(6, () => { emit("rock", to, col(i)); emit("rock", to, col(i)); emit("dust", up(to, -0.7), col(i)); emit("streak", to, col(i)); emit("crack", gnd(to), darker(col(i), 0.7)); });
   },
   (i) => { // Aqua: bergantian menyembuhkan kepala lain dan menyemprot
     const others = heads.map((_, k) => k).filter((k) => k !== i && alive(k));
@@ -506,22 +559,26 @@ const SPELLS = [
       const w = others[Math.floor(Math.random() * others.length)], wc = headPos(w);
       line("spark", mouthOf(i, wc), wc, col(i), 0.4);
       repeat(10, 1, (k) => { const a = k * 0.9; emit("spark", V3(wc.x + Math.cos(a) * 1.1, wc.y - 1 + k * 0.25, wc.z + Math.sin(a) * 1.1), col(i)); emit("bubble", V3(wc.x - Math.cos(a) * 1.1, wc.y - 1 + k * 0.25, wc.z - Math.sin(a) * 1.1), col(i)); });
-      emit("ring", wc, col(i)); later(10, () => emit("burst", wc, WHITE));
+      emit("ring", wc, col(i)); emit("rune_tri", wc, col(i)); later(10, () => { emit("burst", wc, WHITE); emit("streak", wc, col(i)); });
       return;
     }
     const to = targetCenter(), from = mouthOf(i, to);
-    repeat(4, 2, () => { line("drop", from, to, col(i), 0.9); line("mist", from, to, col(i), 1.6); });
-    later(4, () => { emit("drop", to, col(i)); emit("drop", to, col(i)); emit("ring", to, col(i)); emit("bubble", to, col(i)); });
+    const wdir = to.clone().sub(from).normalize();
+    repeat(4, 2, () => { emit("jet", from, col(i), wdir); line("drop", from, to, col(i), 0.9); line("mist", from, to, col(i), 1.6); });
+    later(4, () => { emit("drop", to, col(i)); emit("drop", to, col(i)); emit("ring", to, col(i)); emit("bubble", to, col(i)); emit("streak", to, col(i)); emit("decal", gnd(to), darker(col(i), 0.6)); });
   },
   (i) => { // Umbra
     line("spark", mouthOf(i, targetCenter()), targetCenter(), col(i), 1.2);
-    emit("flash", up(BODY, 3), col(i)); emit("shockwave", up(BODY, 0.6), col(i));
+    emit("flash", up(BODY, 3), col(i)); emit("shockwave", up(BODY, 0.6), col(i)); emit("streak", up(BODY, 3), col(i)); emit("crack", gnd(BODY), col(i));
     later(3, () => emit("shockwave", up(BODY, 1.6), col(i)));
     for (let r = 2; r <= 14; r += 4) later(r / 2, () => ring("spark", up(BODY, 0.6), r, col(i), 8 + r));
   },
 ];
 function chargeFx(i) {
   const T = DATA.chargeTicks[i];
+  emit("rune_tri", mouthOf(i, targetCenter()), col(i));
+  if (i === 6) emit("rune_big", gnd(BODY), col(i));
+  if (i === 4) emit("rune", gnd(BODY), col(i));
   repeat(Math.ceil(T / 2), 2, (k) => {
     if (!alive(i)) return;
     const m = mouthOf(i, targetCenter());
@@ -544,21 +601,24 @@ function castHead(i) {
   later(T, () => { if (alive(i)) SPELLS[i](i); });
 }
 const FX = {
-  sever(i) { const w = stumpPos(i); emit("flash", w, BLOOD); emit("burst", w, BLOOD); for (let k = 0; k < 3; k++) emit("drop", w, BLOOD); emit("shard", w, col(i)); emit("shard", w, col(i)); emit("ring", w, col(i)); repeat(4, 5, () => emit("drop", w, BLOOD)); },
+  sever(i) { const w = stumpPos(i); emit("flash", w, BLOOD); emit("burst", w, BLOOD); emit("streak", w, BLOOD); for (let k = 0; k < 3; k++) emit("drop", w, BLOOD); emit("shard", w, col(i)); emit("shard", w, col(i)); emit("ring", w, col(i)); repeat(4, 5, () => emit("drop", w, BLOOD)); },
   regrow(i) { const w = headPos(i); line("spark", stumpPos(i), w, col(i), 0.5); emit("flash", w, col(i)); emit("burst", w, col(i)); emit("burst", w, WHITE); emit("shard", w, col(i)); emit("ring", w, col(i)); scatter("spark", w, 1.2, col(i), 8); },
   burn(i) { const w = stumpPos(i); emit("flash", w, col(0)); repeat(6, 4, (k) => { emit("flame", w); emit("ember", w); if (k % 2 === 0) emit("smoke", up(w, 0.5)); }); },
   ultimate() {
+    emit("rune_big", gnd(BODY), col(6)); later(15, () => emit("rune_big", gnd(BODY), col(6)));
+    heads.forEach((_, s) => alive(s) && emit("rune_tri", headPos(s), col(s)));
     repeat(6, 5, (k) => { emit("vortex", up(BODY, 0.4 + k * 0.5), col(6)); heads.forEach((_, s) => alive(s) && emit("charge", headPos(s), col(s))); });
     heads.forEach((h, s) => { if (alive(s)) h.castUntil = state.t + 2.2; });
     later(30, () => {
       emit("flash", up(BODY, 6), col(6)); emit("flash", up(BODY, 6), WHITE);
+      emit("crack", gnd(BODY), col(6)); for (let k = 0; k < 3; k++) emit("streak", up(BODY, 4 + k * 2), col(k * 3)); spikeRing(BODY, 8, 12, col(6));
       for (let k = 0; k < 3; k++) later(k * 3, () => emit("shockwave", up(BODY, 0.3 + k), col(6)));
       for (let k = 0; k < 7; k++) later(k * 2, () => ring("burst", up(BODY, 6), 3 + k * 2, col(k), 14));
       heads.forEach((_, s) => { if (alive(s)) { emit("burst", headPos(s), col(s)); emit("ring", headPos(s), col(s)); } });
     });
   },
   death() {
-    emit("flash", up(BODY, 5), WHITE); emit("shockwave", up(BODY, 0.3), col(6));
+    emit("flash", up(BODY, 5), WHITE); emit("shockwave", up(BODY, 0.3), col(6)); emit("rune_big", gnd(BODY), col(6)); emit("crack", gnd(BODY), col(6));
     for (let k = 0; k < 7; k++) later(k * 3, () => { const p = V3(rnd(-2, 2), 3 + rnd(0, 6), rnd(-2, 2)); emit("burst", p, col(k)); emit("shard", p, col(k)); emit("ring", p, col(k)); });
     later(24, () => { for (let k = 0; k < 6; k++) emit("smoke", V3(rnd(-3, 3), rnd(0, 4), rnd(-3, 3))); emit("dust", up(BODY, 0.2)); });
   },
@@ -639,7 +699,7 @@ function frame() {
     P: (k) => ({ "mineadd:stumps": state.stumps, "mineadd:burnt": state.burnt, "mineadd:rage": state.rage }[k] ?? 0),
     V: {},
   };
-  animate(body, bodyEnt.scripts.animate.map((n) => bodyEnt.animations[n]), bodyCtx);
+  animate(body, animList(bodyEnt, bodyCtx), bodyCtx);
   applyVisibility(body, bodyRC, bodyCtx);
 
   heads.forEach((h, i) => {
@@ -661,13 +721,14 @@ function frame() {
     }
     h.cast = state.t < h.castUntil ? 1 : 0;
     const ctx = {
-      Q: { life_time: state.t + i * 0.37 },
+      Q: { life_time: state.t + h.born, delta_time: dt },
       P: (k) => ({ "mineadd:element": i, "mineadd:yaw": h.yaw, "mineadd:pitch": h.pitch, "mineadd:cast": h.cast }[k] ?? 0),
-      V: {},
+      V: h.V,
     };
+    runPre(headEnt, ctx);
     const key = textureKeyFor(headEnt, headRC, ctx);
     if (key !== h.texKey) { setMaterial(h.model, material(key)); h.texKey = key; }
-    animate(h.model, headEnt.scripts.animate.map((n) => headEnt.animations[n]), ctx);
+    animate(h.model, animList(headEnt, ctx), ctx);
   });
   runFx();
   stepParticles(dt);
@@ -679,6 +740,7 @@ resize();
 frame();
 window.__cam = (p) => { camera.position.set(p[0], p[1], p[2]); controls.target.set(0, 5, 0); controls.update(); };
 window.__cast = castHead;
+window.__heads = heads;
 window.__fx = FX;
 window.__ready = true;
 }
