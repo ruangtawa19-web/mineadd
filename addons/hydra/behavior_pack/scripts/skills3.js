@@ -723,7 +723,7 @@ const aqua = [
       for (const e of enemies) {
         if (!isAlive(e) || hitIds.has(e.id)) continue;
         const rel = sub(e.location, f);
-        if (Math.abs(rel.x * dir.x + rel.z * dir.z) > 1.4 * A || Math.abs(rel.x * -dir.z + rel.z * dir.x) > 6 * A) continue;
+        if (Math.abs(rel.x * dir.x + rel.z * dir.z) > 1.4 * A || Math.abs(rel.x * -dir.z + rel.z * dir.x) > 7 * A) continue;
         hitIds.add(e.id);
         hit(e, 9 * power, head, DC.drowning);
         safe("tsunami", () => e.applyKnockback({ x: dir.x * 4, z: dir.z * 4 }, 0.9));
