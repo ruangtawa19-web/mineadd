@@ -256,24 +256,26 @@ renderer.shadowMap.enabled = true;
 view.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d0b14);
-scene.fog = new THREE.Fog(0x0d0b14, 30, 70);
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-camera.position.set(-15, 10, -19);
+const S = DATA.scale || 1;
+scene.fog = new THREE.Fog(0x0d0b14, 30 * S, 80 * S);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
+camera.position.set(-15 * S, 10 * S, -19 * S);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 5, 0);
+controls.target.set(0, 5 * S, 0);
 controls.enableDamping = true;
 scene.add(new THREE.HemisphereLight(0xd8d0ff, 0x1a1626, 0.7));
 const sun = new THREE.DirectionalLight(0xffffff, 0.8);
 sun.position.set(-8, 16, -10);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
+Object.assign(sun.shadow.camera, { left: -14 * S, right: 14 * S, top: 14 * S, bottom: -14 * S, far: 120 * S });
+sun.position.multiplyScalar(S);
 scene.add(sun);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x1c1a24 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160 * S, 160 * S), new THREE.MeshLambertMaterial({ color: 0x1c1a24 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
-const grid = new THREE.GridHelper(80, 80, 0x2e2a3c, 0x262233);
+const grid = new THREE.GridHelper(Math.round(160 * S), Math.round(160 * S), 0x2e2a3c, 0x262233);
 grid.position.y = 0.01;
 scene.add(grid);
 
@@ -286,7 +288,8 @@ const hydra = new THREE.Group();
 hydra.add(body.root);
 scene.add(hydra);
 
-const state = { stumps: 0, burnt: 0, rage: 0, walk: false, auto: true, play: true, speed: 1, t: 0, dist: 0 };
+const bodyV = {};
+const state = { act: 0, actUntil: 0, stumps: 0, burnt: 0, rage: 0, walk: false, auto: true, play: true, speed: 1, t: 0, dist: 0 };
 const heads = DATA.heads.map((h, i) => {
   const ctx0 = { Q: {}, P: (k) => (k === "mineadd:element" ? i : 0), V: {} };
   const m = buildModel(DATA.geometry[pick(headEnt, headRC, "geometry", ctx0, "geometry")]);
@@ -456,11 +459,11 @@ const WHITE = [1, 1, 1], BLOOD = [0.45, 0.02, 0.05];
 const col = (i) => DATA.heads[i].rgb;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const up = (p, dy) => p.clone().setY(p.y + dy);
-function stumpPos(i) { const s = DATA.seats[i]; const p = V3(-s[0] * 0.4, 5.4, -(2.6 + (s[2] - 2.4) * 0.4)); return hydra.localToWorld(p); }
-function headPos(i) { const p = V3(0, 0, 0); heads[i].model.root.getWorldPosition(p); p.y += 0.6; return p; }
+function stumpPos(i) { const s = DATA.seats[i].map((x) => x / S); const p = V3(-s[0] * 0.4, 5.4, -(2.6 + (s[2] - 2.4) * 0.4)).multiplyScalar(S); return hydra.localToWorld(p); }
+function headPos(i) { const p = V3(0, 0, 0); heads[i].model.root.getWorldPosition(p); p.y += 0.6 * S; return p; }
 function targetCenter() { return up(dummy.position, 0); }
 function targetFeet() { return dummy.position.clone().setY(0); }
-function mouthOf(i, to) { const b = headPos(i); return b.clone().add(to.clone().sub(b).normalize().multiplyScalar(1.3)); }
+function mouthOf(i, to) { const b = headPos(i); return b.clone().add(to.clone().sub(b).normalize().multiplyScalar(1.3 * S)); }
 function line(id, a, b, c, step = 0.7) {
   const d = b.clone().sub(a), len = d.length(); d.normalize();
   for (let s = 0; s <= len; s += step) emit(id, a.clone().addScaledVector(d, s), c);
@@ -544,8 +547,8 @@ const SPELLS = [
     if (alt4++ % 2 === 0) {
       emit("shockwave", up(BODY, 0.2), col(i)); emit("ring", up(BODY, 0.15), col(i));
       emit("crack", gnd(BODY), darker(col(i), 0.7)); emit("rune_big", gnd(BODY), darker(col(i), 0.8));
-      later(2, () => spikeRing(BODY, 4.5, 7, col(i))); later(5, () => spikeRing(BODY, 6.5, 9, col(i)));
-      for (let r = 1; r <= 7; r += 1.5) later(r, () => { ring("dust", up(BODY, 0.2), r, col(i), Math.round(4 + r)); ring("rock", up(BODY, 0.3), r, col(i), Math.round(3 + r * 0.8)); });
+      later(2, () => spikeRing(BODY, 4.5 * S, 7 + 2 * S, col(i))); later(5, () => spikeRing(BODY, 6.5 * S, 9 + 3 * S, col(i)));
+      for (let r = S; r <= 7 * S; r += 1.5 * S) later(r, () => { ring("dust", up(BODY, 0.2), r, col(i), Math.round(4 + r)); ring("rock", up(BODY, 0.3), r, col(i), Math.round(3 + r * 0.8)); });
       return;
     }
     const to = targetCenter(), from = mouthOf(i, to), lift = Math.min(4, from.distanceTo(to) * 0.2);
@@ -569,9 +572,9 @@ const SPELLS = [
   },
   (i) => { // Umbra
     line("spark", mouthOf(i, targetCenter()), targetCenter(), col(i), 1.2);
-    emit("flash", up(BODY, 3), col(i)); emit("shockwave", up(BODY, 0.6), col(i)); emit("streak", up(BODY, 3), col(i)); emit("crack", gnd(BODY), col(i));
+    emit("flash", up(BODY, 3 * S), col(i)); emit("shockwave", up(BODY, 0.6), col(i)); emit("streak", up(BODY, 3 * S), col(i)); emit("crack", gnd(BODY), col(i));
     later(3, () => emit("shockwave", up(BODY, 1.6), col(i)));
-    for (let r = 2; r <= 14; r += 4) later(r / 2, () => ring("spark", up(BODY, 0.6), r, col(i), 8 + r));
+    for (let r = 2; r <= 14 * S; r += 4) later(r / 2, () => ring("spark", up(BODY, 0.6), r, col(i), 8 + r));
   },
 ];
 function chargeFx(i) {
@@ -594,33 +597,36 @@ function chargeFx(i) {
   });
   return T;
 }
+function bodyAct(kind, ticks) { state.act = 0; runFx(); later(0, () => { state.act = kind; state.actUntil = state.t + ticks / 20; }); }
 function castHead(i) {
   if (!alive(i)) return;
   const T = chargeFx(i);
-  heads[i].castUntil = state.t + (T + 15) / 20;
+  heads[i].castUntil = state.t + (T + 25) / 20;
+  if (i === 6) bodyAct(1, 36);
+  if (i === 4 && alt4 % 2 === 0) bodyAct(2, 22);
   later(T, () => { if (alive(i)) SPELLS[i](i); });
 }
 const FX = {
-  sever(i) { const w = stumpPos(i); emit("flash", w, BLOOD); emit("burst", w, BLOOD); emit("streak", w, BLOOD); for (let k = 0; k < 3; k++) emit("drop", w, BLOOD); emit("shard", w, col(i)); emit("shard", w, col(i)); emit("ring", w, col(i)); repeat(4, 5, () => emit("drop", w, BLOOD)); },
-  regrow(i) { const w = headPos(i); line("spark", stumpPos(i), w, col(i), 0.5); emit("flash", w, col(i)); emit("burst", w, col(i)); emit("burst", w, WHITE); emit("shard", w, col(i)); emit("ring", w, col(i)); scatter("spark", w, 1.2, col(i), 8); },
+  sever(i) { bodyAct(3, 20); const w = stumpPos(i); emit("flash", w, BLOOD); emit("burst", w, BLOOD); emit("streak", w, BLOOD); for (let k = 0; k < 3; k++) emit("drop", w, BLOOD); emit("shard", w, col(i)); emit("shard", w, col(i)); emit("ring", w, col(i)); repeat(4, 5, () => emit("drop", w, BLOOD)); },
+  regrow(i) { bodyAct(1, 36); const w = headPos(i); line("spark", stumpPos(i), w, col(i), 0.5); emit("flash", w, col(i)); emit("burst", w, col(i)); emit("burst", w, WHITE); emit("shard", w, col(i)); emit("ring", w, col(i)); scatter("spark", w, 1.2, col(i), 8); },
   burn(i) { const w = stumpPos(i); emit("flash", w, col(0)); repeat(6, 4, (k) => { emit("flame", w); emit("ember", w); if (k % 2 === 0) emit("smoke", up(w, 0.5)); }); },
-  ultimate() {
+  ultimate() { bodyAct(1, 40);
     emit("rune_big", gnd(BODY), col(6)); later(15, () => emit("rune_big", gnd(BODY), col(6)));
     heads.forEach((_, s) => alive(s) && emit("rune_tri", headPos(s), col(s)));
-    repeat(6, 5, (k) => { emit("vortex", up(BODY, 0.4 + k * 0.5), col(6)); heads.forEach((_, s) => alive(s) && emit("charge", headPos(s), col(s))); });
+    repeat(6, 5, (k) => { emit("vortex", up(BODY, (0.4 + k * 0.5) * S), col(6)); heads.forEach((_, s) => alive(s) && emit("charge", headPos(s), col(s))); });
     heads.forEach((h, s) => { if (alive(s)) h.castUntil = state.t + 2.2; });
     later(30, () => {
-      emit("flash", up(BODY, 6), col(6)); emit("flash", up(BODY, 6), WHITE);
-      emit("crack", gnd(BODY), col(6)); for (let k = 0; k < 3; k++) emit("streak", up(BODY, 4 + k * 2), col(k * 3)); spikeRing(BODY, 8, 12, col(6));
+      emit("flash", up(BODY, 6 * S), col(6)); emit("flash", up(BODY, 6 * S), WHITE);
+      emit("crack", gnd(BODY), col(6)); for (let k = 0; k < 3; k++) emit("streak", up(BODY, (4 + k * 2) * S), col(k * 3)); spikeRing(BODY, 8 * S, 12 + 4 * S, col(6));
       for (let k = 0; k < 3; k++) later(k * 3, () => emit("shockwave", up(BODY, 0.3 + k), col(6)));
-      for (let k = 0; k < 7; k++) later(k * 2, () => ring("burst", up(BODY, 6), 3 + k * 2, col(k), 14));
+      for (let k = 0; k < 7; k++) later(k * 2, () => ring("burst", up(BODY, 6 * S), (3 + k * 2) * S, col(k), 14));
       heads.forEach((_, s) => { if (alive(s)) { emit("burst", headPos(s), col(s)); emit("ring", headPos(s), col(s)); } });
     });
   },
   death() {
-    emit("flash", up(BODY, 5), WHITE); emit("shockwave", up(BODY, 0.3), col(6)); emit("rune_big", gnd(BODY), col(6)); emit("crack", gnd(BODY), col(6));
-    for (let k = 0; k < 7; k++) later(k * 3, () => { const p = V3(rnd(-2, 2), 3 + rnd(0, 6), rnd(-2, 2)); emit("burst", p, col(k)); emit("shard", p, col(k)); emit("ring", p, col(k)); });
-    later(24, () => { for (let k = 0; k < 6; k++) emit("smoke", V3(rnd(-3, 3), rnd(0, 4), rnd(-3, 3))); emit("dust", up(BODY, 0.2)); });
+    emit("flash", up(BODY, 5 * S), WHITE); emit("shockwave", up(BODY, 0.3), col(6)); emit("rune_big", gnd(BODY), col(6)); emit("crack", gnd(BODY), col(6));
+    for (let k = 0; k < 7; k++) later(k * 3, () => { const p = V3(rnd(-2, 2) * S, (3 + rnd(0, 6)) * S, rnd(-2, 2) * S); emit("burst", p, col(k)); emit("shard", p, col(k)); emit("ring", p, col(k)); });
+    later(24, () => { for (let k = 0; k < 6; k++) emit("smoke", V3(rnd(-3, 3) * S, rnd(0, 4) * S, rnd(-3, 3) * S)); emit("dust", up(BODY, 0.2)); });
   },
 };
 function runFx() {
@@ -692,13 +698,16 @@ function frame() {
   state.t += dt;
   if (state.walk) state.dist += dt * 2.2;
   const a = state.t * 0.5;
-  dummy.position.set(Math.sin(a) * 9, 0.9, -Math.cos(a) * 9 - 2);
+  dummy.position.set(Math.sin(a) * 9 * S, 0.9, -Math.cos(a) * 9 * S - 2 * S);
 
   const bodyCtx = {
     Q: { life_time: state.t, modified_distance_moved: state.dist, modified_move_speed: state.walk ? 1 : 0 },
-    P: (k) => ({ "mineadd:stumps": state.stumps, "mineadd:burnt": state.burnt, "mineadd:rage": state.rage }[k] ?? 0),
-    V: {},
+    P: (k) => ({ "mineadd:stumps": state.stumps, "mineadd:burnt": state.burnt, "mineadd:rage": state.rage, "mineadd:act": state.act }[k] ?? 0),
+    V: bodyV,
   };
+  bodyCtx.Q.delta_time = dt;
+  if (state.act && state.t > state.actUntil) state.act = 0;
+  runPre(bodyEnt, bodyCtx);
   animate(body, animList(bodyEnt, bodyCtx), bodyCtx);
   applyVisibility(body, bodyRC, bodyCtx);
 
@@ -738,7 +747,7 @@ function frame() {
 }
 resize();
 frame();
-window.__cam = (p) => { camera.position.set(p[0], p[1], p[2]); controls.target.set(0, 5, 0); controls.update(); };
+window.__cam = (p) => { camera.position.set(p[0] * S, p[1] * S, p[2] * S); controls.target.set(0, 5 * S, 0); controls.update(); };
 window.__cast = castHead;
 window.__heads = heads;
 window.__fx = FX;

@@ -48,6 +48,10 @@ Ini sengaja meniru mitos Hydra Lerna (Herakles membakar leher supaya kepala tida
 
 Model diubah lewat `tools/gen_assets.py` (posisi seat, leher, kepala, tubuh), lalu jalankan lagi `build_preview.py`.
 
+## Ukuran
+
+Ukuran diatur oleh satu angka `SCALE` di `tools/gen_assets.py` (1 = kira-kira sebesar ender dragon, sekarang 2). Setelah diganti, jalankan `python3 tools/gen_assets.py`: geometry, posisi animasi, seat dan hitbox di `hydra.json`/`hydra_head.json`, serta `behavior_pack/scripts/scale.js` (dipakai jangkauan sihir dan efek) ikut menyesuaikan. Catatan: makin besar, makin sulit hydra berjalan di medan tidak rata, dan kepala makin jauh dari jangkauan pedang.
+
 ## Animasi
 
 - Leher terdiri dari 11 ruas berantai, jadi bisa melengkung. Tiap kepala punya animasi idle sendiri (`idle_<elemen>`) sesuai sifatnya: Ignis gelisah dan sesekali menggeram, Glacies kaku dan menatap dengan kepala miring, Fulgur berkedut dan melirik tiba-tiba, Venenum meliuk seperti kobra dengan kepala tetap mengunci sasaran, Terra berat dan merunduk berjaga, Aqua mengalir seperti rumput laut, Umbra tenang dengan pandangan datar. Pengaturannya ada di `PERSONA` di `tools/gen_assets.py`.

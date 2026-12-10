@@ -1,4 +1,7 @@
 // Semua angka penyeimbang ada di sini. Ubah di sini dulu sebelum menyentuh logika.
+import { SCALE } from "./scale.js";
+
+export { SCALE };
 
 export const IDS = {
   body: "mineadd:hydra",
@@ -7,11 +10,14 @@ export const IDS = {
   hydraFamily: "mineadd_hydra",
 };
 
+export const ACT = { none: 0, roar: 1, stomp: 2, flinch: 3 };
+
 export const PROP = {
   // tubuh
   stumps: "mineadd:stumps", // bitmask leher yang putus dan belum dibakar
   burnt: "mineadd:burnt", // bitmask leher yang sudah dibakar (tidak bisa tumbuh lagi)
   rage: "mineadd:rage", // 0..3, naik setiap kali ada kepala yang tumbuh lagi
+  act: "mineadd:act", // animasi reaksi tubuh: 0 tidak ada, 1 raung, 2 hentak, 3 tersentak
   // kepala
   element: "mineadd:element",
   slot: "mineadd:slot",
@@ -27,7 +33,7 @@ export const BALANCE = {
   boostPerGen: 5,
   maxGen: 3,
   /** Jarak pandang kepala untuk mencari target. */
-  senseRange: 28,
+  senseRange: 22 + 6 * SCALE,
   /** Seberapa sering otak kepala berpikir (tick). */
   thinkInterval: 5,
   /** Detik jeda awal setelah hydra muncul sebelum mulai menyerang. */
@@ -104,7 +110,7 @@ export const HEADS = [
  * Posisi seat kepala relatif ke tubuh. Harus sama persis dengan urutan seat
  * di behavior_pack/entities/hydra.json.
  */
-export const SEATS = [
+const BASE_SEATS = [
   { x: -5.6, y: 7.6, z: 2.4 },
   { x: 5.6, y: 7.6, z: 2.4 },
   { x: -3.8, y: 9.2, z: 4.0 },
@@ -114,12 +120,15 @@ export const SEATS = [
   { x: 0.0, y: 11.4, z: 3.8 },
 ];
 
+/** Seat dalam blok, sudah dikali SCALE (sama dengan hydra.json yang ditulis gen_assets.py). */
+export const SEATS = BASE_SEATS.map((s) => ({ x: s.x * SCALE, y: s.y * SCALE, z: s.z * SCALE }));
+
 /**
  * Semua ID di bawah sudah dicek ada di sound_definitions.json vanilla (bedrock-samples 1.26.70).
  * playLayered memutar semuanya sekaligus dengan pitch sedikit diacak supaya tidak monoton.
  */
 /** Pangkal leher di punggung (tempat leher putus/dibakar). Harus sama dengan neck_base() di tools/gen_assets.py. */
-export const STUMPS = SEATS.map((s) => ({ x: s.x * 0.4, y: 5.4, z: 2.6 + (s.z - 2.4) * 0.4 }));
+export const STUMPS = BASE_SEATS.map((s) => ({ x: s.x * 0.4 * SCALE, y: 5.4 * SCALE, z: (2.6 + (s.z - 2.4) * 0.4) * SCALE }));
 
 export const SFX = {
   roar: ["mob.enderdragon.growl", "mob.ravager.roar"],

@@ -50,6 +50,7 @@ def main():
     for m in re.finditer(r'name: "(\w+)",\s*title: "([^"]+)",\s*color: \{ red: ([\d.]+), green: ([\d.]+), blue: ([\d.]+)', config):
         r, g, b = (int(float(x) * 255) for x in m.group(3, 4, 5))
         heads.append({"name": m.group(1), "title": m.group(2), "css": f"rgb({r},{g},{b})", "rgb": [float(x) for x in m.group(3, 4, 5)]})
+    scale = float(re.search(r"SCALE = ([\d.]+)", open(os.path.join(BP, "scripts", "scale.js"), encoding="utf-8").read()).group(1))
     m = re.search(r"CHARGE_TICKS = \[([\d, ]+)\]", config)
     charge_ticks = [int(x) for x in m.group(1).split(",")]
 
@@ -65,7 +66,7 @@ def main():
             with open(os.path.join(RP, t + ".png"), "rb") as f:
                 sheets[t] = "data:image/png;base64," + base64.b64encode(f.read()).decode()
 
-    data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks}
+    data = {"geometry": geometry, "animations": animations, "render_controllers": rcs, "entities": entities, "textures": textures, "seats": seats, "heads": heads, "particles": particles, "sheets": sheets, "chargeTicks": charge_ticks, "scale": scale}
     html = open(os.path.join(HERE, "preview_template.html"), encoding="utf-8").read()
     html = html.replace("/*DATA*/null", json.dumps(data, separators=(",", ":")).replace("</", "<\\/"))
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)

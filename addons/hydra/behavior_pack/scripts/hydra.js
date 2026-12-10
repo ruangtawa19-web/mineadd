@@ -1,5 +1,5 @@
 import { EquipmentSlot, system, world } from "@minecraft/server";
-import { BALANCE, CORE_SLOT, HEADS, IDS, PROP, SEATS, SFX, STUMPS } from "./config.js";
+import { ACT, BALANCE, CORE_SLOT, HEADS, IDS, PROP, SCALE, SEATS, SFX, STUMPS } from "./config.js";
 import { FX, SPELLS, canCast, charge, sevenfoldRoar } from "./spells.js";
 import {
   actionBar,
@@ -123,6 +123,7 @@ function adopt(body) {
   if (hydras.has(body.id)) return;
   const raw = body.getDynamicProperty(STATE_KEY);
   const loaded = typeof raw === "string";
+  safe("act reset", () => body.setProperty(PROP.act, ACT.none));
   /** @type {Hydra} */
   const h = {
     body,
@@ -174,6 +175,16 @@ function recheckHeads(h) {
 
 // ---------------------------------------------------------------- putus, tumbuh, bakar
 
+/** Mainkan animasi reaksi tubuh (lihat ACT). Kembali ke 0 setelah `ticks`. */
+function bodyAct(h, kind, ticks) {
+  const token = (h.actToken = (h.actToken ?? 0) + 1);
+  safe("act", () => h.body.setProperty(PROP.act, kind));
+  system.runTimeout(() => {
+    if (h.actToken !== token || !isAlive(h.body)) return;
+    safe("act off", () => h.body.setProperty(PROP.act, ACT.none));
+  }, ticks);
+}
+
 function onHeadDied(info) {
   const h = hydras.get(info.bodyId);
   if (!h || !isAlive(h.body)) return;
@@ -183,6 +194,7 @@ function onHeadDied(info) {
   const where = localToWorld(h.body.location, h.body.getRotation().y, STUMPS[slot]);
   playLayered(dim, SFX.sever, where, 3, 0.8);
   FX.sever(dim, where, slot);
+  if (slot !== CORE_SLOT) bodyAct(h, ACT.flinch, 20);
 
   if (slot === CORE_SLOT) {
     killHydra(h);
@@ -205,7 +217,8 @@ function regrow(h, slot) {
   const dim = h.body.dimension;
   playLayered(dim, SFX.regrow, head.location, 4, 0.8);
   const stump = localToWorld(h.body.location, h.body.getRotation().y, STUMPS[slot]);
-  FX.regrow(dim, stump, { x: head.location.x, y: head.location.y + 0.6, z: head.location.z }, slot);
+  bodyAct(h, ACT.roar, 36);
+  FX.regrow(dim, stump, { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z }, slot);
   actionBar(dim, h.body.location, `§4${HEADS[slot].title} tumbuh kembali, lebih kuat! §7(rage ${Math.min(3, h.state.regrows)})`);
   save(h);
 }
@@ -244,7 +257,7 @@ function checkCore(h) {
   const core = h.heads[CORE_SLOT];
   if (isAlive(core)) safe("expose", () => core?.triggerEvent("mineadd:become_core_exposed"));
   playLayered(h.body.dimension, SFX.coreExposed, h.body.location, 5, 0.8);
-  if (isAlive(core) && core) FX.coreExposed(h.body.dimension, { x: core.location.x, y: core.location.y + 0.6, z: core.location.z });
+  if (isAlive(core) && core) FX.coreExposed(h.body.dimension, { x: core.location.x, y: core.location.y + 0.6 * SCALE, z: core.location.z });
   actionBar(h.body.dimension, h.body.location, "§d§lKepala Abadi kehilangan perlindungannya! §r§fSerang Umbra sekarang!");
 }
 
@@ -330,7 +343,7 @@ function look(h, slot, head, target) {
   let yaw = 0;
   let pitch = 0;
   if (target) {
-    const from = { x: head.location.x, y: head.location.y + 0.6, z: head.location.z };
+    const from = { x: head.location.x, y: head.location.y + 0.6 * SCALE, z: head.location.z };
     const to = { x: target.location.x, y: target.location.y + 1, z: target.location.z };
     yaw = clamp(wrapDeg(yawTo(from, to) - head.getRotation().y), -80, 80);
     pitch = clamp(pitchTo(from, to), -50, 60);
@@ -389,6 +402,7 @@ function think(h) {
   if (isAlive(core) && severed >= 3 && h.ultCooldown === 0 && enemies.length > 0) {
     h.ultCooldown = 20 * 45;
     actionBar(body.dimension, body.location, "§5§lUmbra: RAUNGAN TUJUH!");
+    bodyAct(h, ACT.roar, 40);
     sevenfoldRoar(h, enemies);
     for (let s = 0; s < 7; s++) h.cd[s] = 20 + s * 4;
   }
@@ -420,7 +434,9 @@ function think(h) {
     castsThisTick++;
     h.cd[s] = Math.floor(HEADS[s].cooldown * rageMul * rand(0.85, 1.15));
     const wait = safe("charge", () => charge(ctx)) ?? 0;
-    h.castTicks[s] = wait + 15;
+    h.castTicks[s] = wait + 25;
+    if (s === 6) bodyAct(h, ACT.roar, 36);
+    if (s === 4 && enemies.some((e) => isAlive(e) && distance(e.location, body.location) < 7 * SCALE)) bodyAct(h, ACT.stomp, 22);
     safe("cast on", () => head.setProperty(PROP.cast, true));
     // serangan keluar setelah charge; target dicek ulang karena bisa sudah mati/kabur
     system.runTimeout(() => {

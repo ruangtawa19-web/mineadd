@@ -47,7 +47,10 @@
      "variable.cast_t = query.property('mineadd:cast') ? variable.cast_t + query.delta_time : 0;",
      "variable.h0 = math.clamp(variable.cast_t / variable.ct, 0, 1);",
      "variable.hold = variable.h0 * variable.h0 * (3 - 2 * variable.h0) * (1 - math.clamp((variable.cast_t - variable.ct) / 0.12, 0, 1));",
-     "variable.strike = math.clamp((variable.cast_t - variable.ct) / 0.1, 0, 1) * (1 - math.clamp((variable.cast_t - variable.ct - 0.25) / 0.45, 0, 1));"
+     "variable.sh = (query.property('mineadd:element') == 0 ? 0.6 : (query.property('mineadd:element') == 1 ? 0.25 : (query.property('mineadd:element') == 2 ? 0.2 : (query.property('mineadd:element') == 3 ? 0.3 : (query.property('mineadd:element') == 4 ? 0.3 : (query.property('mineadd:element') == 5 ? 0.45 : 0.4))))));",
+     "variable.since = variable.cast_t - variable.ct;",
+     "variable.strike = math.clamp(variable.since / 0.1, 0, 1) * (1 - math.clamp((variable.since - variable.sh) / 0.45, 0, 1));",
+     "variable.whip = variable.since > 0 ? math.exp(-variable.since * 3.5) : 0;"
     ],
     "animate": [
      "look",
