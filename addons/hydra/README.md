@@ -99,6 +99,10 @@ Tiap skill tubuh punya animasi sendiri (property `mineadd:act` 6..10): Lompatan 
 
 **Rapalan skill besar:** skill khusus dirapal 1 detik lebih lama dengan lingkaran sihir raksasa di depan mulut, energi tersedot dari sekitar, lingkaran besar di tanah, dan badan meraung. Aqua & Venenum memakai `waterWall` (ombak setinggi badan Hydra), `geyserColumn` (semburan ~30 blok), dan `toxicCloud` (kabut racun raksasa) di giant.js.
 
+**Petir tebal:** semua petir (`boltPath` di spells.js) kini memakai `giantBolt` (giant.js): ruas billboard tebal berinti putih + cahaya warna, bercabang, berkedip. Halilintar = sambaran tebal ~8 blok dari ketinggian ~140 blok. Partikel per tick justru turun (puncak Fulgur dari ~267 ke ~70).
+
+**Preview:** tombol "Mata pemain" melihat dari ketinggian mata pemain (FOV 70) di belakang target, supaya skala sama dengan di game.
+
 **Kualitas efek:** bawaan ULTRA (lapisan tambahan di tiap benturan, tanda bahaya, dan rapal). Untuk HP yang berat: `/scriptevent mineadd:hydra_fx normal`; kembali dengan `/scriptevent mineadd:hydra_fx ultra`. Tersimpan di dunia.
 
 Hampir semua serangan area punya tanda peringatan di tanah sebelum kena. Semua skill ini tetap ikut kunci "1 serangan besar sekaligus". Kepadatan partikel tidak dikurangi; petir yang banyak digambar bergantian beberapa tick supaya beban per tick lebih rata. Preview browser belum memuat 40 skill ini (hanya sihir utama, skill kedua, kombo, Gerhana).

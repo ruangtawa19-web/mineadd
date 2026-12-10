@@ -359,6 +359,12 @@ def giant():
     giant_particle("mineadd:hydra_rain", "streak", {}, size=("variable.size", "variable.size * 0.09"), color=HOT + ["0.95"], **rain_common)
     giant_particle("mineadd:hydra_rain_shard", "shard", {}, size=("variable.size * 0.55", "variable.size * 0.28"), color=TINT + ["1"], **rain_common)
     giant_particle("mineadd:hydra_rain_fire", "orb", {}, size=("variable.size * 0.8", "variable.size * 0.35"), color=["1", "math.lerp(0.9, 0.35, variable.particle_random_1)", "0.15", "1"], **rain_common)
+    # petir tebal: satu ruas = satu billboard memanjang searah variable.dir sepanjang variable.len, tebal variable.w (berkedip)
+    beam = dict(shape=("point", 0, ["variable.dir.x", "variable.dir.y", "variable.dir.z"]), speed="0.05", lifetime="variable.life", facing="lookat_direction")
+    giant_particle("mineadd:hydra_beam", "orb", {}, size=("variable.len * 0.62", f"variable.w * (0.55 + math.random(0, 0.45)) * (1 - {AGE} * 0.6)"),
+                   color=["1", "1", "1", f"1 - math.pow({AGE}, 3)"], **beam)
+    giant_particle("mineadd:hydra_beam_glow", "orb", {}, size=("variable.len * 0.75", f"variable.w * 4 * (1 - {AGE} * 0.5)"),
+                   color=TINT + [f"0.65 * (1 - {AGE})"], **beam)
     # rapalan besar: lingkaran sihir raksasa menghadap kamera di depan mulut, membesar & berputar selama variable.life
     giant_particle("mineadd:hydra_sigil", "rune2", {}, size=(f"variable.size * math.min(1, {AGE} * 5)",) * 2, lifetime="variable.life", spin="120",
                    color=HOT[:2] + [HOT[2], f"math.min(1, (1 - {AGE}) * 5)"])

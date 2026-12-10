@@ -177,3 +177,48 @@ export function toxicCloud(dim, c, R, color, secs) {
   }
   big(dim, "mineadd:hydra_cloud", { x: c.x, y: c.y + 2, z: c.z }, color, { radius: R, rate: 70, life: secs, size: 1.5 + SCALE * 0.7 });
 }
+
+/**
+ * Petir tebal dari a ke b: jalur zig-zag dari ruas-ruas billboard tebal (inti putih + cahaya warna), dengan cabang.
+ * Jauh lebih sedikit partikel daripada rangkaian titik, tapi terlihat seperti sambaran sungguhan.
+ * w = tebal inti (blok); 0 = otomatis dari panjang.
+ */
+export function giantBolt(dim, a, b, color, w = 0, segs = 0, branches = 2, life = 0.28) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.5) return;
+  const width = w || Math.min(4, 1 + len * 0.04);
+  const n = segs || Math.max(4, Math.min(12, Math.round(len / 5)));
+  const jit = len * 0.07;
+  let prev = a;
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const p = i === n ? b : { x: a.x + dx * t + rand(-jit, jit), y: a.y + dy * t + rand(-jit, jit) * 0.4, z: a.z + dz * t + rand(-jit, jit) };
+    segment(dim, prev, p, color, width, life);
+    if (branches > 0 && i < n && Math.random() < branches / n) {
+      const q = { x: p.x + rand(-1, 1) * len * 0.18, y: p.y - len * rand(0.05, 0.15), z: p.z + rand(-1, 1) * len * 0.18 };
+      segment(dim, p, q, color, width * 0.45, life * 0.8);
+    }
+    prev = p;
+  }
+}
+
+function segment(dim, p, q, color, w, life) {
+  const d = { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z };
+  const len = Math.hypot(d.x, d.y, d.z) || 1;
+  const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 };
+  const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
+  for (const id of ["mineadd:hydra_beam", "mineadd:hydra_beam_glow"]) {
+    try {
+      const m = new MolangVariableMap();
+      m.setColorRGBA("variable.color", color);
+      m.setVector3("variable.dir", dir);
+      m.setFloat("variable.len", len);
+      m.setFloat("variable.w", w);
+      m.setFloat("variable.life", life);
+      dim.spawnParticle(id, mid, m);
+    } catch {
+      // abaikan
+    }
+  }
+}

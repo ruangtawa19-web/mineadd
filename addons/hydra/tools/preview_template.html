@@ -47,6 +47,7 @@ input[type=range]{flex:1;accent-color:var(--acc)}
       <button id="play" aria-pressed="true">Animasi jalan</button>
       <button id="walk" aria-pressed="false">Berjalan</button>
       <button id="auto" aria-pressed="true">Kepala otomatis</button>
+      <button id="eye" aria-pressed="false">Mata pemain</button>
     </div>
     <h2>Efek</h2>
     <div class="row">
@@ -953,6 +954,7 @@ function syncButtons() {
     el.querySelector('[data-act=burn]').setAttribute("aria-pressed", String(!!(state.burnt & (1 << i))));
   });
 }
+document.getElementById("eye").addEventListener("click", () => { state.eye = !state.eye; setPressed("eye", state.eye); if (!state.eye) window.__cam([10, 6, 14]); });
 for (const id of ["play", "walk", "auto"]) {
   document.getElementById(id).addEventListener("click", () => { state[id] = !state[id]; setPressed(id, state[id]); });
 }
@@ -1025,7 +1027,15 @@ function frame() {
   });
   runFx();
   stepParticles(dt);
-  controls.update();
+  dummy.visible = !state.eye;
+  if (state.eye) {
+    // kamera setinggi mata pemain, sedikit di belakang boneka target, menatap Hydra: skala seperti di game
+    const back = dummy.position.clone().sub(hydra.position).setY(0).normalize();
+    // pemain berdiri ~14 blok di belakang target, jadi serangan ke target dan Hydra sama-sama terlihat
+    camera.position.set(dummy.position.x + back.x * 14, 1.62, dummy.position.z + back.z * 14);
+    camera.lookAt((hydra.position.x + dummy.position.x) / 2, 3 * S, (hydra.position.z + dummy.position.z) / 2);
+    if (camera.fov !== 70) { camera.fov = 70; camera.updateProjectionMatrix(); }
+  } else { if (camera.fov !== 45) { camera.fov = 45; camera.updateProjectionMatrix(); } controls.update(); }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -1043,6 +1053,8 @@ window.__skill3 = castSkill3;
 window.__bodySkill = castBodySkill;
 window.__body = bodyMove;
 window.__pstat = () => ({ t: state.t.toFixed(2), q: fxq.length, g: Object.fromEntries(Object.entries(pgroups).map(([k, g]) => [k.split("|")[0], g.list.length])), big: Object.values(pgroups).flatMap((g) => g.list).filter((q) => q.V.size).slice(0, 3).map((q) => [q.V.size, q.p.y.toFixed(1), pval(q.size[0], q.V).toFixed(1)]) });
+window.__eye = (v = true) => { state.eye = v; setPressed("eye", v); };
+
 window.__ready = true;
 }
 </script>

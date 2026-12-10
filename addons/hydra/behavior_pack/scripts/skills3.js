@@ -5,7 +5,7 @@
 import { EntityDamageCause as DC } from "@minecraft/server";
 import { ACT, HEADS, IDS, SCALE, VANILLA as V } from "./config.js";
 import { pillar, scar } from "./scar.js";
-import { big, cataclysm, geyserColumn, giantProjectile, skyRain, toxicCloud, waterWall, within } from "./giant.js";
+import { big, cataclysm, geyserColumn, giantBolt, giantProjectile, skyRain, toxicCloud, waterWall, within } from "./giant.js";
 import {
   A,
   P,
@@ -361,21 +361,28 @@ const fulgur = [
     const { head, enemies, power } = ctx;
     const dim = head.dimension;
     let p = mouth(head, t);
-    playLayered(dim, ["beacon.activate", "respawn_anchor.charge"], p, 3, 1.2);
-    // bola melayang mengejar pelan, menyetrum yang dekat tiap 10 tick
-    repeat(24, 3, (i) => {
-      if (isAlive(t)) p = add(p, scale(normalize(sub(center(t), p)), 0.6 * A));
-      fx(dim, P.bolt, p, color(2));
-      fx(dim, P.charge, p, color(2));
-      if (i % 3 === 0) {
-        for (const e of inside(enemies, p, 2.2 * A)) {
-          boltPath(dim, p, center(e), WHITE, 3);
+    playLayered(dim, ["beacon.activate", "respawn_anchor.charge", "mob.warden.sonic_charge"], p, 6, 0.8);
+    // bola plasma raksasa (lebar ~12 blok) melayang mengejar, menyambar semua yang dekat dengan petir tebal
+    const S2 = 1.2 * SCALE;
+    repeat(36, 2, (i) => {
+      if (isAlive(t)) p = add(p, scale(normalize(sub(center(t), p)), 0.45 * A));
+      big(dim, "mineadd:hydra_meteor", p, color(2), { size: S2 * (0.85 + Math.random() * 0.3) });
+      big(dim, "mineadd:hydra_meteor_glow", p, color(2), { size: S2 });
+      // busur listrik liar di permukaan bola
+      if (i % 2 === 0) giantBolt(dim, p, add(p, { x: rand(-1, 1) * S2 * 2, y: rand(-1, 1) * S2 * 2, z: rand(-1, 1) * S2 * 2 }), color(2), 0.5, 3, 0);
+      if (i % 5 === 0) {
+        for (const e of inside(enemies, p, 3.5 * A)) {
+          giantBolt(dim, p, center(e), color(2), 0.9, 5, 1);
           hit(e, 3 * power, head, DC.lightning);
         }
-        playLayered(dim, ["ambient.weather.lightning.impact"], p, 1.5, 1.5);
+        playLayered(dim, ["ambient.weather.lightning.impact"], p, 4, 1.2);
       }
     });
-    later(72, () => blast(dim, p, 1.5 * A, color(2), "thunder"));
+    later(72, () => {
+      cataclysm(dim, p, 3.5 * A, color(2), "thunder");
+      for (let k = 0; k < 6; k++) giantBolt(dim, p, { x: p.x + rand(-1, 1) * 5 * A, y: p.y - 2, z: p.z + rand(-1, 1) * 5 * A }, color(2), 0.8, 5, 1);
+      for (const e of inside(enemies, p, 3.5 * A)) hit(e, 8 * power, head, DC.lightning);
+    });
     return true;
   } },
   { name: "Jaring Petir", run(ctx) {
@@ -416,14 +423,16 @@ const fulgur = [
     if (!t) return false;
     const { hydra, head, enemies, power } = ctx;
     const dim = head.dimension;
-    const pts = pointsAlong(hydra.body.location, t.location, 2 * A, 5 * A).slice(0, 12);
-    barrage(dim, pts, 3, 12, 0.9 * A, color(2), (p, k) => {
-      boltPath(dim, { x: p.x, y: p.y + 12 * A, z: p.z }, p, k % 2 ? WHITE : color(2), 5);
+    const pts = pointsAlong(hydra.body.location, t.location, 2.5 * A, 6 * A).slice(0, 12);
+    skyRain(dim, t.location, 6 * A, 3, { red: 0.7, green: 0.8, blue: 1, alpha: 1 }, "streak", 0.3);
+    barrage(dim, pts, 3, 12, 1.4 * A, color(2), (p, k) => {
+      giantBolt(dim, { x: p.x + rand(-3, 3), y: p.y + 26 * A, z: p.z + rand(-3, 3) }, p, color(2), 3.2, 10, 2);
+      if (k % 3 === 0) cataclysm(dim, p, 2 * A, color(2));
       fx(dim, P.flash, flat(p, 1), color(2));
       fx(dim, P.crack, ground(p), darker(color(2), 0.8));
       if (k % 2 === 0) playLayered(dim, ["ambient.weather.lightning.impact"], p, 3, 1);
       if (k % 3 === 0) scar(dim, p, 0.8 * A, "thunder", 0.7);
-      for (const e of inside(enemies, p, 1.1 * A)) hit(e, 5 * power, head, DC.lightning);
+      for (const e of inside(enemies, p, 1.5 * A)) hit(e, 5 * power, head, DC.lightning);
     });
     return true;
   } },
@@ -462,7 +471,9 @@ const fulgur = [
     playLayered(dim, ["beacon.activate", "ambient.weather.thunder"], spot, 5, 0.6);
     repeat(4, 10, () => warn(dim, spot, R, RED));
     later(40, () => {
-      for (let k = 0; k < 4; k++) later(k, () => boltPath(dim, { x: spot.x + rand(-1, 1), y: spot.y + 20 * A, z: spot.z + rand(-1, 1) }, spot, k % 2 ? WHITE : color(2), 8));
+      // satu sambaran raksasa (tebal ~4 blok) + 3 sambaran pengiring
+      giantBolt(dim, { x: spot.x, y: spot.y + 40 * A, z: spot.z }, spot, color(2), 8, 12, 4, 0.5);
+      for (let k = 0; k < 3; k++) later(k + 1, () => giantBolt(dim, { x: spot.x + rand(-8, 8) * A, y: spot.y + 30 * A, z: spot.z + rand(-8, 8) * A }, spot, color(2), 3, 10, 2));
       cataclysm(dim, spot, R, color(2), "thunder");
       playLayered(dim, ["ambient.weather.thunder", "ambient.weather.lightning.impact", "random.explode"], spot, 6, 0.6);
       shake(dim, spot, 14 * A, 0.8, 0.8);

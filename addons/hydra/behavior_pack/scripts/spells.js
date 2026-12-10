@@ -1,5 +1,5 @@
 import { FXQ } from "./util.js";
-import { big, cataclysm, geyserColumn, giantProjectile, skyRain, toxicCloud, within } from "./giant.js";
+import { big, cataclysm, geyserColumn, giantBolt, giantProjectile, skyRain, toxicCloud, within } from "./giant.js";
 import { EntityDamageCause, system } from "@minecraft/server";
 import { pillar, scar } from "./scar.js";
 import { CHARGE_TICKS, HEADS, PARTICLES, SCALE, SFX, VANILLA as V } from "./config.js";
@@ -298,18 +298,8 @@ function iceSpike(ctx) {
 
 /** Garis petir zig-zag dari a ke b. */
 function boltPath(dim, a, b, c, segments = 8) {
-  let prev = a;
-  for (let i = 1; i <= segments; i++) {
-    const t = i / segments;
-    const jitter = i === segments ? 0 : 0.9;
-    const p = {
-      x: a.x + (b.x - a.x) * t + rand(-jitter, jitter),
-      y: a.y + (b.y - a.y) * t,
-      z: a.z + (b.z - a.z) * t + rand(-jitter, jitter),
-    };
-    tintedLine(dim, P.bolt, prev, p, c, 0.45);
-    prev = p;
-  }
+  // petir tebal (giant.js): inti putih + cahaya warna elemen, bercabang
+  giantBolt(dim, a, b, c, 0, Math.max(3, segments), segments >= 6 ? 2 : 1);
 }
 
 /** 2 Fulgur: tandai titik, 1 detik kemudian petir jatuh. Pemain yang lincah bisa kabur. */
@@ -329,8 +319,8 @@ function lightning(ctx) {
   skyRain(dim, spot, 4 * A, 2.2, { red: 0.7, green: 0.8, blue: 1, alpha: 1 }, "streak", 0.5);
   later(20, () => {
     const sky = { x: spot.x, y: spot.y + 16 * A, z: spot.z };
-    boltPath(dim, sky, spot, color(slot));
-    boltPath(dim, sky, spot, WHITE, 6);
+    giantBolt(dim, { x: spot.x, y: spot.y + 30 * A, z: spot.z }, spot, color(slot), 5, 12, 3, 0.45);
+    cataclysm(dim, spot, 2.8 * A, color(slot));
     tinted(dim, P.flash, flat(spot, 1), color(slot));
     tinted(dim, P.burst, flat(spot, 0.5), color(slot));
     tinted(dim, P.shockwave, flat(spot, 0.2), color(slot));
@@ -351,7 +341,7 @@ function lightning(ctx) {
         const a = Math.random() * Math.PI * 2;
         const r = (1.5 + Math.random() * 2.5) * A;
         const p = { x: spot.x + Math.cos(a) * r, y: spot.y, z: spot.z + Math.sin(a) * r };
-        boltPath(dim, { x: p.x, y: p.y + 14 * A, z: p.z }, p, k % 2 ? WHITE : color(slot), 6);
+        giantBolt(dim, { x: p.x, y: p.y + 24 * A, z: p.z }, p, color(slot), 2.6, 9, 2);
         tinted(dim, P.flash, flat(p, 1), color(slot));
         tinted(dim, P.crack, ground(p), darker(color(slot), 0.8));
         vanilla(dim, V.boom, flat(p, 0.5));
