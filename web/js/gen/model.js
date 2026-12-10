@@ -12,6 +12,7 @@ export const PART_TYPES = {
   tangan: "Tangan",
   ekor: "Ekor",
   sayap: "Sayap",
+  moncong: "Moncong + rahang (di tiap kepala)",
   tanduk: "Tanduk (di tiap kepala)",
   tentakel: "Tentakel",
   duri: "Duri punggung",
@@ -36,15 +37,31 @@ export const TEMPLATES = {
     parts: [P("kepala", 1, 8, 7, 8), P("kaki", 4, 3, 8, 3, 1, "second"), P("ekor", 1, 2, 2, 5, 3), P("mata", 2, 1, 1, 1, 1, "accent")],
   },
   naga: {
-    label: "Naga berleher banyak (pola Hydra)",
+    label: "Naga bersayap",
+    body: { w: 16, h: 13, d: 26, upright: false },
+    parts: [
+      P("leher", 1, 7, 6, 6, 5),
+      P("kepala", 1, 9, 7, 9),
+      P("moncong", 1, 7, 4, 8),
+      P("kaki", 4, 5, 6, 6, 2, "second"),
+      P("sayap", 2, 10, 1, 20, 3, "second"),
+      P("ekor", 1, 7, 6, 6, 8),
+      P("tanduk", 2, 2, 3, 2, 3, "accent"),
+      P("mata", 1, 2, 2, 1, 1, "accent"),
+      P("duri", 7, 2, 3, 3, 1, "accent"),
+    ],
+  },
+  hydra: {
+    label: "Hydra (leher banyak)",
     body: { w: 20, h: 14, d: 28, upright: false },
     parts: [
       P("leher", 3, 6, 6, 6, 5),
-      P("kepala", 3, 8, 7, 10),
+      P("kepala", 3, 8, 7, 9),
+      P("moncong", 1, 6, 4, 6),
       P("kaki", 4, 6, 10, 6, 1, "second"),
       P("ekor", 1, 6, 6, 8, 5),
       P("tanduk", 2, 2, 3, 2, 2, "accent"),
-      P("mata", 2, 2, 1, 1, 1, "accent"),
+      P("mata", 1, 2, 2, 1, 1, "accent"),
       P("duri", 6, 2, 3, 2, 1, "accent"),
     ],
   },
@@ -124,8 +141,9 @@ export function assemble(spec) {
   }));
   const get = (t) => parts.find((p) => p.type === t && p.count > 0);
   const bones = [];
-  const bone = (name, parent, pivot) => {
+  const bone = (name, parent, pivot, rot) => {
     const b = { name, parent, pivot: pivot.map(r), cubes: [] };
+    if (rot) b.rot = rot;
     bones.push(b);
     return b;
   };
@@ -173,9 +191,15 @@ export function assemble(spec) {
       let parent = "body";
       for (let s = 0; s < legs.seg; s++) {
         const yTop = lift - s * legs.h;
+        // paha lebih tebal dari betis (kaki berotot)
+        const thick = legs.seg > 1 && s === 0 ? 2 : 0;
         const b = bone(`leg${i}_${s}`, parent, [x, yTop, z]);
-        cube(b, x - legs.w / 2, yTop - legs.h, z - legs.d / 2, legs.w, legs.h, legs.d, legs.color, "leg");
-        if (boss && s === legs.seg - 1) cube(b, x - legs.w / 2 - 0.5, 0, z - legs.d / 2 - 1, legs.w + 1, 1, 1, "accent", "claw");
+        cube(b, x - legs.w / 2 - thick / 2, yTop - legs.h, z - legs.d / 2 - thick / 2, legs.w + thick, legs.h, legs.d + thick, legs.color, "leg");
+        if (s === legs.seg - 1 && (hi || legs.seg > 1)) {
+          // telapak + cakar di depan
+          cube(b, x - legs.w / 2, 0, z - legs.d / 2 - 2, legs.w, 2, 2, legs.color, "foot");
+          for (let t = 0; t < Math.max(2, Math.floor(legs.w / 2)); t++) cube(b, x - legs.w / 2 + t * 2, 0, z - legs.d / 2 - 3, 1, 1, 1, "tooth", "claw");
+        }
         parent = b.name;
       }
     }
@@ -253,7 +277,8 @@ export function assemble(spec) {
   // ---------- leher + kepala ----------
   const necks = get("leher");
   const headP = get("kepala");
-  const heads = []; // {bone, x, y, z, w, h, d}
+  const snout = get("moncong");
+  const heads = []; // {bone, x, y, z, w, h, d, snout}
   const neckCount = necks ? necks.count : 0;
   const headCount = necks ? neckCount : headP ? headP.count : 0;
   const hw = headP ? headP.w : 6;
@@ -268,33 +293,53 @@ export function assemble(spec) {
     let y = upright ? top : lift + h * 0.7;
     let z = upright ? 0 : bz;
     if (necks) {
-      y = lift + h - necks.h / 2;
+      y = lift + h - necks.h;
       z = bz + necks.d / 2;
       const lean = spreadN === 1 ? 0 : (i - (spreadN - 1) / 2) / ((spreadN - 1) / 2 || 1);
       for (let s = 0; s < necks.seg; s++) {
-        const k = boss ? 1 - s * 0.04 : 1;
-        const nw = Math.max(1, necks.w * k);
-        const b = bone(`neck${i}_${s}`, parent, [x, y, z]);
-        cube(b, x - nw / 2, y, z - necks.d / 2, nw, necks.h, necks.d, necks.color, "neck");
-        if (boss) cube(b, x - 1, y + necks.h, z - 1, 2, 2, 2, "accent", "spike");
+        // leher melengkung seperti huruf S: awalnya maju, lalu naik, ujungnya maju lagi ke kepala
+        const t = necks.seg === 1 ? 0.5 : s / (necks.seg - 1);
+        const rise = spreadN === 1 ? 0.35 + Math.sin(t * Math.PI) * 0.45 : 0.85;
+        const fwd = spreadN === 1 ? 0.8 - Math.sin(t * Math.PI) * 0.35 : 0.35;
+        const k = 1 - s * (spreadN === 1 ? 0.06 : boss ? 0.04 : 0);
+        const nw = Math.max(2, necks.w * k);
+        const nh = Math.max(2, necks.h * k);
+        const b = bone(`neck${i}_${s}`, parent, [x, y + nh / 2, z]);
+        cube(b, x - nw / 2, y, z - necks.d / 2, nw, nh, necks.d, necks.color, "neck");
+        if (hi) cube(b, x - nw / 2 + 1, y - 1, z - necks.d / 2, Math.max(1, nw - 2), 1, necks.d, "second", "belly");
+        if (boss || get("duri")) cube(b, x - 0.5, y + nh, z - 1, 1, s % 2 === 0 ? 2 : 1, 2, "accent", "spike");
         parent = b.name;
-        y += necks.h * 0.9;
-        z -= necks.d * 0.3;
+        y += necks.h * rise;
+        z -= necks.d * fwd;
         x += lean * necks.w * 0.45;
       }
     }
     const hy = upright && !necks ? top : y;
     const hz = upright && !necks ? -hd / 2 : z - hd / 2;
-    const hb = bone(`head${i}`, parent, [x, hy, z]);
+    const hb = bone(`head${i}`, parent, [x, hy + hh / 2, hz + hd]);
     cube(hb, x - hw / 2, hy, hz, hw, hh, hd, headP ? headP.color : "main", "head");
-    if (hi) {
+    if (snout) {
+      // moncong panjang di depan kepala + rahang bawah + gigi + lubang hidung
+      const sw = Math.min(snout.w, hw), sh = Math.min(snout.h, hh), sd = snout.d;
+      const jh = Math.max(1, Math.floor(hh / 3));
+      const sy = hy + jh;
+      cube(hb, x - sw / 2, sy, hz - sd, sw, sh, sd, headP ? headP.color : "main", "snout");
+      cube(hb, x - sw / 2 + 0.5, hy, hz - sd + 1, sw - 1, jh, sd + hd - 2, "second", "jaw");
+      for (let t = 0; t < Math.max(2, Math.floor(sd / 2)); t++) {
+        cube(hb, x - sw / 2, sy - 1, hz - sd + 1 + t * 2, 1, 1, 1, "tooth", "tooth");
+        cube(hb, x + sw / 2 - 1, sy - 1, hz - sd + 1 + t * 2, 1, 1, 1, "tooth", "tooth");
+      }
+      cube(hb, x - sw / 2 + 1, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
+      cube(hb, x + sw / 2 - 2, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
+      if (hi) cube(hb, x - sw / 2, sy + sh, hz - sd + 2, sw, 1, Math.max(1, sd - 3), "main", "ridge");
+    } else if (hi) {
       // rahang + gigi
       const jh = Math.max(1, Math.floor(hh / 3));
       cube(hb, x - hw / 2 + 1, hy - jh, hz - 1, Math.max(1, hw - 2), jh, Math.max(2, hd - 2), "second", "jaw");
       for (let t = 0; t < Math.max(1, Math.floor((hw - 2) / 2)); t++) cube(hb, x - hw / 2 + 1 + t * 2, hy - 1, hz - 1, 1, 1, 1, "tooth", "tooth");
     }
-    if (boss) cube(hb, x - hw / 2, hy + hh - 1, hz - 1, hw, 1, 1, "accent", "brow");
-    heads.push({ bone: hb, x, y: hy, z: hz, w: hw, h: hh, d: hd });
+    if (boss || snout) cube(hb, x - hw / 2 - 0.5, hy + hh - 2, hz - 0.5, hw + 1, 1, 3, "accent", "brow");
+    heads.push({ bone: hb, x, y: hy, z: hz, w: hw, h: hh, d: hd, snout: Boolean(snout) });
   }
 
   // kalau tidak ada kepala, mata/tanduk menempel di badan bagian depan
@@ -304,6 +349,14 @@ export function assemble(spec) {
   const eyes = get("mata");
   if (eyes) {
     anchors.forEach((a, hi2) => {
+      if (a.snout) {
+        // kepala naga: mata di sisi kiri-kanan, dekat depan atas
+        for (const sg of [-1, 1]) {
+          const ex = sg < 0 ? a.x - a.w / 2 - eyes.d : a.x + a.w / 2;
+          cube(a.bone, ex, a.y + a.h - 2 - eyes.h, a.z + 1, eyes.d, eyes.h, eyes.w, "eye", `eye${hi2}`);
+        }
+        return;
+      }
       for (let e = 0; e < eyes.count; e++) {
         const n = eyes.count;
         const ex = a.x - a.w / 2 + ((a.w * (e + 0.5)) / n) - eyes.w / 2;
@@ -321,7 +374,7 @@ export function assemble(spec) {
         const n = horns.count;
         let x = n === 1 ? a.x : a.x - a.w / 2 + horns.w / 2 + ((a.w - horns.w) * i) / (n - 1);
         let y = a.y + a.h;
-        let z = a.z + a.d / 2;
+        let z = a.snout ? a.z + a.d - horns.d : a.z + a.d / 2;
         const sgn = x < a.x ? -1 : x > a.x ? 1 : 0;
         let parent = a.bone.name;
         const segs = horns.seg + (boss ? 1 : 0);
@@ -331,9 +384,16 @@ export function assemble(spec) {
           const b = bone(`horn${k}_${i}_${s}`, parent, [x, y, z]);
           cube(b, x - tw / 2, y, z - tw / 2, tw, horns.h, tw, horns.color, "horn");
           parent = b.name;
-          y += horns.h;
-          x += sgn * 1;
-          z += 1;
+          if (a.snout) {
+            // tanduk naga melengkung ke belakang
+            y += horns.h * 0.6;
+            z += horns.h * 0.9;
+            x += sgn * 0.5;
+          } else {
+            y += horns.h;
+            x += sgn * 1;
+            z += 1;
+          }
         }
       }
     });
@@ -348,12 +408,17 @@ export function assemble(spec) {
       let z = -bz;
       let parent = "body";
       for (let s = 0; s < tail.seg; s++) {
-        const k = Math.max(0.35, 1 - s * 0.15);
+        const k = Math.max(0.3, 1 - s * (tail.seg >= 6 ? 0.1 : 0.15));
         const tw = Math.max(1, tail.w * k);
         const th = Math.max(1, tail.h * k);
         const b = bone(`tail${i}_${s}`, parent, [x, y, z]);
         cube(b, x - tw / 2, y - th / 2, z, tw, th, tail.d, tail.color, "tail");
-        if (boss) cube(b, x - 0.5, y + th / 2, z + 1, 1, 2, 1, "accent", "spike");
+        if (boss || (get("duri") && s < tail.seg - 1)) cube(b, x - 0.5, y + th / 2, z + 1, 1, s % 2 === 0 ? 2 : 1, 2, "accent", "spike");
+        if (hi && tail.seg >= 6 && s === tail.seg - 1) {
+          // sirip ujung ekor (sekop)
+          cube(b, x - 3, y - 0.5, z + 1, 6, 1, tail.d, "accent", "fin");
+          cube(b, x - 2, y - 0.5, z + tail.d, 4, 1, 2, "accent", "fin");
+        }
         parent = b.name;
         z += tail.d;
         y -= th * 0.25;
@@ -362,21 +427,32 @@ export function assemble(spec) {
   }
 
   // ---------- sayap ----------
+  // Sayap naga: tulang lengan di depan (warna aksen), selaput di belakangnya makin ke ujung makin pendek,
+  // jari-jari tulang menyusur selaput. Pangkal sayap diangkat ~30 derajat.
   const wings = get("sayap");
   if (wings) {
+    const big = wings.d >= 10;
     for (let i = 0; i < wings.count; i++) {
       const sgn = i % 2 === 0 ? -1 : 1;
       const pair = Math.floor(i / 2);
       let x = sgn * (w / 2);
       const y = top - 1 - pair * 2;
-      const z = bz + 1 + pair * wings.d * 0.6;
+      const z = bz + (big ? d * 0.18 : 1) + pair * wings.d * 0.6;
       let parent = "body";
       for (let s = 0; s < wings.seg; s++) {
-        const k = Math.max(0.5, 1 - s * 0.2);
+        const k = big ? Math.max(0.4, 1 - s * 0.22) : Math.max(0.5, 1 - s * 0.2);
         const wd = Math.max(1, wings.d * k);
-        const b = bone(`wing${i}_${s}`, parent, [x, y, z]);
-        cube(b, sgn < 0 ? x - wings.w : x, y, z, wings.w, wings.h, wd, wings.color, "wing");
-        if (hi) cube(b, sgn < 0 ? x - wings.w : x, y + wings.h, z, wings.w, 1, 1, "accent", "wingbone");
+        const rot = big && s === 0 ? [0, 0, sgn * -30] : big && s === 1 ? [0, 0, sgn * 18] : undefined;
+        const b = bone(`wing${i}_${s}`, parent, [x, y, z], rot);
+        const x0 = sgn < 0 ? x - wings.w : x;
+        cube(b, x0, y, z, wings.w, wings.h, wd, wings.color, "wing");
+        if (big || hi) cube(b, x0, y, z - 1, wings.w, 2, 2, "accent", "wingbone");
+        if (big) {
+          // jari tulang di ujung segmen, menyusur ke belakang
+          const fx = sgn < 0 ? x0 : x0 + wings.w - 1;
+          cube(b, fx, y + wings.h, z, 1, 1, wd, "accent", "wingbone");
+          if (s === wings.seg - 1) cube(b, sgn < 0 ? x0 - 1 : x0 + wings.w, y, z - 1, 1, 2, 3, "tooth", "claw");
+        }
         parent = b.name;
         x += sgn * wings.w;
       }
@@ -585,6 +661,7 @@ export function buildModel(spec) {
         bones: bones.map((b) => {
           const out = { name: b.name, pivot: b.pivot };
           if (b.parent) out.parent = b.parent;
+          if (b.rot) out.rotation = b.rot;
           if (b.cubes.length) {
             out.cubes = b.cubes.map((c) => {
               const [u, v] = uv.pos.get(ci++);

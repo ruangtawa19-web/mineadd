@@ -42,6 +42,7 @@ export async function showModel(box, m) {
     }
   }
   viewer.positionCamera(1.6);
+  if (location.hostname === "localhost") /** @type {any} */ (window).__mv = viewer; // untuk tes otomatis
   viewer.requestRendering();
   let current = "";
   const api = {
