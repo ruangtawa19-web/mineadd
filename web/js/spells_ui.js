@@ -3,7 +3,7 @@ import { confirmDialog } from "./dialog.js";
 import { COMBO_EFFECTS, SHAPE_KINDS, applySpellImport, buildSpells, spellPrompt, syncCombos, validateSpellConfig } from "./gen/spell.js";
 
 const PAGE = 100;
-const ui = { sub: "bagian", q: "", el: "", cls: "", page: 0 };
+const ui = { sub: "bagian", q: "", el: "", cls: "", page: 0, sound: true };
 
 const rgbToHex = (rgb) => "#" + (rgb ?? [1, 1, 1]).map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, "0")).join("");
 const hexToRgb = (h) => [1, 3, 5].map((i) => Math.round((parseInt(h.slice(i, i + 2), 16) / 255) * 100) / 100);
@@ -209,11 +209,17 @@ function renderList(body, cfg, ctx, changed) {
     pv.replaceChildren(
       el("div", { class: "pv-head" }, el("strong", {}, s.name), el("span", { class: "mono muted" }, " " + s.id), el("button", { type: "button", class: "icon", title: "Tutup", onclick: () => (stopPreview(), (ui.preview = ""), pv.replaceChildren()) }, "✕")),
       stage,
-      el("div", { class: "animbar" }, el("button", { type: "button", onclick: () => showPreview(s) }, "Putar ulang"), info),
+      el(
+        "div",
+        { class: "animbar" },
+        el("button", { type: "button", onclick: () => showPreview(s) }, "Putar ulang"),
+        el("label", { class: "check" }, el("input", { type: "checkbox", checked: ui.sound, onchange: (e) => (ui.sound = e.target.checked) }), " Suara"),
+        info,
+      ),
     );
     try {
       const [{ createStage }, fx] = await Promise.all([import("./vfx_preview.js"), import("./gen/spellfx.js")]);
-      const { plan, range, length, camera } = fx.spellPreviewPlan(s);
+      const { plan, range, length, camera, hitAt } = fx.spellPreviewPlan(s);
       const st = await createStage(stage, { dummyAt: [0, 0, -range], caster: true, target: [0, 1, -range / 2], camera, height: 360 });
       const cache = new Map();
       for (const step of plan) {
@@ -221,6 +227,22 @@ function renderList(body, cfg, ctx, changed) {
         if (b.errors?.length) continue;
         st.add(b.particle, b.previewPng, { pos: step.at(0), delay: step.delay, repeat: length });
       }
+      // suara: rapal di awal, kena saat ledakan pertama (file WAV yang sama dengan di game)
+      const sfx = await import("./gen/sfx.js");
+      const { playSamples, stopAll } = await import("./audio.js");
+      const elOf = (k) => cfg.elements.find((e) => e.key === k);
+      const castS = sfx.renderSfx(fx.elementSfxSpec(elOf(s.elements[0]), "cast"));
+      const hitS = s.elements.map((k) => sfx.renderSfx(fx.elementSfxSpec(elOf(k), "hit")));
+      const playSound = () => {
+        if (!ui.sound) return;
+        stopAll();
+        playSamples(castS, 0);
+        hitS.forEach((h, i) => playSamples(h, hitAt + i * 0.05));
+      };
+      playSound();
+      const timer = setInterval(playSound, length * 1000);
+      const origDispose = st.dispose;
+      st.dispose = () => (clearInterval(timer), stopAll(), origDispose());
       ui.stage = st;
       info.textContent = ` ${s.kind} · jangkauan ${s.range} blok · radius ${s.radius} blok · rapal ${(s.castTicks / 20).toFixed(1)} dtk · ungu = perapal, abu-abu = sasaran, 1 kotak lantai = 1 blok`;
     } catch (e) {

@@ -183,7 +183,7 @@ test("Skala: 3000 NPC + 3000 item diekspor dalam waktu wajar", () => {
   const files = exportFiles(p, out);
   const zip = makeZip(files);
   const ms = Date.now() - t0;
-  assert.equal(out.files.length, 3000 * 3 + 3000 + 4 + 9 + 66); // + 4 index + 9 file sihir + 66 partikel sihir (35 json, 30 png, fx.js)
+  assert.equal(out.files.length, 3000 * 3 + 3000 + 4 + 9 + 66 + 15); // + 4 index + 9 file sihir + 66 partikel sihir (35 json, 30 png, fx.js) + 15 suara sihir (14 wav + sound_definitions)
   assert.ok(zip.length > 0);
   assert.ok(ms < 15000, `terlalu lambat: ${ms} ms`);
 });
@@ -420,4 +420,24 @@ test("partikel sihir: semua elemen x peran valid, rencana pratinjau tiap bentuk 
     const cache = new Map();
     for (const st of p.plan) assert.deepEqual(fx.planParticle(cache, cfg, st).errors, [], kind);
   }
+});
+
+test("sfx: semua preset jadi WAV mono 16-bit valid, sound_definitions benar", async () => {
+  const { SFX_DEFAULTS, SFX_PRESETS, applySfxPreset, generateSfx, renderSfx, soundDefinitions } = await import("../js/gen/sfx.js");
+  for (const k of Object.keys(SFX_PRESETS)) {
+    const e = applySfxPreset({ ...structuredClone(SFX_DEFAULTS), id: "s_" + k, name: k }, k);
+    assert.equal(e.id, "s_" + k);
+    const r = generateSfx(e, { namespace: "mineadd" });
+    assert.deepEqual(r.errors, [], k);
+    const wav = Buffer.from(r.files[0].content);
+    assert.equal(wav.subarray(0, 4).toString(), "RIFF");
+    assert.equal(wav.readUInt16LE(22), 1, "mono");
+    assert.equal(wav.readUInt16LE(34), 16);
+    const s = renderSfx(e);
+    let peak = 0;
+    for (const x of s) peak = Math.max(peak, Math.abs(x));
+    assert.ok(peak > 0.05 && peak <= 1, `${k} tidak sunyi dan tidak clipping (${peak})`);
+  }
+  const d = soundDefinitions([{ id: "bola_api", category: "player", pitchVar: 0.1 }], "mineadd");
+  assert.deepEqual(d.sound_definitions["mineadd.bola_api"].sounds[0], { name: "sounds/mineadd/bola_api", volume: 1, pitch: [0.9, 1.1] });
 });

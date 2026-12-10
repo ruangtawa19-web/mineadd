@@ -113,3 +113,4 @@ body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
 .pv-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .pv-head button { margin-left: auto; }
 button.icon.play { color: #b892ff; }
+canvas.wave { width: 100%; height: 120px; border-radius: 8px; image-rendering: pixelated; display: block; }

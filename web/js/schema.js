@@ -3,6 +3,7 @@ import { ITEM_DEFAULTS } from "./gen/item.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./gen/mob.js";
 import { DETAILS, MODEL_DEFAULTS, PATTERNS, TEMPLATES, autoModelSpec } from "./gen/model.js";
 import { NPC_DEFAULTS } from "./gen/npc.js";
+import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, WAVES, applySfxPreset } from "./gen/sfx.js";
 import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
 
@@ -24,6 +25,48 @@ function copyAutoModel(entry, project) {
 const modelOptions = (project) => [["", "— pilih —"], ...(project?.models ?? []).filter((m) => m.id).map((m) => [m.id, m.name || m.id])];
 
 export const SCHEMAS = {
+  sfx: {
+    defaults: SFX_DEFAULTS,
+    title: (e) => e.name || e.id || "SFX baru",
+    sections: [
+      {
+        title: "Suara",
+        fields: [
+          { key: "name", label: "Nama", type: "text", placeholder: "Bola api meledak", autoId: true },
+          { key: "id", label: "ID", type: "text", help: "Jadi event <namespace>.<id> (contoh: /playsound mineadd.bola_api @s)." },
+          { key: "preset", label: "Mulai dari preset", type: "template", options: Object.entries(SFX_PRESETS).map(([k, p]) => [k, p.label]), apply: applySfxPreset, confirm: "Ganti preset? Pengaturan suara ini akan ditimpa." },
+          { key: "category", label: "Kategori (pengaturan volume di game)", type: "select", options: Object.entries(SFX_CATEGORIES) },
+          { key: "volume", label: "Volume (0-1)", type: "number", min: 0, max: 1, step: 0.05 },
+          { key: "pitchVar", label: "Variasi nada acak di game (0-0.5)", type: "number", min: 0, max: 0.5, step: 0.05, help: "Supaya suara yang sering diputar tidak terdengar sama persis." },
+        ],
+      },
+      {
+        title: "Nada",
+        fields: [
+          { key: "wave", label: "Gelombang", type: "select", options: Object.entries(WAVES) },
+          { key: "freq", label: "Nada awal (Hz)", type: "number", min: 20, max: 12000, step: 10 },
+          { key: "freqEnd", label: "Nada akhir (Hz)", type: "number", min: 20, max: 12000, step: 10, help: "Lebih rendah = turun (jatuh/ledakan), lebih tinggi = naik (mengumpulkan tenaga)." },
+          { key: "duty", label: "Lebar pulsa (gelombang kotak)", type: "number", min: 0.05, max: 0.95, step: 0.05, show: (e) => (e.wave ?? "kotak") === "kotak" },
+          { key: "vibrato", label: "Getar (0-1)", type: "number", min: 0, max: 1, step: 0.05 },
+          { key: "vibratoSpeed", label: "Kecepatan getar (Hz)", type: "number", min: 0.1, max: 40, step: 0.5 },
+          { key: "noise", label: "Campuran desis (0-1)", type: "number", min: 0, max: 1, step: 0.05, show: (e) => e.wave !== "desis" },
+        ],
+      },
+      {
+        title: "Bentuk suara (detik)",
+        fields: [
+          { key: "attack", label: "Naik", type: "number", min: 0, max: 5, step: 0.01 },
+          { key: "sustain", label: "Tahan", type: "number", min: 0, max: 10, step: 0.01 },
+          { key: "decay", label: "Pudar", type: "number", min: 0.005, max: 10, step: 0.01 },
+          { key: "repeat", label: "Ulang (ketukan)", type: "number", min: 1, max: 16 },
+          { key: "repeatGap", label: "Jeda antar ketukan", type: "number", min: 0, max: 2, step: 0.01, show: (e) => Number(e.repeat) > 1 },
+          { key: "lowpass", label: "Terang (1) ↔ teredam (0)", type: "number", min: 0.01, max: 1, step: 0.05 },
+          { key: "crush", label: "Kasar 8-bit (0-1)", type: "number", min: 0, max: 1, step: 0.05 },
+          { key: "seed", label: "Variasi desis (angka acak)", type: "number", min: 1 },
+        ],
+      },
+    ],
+  },
   vfx: {
     defaults: VFX_DEFAULTS,
     title: (e) => e.name || e.id || "VFX baru",

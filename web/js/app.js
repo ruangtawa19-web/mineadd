@@ -21,9 +21,9 @@ const COMMON_ITEMS = [
 
 const state = {
   project: emptyProject(),
-  search: { models: "", vfx: "", npcs: "", mobs: "", items: "", recipes: "" },
+  search: { models: "", vfx: "", sfx: "", npcs: "", mobs: "", items: "", recipes: "" },
   tab: "npcs",
-  selected: { models: 0, vfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 },
+  selected: { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 },
   previewFile: 0,
 };
 
@@ -116,7 +116,7 @@ function render() {
       sample: claudeCapability("sample"),
     });
   }
-  const has3d = ["models", "vfx", "mobs", "npcs"].includes(state.tab);
+  const has3d = ["models", "vfx", "sfx", "mobs", "npcs"].includes(state.tab);
   main.append(renderList(), el("div", { class: "editor" }, renderForm(), el("div", { class: "side" }, has3d ? el("div", { id: "view3d" }) : null, el("div", { id: "preview" }))));
   if (has3d) schedule3d(0);
   renderPreview();
@@ -261,7 +261,7 @@ function renderAskBox(entry) {
 
 function onEdit(rerenderForm = false) {
   save();
-  if (["models", "vfx", "mobs", "npcs"].includes(state.tab)) schedule3d();
+  if (["models", "vfx", "sfx", "mobs", "npcs"].includes(state.tab)) schedule3d();
   if (rerenderForm) render();
   else {
     renderPreview();
@@ -489,6 +489,31 @@ function renderParts(entry) {
   return el("div", {}, el("div", { class: "tablewrap" }, t), addBtn);
 }
 
+// ---------------- pratinjau SFX ----------------
+async function updateSfxPanel(box) {
+  const entry = currentEntry();
+  box.replaceChildren(el("h3", {}, "Dengar"));
+  if (!entry) return box.append(el("p", { class: "muted" }, "Pilih atau tambah suara."));
+  const { renderSfx, SAMPLE_RATE } = await import("./gen/sfx.js");
+  const { playSamples, drawWave, stopAll } = await import("./audio.js");
+  const samples = renderSfx(entry);
+  const cv = el("canvas", { class: "wave", width: 600, height: 120 });
+  drawWave(cv, samples);
+  const play = () => (stopAll(), playSamples(samples));
+  box.append(
+    cv,
+    el(
+      "div",
+      { class: "animbar" },
+      el("button", { type: "button", class: "primary", onclick: play }, "▶ Putar"),
+      el("button", { type: "button", onclick: () => { for (let i = 0; i < 3; i++) playSamples(samples, i * 0.18); } }, "Putar 3x cepat"),
+      el("span", { class: "muted" }, ` ${(samples.length / SAMPLE_RATE).toFixed(2)} detik · suara di game sama dengan yang ini (file WAV yang sama)`),
+    ),
+  );
+  if (state.autoplay) play();
+  state.autoplay = false;
+}
+
 // ---------------- pratinjau VFX ----------------
 async function updateVfx3d(box) {
   const entry = currentEntry();
@@ -565,6 +590,7 @@ async function update3d() {
   viewer3d?.dispose();
   viewer3d = undefined;
   if (state.tab === "vfx") return updateVfx3d(box);
+  if (state.tab === "sfx") return updateSfxPanel(box);
   const src = previewSource(currentEntry());
   const stage = el("div", { class: "stage" });
   const bar = el("div", { class: "animbar" });
@@ -761,7 +787,7 @@ function init() {
     if (!file) return;
     try {
       state.project = stampEntries(normalizeProject(JSON.parse(await file.text())));
-      state.selected = { models: 0, vfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
+      state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
       save();
       render();
       setStatus(`Proyek ${file.name} dibuka.`);
@@ -773,7 +799,7 @@ function init() {
   $("#reset").addEventListener("click", async () => {
     if (!(await confirmDialog("Hapus semua isi proyek? Simpan proyek dulu kalau masih perlu.", "Ya, reset"))) return;
     state.project = stampEntries(emptyProject());
-    state.selected = { models: 0, vfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
+    state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
     save();
     render();
   });

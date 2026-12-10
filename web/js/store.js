@@ -9,7 +9,7 @@
 //   proj/spell_overrides      { overrides: { "<id sihir>": {...} } }
 //   npcs/<_uid>, mobs/<_uid>, items/<_uid>, recipes/<_uid>, models/<_uid>   satu entri per dokumen
 
-export const KIND_KEYS = ["npcs", "mobs", "items", "recipes", "models", "vfx"];
+export const KIND_KEYS = ["npcs", "mobs", "items", "recipes", "models", "vfx", "sfx"];
 
 // ---------------- IndexedDB ----------------
 const IDB = "mineadd-generator";

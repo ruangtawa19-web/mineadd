@@ -2,6 +2,7 @@
 // Runtime memilih peran sesuai bentuk (kind) dan memunculkannya di posisi yang tepat.
 // Pratinjau web memutar partikel yang SAMA dengan jalur gerak tiruan per bentuk.
 import { VFX_DEFAULTS, buildVfx } from "./vfx.js";
+import { SFX_DEFAULTS, SFX_PRESETS, encodeWav, renderSfx, soundDefinitions } from "./sfx.js";
 
 /** Gaya butiran per elemen (gaya kotak-kotak). Elemen buatan sendiri memakai DEFAULT_STYLE. */
 export const ELEMENT_STYLE = {
@@ -76,7 +77,9 @@ export function spellFxFiles(cfg, ns = "mineadd") {
       "// Dibuat oleh Mineadd Generator. File ini DITIMPA setiap ekspor, jangan edit manual.\n" +
       "// FX[elemen][peran] = { particle, extras }. Peran: trail (jejak tiap tick), burst (kena), spark (titik sinar), ring (cincin tanah), aura (naik dari kaki).\n" +
       "// Gabungan dua elemen: pakai FX elemen pertama untuk jejak, keduanya untuk burst.\n" +
-      `export const FX = ${JSON.stringify(map, null, 2)};\n`,
+      `export const FX = ${JSON.stringify(map, null, 2)};\n` +
+      "// SOUND[elemen] = { cast, hit }: nama event untuk player.playSound / dimension.playSound.\n" +
+      `export const SOUND = ${JSON.stringify(Object.fromEntries(cfg.elements.map((e) => [e.key, { cast: `${ns}.spell_${e.key}_cast`, hit: `${ns}.spell_${e.key}_hit` }])), null, 2)};\n`,
   });
   return files;
 }
@@ -173,7 +176,9 @@ export function spellPreviewPlan(spell) {
   const length = Math.max(...plan.map((p) => p.delay)) + 1.2;
   const D = Math.max(range, r * 1.8);
   const camera = [D * 0.55 + 2, D * 0.4 + 2, -range / 2 + D * 0.65];
-  return { plan, target: T, range, length, camera };
+  const bursts = plan.filter((p) => p.role === "burst").map((p) => p.delay);
+  const hitAt = bursts.length ? Math.min(...bursts) : t0;
+  return { plan, target: T, range, length, camera, castAt: 0, hitAt, cast: t0 };
 }
 
 /** Partikel untuk satu langkah rencana (ukuran & radius cincin disesuaikan). */
@@ -194,4 +199,36 @@ export function planParticle(cache, cfg, step, ns = "mineadd") {
   const b = buildVfx(spec, ns);
   cache.set(key, b);
   return b;
+}
+
+// ---------------- suara sihir otomatis ----------------
+
+/** Preset suara kena per elemen; rapal = "rapal" dengan nada dasar beda per elemen. */
+export const ELEMENT_SOUND = { ignis: "api", glacies: "es", fulgur: "petir", venenum: "racun", terra: "bumi", aqua: "air", umbra: "bayangan" };
+const CAST_PITCH = { ignis: 1, glacies: 1.5, fulgur: 2, venenum: 0.8, terra: 0.6, aqua: 1.2, umbra: 0.5 };
+
+export function elementSfxSpec(element, role) {
+  const preset = role === "cast" ? "rapal" : ELEMENT_SOUND[element.key] ?? "tembak";
+  const v = { ...SFX_DEFAULTS, ...SFX_PRESETS[preset].v, id: `spell_${element.key}_${role}`, name: `${element.name} ${role === "cast" ? "rapal" : "kena"}`, category: "player" };
+  if (role === "cast") {
+    const k = CAST_PITCH[element.key] ?? 1;
+    v.freq *= k;
+    v.freqEnd *= k;
+    v.sustain = 0.15;
+  }
+  return v;
+}
+
+/** File suara sihir (.wav + sound_definitions.json khusus add-on sihir). */
+export function spellSfxFiles(cfg, ns = "mineadd") {
+  const files = [];
+  const list = [];
+  for (const e of cfg.elements)
+    for (const role of ["cast", "hit"]) {
+      const v = elementSfxSpec(e, role);
+      list.push(v);
+      files.push({ root: true, path: `addons/sihir/resource_pack/sounds/${ns}/${v.id}.wav`, content: encodeWav(renderSfx(v)) });
+    }
+  files.push({ root: true, path: "addons/sihir/resource_pack/sounds/sound_definitions.json", content: JSON.stringify(soundDefinitions(list, ns), null, 2) + "\n" });
+  return files;
 }

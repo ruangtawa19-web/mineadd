@@ -4,14 +4,15 @@ import { generateMob } from "./gen/mob.js";
 import { MODEL_DEFAULTS, generateModel } from "./gen/model.js";
 import { generateRecipe } from "./gen/recipe.js";
 import { generateVfx, vfxIndex } from "./gen/vfx.js";
-import { spellFxFiles } from "./gen/spellfx.js";
+import { spellFxFiles, spellSfxFiles } from "./gen/spellfx.js";
+import { generateSfx, soundDefinitions } from "./gen/sfx.js";
 import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
 import { ID_RE, json } from "./util.js";
 
 export const PROJECT_VERSION = 1;
 
 export function emptyProject() {
-  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
+  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], sfx: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
 }
 
 /** Rapikan proyek hasil import supaya field yang hilang tidak bikin crash. */
@@ -27,6 +28,7 @@ export function normalizeProject(p) {
     mobs: Array.isArray(p.mobs) ? p.mobs : [],
     models: Array.isArray(p.models) ? p.models : [],
     vfx: Array.isArray(p.vfx) ? p.vfx : [],
+    sfx: Array.isArray(p.sfx) ? p.sfx : [],
     spells: normalizeSpells(p.spells),
   };
 }
@@ -48,6 +50,7 @@ function normalizeSpells(sp) {
 export const KINDS = {
   models: { label: "Model", gen: generateModel },
   vfx: { label: "VFX", gen: generateVfx },
+  sfx: { label: "SFX", gen: generateSfx },
   npcs: { label: "NPC", gen: generateNpc },
   mobs: { label: "Mob", gen: generateMob },
   items: { label: "Item", gen: generateItem },
@@ -94,7 +97,9 @@ export function generateAll(project) {
   out.problems.push({ kind: "spells", label: "Sihir", id: `${sp.count} sihir`, errors: sp.errors, warnings: sp.warnings });
   out.files.push(...sp.files);
   // Partikel sihir otomatis per elemen x peran (+ data/spells/fx.js)
-  if (!sp.errors.length) out.files.push(...spellFxFiles(project.spells, project.namespace));
+  if (!sp.errors.length) out.files.push(...spellFxFiles(project.spells, project.namespace), ...spellSfxFiles(project.spells, project.namespace));
+  if ((project.sfx ?? []).length)
+    out.files.push({ path: "resource_pack/sounds/sound_definitions.json", content: JSON.stringify(soundDefinitions(project.sfx, project.namespace), null, 2) + "\n" });
 
   // Bentrok path antar jenis (misal item & NPC menulis file yang sama)
   const paths = new Map();
