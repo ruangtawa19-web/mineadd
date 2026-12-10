@@ -1,5 +1,5 @@
 // Sihir player: TONGKAT SIHIR (5 tingkat kualitas) + 35 sihir (7 elemen x 5 tingkat sihir).
-//   ketuk                 = buka layar sihir (grid ikon, lihat openSpellUI); ketuk ikon = rapal
+//   ketuk                 = buka roda sihir (elemen lalu kelas, lihat openSpellUI); ketuk kelas = rapal
 //   tahan lalu lepas      = rapal sihir aktif (kelas S 1,5 dtk, SS 2,5 dtk, Legendaris 5 dtk)
 // Tongkat menentukan: kekuatan sihir, biaya mana, cooldown, isi ulang mana, dan tingkat sihir tertinggi
 // yang bisa dipakai. Mana 0..100 disimpan di dynamic property pemain.
@@ -790,44 +790,54 @@ function cast(p, tier, el, rank) {
 }
 
 const TAP = 6; // tick: lebih singkat dari ini = ketuk
-const UI_MARK = "§p§s§r"; // penanda judul: resource_pack/ui/server_form.json menampilkan form ini sebagai layar sihir
+// Penanda judul form: resource_pack/ui/server_form.json menampilkan form bertanda ini sebagai roda
+// transparan (seperti roda emote). §p§w§r = roda 8 slot (elemen), §p§v§r = roda 6 slot (kelas).
+const WHEEL8 = "§p§w§r";
+const WHEEL6 = "§p§v§r";
 
 /**
- * Layar sihir: grid 7 kolom (elemen) x 5 baris (kelas C..SS) + Legendaris. Ketuk ikon = langsung rapal
- * (kelas C/B/A) atau jadikan sihir aktif lalu tahan tongkat (S/SS/Legendaris).
+ * Roda sihir, 2 langkah: roda elemen (7 elemen + Legendaris), lalu roda kelas (C, B, A, S, SS + Kembali).
+ * Ketuk kelas C/B/A = langsung rapal; S/SS/Legendaris = jadi sihir aktif, lalu tahan tongkat.
  * Tanpa resource pack (atau kalau JSON UI gagal) form ini tetap tampil sebagai daftar tombol biasa.
  */
 export function openSpellUI(p, tier) {
   const st = STAFFS[tier];
   const cur = picked(p);
-  const bars = Math.round(mana(p) / 5);
+  const m = Math.floor(mana(p));
   const form = new ActionFormData()
-    .title(`${UI_MARK}§l§5Sihir §r§7- ${st.name}`)
-    .body(`§9Mana §3${"|".repeat(bars)}§7${"|".repeat(20 - bars)} §0${Math.floor(mana(p))}/100   §8Aktif: §5${nameOf(cur.el, cur.rank)}\n§8Ketuk ikon = rapal. Kelas S/SS: pilih, lalu tahan tongkat.`);
-  KEYS.forEach((k, i) => form.button(`§l${EL_NAMES[i]}`, `textures/items/mineadd_el_${k}`));
-  const cds = cooldown.get(p.id) ?? [];
-  const now = system.currentTick;
-  for (let rank = 0; rank < 5; rank++) {
-    for (let el = 0; el < 7; el++) {
-      const open = rank + 1 <= st.rank;
-      const active = cur.el === el && cur.rank === rank;
-      const cd = (cds[el * 5 + rank] ?? 0) > now;
-      const color = !open ? "§8" : active ? "§e" : cd ? "§7" : "§f";
-      form.button(`${color}${RANK_NAMES[rank].slice(6)} ${SPELL_NAMES[el][rank]}`, open ? `textures/items/mineadd_sp_${KEYS[el]}_${rank}` : "textures/items/mineadd_lock");
-    }
-  }
+    .title(`${WHEEL8}§l${st.name}`)
+    .body(`§bMana ${m}\n§7Aktif:\n§e${nameOf(cur.el, cur.rank)}`);
+  KEYS.forEach((k, i) => form.button(`${i === cur.el && cur.rank < 5 ? "§e" : ""}${EL_NAMES[i]}`, `textures/items/mineadd_el_${k}`));
   const legendOpen = tier >= 4;
-  form.button(legendOpen ? `§c§l${LEGEND.name}` : "§8Legendaris", legendOpen ? "textures/items/mineadd_sp_legend" : "textures/items/mineadd_lock");
+  form.button(legendOpen ? "§cLegendaris" : "§8Legendaris", legendOpen ? "textures/items/mineadd_sp_legend" : "textures/items/mineadd_lock");
   form.show(/** @type {any} */ (p)).then((r) => {
     if (r.canceled || r.selection === undefined) return;
-    const i = r.selection;
-    if (i < 7) return system.run(() => openSpellUI(p, tier)); // judul kolom: buka lagi
-    if (i === 42) {
+    if (r.selection === 7) {
       if (!legendOpen) return p.onScreenDisplay.setActionBar("§cTerkunci: butuh Tongkat Legenda");
       p.setDynamicProperty(PICK, LEGEND_PICK);
       return p.onScreenDisplay.setActionBar(`§c§l${LEGEND.name} §r§7aktif: tahan tongkat 5 dtk lalu lepas`);
     }
-    const el = (i - 7) % 7, rank = Math.floor((i - 7) / 7);
+    openClassWheel(p, tier, r.selection);
+  }).catch(() => {});
+}
+
+function openClassWheel(p, tier, el) {
+  const st = STAFFS[tier];
+  const cur = picked(p);
+  const cds = cooldown.get(p.id) ?? [];
+  const now = system.currentTick;
+  const form = new ActionFormData().title(`${WHEEL6}§l${EL_NAMES[el]}`).body(`§bMana ${Math.floor(mana(p))}\n§7pilih kelas`);
+  for (let rank = 0; rank < 5; rank++) {
+    const open = rank + 1 <= st.rank;
+    const cd = (cds[el * 5 + rank] ?? 0) > now;
+    const color = !open ? "§8" : cur.el === el && cur.rank === rank ? "§e" : cd ? "§7" : "§f";
+    form.button(`${color}${RANK_NAMES[rank].slice(6)}\n${SPELL_NAMES[el][rank]}`, open ? `textures/items/mineadd_sp_${KEYS[el]}_${rank}` : "textures/items/mineadd_lock");
+  }
+  form.button("§7Kembali", `textures/items/mineadd_el_${KEYS[el]}`);
+  form.show(/** @type {any} */ (p)).then((r) => {
+    if (r.canceled || r.selection === undefined) return;
+    if (r.selection === 5) return openSpellUI(p, tier);
+    const rank = r.selection;
     if (rank + 1 > st.rank) return p.onScreenDisplay.setActionBar(`§cTerkunci: butuh ${STAFFS[rank].name}`);
     p.setDynamicProperty(PICK, el * 5 + rank);
     if (rank >= 3) {
