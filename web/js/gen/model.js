@@ -40,6 +40,7 @@ export const TEMPLATES = {
   },
   hewan: {
     label: "Hewan berkaki 4",
+    pattern: "bulu",
     body: { w: 10, h: 8, d: 16, upright: false },
     parts: [P("kepala", 1, 8, 7, 8), P("kaki", 4, 3, 8, 3, 1, "second"), P("ekor", 1, 2, 2, 5, 3), P("mata", 2, 1, 1, 1, 1, "accent")],
   },
@@ -991,7 +992,13 @@ function paint(cubes, uv, spec) {
               if ((ty === 2 && edge) || (ty === 3 && !edge)) k *= soft ? 0.86 : 0.74;
               else if (ty === 0 && !edge) k *= soft ? 1.1 : 1.15;
               else k *= 0.98 + n * 0.04;
-            } else if (pattern === "bulu") k *= 0.85 + hash(gx, 0, seed) * 0.15 + n * 0.08;
+            } else if (pattern === "bulu") {
+              // helai bulu pendek 1x3 berselang (gaya serigala/kucing Minecraft): pangkal terang, ujung gelap,
+              // tiap kolom mulai di tinggi berbeda supaya tidak jadi garis lurus
+              const off = Math.floor(hash(Math.floor(gx / 2), 1, seed) * 4);
+              const ty = (y + off) % 4;
+              k *= ty === 0 ? 1.08 : ty === 3 ? 0.86 : 1;
+            }
             else if (pattern === "batu") k *= 0.8 + hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 0.3;
             else if (pattern === "kristal") k *= (x + y) % 5 === 0 ? 1.3 : 0.82 + n * 0.08;
             else if (pattern === "garis") k *= y % 3 === 0 ? 0.75 : 1 + n * 0.05;
