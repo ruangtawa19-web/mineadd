@@ -1096,7 +1096,20 @@ function paint(cubes, uv, spec) {
           let rgb = trim ? pal.accent : belly ? bellyRgb(base) : base;
           if (trim) k *= 1.1;
           let alpha = 255;
-          if (glowKind && (glow || (GLOW_ROLES.has(c.role) && glowAt(glowKind, x, y, fw, fh, seed, ci + fi * 31)))) {
+          // inti lava di dada (golem lava referensi Zero): wajik menyala di depan badan tegak, lebih terang ke tengah,
+          // dibingkai 1 px batu gelap seperti rongga
+          let core = 0;
+          if (glowKind === "retak" && (c.role === "body" || c.role === "belly") && fi === 3 && fw >= 8 && c.size[1] >= c.size[2]) {
+            const R = Math.floor(Math.min(fw, fh) * 0.3);
+            const dist = Math.abs(x + 0.5 - fw / 2) + Math.abs(y + 0.5 - fh * 0.4);
+            if (dist <= R) core = 1 + (1 - dist / R);
+            else if (dist <= R + 1) k *= 0.6;
+          }
+          if (core) {
+            rgb = glowRgb;
+            k = 0.95 + core * 0.15;
+            alpha = EMIT;
+          } else if (glowKind && (glow || (GLOW_ROLES.has(c.role) && glowAt(glowKind, x, y, fw, fh, seed, ci + fi * 31)))) {
             if (!glow) (rgb = glowRgb), (k = 1.05 + hash(gx, gy, seed) * 0.2);
             alpha = EMIT;
           }
