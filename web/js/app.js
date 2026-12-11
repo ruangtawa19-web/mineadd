@@ -541,7 +541,7 @@ function readDataUrl(file) {
 
 function renderParts(entry) {
   entry.parts ??= [];
-  const colorOpts = [["main", "utama"], ["second", "kedua"], ["accent", "aksen"]];
+  const colorOpts = [["main", "utama"], ["second", "kedua"], ["accent", "aksen"], ["armor", "zirah"]];
   const num = (p, k, min, max) =>
     el("input", { type: "number", min, max, value: p[k], oninput: (ev) => ((p[k] = Number(ev.target.value)), onEdit()) });
   const t = el("table", { class: "ptable parts" }, el("tr", {}, ["Bagian", "Jumlah", "Ruas", "Lebar", "Tinggi", "Panjang", "Warna", ""].map((h) => el("th", {}, h))));
@@ -679,7 +679,7 @@ async function update3d() {
   try {
     const { showModel } = await import("./preview3d.js");
     viewer3d = await showModel(stage, { geo: src.geo, png: src.png, anim: src.anim });
-    const label = (n) => (n.endsWith(".idle") ? "Diam" : n.endsWith(".walk") ? "Jalan" : n.endsWith(".attack") ? "Serang" : n.split(".").pop());
+    const label = (n) => (n.endsWith(".idle") ? "Diam" : n.endsWith(".walk") ? "Jalan" : n.endsWith(".attack") ? "Serang" : n.endsWith(".fly") ? "Terbang" : n.split(".").pop());
     const btns = [["", "Pose"], ...viewer3d.animations.map((n) => [n, label(n)])];
     const draw = () =>
       bar.replaceChildren(

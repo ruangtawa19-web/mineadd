@@ -17,10 +17,11 @@ export const PART_TYPES = {
   tentakel: "Tentakel",
   duri: "Duri punggung",
   mata: "Mata (di tiap kepala)",
+  zirah: "Zirah / armor (pelat di kepala, leher, badan, kaki, ekor)",
 };
 export const PATTERNS = { polos: "Polos", sisik: "Sisik", bulu: "Bulu", batu: "Batu", kristal: "Kristal", garis: "Garis" };
 export const DETAILS = { biasa: "Biasa", tinggi: "Tinggi", bos: "Bos (paling detail)" };
-const COLORS = ["main", "second", "accent"];
+const COLORS = ["main", "second", "accent", "armor"];
 export const COLOR_KEYS = COLORS;
 
 const P = (type, count, w, h, d, seg = 1, color = "main") => ({ type, count, w, h, d, seg, color });
@@ -42,15 +43,32 @@ export const TEMPLATES = {
     label: "Naga bersayap",
     body: { w: 12, h: 12, d: 32, upright: false },
     parts: [
-      P("leher", 1, 6, 6, 6, 5),
+      P("leher", 1, 6, 6, 4, 8),
       P("kepala", 1, 10, 9, 10),
       P("moncong", 1, 8, 4, 10),
       P("kaki", 4, 5, 10, 5, 2, "second"),
       P("sayap", 2, 30, 1, 28, 2, "second"),
-      P("ekor", 1, 6, 6, 6, 10),
+      P("ekor", 1, 6, 6, 5, 12),
       P("tanduk", 2, 2, 3, 2, 3, "accent"),
       P("mata", 1, 2, 2, 1, 1, "accent"),
       P("duri", 4, 2, 5, 8, 1, "accent"),
+    ],
+  },
+  naga_zirah: {
+    // Naga yang sama + pelat zirah logam (warna "Zirah"). Drop otomatisnya ikut: pecahan zirah, besi.
+    label: "Naga berarmor",
+    body: { w: 12, h: 12, d: 32, upright: false },
+    parts: [
+      P("leher", 1, 6, 6, 4, 8),
+      P("kepala", 1, 10, 9, 10),
+      P("moncong", 1, 8, 4, 10),
+      P("kaki", 4, 5, 10, 5, 2, "second"),
+      P("sayap", 2, 30, 1, 28, 2, "second"),
+      P("ekor", 1, 6, 6, 5, 12),
+      P("tanduk", 2, 2, 3, 2, 3, "accent"),
+      P("mata", 1, 2, 2, 1, 1, "accent"),
+      P("duri", 4, 2, 5, 8, 1, "accent"),
+      P("zirah", 1, 1, 1, 1, 1, "armor"),
     ],
   },
   hydra: {
@@ -103,6 +121,7 @@ export const MODEL_DEFAULTS = {
   main: "#5a7d3a",
   second: "#3e5a28",
   accent: "#e8d36a",
+  armor: "#a9b0b8",
   eye: "#ff3b3b",
   seed: 1,
   body: structuredClone(TEMPLATES.hewan.body),
@@ -149,8 +168,14 @@ export function assemble(spec) {
     bones.push(b);
     return b;
   };
-  const cube = (b, x, y, z, w, h, d, color, role = "") => {
-    b.cubes.push({ origin: [r(x), r(y), r(z)], size: [sz(w), sz(h), sz(d)], color, role });
+  const cube = (b, x, y, z, w, h, d, color, role = "", extra) => {
+    const c = { origin: [r(x), r(y), r(z)], size: [sz(w), sz(h), sz(d)], color, role };
+    b.cubes.push(Object.assign(c, extra));
+    return c;
+  };
+  // bidang setipis kertas (tebal 0), dipakai selaput sayap: piksel di luar mask jadi transparan
+  const plane = (b, x, y, z, w, d, color, role, mask) => {
+    b.cubes.push({ origin: [r(x), r(y), r(z)], size: [sz(w), 0, sz(d)], color, role, mask });
   };
 
   // tinggi kaki menentukan posisi badan
@@ -500,30 +525,41 @@ export function assemble(spec) {
       if (hits.length < 2) return null;
       return [Math.min(...hits), Math.max(...hits)];
     };
-    const cw = 3; // lebar lajur selaput
+    const inside = (u, v) => {
+      let c = false;
+      for (let k = 0, j = ring.length - 1; k < ring.length; j = k++) {
+        const [ua, va] = ring[k];
+        const [ub, vb] = ring[j];
+        if (va > v !== vb > v && u < ((ub - ua) * (v - va)) / (vb - va) + ua) c = !c;
+      }
+      return c;
+    };
+    let vMin = Infinity;
+    let vMax = -Infinity;
+    for (const [, v] of ring) (vMin = Math.min(vMin, v)), (vMax = Math.max(vMax, v));
+    vMin = Math.floor(vMin);
+    vMax = Math.ceil(vMax);
     for (let i = 0; i < wp.count; i++) {
       const sgn = i % 2 === 0 ? -1 : 1;
       const pair = Math.floor(i / 2);
       const x0 = sgn * (w / 2);
       const y = top - 2 - pair * 2;
-      const z0 = bz + d * 0.16 + pair * D * 0.5;
+      const z0 = r(bz + d * 0.16 + pair * D * 0.5);
       const X = (u) => x0 + sgn * u;
       const shoulder = bone(`wing${i}_0`, "body", [x0, y, z0], [0, 0, sgn * -22]);
       const outer = bone(`wing${i}_1`, shoulder.name, [X(elbowU), y, z0], [0, 0, sgn * 14]);
-      // selaput (lajur bertangga). Lajur dalam ikut bahu, lajur luar ikut siku.
-      for (let u = 0; u < S; u += cw) {
-        const r2 = vRange(u + cw / 2);
-        if (!r2) continue;
-        const [v0, v1] = r2;
-        const len = Math.max(1, Math.round(v1 - v0));
-        const xs = sgn < 0 ? X(u) - cw : X(u);
-        cube(u + cw / 2 < elbowU ? shoulder : outer, xs, y, z0 + v0, cw, wp.h, len, wp.color, "membrane");
-      }
+      // selaput = bidang tebal 0 dengan tekstur transparan di luar bentuk sayap (seperti selaput Ender Dragon).
+      // mask menerima koordinat dunia (x, z) pusat piksel.
+      const mask = (wx, wz) => inside(sgn * (wx - x0), wz - z0);
+      const eU = Math.round(elbowU);
+      const SU = Math.ceil(S);
+      plane(shoulder, sgn < 0 ? x0 - eU : x0, y, z0 + vMin, eU, vMax - vMin, wp.color, "membrane", mask);
+      plane(outer, sgn < 0 ? x0 - SU : x0 + eU, y, z0 + vMin, SU - eU, vMax - vMin, wp.color, "membrane", mask);
       // lengan atas (tebal) dan lengan bawah
-      const ua = 3;
+      const ua = boss ? 3 : 2;
       cube(shoulder, sgn < 0 ? X(elbowU) : x0, y, z0 - 0.08 * D * 0.5 - ua / 2, elbowU, ua, ua, "main", "wingbone");
-      const fa = 2;
-      cube(outer, sgn < 0 ? X(wristU) : X(elbowU), y + 0.5, z0 - 0.06 * D - fa / 2, wristU - elbowU, fa, fa, "main", "wingbone");
+      const fa = boss ? 2 : 1;
+      cube(outer, sgn < 0 ? X(wristU) : X(elbowU), y, z0 - 0.06 * D - fa / 2, wristU - elbowU, fa, fa, "main", "wingbone");
       // ibu jari bercakar di pergelangan, menghadap depan
       cube(outer, X(wristU) - 1, y + 1, z0 + wrist[1] - 4, 2, 2, 3, "main", "thumb");
       cube(outer, X(wristU) - 0.5, y + 1, z0 + wrist[1] - 5, 1, 1, 1, "tooth", "claw");
@@ -536,9 +572,9 @@ export function assemble(spec) {
         const ang = (Math.atan2(dv, du) * 180) / Math.PI;
         const px = X(wristU);
         const pz = z0 + wrist[1];
-        const fb = bone(`wingf${i}_${k}`, outer.name, [px, y + 1, pz], [0, -sgn * ang, 0]);
+        const fb = bone(`wingf${i}_${k}`, outer.name, [px, y, pz], [0, -sgn * ang, 0]);
         const th = k === 0 ? 2 : 1;
-        cube(fb, sgn < 0 ? px - len : px, y + 1, pz - th / 2, len, th, th, "main", "finger");
+        cube(fb, sgn < 0 ? px - len : px, y, pz - th / 2, len, th, th, "main", "finger");
       });
     }
   }
@@ -553,6 +589,50 @@ export function assemble(spec) {
       const sh = spikes.h + (boss && i % 2 === 0 ? 1 : 0);
       if (upright) cube(B, -spikes.w / 2, yy, -bz, spikes.w, spikes.d, sh, spikes.color, "spike");
       else cube(B, -spikes.w / 2, yy, zz, spikes.w, sh, spikes.d, spikes.color, "spike");
+    }
+  }
+
+  // ---------- zirah ----------
+  // Pelat logam dipasang di bone yang sama dengan bagian yang dilindunginya, jadi ikut bergerak.
+  // Bentuknya cangkang di atas + sisi (perut & sendi tetap terbuka supaya masuk akal untuk bergerak).
+  const armor = get("zirah");
+  if (armor) {
+    const t = clamp(armor.h, 1, 3);
+    const covers = (b, c) => {
+      const m = b.name.match(/^([a-z]+)(\d+)?(?:_(\d+))?/);
+      const kind = b.name === "body" ? "body" : m?.[1];
+      const s = Number(m?.[3] ?? 0);
+      if (c.role === "body" || c.role === "head") return true;
+      if (c.role === "neck") return s % 2 === 0 || boss; // selang-seling = sendi leher tetap lentur
+      if (c.role === "leg") return kind === "leg" && s === 0;
+      if (c.role === "tail") return s < 5 && s % 2 === 0;
+      return false;
+    };
+    for (const b of bones) {
+      for (const c of [...b.cubes]) {
+        if (!covers(b, c)) continue;
+        const [x, y, z] = c.origin;
+        const [cw2, ch, cd] = c.size;
+        if (c.role === "leg") {
+          // pelindung paha: depan + sisi luar
+          cube(b, x - t, y + Math.floor(ch / 3), z - t, cw2 + 2 * t, Math.ceil((ch * 2) / 3), cd + t, "armor", "armor");
+          continue;
+        }
+        if (c.role === "body") {
+          // pelana zirah di punggung, dibagi beberapa pelat supaya punggung bisa melengkung
+          const n = Math.max(2, Math.round(cd / 8));
+          const len = cd / n;
+          for (let k = 0; k < n; k++) cube(b, x - t, y + Math.floor(ch / 2), z + k * len + 0.5, cw2 + 2 * t, Math.ceil(ch / 2) + t, len - 1, "armor", "armor");
+          continue;
+        }
+        if (c.role === "head") {
+          // helm: atas + sisi + pelindung dahi, mata tetap terlihat
+          cube(b, x - t, y + Math.ceil(ch * 0.6), z - t, cw2 + 2 * t, Math.floor(ch * 0.4) + t, cd + t, "armor", "armor");
+          cube(b, x + cw2 / 2 - 1, y + ch + t, z - t, 2, 2, 3, "armor", "armor");
+          continue;
+        }
+        cube(b, x - t, y + Math.floor(ch / 2), z + 0.5, cw2 + 2 * t, Math.ceil(ch / 2) + t, Math.max(1, cd - 1), "armor", "armor");
+      }
     }
   }
 
@@ -573,7 +653,12 @@ function hash(x, y, seed) {
 }
 
 function packUv(cubes) {
-  const items = cubes.map((c, i) => ({ i, w: 2 * (c.size[2] + c.size[0]), h: c.size[2] + c.size[1] }));
+  // bidang tipis (tinggi 0) diberi 1 baris kosong transparan: sisi-sisinya yang setipis garis membaca baris itu
+  // + celah 1 px di sekelilingnya supaya tepi bidang tidak "bocor" mengambil warna kubus tetangga (garis tipis)
+  const items = cubes.map((c, i) => {
+    const pad = c.mask ? 2 : 0;
+    return { i, pad: pad / 2, w: 2 * (c.size[2] + c.size[0]) + pad, h: c.size[2] + Math.max(c.size[1], c.mask ? 1 : 0) + pad };
+  });
   const order = [...items].sort((a, b) => b.h - a.h || b.w - a.w);
   const maxW = Math.max(...items.map((x) => x.w), 16);
   for (let W = 16; W <= 2048; W *= 2) {
@@ -588,7 +673,7 @@ function packUv(cubes) {
         y += rowH;
         rowH = 0;
       }
-      pos.set(it.i, [x, y]);
+      pos.set(it.i, [x + it.pad, y + it.pad]);
       x += it.w;
       rowH = Math.max(rowH, it.h);
     }
@@ -606,7 +691,7 @@ function packUv(cubes) {
 function paint(cubes, uv, spec) {
   const { W, H } = uv;
   const px = new Uint8Array(W * H * 4);
-  const pal = { main: hexRgb(spec.main), second: hexRgb(spec.second), accent: hexRgb(spec.accent), eye: hexRgb(spec.eye), tooth: [236, 232, 214] };
+  const pal = { main: hexRgb(spec.main), second: hexRgb(spec.second), accent: hexRgb(spec.accent), eye: hexRgb(spec.eye), tooth: [236, 232, 214], armor: hexRgb(spec.armor || MODEL_DEFAULTS.armor) };
   const seed = Math.round(num(spec.seed, 1));
   const hi = (spec.detail ?? "biasa") !== "biasa";
   const pattern = spec.pattern ?? "polos";
@@ -623,14 +708,32 @@ function paint(cubes, uv, spec) {
       [u0 + d + w, v0 + d, d, h, 0.86], // samping
       [u0 + 2 * d + w, v0 + d, w, h, 0.94], // belakang
     ];
-    for (const [fx, fy, fw, fh, shade] of faces) {
+    for (const [fi, [fx, fy, fw, fh, shade]] of faces.entries()) {
       for (let y = 0; y < fh; y++) {
         for (let x = 0; x < fw; x++) {
           const gx = fx + x;
           const gy = fy + y;
           if (gx >= W || gy >= H) continue;
           let k = shade;
-          if (!glow) {
+          const o0 = (gy * W + gx) * 4;
+          if (c.mask && fi < 2) {
+            // sisi atas/bawah bidang tipis: x = sumbu X, y = sumbu Z (sisi bawah terbalik di Z)
+            const wx = c.origin[0] + x + 0.5;
+            const wz = fi === 0 ? c.origin[2] + y + 0.5 : c.origin[2] + d - y - 0.5;
+            if (!c.mask(wx, wz)) {
+              px[o0 + 3] = 0;
+              continue;
+            }
+          }
+          if (c.role === "armor") {
+            // logam: tepi atas mengkilap, tepi bawah gelap, paku keling tiap 4 piksel
+            const n = hash(gx, gy, seed);
+            k *= 0.94 + n * 0.08;
+            if (y === 0) k *= 1.3;
+            else if (y === fh - 1 && fh > 2) k *= 0.62;
+            else if (y === 1 && x % 4 === 1 && fh > 3) k *= 1.45;
+            else if (x === 0 || x === fw - 1) k *= 0.8;
+          } else if (!glow) {
             const n = hash(gx, gy, seed);
             if (pattern === "polos") k *= 0.95 + n * 0.1;
             else if (pattern === "sisik") {
@@ -660,42 +763,81 @@ function paint(cubes, uv, spec) {
 // ---------------- animasi (Molang, sudut dalam derajat) ----------------
 
 function animations(id, bones) {
+  // Gerak lentur: tiap ruas rantai (leher, ekor, tentakel, sayap) memakai fase tertunda,
+  // jadi gerakannya merambat dari pangkal ke ujung seperti cambuk, bukan kaku satu batang.
   const idle = {};
   const walk = {};
   const attack = {};
-  idle.body = { position: [0, "math.sin(q.anim_time * 90) * 0.3", 0] };
-  walk.body = { position: [0, "math.abs(math.sin(q.anim_time * 360)) * 0.6", 0] };
+  const fly = {};
+  idle.body = { position: [0, "math.sin(q.anim_time * 90) * 0.3", 0], rotation: ["math.sin(q.anim_time * 90) * 0.6", 0, 0] };
+  walk.body = { position: [0, "math.abs(math.sin(q.anim_time * 360)) * 0.6", 0], rotation: [0, "math.sin(q.anim_time * 200) * 2", "math.sin(q.anim_time * 200) * 1.5"] };
+  fly.body = { position: [0, "math.sin(q.anim_time * 240 - 60) * 1.2", 0], rotation: ["-4 + math.sin(q.anim_time * 240) * 2", 0, 0] };
   for (const b of bones) {
     const m = b.name.match(/^([a-z]+)(\d+)(?:_(\d+))?(?:_(\d+))?$/);
     if (!m) continue;
     const [, kind, iS, s1] = m;
     const i = Number(iS);
     const s = Number(s1 ?? 0);
-    if (kind === "leg" && s === 0) {
+    if (kind === "leg") {
       const phase = (Math.floor(i / 2) + (i % 2)) % 2 === 0 ? 0 : 180;
-      walk[b.name] = { rotation: [`math.sin(q.anim_time * 400 + ${phase}) * 32`, 0, 0] };
+      if (s === 0) {
+        walk[b.name] = { rotation: [`math.sin(q.anim_time * 400 + ${phase}) * 32`, 0, 0] };
+        fly[b.name] = { rotation: [`38 + math.sin(q.anim_time * 120 + ${phase}) * 4`, 0, 0] };
+      } else {
+        // lutut menekuk saat kaki terangkat (fase tertunda), lurus saat menapak
+        walk[b.name] = { rotation: [`math.max(0, math.sin(q.anim_time * 400 + ${phase} - 70)) * -34`, 0, 0] };
+        fly[b.name] = { rotation: [-45, 0, 0] };
+      }
     } else if (kind === "side" && s === 0) {
       const phase = i % 2 === 0 ? 0 : 180;
       walk[b.name] = { rotation: [0, `math.sin(q.anim_time * 400 + ${phase + i * 30}) * 18`, 0] };
-    } else if (kind === "arm" && s === 0) {
+    } else if (kind === "side") {
+      const phase = i % 2 === 0 ? 0 : 180;
+      walk[b.name] = { rotation: [0, 0, `math.max(0, math.sin(q.anim_time * 400 + ${phase + i * 30} - 60)) * ${i % 2 === 0 ? 14 : -14}`] };
+    } else if (kind === "arm") {
       const phase = i % 2 === 0 ? 180 : 0;
-      walk[b.name] = { rotation: [`math.sin(q.anim_time * 400 + ${phase}) * 26`, 0, 0] };
-      attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.15": [-80, 0, 0], "0.45": [0, 0, 0] } };
+      if (s === 0) {
+        walk[b.name] = { rotation: [`math.sin(q.anim_time * 400 + ${phase}) * 26`, 0, 0] };
+        attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.15": [-80, 0, 0], "0.45": [0, 0, 0] } };
+      } else {
+        walk[b.name] = { rotation: [`math.max(0, math.sin(q.anim_time * 400 + ${phase} - 60)) * -20`, 0, 0] };
+        attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.1": [-30, 0, 0], "0.25": [10, 0, 0], "0.45": [0, 0, 0] } };
+      }
     } else if (kind === "neck") {
-      idle[b.name] = { rotation: [`math.sin(q.anim_time * 80 + ${i * 70 + s * 35}) * 4`, `math.sin(q.anim_time * 55 + ${i * 90}) * ${s === 0 ? 8 : 3}`, 0] };
+      const amp = 2 + s * 0.8;
+      idle[b.name] = { rotation: [`math.sin(q.anim_time * 80 - ${s * 28 + i * 70}) * ${amp.toFixed(1)}`, `math.sin(q.anim_time * 55 - ${s * 22 + i * 90}) * ${(1.5 + s * 0.7).toFixed(1)}`, 0] };
+      walk[b.name] = { rotation: [`math.sin(q.anim_time * 400 - ${s * 30}) * 1.5`, `math.sin(q.anim_time * 200 - ${s * 25}) * 2`, 0] };
+      // serang: leher ditarik ke belakang lalu menyambar, ruas ujung menyusul belakangan
+      const dl = (s * 0.012).toFixed(3);
+      attack[b.name] = { rotation: { "0.0": [0, 0, 0], [`${(0.08 + +dl).toFixed(3)}`]: [8, 0, 0], [`${(0.2 + +dl).toFixed(3)}`]: [-12, 0, 0], "0.5": [0, 0, 0] } };
+      fly[b.name] = { rotation: [`-6 + math.sin(q.anim_time * 240 - ${60 + s * 30}) * 2`, 0, 0] };
     } else if (kind === "jaw") {
       idle[b.name] = { rotation: [`math.max(0, math.sin(q.anim_time * 60 + ${i * 40})) * 6`, 0, 0] };
       attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.1": [28, 0, 0], "0.3": [28, 0, 0], "0.42": [0, 0, 0] } };
     } else if (kind === "head") {
-      idle[b.name] = { rotation: [`math.sin(q.anim_time * 70 + ${i * 50}) * 3`, 0, 0] };
+      idle[b.name] = { rotation: [`math.sin(q.anim_time * 70 + ${i * 50}) * 3`, `math.sin(q.anim_time * 40 + ${i * 50}) * 4`, 0] };
       attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.12": [-22, 0, 0], "0.28": [18, 0, 0], "0.5": [0, 0, 0] } };
     } else if (kind === "tail") {
-      idle[b.name] = { rotation: [0, `math.sin(q.anim_time * 90 + ${s * 35}) * ${6 + s * 2}`, 0] };
+      // gelombang merambat ke ujung: amplitudo naik, fase tertunda per ruas
+      idle[b.name] = { rotation: [`math.sin(q.anim_time * 70 - ${s * 30}) * ${(1 + s * 0.4).toFixed(1)}`, `math.sin(q.anim_time * 90 - ${s * 35}) * ${(3 + s * 1.2).toFixed(1)}`, 0] };
+      walk[b.name] = { rotation: [0, `math.sin(q.anim_time * 200 - ${s * 40}) * ${(2 + s * 1.5).toFixed(1)}`, 0] };
+      fly[b.name] = { rotation: [`math.sin(q.anim_time * 240 - ${90 + s * 35}) * ${(1 + s * 0.6).toFixed(1)}`, `math.sin(q.anim_time * 60 - ${s * 30}) * 2`, 0] };
     } else if (kind === "tent") {
-      idle[b.name] = { rotation: [`math.sin(q.anim_time * 100 + ${i * 60 + s * 40}) * 10`, 0, `math.cos(q.anim_time * 80 + ${i * 60 + s * 40}) * 8`] };
+      idle[b.name] = { rotation: [`math.sin(q.anim_time * 100 - ${i * 60 + s * 40}) * ${8 + s * 2}`, 0, `math.cos(q.anim_time * 80 - ${i * 60 + s * 40}) * ${6 + s * 2}`] };
     } else if (kind === "wing") {
       const sgn = i % 2 === 0 ? 1 : -1;
-      idle[b.name] = { rotation: [0, 0, `math.sin(q.anim_time * 240) * ${s === 0 ? 25 : 12} * ${sgn}`] };
+      if (s === 0) {
+        idle[b.name] = { rotation: [0, 0, `math.sin(q.anim_time * 60) * 3 * ${sgn}`] };
+        fly[b.name] = { rotation: [0, 0, `math.sin(q.anim_time * 240) * 38 * ${sgn}`] };
+        attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.15": [0, 0, -30 * sgn], "0.4": [0, 0, 0] } };
+      } else {
+        // siku menyusul bahu (follow-through), sayap menekuk saat mengayun ke atas
+        idle[b.name] = { rotation: [0, 0, `math.sin(q.anim_time * 60 - 40) * 2 * ${sgn}`] };
+        fly[b.name] = { rotation: [0, `math.sin(q.anim_time * 240 - 50) * 6 * ${sgn}`, `math.sin(q.anim_time * 240 - 50) * 24 * ${sgn}`] };
+      }
+    } else if (kind === "wingf") {
+      // jari membuka-menutup sedikit, selaput ikut terlihat menegang
+      fly[b.name] = { rotation: [0, `math.sin(q.anim_time * 240 - 90) * ${(3 + s * 2) * (i % 2 === 0 ? 1 : -1)}`, 0] };
     }
   }
   return {
@@ -704,6 +846,7 @@ function animations(id, bones) {
       [`animation.${id}.idle`]: { loop: true, bones: idle },
       [`animation.${id}.walk`]: { loop: true, bones: walk },
       [`animation.${id}.attack`]: { animation_length: 0.5, bones: attack },
+      ...(bones.some((b) => b.name.startsWith("wing")) ? { [`animation.${id}.fly`]: { loop: true, bones: fly } } : {}),
     },
   };
 }
@@ -753,6 +896,11 @@ export function buildModel(spec) {
           if (b.cubes.length) {
             out.cubes = b.cubes.map((c) => {
               const [u, v] = uv.pos.get(ci++);
+              if (c.mask) {
+                // bidang tipis: hanya sisi atas & bawah (sisi setebal 0 tidak digambar, jadi tidak ada garis aneh)
+                const [w, , d] = c.size;
+                return { origin: c.origin, size: c.size, uv: { up: { uv: [u + d, v + d], uv_size: [w, -d] }, down: { uv: [u + d + w, v], uv_size: [w, d] } } };
+              }
               return { origin: c.origin, size: c.size, uv: [u, v] };
             });
           }

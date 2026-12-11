@@ -7,6 +7,7 @@ import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, WAVES, applySfxPreset } from
 import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
 import { ICON_SHAPES } from "./gen/icon.js";
+import { applyAnatomyDrops } from "./gen/anatomy.js";
 import { VANILLA_PARTICLE_IDS } from "./data/vanilla_items.js";
 
 /** Salin model otomatis ke tab Model, lalu entri ini memakai model itu. */
@@ -154,7 +155,8 @@ export const SCHEMAS = {
           { key: "pattern", label: "Pola tekstur", type: "select", options: Object.entries(PATTERNS) },
           { key: "main", label: "Warna utama", type: "color" },
           { key: "second", label: "Warna kedua", type: "color" },
-          { key: "accent", label: "Warna aksen (tanduk, duri, zirah)", type: "color" },
+          { key: "accent", label: "Warna aksen (tanduk, duri)", type: "color" },
+          { key: "armor", label: "Warna zirah / armor (logam)", type: "color" },
           { key: "eye", label: "Warna mata", type: "color" },
           { key: "seed", label: "Variasi pola (angka acak)", type: "number", min: 1 },
         ],
@@ -292,7 +294,20 @@ export const SCHEMAS = {
       soundSection,
       {
         title: "Drop",
-        fields: [{ key: "drops", label: "Item yang dijatuhkan", type: "drops", help: "Pilih dari semua item Minecraft atau item buatanmu (tab Item)." }],
+        fields: [
+          { key: "drops", label: "Item yang dijatuhkan", type: "drops", help: "Pilih dari semua item Minecraft atau item buatanmu (tab Item)." },
+          {
+            key: "_anatomy",
+            label: "Drop sesuai tubuh",
+            type: "action",
+            button: "Tambah drop dari anatomi tubuh",
+            help: "Dari bentuk model: daging, tulang, mata, jantung, taring, tanduk, cakar, sisik/kulit, selaput sayap, duri; kalau berzirah: potongan besi + pelat zirah. Jumlah ikut ukuran & tingkat. Drop yang sudah ada tidak dihapus.",
+            run: (e, project) => {
+              const r = applyAnatomyDrops(e, project);
+              return r.added.length ? `Ditambah ${r.added.length} drop (${r.items.length} item baru di tab Item).` : "Semua bagian tubuh sudah punya drop.";
+            },
+          },
+        ],
       },
       {
         title: "Spawn alami",

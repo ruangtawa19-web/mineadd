@@ -34,7 +34,10 @@ export function readAnimations(text) {
 /** Pilih animasi diam/jalan/serang dari nama (Blockbench bebas memberi nama). */
 export function pickAnimations(names) {
   const find = (...words) => names.find((n) => words.some((w) => n.toLowerCase().includes(w)));
-  return { idle: find("idle", "diam"), walk: find("walk", "move", "jalan", "run"), attack: find("attack", "serang", "bite") };
+  const out = { idle: find("idle", "diam"), walk: find("walk", "move", "jalan", "run"), attack: find("attack", "serang", "bite") };
+  const fly = find("fly", "terbang");
+  if (fly) out.fly = fly;
+  return out;
 }
 
 export function dataUrlToBytes(dataUrl) {
@@ -124,7 +127,12 @@ export function visualFiles(n, o) {
     }
     if (custom.walk) {
       desc.animations.walk = custom.walk;
-      animate.push({ walk: "q.modified_move_speed * 4" });
+      animate.push({ walk: custom.fly ? "q.is_on_ground ? q.modified_move_speed * 4 : 0" : "q.modified_move_speed * 4" });
+    }
+    if (custom.fly) {
+      // kepakan sayap hanya saat tidak menapak (melompat / jatuh / terbang)
+      desc.animations.fly = custom.fly;
+      animate.push({ fly: "!q.is_on_ground" });
     }
     if (custom.attack) {
       desc.animations.attack = custom.attack;

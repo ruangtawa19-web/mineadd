@@ -515,8 +515,11 @@ test("Buat lengkap: mob naga tanah + item, resep, suara, sihir", async () => {
   assert.equal(mob.model, "auto");
   assert.equal(mob.autoTemplate, "naga");
   assert.equal(mob.hacker, undefined);
-  assert.equal(p.items.length, 3);
   assert.equal(p.items[1].id, "sisik_naga_2", "id bentrok diberi akhiran");
+  // bagian tubuh yang belum ada dropnya dilengkapi; yang sudah ada (sisik, jantung, tulang) tidak dobel
+  assert.match(mob.drops, /^mineadd:naga_tanah_daging 1-\d+$/m);
+  assert.match(mob.drops, /^mineadd:naga_tanah_taring /m);
+  assert.doesNotMatch(mob.drops, /naga_tanah_(sisik|jantung|tulang)/);
   assert.match(mob.drops, /^mineadd:sisik_naga_2 2-5$/m);
   assert.match(mob.drops, /^mineadd:jantung_bumi 1 25%$/m);
   assert.equal(mob.spells, "terra.ledakan.A, terra.hujan.S");
@@ -535,7 +538,39 @@ test("Buat lengkap: mob naga tanah + item, resep, suara, sihir", async () => {
   const sounds = JSON.parse(out.files.find((f) => f.path === "resource_pack/sounds.json").content);
   assert.equal(sounds.entity_sounds.entities["mineadd:naga_tanah"].events.hurt, "mineadd.naga_tanah_hurt");
   const loot = JSON.parse(out.files.find((f) => f.path.endsWith("loot_tables/entities/mineadd/naga_tanah.json")).content);
-  assert.equal(loot.pools.length, 3);
+  assert.equal(loot.pools.length, mob.drops.split("\n").length);
+});
+
+test("Drop anatomis: naga berarmor jatuhkan bagian tubuh + potongan besi", async () => {
+  const { applyAnatomyDrops, anatomyPlan } = await import("../js/gen/anatomy.js");
+  const { emptyProject } = await import("../js/project.js");
+  const p = emptyProject();
+  const mob = { id: "naga_besi", name: "Naga Besi", model: "auto", autoTemplate: "naga_zirah", autoPattern: "sisik", rank: "bos", scale: 2, eggBase: "#555555", eggOverlay: "#aa3322", drops: "minecraft:bone 1-2" };
+  const r = applyAnatomyDrops(mob, p);
+  const ids = mob.drops.split("\n").map((l) => l.split(" ")[0]);
+  for (const k of ["daging", "mata", "jantung", "taring", "tanduk", "cakar", "sisik", "selaput", "duri", "zirah"]) assert.ok(ids.includes(`mineadd:naga_besi_${k}`), k);
+  assert.ok(ids.includes("minecraft:iron_nugget") && ids.includes("minecraft:iron_ingot"));
+  assert.ok(!ids.includes("mineadd:naga_besi_tulang"), "tulang sudah ada (minecraft:bone)");
+  assert.equal(p.items.length, r.items.length);
+  assert.equal(p.items.find((i) => i.id === "naga_besi_daging").kind, "food");
+  // dijalankan lagi: tidak dobel
+  assert.equal(applyAnatomyDrops(mob, p).added.length, 0);
+  // slime cuma lendir, golem batu + besi, tanpa daging
+  assert.deepEqual(anatomyPlan({ model: "auto", autoTemplate: "slime" }, p).map((d) => d.item), ["minecraft:slime_ball"]);
+  assert.ok(!anatomyPlan({ model: "auto", autoTemplate: "golem" }, p).some((d) => d.key === "daging"));
+});
+
+test("Model: selaput sayap bidang tipis transparan, zirah, animasi terbang", async () => {
+  const { buildModel, MODEL_DEFAULTS, applyTemplate } = await import("../js/gen/model.js");
+  const spec = applyTemplate({ ...structuredClone(MODEL_DEFAULTS), id: "naga_z", detail: "tinggi" }, "naga_zirah");
+  const m = buildModel(spec);
+  assert.deepEqual(m.errors, []);
+  const cubes = m.geo["minecraft:geometry"][0].bones.flatMap((b) => b.cubes ?? []);
+  const planes = cubes.filter((c) => c.size[1] === 0);
+  assert.equal(planes.length, 4, "2 sayap x (bahu + siku)");
+  for (const c of planes) assert.deepEqual(Object.keys(c.uv).sort(), ["down", "up"]);
+  assert.ok(Object.keys(m.anim.animations).includes("animation.naga_z.fly"));
+  assert.ok(m.geo["minecraft:geometry"][0].bones.filter((b) => b.name.startsWith("neck")).length >= 8);
 });
 
 test("Buat lengkap: item dan NPC", async () => {

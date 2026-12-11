@@ -8,6 +8,7 @@ import { ICON_SHAPES } from "./icon.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./mob.js";
 import { NPC_DEFAULTS } from "./npc.js";
 import { TEMPLATES } from "./model.js";
+import { ANATOMY_RULES, applyAnatomyDrops } from "./anatomy.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./recipe.js";
 import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, applySfxPreset } from "./sfx.js";
 
@@ -44,7 +45,8 @@ export function bundlePrompt(kind, request, project, spellIds = []) {
     kind === "mobs" ? `  "phases": [ { "hp": 50, "spells": [id sihir tambahan] } ]` : "",
     "}",
     `ID: huruf kecil/angka/_ saja. Item baru dirujuk sebagai ${ns}:<id>. Item yang sudah ada di proyek: ${ownItems.slice(0, 80).join(", ") || "(belum ada)"}.`,
-    "Minimal: 1-3 item baru, 1-3 resep yang memakai item itu, semua stats diisi.",
+    kind === "items" ? "" : ANATOMY_RULES + ' Makhluk berarmor pakai autoTemplate "naga_zirah" (atau template lain + sebut zirah).',
+    "Minimal: 1-3 item baru, 1-3 resep yang memakai item itu (mis. sisik -> zirah/perisai, taring -> senjata, jantung -> ramuan), semua stats diisi.",
     `Permintaan: ${request}`,
   ]
     .filter(Boolean)
@@ -158,6 +160,11 @@ export function applyBundle(kind, text, project, spellIds) {
           return `${fixRef(d.item)} ${min === max ? min : `${min}-${max}`}${ch < 100 ? ` ${ch}%` : ""}`;
         });
       main.drops = drops.join("\n");
+      // lengkapi bagian tubuh yang belum punya drop (tidak menghapus pilihan Claude)
+      const before = project.items.length;
+      const an = applyAnatomyDrops(main, project);
+      for (const it of project.items.slice(before)) created.push({ kind: "items", id: it.id, name: it.name });
+      if (an.added.length) notes.push(`${an.added.length} drop anatomis ditambahkan (bagian tubuh yang belum ada dropnya).`);
       const valid = spellIds instanceof Set ? spellIds : new Set(spellIds ?? []);
       const okSpells = (list) => (Array.isArray(list) ? list : String(list ?? "").split(",")).map((s) => String(s).trim()).filter((s) => valid.has(s));
       const sp = okSpells(data.spells);
