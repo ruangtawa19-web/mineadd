@@ -1182,6 +1182,9 @@ function animations(id, bones, breath = "") {
       fly[b.name] = { rotation: [0, `math.sin(q.anim_time * 240 - 90) * ${(3 + s * 2) * (i % 2 === 0 ? 1 : -1)}`, 0] };
     }
   }
+  // makhluk tanpa kepala/rahang (kraken, slime): serangan dasar = badan menerjang ke depan, bukan animasi kosong
+  if (!Object.keys(attack).length && bones.some((b) => b.name === "body"))
+    attack.body = { rotation: { "0.0": [0, 0, 0], "0.12": [-10, 0, 0], "0.26": [14, 0, 0], "0.5": [0, 0, 0] }, position: { "0.0": [0, 0, 0], "0.26": [0, 0, -2], "0.5": [0, 0, 0] } };
   const extra = attackSet(bones, breath);
   // Langkah digerakkan JARAK tempuh, bukan waktu (pola animation.quadruped.walk vanilla:
   // anim_time_update = q.modified_distance_moved, 38.17°/satuan untuk kaki 12 px). Kaki tidak "meluncur"
