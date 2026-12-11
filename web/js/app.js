@@ -12,7 +12,7 @@ import { renderCatalog } from "./catalog_ui.js";
 import { BUNDLE_KINDS } from "./gen/bundle.js";
 import { applyChatAnswer, chatFor, chatKey, chatPrompt, msgKey, pushChat } from "./gen/chat.js";
 import { parseDropLine } from "./gen/mob.js";
-import { breathFiles } from "./gen/visual.js";
+import { breathLayers } from "./gen/visual.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 import { buildPacks, mcaddonBytes, mcpackBytes } from "./pack.js";
@@ -708,8 +708,8 @@ async function update3d() {
     // partikel semburan = file .particle.json yang SAMA dengan yang masuk ke game (diputar Wintersky)
     const particles = {};
     if (src.breath && src.breath !== "none") {
-      const [part, tex] = breathFiles(src.breath, "mineadd", "pratinjau");
-      if (part) particles.breath = { json: JSON.parse(part.content), png: tex.content };
+      const { layers, texture } = breathLayers(src.breath, "mineadd", "pratinjau");
+      for (const l of layers) particles[l.key] = { json: l.json, png: texture.png };
     }
     viewer3d = await showModel(stage, { geo: src.geo, png: src.png, anim: src.anim, particles });
     const ATK = { attack: "Serang", attack_claw: "Cakar", attack_tail: "Sabet ekor", attack_stomp: "Hentak", attack_wing: "Kepak sayap", attack_tentacle: "Cambuk tentakel", attack_breath: "Semburan", idle: "Diam", walk: "Jalan", fly: "Terbang" };
@@ -910,14 +910,16 @@ function renderExport(main) {
   main.append(box);
 }
 
-async function downloadBlob(blob, name) {
+async function downloadBlob(blob, name, { quiet = false } = {}) {
   const dl = await claudeCapability("downloads")();
   if (dl) {
     try {
       await dl.save({ filename: name, data: blob });
       setStatus(`${name} disimpan.`);
+      return "ok";
     } catch (e) {
       const code = e?.code;
+      if (quiet && code !== "declined") return code ?? "error";
       setStatus(
         code === "declined"
           ? "Unduhan dibatalkan."
@@ -926,18 +928,48 @@ async function downloadBlob(blob, name) {
             : `Unduhan gagal (${code ?? "error"}).`,
         code !== "declined",
       );
+      return code ?? "error";
     }
-    return;
   }
   const a = el("a", { href: URL.createObjectURL(blob), download: name });
   document.body.append(a);
   a.click();
   setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+  return "ok";
 }
 
-function downloadPack(name, bytes) {
-  // .mcaddon/.mcpack = zip; tipe octet-stream supaya browser tidak mengganti ekstensinya jadi .zip
-  downloadBlob(new Blob([bytes], { type: "application/octet-stream" }), name);
+// claude.ai hanya mengizinkan ekstensi tertentu (zip boleh, mcaddon/mcpack tidak).
+// Isi .mcaddon memang zip, jadi kalau ditolak simpan sebagai <nama>.zip lalu ganti nama.
+async function downloadPack(name, bytes) {
+  const blob = new Blob([bytes], { type: "application/octet-stream" });
+  const first = await downloadBlob(blob, name, { quiet: true });
+  if (first === "ok" || first === "declined") {
+    if (first === "declined") setStatus("Unduhan dibatalkan.");
+    return;
+  }
+  const alt = `${name}.zip`;
+  const second = await downloadBlob(new Blob([bytes], { type: "application/zip" }), alt);
+  if (second === "ok") packRenameHelp(name, alt);
+}
+
+function packRenameHelp(name, alt) {
+  document.querySelector(".pack-rename")?.remove();
+  const box = el(
+    "div",
+    { class: "card pack-rename" },
+    el("b", {}, `Tersimpan sebagai ${alt}`),
+    el("p", {}, "claude.ai tidak mengizinkan unduhan berakhiran .mcaddon/.mcpack, jadi file disimpan sebagai .zip. Isinya sama persis."),
+    el(
+      "ol",
+      {},
+      el("li", {}, "Buka aplikasi File / Pengelola File di HP, folder Download."),
+      el("li", {}, `Ganti nama ${alt} menjadi ${name} (hapus .zip di belakang). JANGAN diekstrak.`),
+      el("li", {}, "Ketuk file itu, pilih buka dengan Minecraft."),
+    ),
+    el("p", { class: "muted" }, "Kalau HP tidak bisa ganti ekstensi: minta Claude di chat untuk membuatkan .mcaddon dari proyek ini, nanti dikirim sebagai lampiran."),
+  );
+  const host = document.querySelector(".export-buttons")?.parentElement ?? document.body;
+  host.insertBefore(box, document.querySelector(".export-buttons")?.nextSibling ?? null);
 }
 
 function downloadZip(files) {

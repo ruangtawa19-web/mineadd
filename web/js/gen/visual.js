@@ -3,44 +3,173 @@ import { json } from "../util.js";
 import { BREATHS } from "./model.js";
 import { encodePng } from "./png.js";
 
-/** Partikel semburan (kotak piksel, ikut kepala lewat locator mulut). */
-export function breathFiles(kind, ns, fileId) {
+// ---------------- semburan: 4 lapis partikel + sprite piksel per elemen ----------------
+// Dulu cuma satu emitter kotak putih polos ("gak ada partikel bentuk es sama sekali"). Sekarang tiap elemen
+// punya 4 sprite 8x8 piksel sendiri (mis. es: serpih kristal, kepingan salju, kabut beku, kilau) dan 4 lapis:
+//   breath_in : kumpulan energi yang terhisap ke mulut sebelum menyembur
+//   breath    : arus utama (kabut/api) yang mengembang
+//   breath_b  : kepingan besar (serpih es / lidah api / tetes racun) yang berputar, jatuh, dan tertinggal di tanah
+//   breath_c  : kilau kecil yang berkedip di sepanjang semburan
+// Sprite putih-abu (diwarnai tinting), jadi tetap gaya piksel Minecraft.
+export const BREATH_KEYS = ["breath_in", "breath", "breath_b", "breath_c"];
+
+// '.' transparan, '1' redup, '2' sedang, '3' terang
+const SPRITES = {
+  es: [
+    // serpih kristal es (lonjong, berfaset)
+    ["...3....", "..332...", "..332...", ".3322...", ".3221...", "..221...", "..21....", "...1...."],
+    // kepingan salju 6 cabang
+    ["...3....", ".2.3.2..", "..232...", "3333333.", "..232...", ".2.3.2..", "...3....", "........"],
+    // kabut beku (gumpal kotak)
+    ["........", "..1221..", ".122321.", "1223332.", "1222321.", ".12221..", "..111...", "........"],
+    // kilau bintang 4 arah
+    ["........", "...2....", "...3....", ".23332..", "...3....", "...2....", "........", "........"],
+  ],
+  api: [
+    ["...3....", "..33....", "..332...", ".3332...", ".33322..", "3333221.", ".33221..", "..221..."],
+    ["........", "........", "...33...", "..3332..", "..3322..", "...22...", "........", "........"],
+    ["........", "..1211..", ".122221.", "12233221", "12222221", ".122221.", "..1111..", "........"],
+    ["........", "...3....", "..333...", "...3....", "........", "........", "........", "........"],
+  ],
+  racun: [
+    ["........", "..222...", ".2...2..", ".2...2..", ".2..32..", "..222...", "........", "........"],
+    ["...2....", "...3....", "..333...", ".33332..", ".33322..", "..322...", "........", "........"],
+    ["........", "..1221..", ".122221.", "12232221", "12222221", ".122221.", "..1111..", "........"],
+    ["........", "........", "...33...", "...32...", "........", "........", "........", "........"],
+  ],
+  petir: [
+    ["....3...", "...33...", "..33....", ".3333...", "...33...", "..33....", ".33.....", ".3......"],
+    ["........", "...3....", ".3.3.3..", "..333...", ".3.3.3..", "...3....", "........", "........"],
+    ["........", "..1221..", ".123321.", "12333321", "12333321", ".123321.", "..1221..", "........"],
+    ["........", "...3....", "..333...", "...3....", "........", "........", "........", "........"],
+  ],
+  air: [
+    ["...3....", "...3....", "..332...", ".33322..", ".33322..", "..322...", "........", "........"],
+    ["3......3", ".3....3.", "..3..3..", "...33...", "..2222..", "........", "........", "........"],
+    ["........", "..2332..", ".233332.", "23333332", "22333322", ".222222.", "........", "........"],
+    ["........", "..222...", ".2...2..", ".2..32..", "..222...", "........", "........", "........"],
+  ],
+  gelap: [
+    ["...2....", "..23....", "..32....", ".232....", ".3221...", "..2211..", "...111..", "....11.."],
+    ["...3....", "..332...", ".3332...", "..32....", "..2.....", "........", "........", "........"],
+    ["........", "..1111..", ".112211.", "11222211", "11222211", ".112211.", "..1111..", "........"],
+    ["........", ".2...2..", "..2.2...", "...3....", "..2.2...", ".2...2..", "........", "........"],
+  ],
+};
+
+function breathAtlas(kind) {
+  const sp = SPRITES[kind] ?? SPRITES.api;
+  const W = 32, H = 8;
+  const px = new Uint8Array(W * H * 4);
+  const lv = { 1: [150, 200], 2: [205, 235], 3: [255, 255] };
+  sp.forEach((rows, i) =>
+    rows.forEach((row, y) =>
+      [...row].forEach((ch, x) => {
+        if (!lv[ch]) return;
+        const o = (y * W + i * 8 + x) * 4;
+        px[o] = px[o + 1] = px[o + 2] = lv[ch][0];
+        px[o + 3] = lv[ch][1];
+      }),
+    ),
+  );
+  return encodePng(W, H, px);
+}
+
+/** Perilaku lapis per elemen: arus, kepingan, kilau. */
+const LAYER = {
+  es: { pieces: { frames: [0, 1], n: 26, size: [0.22, 0.34], life: [1.4, 2.4], grav: 6, spin: 260, stick: true }, puff: 2, spark: 3 },
+  api: { pieces: { frames: [0, 1], n: 40, size: [0.2, 0.3], life: [0.4, 0.7], grav: -3, spin: 40 }, puff: 2, spark: 3 },
+  racun: { pieces: { frames: [0, 1], n: 24, size: [0.16, 0.26], life: [1.0, 1.8], grav: 5, spin: 0, stick: true }, puff: 2, spark: 3 },
+  petir: { pieces: { frames: [0, 1], n: 30, size: [0.22, 0.4], life: [0.12, 0.25], grav: 0, spin: 0 }, puff: 2, spark: 3 },
+  air: { pieces: { frames: [0, 1], n: 34, size: [0.16, 0.26], life: [0.7, 1.2], grav: 14, spin: 0 }, puff: 2, spark: 3 },
+  gelap: { pieces: { frames: [0, 1], n: 26, size: [0.2, 0.32], life: [0.7, 1.3], grav: -1, spin: 120 }, puff: 2, spark: 3 },
+};
+
+const frameUv = (frames) => (frames.length === 1 ? frames[0] * 8 : `math.floor(v.particle_random_1 * ${frames.length}) * 8 + ${frames[0] * 8}`);
+
+/**
+ * Lapis-lapis partikel semburan (file .particle.json yang sama dipakai game dan pratinjau).
+ * @returns {{ layers: {key: string, id: string, path: string, json: object}[], texture: {path: string, png: Uint8Array} }}
+ */
+export function breathLayers(kind, ns, fileId) {
   const B = BREATHS[kind];
-  if (!B?.colors) return [];
-  const id = `${ns}:${fileId}_breath`;
+  if (!B?.colors) return { layers: [], texture: null };
+  const L = LAYER[kind] ?? LAYER.api;
+  const tex = `textures/particle/${ns}_sembur_${kind}`;
   const [s0, s1] = B.size;
-  const particle = {
-    format_version: "1.10.0",
-    particle_effect: {
-      description: { identifier: id, basic_render_parameters: { material: "particles_alpha", texture: `textures/particle/${ns}_kotak` } },
-      components: {
-        // Tanpa emitter_local_space: titik semburan tetap ikut locator mulut, tapi butiran yang sudah keluar
-        // bergerak bebas di dunia (api "tertinggal" saat kepala menyapu, gravitasi benar walau kepala menunduk).
-        // Arah -Z = depan kepala; konvensi sama dipakai add-on naga populer (Dragon Mounts 2, dipelajari saja).
-        "minecraft:emitter_rate_steady": { spawn_rate: 90, max_particles: 240 },
-        "minecraft:emitter_lifetime_once": { active_time: 1.6 },
-        "minecraft:emitter_shape_point": { direction: ["math.random(-0.22, 0.22)", "math.random(-0.18, 0.12)", -1] },
-        "minecraft:particle_initial_speed": `math.random(${(B.speed * 0.8).toFixed(1)}, ${(B.speed * 1.2).toFixed(1)})`,
-        "minecraft:particle_lifetime_expression": { max_lifetime: "math.random(0.45, 0.8)" },
-        "minecraft:particle_motion_dynamic": { linear_acceleration: [0, -B.gravity, 0], linear_drag_coefficient: 2.2 },
-        "minecraft:particle_motion_collision": { collision_radius: 0.1, coefficient_of_restitution: 0.1, collision_drag: 4 },
-        "minecraft:particle_appearance_billboard": {
-          size: [`math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`, `math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`],
-          facing_camera_mode: "lookat_xyz",
-          uv: { texture_width: 4, texture_height: 4, uv: [0, 0], uv_size: [4, 4] },
-        },
-        "minecraft:particle_appearance_tinting": {
-          color: { gradient: { "0.0": B.colors[0], "0.25": B.colors[1], "0.65": B.colors[2], "1.0": B.colors[3] }, interpolant: "v.particle_age / v.particle_lifetime" },
-        },
-      },
-    },
-  };
-  // tekstur 4x4 putih (diwarnai oleh tinting): partikel tetap kotak sesuai gaya Minecraft
-  const px = new Uint8Array(4 * 4 * 4).fill(255);
-  return [
-    { path: `resource_pack/particles/${fileId}_breath.json`, content: json(particle) },
-    { path: `resource_pack/textures/particle/${ns}_kotak.png`, content: encodePng(4, 4, px), shared: true },
+  const tint = (a = "v.particle_age / v.particle_lifetime") => ({ color: { gradient: { "0.0": B.colors[0], "0.25": B.colors[1], "0.65": B.colors[2], "1.0": B.colors[3] }, interpolant: a } });
+  const bill = (size, uv, mode = "lookat_xyz") => ({ size: [size, size], facing_camera_mode: mode, uv: { texture_width: 32, texture_height: 8, uv: [uv, 0], uv_size: [8, 8] } });
+  const fx = (key, comps) => ({
+    key,
+    id: `${ns}:${fileId}_${key}`,
+    path: `resource_pack/particles/${fileId}_${key}.json`,
+    json: { format_version: "1.10.0", particle_effect: { description: { identifier: `${ns}:${fileId}_${key}`, basic_render_parameters: { material: "particles_alpha", texture: tex } }, components: comps } },
+  });
+  // arah -Z = depan kepala (locator mulut). Tanpa emitter_local_space: butiran yang sudah keluar bebas di dunia.
+  const cone = (spread) => ({ direction: [`math.random(-${spread}, ${spread})`, `math.random(-${spread * 0.8}, ${spread * 0.5})`, -1] });
+  const layers = [
+    // 1) energi terhisap ke mulut (0,3 dtk sebelum semburan)
+    fx("breath_in", {
+      "minecraft:emitter_rate_steady": { spawn_rate: 70, max_particles: 60 },
+      "minecraft:emitter_lifetime_once": { active_time: 0.45 },
+      "minecraft:emitter_shape_sphere": { radius: 1.6, surface_only: true, direction: "inwards" },
+      "minecraft:particle_initial_speed": 3.4,
+      "minecraft:particle_lifetime_expression": { max_lifetime: 0.45 },
+      "minecraft:particle_appearance_billboard": bill(`math.lerp(${(s0 * 0.9).toFixed(2)}, 0.04, v.particle_age / v.particle_lifetime)`, L.spark * 8),
+      "minecraft:particle_appearance_tinting": tint("1 - v.particle_age / v.particle_lifetime"),
+    }),
+    // 2) arus utama: gumpal kabut/api yang mengembang dan melambat
+    fx("breath", {
+      "minecraft:emitter_rate_steady": { spawn_rate: 110, max_particles: 260 },
+      "minecraft:emitter_lifetime_once": { active_time: 1.6 },
+      "minecraft:emitter_shape_point": cone(0.2),
+      "minecraft:particle_initial_speed": `math.random(${(B.speed * 0.8).toFixed(1)}, ${(B.speed * 1.2).toFixed(1)})`,
+      "minecraft:particle_initial_spin": { rotation: "math.random(0, 360)", rotation_rate: "math.random(-90, 90)" },
+      "minecraft:particle_lifetime_expression": { max_lifetime: "math.random(0.6, 1.0)" },
+      "minecraft:particle_motion_dynamic": { linear_acceleration: [0, -B.gravity, 0], linear_drag_coefficient: 1.3 },
+      "minecraft:particle_motion_collision": { collision_radius: 0.1, coefficient_of_restitution: 0.1, collision_drag: 4 },
+      // membesar lalu menyusut di 25% akhir umur -> ujung semburan memudar, tidak terpotong tajam
+      "minecraft:particle_appearance_billboard": bill(
+        `math.lerp(${s0}, ${(s1 * 1.25).toFixed(2)}, v.particle_age / v.particle_lifetime) * math.clamp((1 - v.particle_age / v.particle_lifetime) * 4, 0, 1)`,
+        L.puff * 8,
+      ),
+      "minecraft:particle_appearance_tinting": tint(),
+    }),
+    // 3) kepingan besar: serpih es/salju, lidah api, tetes racun... berputar, jatuh, menempel di tanah
+    fx("breath_b", {
+      "minecraft:emitter_rate_steady": { spawn_rate: L.pieces.n, max_particles: 120 },
+      "minecraft:emitter_lifetime_once": { active_time: 1.6 },
+      "minecraft:emitter_shape_point": cone(0.28),
+      "minecraft:particle_initial_speed": `math.random(${(B.speed * 0.6).toFixed(1)}, ${(B.speed * 1.05).toFixed(1)})`,
+      "minecraft:particle_initial_spin": { rotation: "math.random(0, 360)", rotation_rate: L.pieces.spin ? `math.random(-${L.pieces.spin}, ${L.pieces.spin})` : 0 },
+      "minecraft:particle_lifetime_expression": { max_lifetime: `math.random(${L.pieces.life[0]}, ${L.pieces.life[1]})` },
+      "minecraft:particle_motion_dynamic": { linear_acceleration: [0, -L.pieces.grav, 0], linear_drag_coefficient: 1.0 },
+      "minecraft:particle_motion_collision": L.pieces.stick
+        ? { collision_radius: 0.12, coefficient_of_restitution: 0, collision_drag: 12 }
+        : { collision_radius: 0.12, coefficient_of_restitution: 0.2, collision_drag: 4, expire_on_contact: true },
+      "minecraft:particle_appearance_billboard": bill(`math.random(${L.pieces.size[0]}, ${L.pieces.size[1]}) * (1 - 0.3 * v.particle_age / v.particle_lifetime)`, frameUv(L.pieces.frames)),
+      "minecraft:particle_appearance_tinting": tint("math.min(1, v.particle_age / v.particle_lifetime * 0.7)"),
+    }),
+    // 4) kilau kecil berkedip
+    fx("breath_c", {
+      "minecraft:emitter_rate_steady": { spawn_rate: 45, max_particles: 80 },
+      "minecraft:emitter_lifetime_once": { active_time: 1.6 },
+      "minecraft:emitter_shape_point": cone(0.32),
+      "minecraft:particle_initial_speed": `math.random(${(B.speed * 0.4).toFixed(1)}, ${(B.speed * 0.9).toFixed(1)})`,
+      "minecraft:particle_lifetime_expression": { max_lifetime: "math.random(0.3, 0.7)" },
+      "minecraft:particle_motion_dynamic": { linear_drag_coefficient: 2.5 },
+      "minecraft:particle_appearance_billboard": bill(`${(s0 * 0.8).toFixed(2)} * (0.6 + 0.4 * math.sin(v.particle_age * 1800))`, L.spark * 8),
+      "minecraft:particle_appearance_tinting": { color: B.colors[0] },
+    }),
   ];
+  return { layers, texture: { path: `resource_pack/${tex}.png`, png: breathAtlas(kind) } };
+}
+
+/** File partikel semburan untuk ekspor (semua lapis + atlas sprite). */
+export function breathFiles(kind, ns, fileId) {
+  const { layers, texture } = breathLayers(kind, ns, fileId);
+  if (!layers.length) return [];
+  return [...layers.map((l) => ({ path: l.path, content: json(l.json) })), { path: texture.path, content: texture.png, shared: true }];
 }
 
 /**
@@ -98,7 +227,7 @@ export function breathProjectileFiles(kind, ns, fileId, damage) {
   const trail = {
     format_version: "1.10.0",
     particle_effect: {
-      description: { identifier: trailId, basic_render_parameters: { material: "particles_alpha", texture: `textures/particle/${ns}_kotak` } },
+      description: { identifier: trailId, basic_render_parameters: { material: "particles_alpha", texture: `textures/particle/${ns}_sembur_${kind}` } },
       components: {
         "minecraft:emitter_rate_steady": { spawn_rate: 40, max_particles: 60 },
         "minecraft:emitter_lifetime_looping": { active_time: 1 },
@@ -109,8 +238,10 @@ export function breathProjectileFiles(kind, ns, fileId, damage) {
         "minecraft:particle_appearance_billboard": {
           size: [`math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`, `math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`],
           facing_camera_mode: "lookat_xyz",
-          uv: { texture_width: 4, texture_height: 4, uv: [0, 0], uv_size: [4, 4] },
+          // sprite kepingan (serpih es / lidah api ...) dari atlas semburan yang sama
+          uv: { texture_width: 32, texture_height: 8, uv: ["math.floor(v.particle_random_1 * 2) * 8", 0], uv_size: [8, 8] },
         },
+        "minecraft:particle_initial_spin": { rotation: "math.random(0, 360)", rotation_rate: "math.random(-120, 120)" },
         "minecraft:particle_appearance_tinting": {
           color: { gradient: { "0.0": B.colors[0], "0.4": B.colors[1], "0.75": B.colors[2], "1.0": B.colors[3] }, interpolant: "v.particle_age / v.particle_lifetime" },
         },
@@ -364,7 +495,7 @@ export function visualFiles(n, o) {
       animate.push({ attack: "v.attack_time" });
     }
     if (n.breath && custom.attacks?.some((a) => /breath|sembur/.test(a))) {
-      desc.particle_effects = { breath: `${o.ns}:${o.fileId}_breath` };
+      desc.particle_effects = Object.fromEntries(BREATH_KEYS.map((k) => [k, `${o.ns}:${o.fileId}_${k}`]));
       files.push(...breathFiles(n.breath, o.ns, o.fileId));
     }
     desc.scripts = { scale, animate };

@@ -2,6 +2,9 @@ import { ID_RE, clamp, json, langText, num } from "../util.js";
 import { dataUrlToBytes } from "./npc.js";
 import { ICON_SHAPES, itemIcon } from "./icon.js";
 
+// kategori menu kreatif yang diterima Bedrock; nilai lain (mis. "food" dari chat) jadi "items"
+export const MENU_CATEGORIES = ["construction", "equipment", "items", "nature", "none"];
+
 export const ITEM_DEFAULTS = {
   id: "",
   name: "",
@@ -60,7 +63,7 @@ export function generateItem(input, project) {
       content: json({
         format_version: "1.21.90",
         "minecraft:item": {
-          description: { identifier: fullId, menu_category: { category: it.category || "items" } },
+          description: { identifier: fullId, menu_category: { category: MENU_CATEGORIES.includes(it.category) ? it.category : "items" } },
           components,
         },
       }),

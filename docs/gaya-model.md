@@ -33,3 +33,13 @@ Ringkasan dari [Minecraft Style Guide (wiki Blockbench)](https://www.blockbench.
   - kulit memakai gradasi halus.
 - Warna gelap tetap punya bayangan yang terbaca: bayangan paling gelap = 64% terang warna dasarnya, bukan hitam rata.
 - Bagian yang menyala (material emissive) hanya dipakai di tempat yang masuk akal: mata, urat sihir, retakan lava.
+
+## Variasi bentuk (supaya tidak "template")
+
+Mob/NPC dengan model otomatis punya 5 ciri: bentuk badan (sedang/ramping/kekar/ular), kepala
+(sedang/runcing/lebar/tumpul), tanduk (belakang/domba/banteng/rusa/mahkota/lurus), punggung
+(duri/sirip/surai/lempeng), ujung ekor (sekop/gada/bilah/duri/sirip/runcing). Kosong = dipilih
+tetap-acak dari ID (hash FNV + fmix32), jadi dua naga berbeda ID tidak kembar. Daftar ciri diambil
+dari checklist desain naga (Dragon's Pen, "Designing a dragon", 2017): bentuk kepala & moncong,
+jenis tanduk (domba, rusa, banteng, antelop), punggung (surai/duri/sirip), ujung ekor (duri, gada,
+bilah, sekop, sirip). Semua kombinasi dicek 0 sisi sebidang (`/tmp` skrip, lihat tes).

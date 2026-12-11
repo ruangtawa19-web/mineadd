@@ -683,12 +683,18 @@ test("Serangan banyak + semburan: controller acak, partikel, locator mulut", asy
   assert.deepEqual(out.projectErrors, []);
   const ent = JSON.parse(out.files.find((f) => f.path === "resource_pack/entity/naga_a.entity.json").content)["minecraft:client_entity"].description;
   assert.equal(ent.particle_effects.breath, "mineadd:naga_a_breath");
+  for (const k of ["breath_in", "breath_b", "breath_c"]) assert.equal(ent.particle_effects[k], `mineadd:naga_a_${k}`);
   assert.ok(ent.scripts.animate.includes("attack_ctrl"));
   const ac = JSON.parse(out.files.find((f) => f.path === "resource_pack/animation_controllers/naga_a.attack.ac.json").content);
   const st = ac.animation_controllers["controller.animation.mineadd.naga_a.attack"].states;
   assert.ok(Object.keys(st).length >= 7);
   assert.ok(out.files.some((f) => f.path === "resource_pack/particles/naga_a_breath.json"));
-  assert.equal(out.files.filter((f) => f.path === "resource_pack/textures/particle/mineadd_kotak.png").length, 1);
+  // atlas sprite per elemen, satu file walau dua naga
+  assert.equal(out.files.filter((f) => f.path === "resource_pack/textures/particle/mineadd_sembur_api.png").length, 1);
+  for (const f of out.files.filter((f) => /particles\/naga_a_(breath|semburan)/.test(f.path))) {
+    const tex = JSON.parse(f.content).particle_effect.description.basic_render_parameters.texture;
+    assert.ok(out.files.some((g) => g.path === `resource_pack/${tex}.png`), `tekstur ${tex} ada`);
+  }
 });
 
 test("model: tidak ada sisi sebidang yang berkedip (z-fighting) di semua template", async () => {
@@ -814,4 +820,25 @@ test("Hiasan bebas: chat bisa menambah kristal es di ekor (parts tetap array) da
   assert.equal(decor.length, 5);
   assert.ok(decor.every((b) => /^tail/.test(b.parent)), "menempel di ruas ekor");
   assert.ok(r.glow, "kristal menyala -> material emissive");
+});
+
+test("Variasi bentuk naga: tiap ID beda, pilihan eksplisit dipakai, item kategori aneh jadi items", async () => {
+  const { autoModelSpec, pickShape, SHAPE_OPTIONS } = await import("../js/gen/model.js");
+  const ids = ["naga_kristal_es", "naga_inferno_kuno", "naga_tanah", "naga_besi", "naga_hitam", "naga_angin"];
+  const sigs = new Set(ids.map((id) => JSON.stringify(pickShape({ id }))));
+  assert.ok(sigs.size >= 5, "ID berbeda -> bentuk berbeda");
+  assert.deepEqual(pickShape({ id: "x" }), pickShape({ id: "x" }), "tetap untuk ID sama");
+  const mob = { id: "naga_x", model: "auto", autoTemplate: "naga", autoDetail: "tinggi", autoHorn: "rusa", autoTailTip: "gada", autoBuild: "ular" };
+  const spec = autoModelSpec(mob);
+  assert.equal(spec.hornStyle, "rusa");
+  assert.equal(spec.tailTip, "gada");
+  const bones = buildModel(spec).geo["minecraft:geometry"][0].bones;
+  const tipCubes = (m) => buildModel(autoModelSpec(m)).geo["minecraft:geometry"][0].bones.find((b) => b.name === "tail0_11").cubes.length;
+  assert.ok(tipCubes(mob) >= tipCubes({ ...mob, autoTailTip: "runcing" }) + 5, "ujung ekor gada = balok + duri");
+  assert.equal(bones.filter((b) => /^tail0_/.test(b.name)).length, 12, "badan ular = ekor 12 ruas");
+  for (const [k, def] of Object.entries(SHAPE_OPTIONS)) assert.ok(Object.keys(def.opts).length >= 4, k);
+  const { generateItem } = await import("../js/gen/item.js");
+  const files = generateItem({ id: "daging", name: "Daging", kind: "food", category: "food" }, { namespace: "mineadd" });
+  const bp = (files.files ?? files).find((f) => f.path.includes("behavior_pack/items/"));
+  assert.equal(JSON.parse(bp.content)["minecraft:item"].description.menu_category.category, "items");
 });

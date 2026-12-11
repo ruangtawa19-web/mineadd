@@ -1,7 +1,7 @@
 // Deskripsi form tiap jenis konten. app.js membangun form dari sini.
 import { ITEM_DEFAULTS } from "./gen/item.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./gen/mob.js";
-import { BREATHS, DETAILS, GLOW_PATTERNS, MODEL_DEFAULTS, PATTERNS, TEMPLATES, autoModelSpec } from "./gen/model.js";
+import { BREATHS, DETAILS, GLOW_PATTERNS, MODEL_DEFAULTS, PATTERNS, SHAPE_FIELDS, SHAPE_OPTIONS, TEMPLATES, autoModelSpec } from "./gen/model.js";
 import { NPC_DEFAULTS } from "./gen/npc.js";
 import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, WAVES, applySfxPreset } from "./gen/sfx.js";
 import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
@@ -35,6 +35,24 @@ const soundSection = {
   ],
 };
 const modelOptions = (project) => [["", "— pilih —"], ...(project?.models ?? []).filter((m) => m.id).map((m) => [m.id, m.name || m.id])];
+
+// pilihan variasi bentuk (mob/NPC otomatis): "acak" = tetap-acak dari ID, jadi tiap makhluk beda
+const shapeFields = () =>
+  Object.entries(SHAPE_OPTIONS).map(([k, def]) => ({
+    key: SHAPE_FIELDS[k],
+    label: def.label,
+    type: "select",
+    options: [["", "Acak (tetap per ID)"], ...Object.entries(def.opts)],
+    show: (e) => e.model === "auto",
+  }));
+// untuk tab Model (ukuran badan/kepala diatur langsung, jadi hanya tanduk/punggung/ekor)
+const modelShapeFields = () =>
+  [["hornStyle", "horn"], ["spineStyle", "spine"], ["tailTip", "tailTip"]].map(([key, k]) => ({
+    key,
+    label: SHAPE_OPTIONS[k].label,
+    type: "select",
+    options: [["", "Bawaan"], ...Object.entries(SHAPE_OPTIONS[k].opts)],
+  }));
 
 export const SCHEMAS = {
   sfx: {
@@ -161,6 +179,7 @@ export const SCHEMAS = {
           { key: "glowPattern", label: "Pola menyala", type: "select", options: Object.entries(GLOW_PATTERNS), help: "Seperti urat ungu kraken / retakan lava golem: tetap terang di tempat gelap (material emissive). Mata ikut menyala." },
           { key: "glow", label: "Warna menyala", type: "color", show: (e) => e.glowPattern && e.glowPattern !== "none" },
           { key: "breath", label: "Semburan dari mulut", type: "select", options: Object.entries(BREATHS).map(([k, b]) => [k, b.label]), help: "Menambah serangan semburan (animasi + partikel kotak). Butuh kepala." },
+          ...modelShapeFields(),
           { key: "seed", label: "Variasi pola (angka acak)", type: "number", min: 1 },
         ],
       },
@@ -222,6 +241,7 @@ export const SCHEMAS = {
           { key: "autoGlow", label: "Warna menyala", type: "color", show: (e) => e.model === "auto" && e.autoGlowPattern && e.autoGlowPattern !== "none" },
           { key: "autoBreath", label: "Semburan dari mulut", type: "select", options: Object.entries(BREATHS).map(([k, b]) => [k, b.label]), show: (e) => e.model === "auto" },
           { key: "autoParts", label: "Hiasan & bagian tambahan (ditambahkan ke bentuk tubuh)", type: "parts", show: (e) => e.model === "auto", help: "Contoh: Hiasan bebas, tempel di Ekor, bentuk Gugus kristal, warna #9fe8ff, menyala. Chat Claude juga bisa mengisi ini." },
+          ...shapeFields(),
           { key: "_makeModel", label: "Ingin ubah bagian tubuh satu per satu?", type: "action", button: "Salin ke tab Model untuk diedit", run: copyAutoModel, show: (e) => e.model === "auto", help: "Warna model diambil dari warna spawn egg." },
           { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },
@@ -295,6 +315,7 @@ export const SCHEMAS = {
           { key: "autoGlow", label: "Warna menyala", type: "color", show: (e) => e.model === "auto" && e.autoGlowPattern && e.autoGlowPattern !== "none" },
           { key: "autoBreath", label: "Semburan dari mulut", type: "select", options: Object.entries(BREATHS).map(([k, b]) => [k, b.label]), show: (e) => e.model === "auto" },
           { key: "autoParts", label: "Hiasan & bagian tambahan (ditambahkan ke bentuk tubuh)", type: "parts", show: (e) => e.model === "auto", help: "Contoh: Hiasan bebas, tempel di Ekor, bentuk Gugus kristal, warna #9fe8ff, menyala. Chat Claude juga bisa mengisi ini." },
+          ...shapeFields(),
           { key: "_makeModel", label: "Ingin ubah bagian tubuh satu per satu?", type: "action", button: "Salin ke tab Model untuk diedit", run: copyAutoModel, show: (e) => e.model === "auto", help: "Warna model diambil dari warna spawn egg." },
           { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },
