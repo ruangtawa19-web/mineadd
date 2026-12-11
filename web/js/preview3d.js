@@ -53,7 +53,7 @@ export async function showModel(box, m) {
     const textures = new Map();
     const scene = new Wintersky.Scene({ fetchTexture: (cfg) => textures.get(cfg.particle_texture_path) });
     // model di penampil memakai satuan piksel (16 per blok), partikel Bedrock memakai satuan blok
-    scene.global_options.scale = Number(globalThis.__wsScale ?? 16);
+    scene.global_options.scale = 16;
     scene.global_options.tick_rate = 60;
     viewer.scene.add(scene.space);
     model.animator.setupWintersky(scene);
@@ -62,7 +62,9 @@ export async function showModel(box, m) {
       const url = URL.createObjectURL(new Blob([p.png], { type: "image/png" }));
       texUrls.push(url);
       textures.set(path, url);
-      model.animator.addEmitter(name, p.json);
+      // Catatan: penampil memakai sumbu berbeda dari game; arah semburan di pratinjau bisa sedikit beda dengan game.
+      const pj = p.json;
+      model.animator.addEmitter(name, pj);
     }
   }
   const names = Object.keys(m.anim?.animations ?? {});
