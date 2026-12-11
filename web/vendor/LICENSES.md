@@ -2,6 +2,11 @@
 
 vfx-viewer.js = wintersky 1.4.0 + three 0.134.0 (termasuk OrbitControls) + molangjs + tinycolor2.
 
+model-viewer.js = bridge-model-viewer 0.7.7 + three 0.139.2 + molang + wintersky 1.4.0, dibundel esbuild dengan
+`--alias:three=<three 0.139.2>` supaya hanya ada SATU salinan three (wintersky membawa three 0.134 sendiri; dua salinan
+membuat tekstur partikel tidak dikenali renderer). Ekspor: StandaloneModelViewer dan Wintersky (untuk partikel di
+pratinjau model, mis. semburan).
+
 ## bridge-model-viewer
 
 ```

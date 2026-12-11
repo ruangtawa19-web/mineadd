@@ -1,7 +1,7 @@
 // Generator mob musuh: entity BP + client entity + loot table + spawn rules (+ data skill sihir).
 import { ID_RE, REF_RE, clamp, isHex, json, jsString, langText, num, ref } from "../util.js";
 import { autoModelSpec, modelAsUpload } from "./model.js";
-import { resolveGenModel, visualFiles } from "./visual.js";
+import { ATTACK_KINDS, breathProjectileFiles, resolveGenModel, visualFiles } from "./visual.js";
 
 export const MOB_DEFAULTS = {
   id: "",
@@ -149,16 +149,26 @@ export function generateMob(input, project, ctx = {}) {
   if (m.fireImmune) components["minecraft:fire_immune"] = true;
   if (RANK_BAR[m.rank]) components["minecraft:boss"] = { should_darken_sky: m.rank === "bos", hud_range: 55, name: langText(m.name) };
 
-  const files = [
-    {
-      path: `behavior_pack/entities/${m.id}.json`,
-      content: json({ format_version: "1.21.90", "minecraft:entity": { description: { identifier: fullId, is_spawnable: true, is_summonable: true }, components } }),
-    },
-  ];
-  const vis = visualFiles({ ...resolveGenModel(m, ctx.models, modelAsUpload, errors, warnings, autoModelSpec), scale }, { ns, fileId: m.id, fullId, label: "mob" });
+  const resolved = resolveGenModel(m, ctx.models, modelAsUpload, errors, warnings, autoModelSpec);
+  const vis = visualFiles({ ...resolved, scale }, { ns, fileId: m.id, fullId, label: "mob", attackProp: `${ns}:atk` });
   errors.push(...vis.errors);
   warnings.push(...vis.warnings);
-  files.push(vis.client, ...vis.files);
+
+  // ---------- pola serangan (beberapa jenis, dipilih server) ----------
+  const description = { identifier: fullId, is_spawnable: true, is_summonable: true };
+  const entity = { description, components };
+  const extraFiles = [];
+  if (vis.attacks?.length > 1) {
+    const att = attackBehavior(vis.attacks, { ns, id: m.id, damage: components["minecraft:attack"].damage, scale, breath: resolved.breath });
+    delete components["minecraft:behavior.melee_box_attack"];
+    description.properties = att.properties;
+    entity.component_groups = att.groups;
+    entity.events = att.events;
+    Object.assign(components, att.components);
+    extraFiles.push(...att.files);
+  }
+  const files = [{ path: `behavior_pack/entities/${m.id}.json`, content: json({ format_version: "1.21.90", "minecraft:entity": entity }) }];
+  files.push(vis.client, ...vis.files, ...extraFiles);
   files.push({ path: `behavior_pack/${lootPath}`, content: json({ pools }) });
 
   // ---------- spawn alami ----------
@@ -214,4 +224,84 @@ export function generateMob(input, project, ctx = {}) {
 
 function round(v) {
   return Math.round(v * 100) / 100;
+}
+
+/**
+ * Perilaku serangan profesional (dipelajari dari add-on mob populer + mob vanilla):
+ * - melee pakai behavior.delayed_attack: damage jatuh di detik benturan animasi (hit_delay_pct), bukan di frame pertama;
+ * - hentak pakai behavior.knockback_roar (damage area + terpental);
+ * - semburan pakai behavior.ranged_attack + shooter proyektil tak terlihat (efek sesuai elemen);
+ * - tiap 3-6 detik timer memilih jenis serangan berikutnya secara acak (semburan/hentak hanya saat ada target),
+ *   lalu menyimpan pilihannya di entity property supaya klien memutar animasi yang sama.
+ */
+export function attackBehavior(attacks, { ns, id, damage, scale, breath }) {
+  const prop = `${ns}:atk`;
+  const groups = {};
+  const names = attacks.map((_, i) => `${ns}:serang_${i}`);
+  const entries = [];
+  const files = [];
+  attacks.forEach((a, i) => {
+    const K = ATTACK_KINDS[a.kind] ?? ATTACK_KINDS.bite;
+    const len = Math.max(0.2, a.length);
+    const dmg = Math.max(1, Math.round(damage * K.dmg));
+    let g;
+    if (a.kind === "stomp") {
+      g = {
+        "minecraft:behavior.knockback_roar": {
+          priority: 3,
+          duration: round(len),
+          attack_time: round(Math.min(len, K.impact)),
+          knockback_damage: dmg,
+          knockback_horizontal_strength: 3,
+          knockback_vertical_strength: 2,
+          knockback_range: Math.round(3 + scale * 1.5),
+          knockback_filters: { test: "is_family", subject: "other", operator: "!=", value: `${ns}_mob` },
+          damage_filters: { test: "is_family", subject: "other", operator: "!=", value: `${ns}_mob` },
+          cooldown_time: 4,
+        },
+      };
+    } else if (a.kind === "breath") {
+      const kind = breath && breath !== "none" ? breath : "api";
+      files.push(...breathProjectileFiles(kind, ns, id, damage * K.dmg));
+      g = {
+        "minecraft:shooter": { def: `${ns}:${id}_semburan` },
+        "minecraft:behavior.ranged_attack": {
+          priority: 3,
+          attack_interval_min: round(len * 0.9),
+          attack_interval_max: round(len * 1.3),
+          attack_radius: round(8 + scale * 2),
+          burst_shots: 5,
+          burst_interval: 0.15,
+          speed_multiplier: 1,
+        },
+      };
+    } else {
+      g = {
+        "minecraft:behavior.delayed_attack": {
+          priority: 3,
+          track_target: true,
+          speed_multiplier: 1.2,
+          reach_multiplier: K.reach ?? 1.5,
+          attack_duration: round(len),
+          hit_delay_pct: round(Math.min(0.95, K.impact / len)),
+        },
+        "minecraft:attack": { damage: dmg },
+      };
+    }
+    groups[names[i]] = g;
+    const entry = { weight: a.kind === "bite" ? 30 : 20, add: { component_groups: [names[i]] }, remove: { component_groups: names.filter((n) => n !== names[i]) }, set_property: { [prop]: i } };
+    if (a.kind === "breath" || a.kind === "stomp") entry.filters = { test: "has_target", value: true };
+    entries.push(entry);
+  });
+  const first = Math.max(0, attacks.findIndex((a) => a.kind !== "breath" && a.kind !== "stomp"));
+  return {
+    properties: { [prop]: { type: "int", range: [0, attacks.length - 1], default: first, client_sync: true } },
+    groups,
+    components: { "minecraft:timer": { looping: true, time: [3, 6], randomInterval: true, time_down_event: { event: `${ns}:pilih_serangan` } } },
+    events: {
+      "minecraft:entity_spawned": { add: { component_groups: [names[first]] }, set_property: { [prop]: first } },
+      [`${ns}:pilih_serangan`]: { randomize: entries },
+    },
+    files,
+  };
 }

@@ -713,3 +713,29 @@ test("model: tidak ada sisi sebidang yang berkedip (z-fighting) di semua templat
     assert.equal(n, 0, `template ${key}: ${n} sisi sebidang`);
   }
 });
+
+test("mob: pola serangan dipilih server, damage sinkron animasi, semburan jadi proyektil", () => {
+  const r = generateMob({ id: "naga_t", name: "Naga T", model: "auto", autoTemplate: "naga", autoBreath: "es", attack: 10 }, P);
+  assert.deepEqual(r.errors, []);
+  const ent = JSON.parse(r.files.find((f) => f.path === "behavior_pack/entities/naga_t.json").content)["minecraft:entity"];
+  assert.equal(ent.description.properties["mineadd:atk"].client_sync, true);
+  assert.equal(ent.components["minecraft:behavior.melee_box_attack"], undefined);
+  const groups = Object.values(ent.component_groups);
+  const melee = groups.map((g) => g["minecraft:behavior.delayed_attack"]).filter(Boolean);
+  assert.ok(melee.length >= 2);
+  for (const d of melee) assert.ok(d.hit_delay_pct > 0 && d.hit_delay_pct < 1);
+  assert.ok(groups.some((g) => g["minecraft:behavior.knockback_roar"]));
+  const shoot = groups.find((g) => g["minecraft:shooter"]);
+  assert.equal(shoot["minecraft:shooter"].def, "mineadd:naga_t_semburan");
+  const proj = JSON.parse(r.files.find((f) => f.path === "behavior_pack/entities/naga_t_semburan.json").content)["minecraft:entity"];
+  assert.equal(proj.components["minecraft:projectile"].on_hit.mob_effect.effect, "slowness");
+  assert.ok(r.files.some((f) => f.path === "resource_pack/entity/naga_t_semburan.entity.json"));
+  // tiap pilihan acak menukar grup dan menyimpan pilihannya di property
+  const pick = ent.events["mineadd:pilih_serangan"].randomize;
+  assert.equal(pick.length, groups.length);
+  for (const e of pick) assert.equal(typeof e.set_property["mineadd:atk"], "number");
+  const ac = r.files.find((f) => f.path.endsWith("naga_t.attack.ac.json")).content;
+  assert.match(ac, /q\.property\('mineadd:atk'\)/);
+  assert.match(ac, /q\.is_roaring/);
+  assert.match(ac, /q\.is_delayed_attacking/);
+});

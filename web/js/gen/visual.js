@@ -14,7 +14,9 @@ export function breathFiles(kind, ns, fileId) {
     particle_effect: {
       description: { identifier: id, basic_render_parameters: { material: "particles_alpha", texture: `textures/particle/${ns}_kotak` } },
       components: {
-        "minecraft:emitter_local_space": { position: true, rotation: true },
+        // Tanpa emitter_local_space: titik semburan tetap ikut locator mulut, tapi butiran yang sudah keluar
+        // bergerak bebas di dunia (api "tertinggal" saat kepala menyapu, gravitasi benar walau kepala menunduk).
+        // Arah -Z = depan kepala; konvensi sama dipakai add-on naga populer (Dragon Mounts 2, dipelajari saja).
         "minecraft:emitter_rate_steady": { spawn_rate: 90, max_particles: 240 },
         "minecraft:emitter_lifetime_once": { active_time: 1.6 },
         "minecraft:emitter_shape_point": { direction: ["math.random(-0.22, 0.22)", "math.random(-0.18, 0.12)", -1] },
@@ -41,15 +43,148 @@ export function breathFiles(kind, ns, fileId) {
   ];
 }
 
-/** Animation controller: tiap kali menyerang, pilih acak salah satu animasi serangan. */
-export function attackController(ns, fileId, keys) {
-  const id = `controller.animation.${ns}.${fileId}.attack`;
-  const states = {
-    default: {
-      on_entry: [`v.atk = math.random_integer(0, ${keys.length - 1});`],
-      transitions: keys.map((k, i) => ({ [k]: `v.attack_time > 0 && (v.atk ?? 0) == ${i}` })),
+/**
+ * Proyektil semburan (yang benar-benar memberi damage): entity BP tak terlihat + jejak partikel kotak.
+ * Pola sama dengan naga di add-on mitologi populer: behavior.ranged_attack + shooter menembak beberapa
+ * proyektil beruntun, sementara animasi semburan diputar di klien.
+ */
+export const BREATH_HIT = {
+  api: { fire: true },
+  es: { effect: { effect: "slowness", duration: 4, amplifier: 2 } },
+  racun: { effect: { effect: "poison", duration: 5, amplifier: 1 } },
+  petir: { knock: 1.5 },
+  air: { knock: 2.2 },
+  gelap: { effect: { effect: "wither", duration: 4, amplifier: 1 } },
+};
+export function breathProjectileFiles(kind, ns, fileId, damage) {
+  const B = BREATHS[kind];
+  if (!B?.colors) return [];
+  const hit = BREATH_HIT[kind] ?? {};
+  const pid = `${ns}:${fileId}_semburan`;
+  const on_hit = {
+    impact_damage: { damage: Math.max(1, Math.round(damage)), knockback: true, catch_fire: Boolean(hit.fire), destroy_on_hit: true },
+    remove_on_hit: {},
+  };
+  if (hit.effect) on_hit.mob_effect = { effect: hit.effect.effect, duration: hit.effect.duration * 20, durationeasy: hit.effect.duration * 10, durationnormal: hit.effect.duration * 20, durationhard: hit.effect.duration * 30, amplifier: hit.effect.amplifier };
+  const bp = {
+    format_version: "1.21.90",
+    "minecraft:entity": {
+      description: { identifier: pid, is_spawnable: false, is_summonable: true },
+      component_groups: { hilang: { "minecraft:instant_despawn": {} } },
+      components: {
+        "minecraft:collision_box": { width: 0.4, height: 0.4 },
+        "minecraft:projectile": {
+          on_hit,
+          power: B.speed / 12,
+          gravity: B.gravity > 0 ? 0.02 : 0,
+          inertia: 1,
+          liquid_inertia: kind === "api" ? 0.5 : 1,
+          anchor: 1,
+          offset: [0, -0.2, 0],
+          uncertainty_base: 7,
+          uncertainty_multiplier: 0,
+          reflect_on_hurt: false,
+          knockback: true,
+        },
+        "minecraft:physics": {},
+        "minecraft:pushable": { is_pushable: false, is_pushable_by_piston: false },
+        // jarak semburan terbatas: proyektil hilang setelah ~0,9 detik
+        "minecraft:timer": { looping: false, time: 0.9, time_down_event: { event: `${ns}:hilang` } },
+      },
+      events: { [`${ns}:hilang`]: { add: { component_groups: ["hilang"] } } },
     },
   };
+  const trailId = `${ns}:${fileId}_semburan_jejak`;
+  const [s0, s1] = B.size;
+  const trail = {
+    format_version: "1.10.0",
+    particle_effect: {
+      description: { identifier: trailId, basic_render_parameters: { material: "particles_alpha", texture: `textures/particle/${ns}_kotak` } },
+      components: {
+        "minecraft:emitter_rate_steady": { spawn_rate: 40, max_particles: 60 },
+        "minecraft:emitter_lifetime_looping": { active_time: 1 },
+        "minecraft:emitter_shape_sphere": { radius: 0.3, direction: "outwards" },
+        "minecraft:particle_initial_speed": 0.4,
+        "minecraft:particle_lifetime_expression": { max_lifetime: "math.random(0.3, 0.55)" },
+        "minecraft:particle_motion_dynamic": { linear_acceleration: [0, -B.gravity * 0.5, 0], linear_drag_coefficient: 1.5 },
+        "minecraft:particle_appearance_billboard": {
+          size: [`math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`, `math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`],
+          facing_camera_mode: "lookat_xyz",
+          uv: { texture_width: 4, texture_height: 4, uv: [0, 0], uv_size: [4, 4] },
+        },
+        "minecraft:particle_appearance_tinting": {
+          color: { gradient: { "0.0": B.colors[0], "0.4": B.colors[1], "0.75": B.colors[2], "1.0": B.colors[3] }, interpolant: "v.particle_age / v.particle_lifetime" },
+        },
+      },
+    },
+  };
+  const ctrlId = `controller.animation.${ns}.${fileId}_semburan`;
+  const ctrl = { format_version: "1.10.0", animation_controllers: { [ctrlId]: { initial_state: "terbang", states: { terbang: { particle_effects: [{ effect: "jejak" }] } } } } };
+  // client entity tanpa geometri/render controller = tidak terlihat; yang tampak hanya jejak partikel
+  const client = {
+    format_version: "1.10.0",
+    "minecraft:client_entity": {
+      description: { identifier: pid, particle_effects: { jejak: trailId }, animations: { jejak_ctrl: ctrlId }, scripts: { animate: ["jejak_ctrl"] } },
+    },
+  };
+  return [
+    { path: `behavior_pack/entities/${fileId}_semburan.json`, content: json(bp) },
+    { path: `resource_pack/entity/${fileId}_semburan.entity.json`, content: json(client) },
+    { path: `resource_pack/particles/${fileId}_semburan_jejak.json`, content: json(trail) },
+    { path: `resource_pack/animation_controllers/${fileId}_semburan.ac.json`, content: json(ctrl) },
+  ];
+}
+
+/**
+ * Jenis serangan dari nama animasi. impact = detik saat pukulan mengenai (dipakai delayed_attack supaya damage
+ * jatuh tepat di frame benturan, pola add-on mob profesional), dmg = pengali damage, reach = pengali jangkauan.
+ */
+export const ATTACK_KINDS = {
+  breath: { re: /breath|sembur/i, impact: 0.8, dmg: 0.5, label: "Semburan" },
+  stomp: { re: /stomp|hentak|slam/i, impact: 0.6, dmg: 1.2, label: "Hentak" },
+  tail: { re: /tail|ekor/i, impact: 0.6, dmg: 1.2, reach: 2.4, label: "Sabet ekor" },
+  claw: { re: /claw|cakar/i, impact: 0.45, dmg: 0.9, reach: 1.6, label: "Cakar" },
+  wing: { re: /wing|sayap/i, impact: 0.5, dmg: 0.8, reach: 2.0, label: "Kepak sayap" },
+  tentacle: { re: /tentacle|tentakel/i, impact: 0.55, dmg: 1.0, reach: 2.2, label: "Cambuk tentakel" },
+  bite: { re: /./, impact: 0.15, dmg: 1.0, reach: 1.5, label: "Gigit" },
+};
+export function attackKind(name) {
+  return Object.keys(ATTACK_KINDS).find((k) => ATTACK_KINDS[k].re.test(name));
+}
+
+/** Panjang animasi (detik) dari file animation.json; default 0,5. */
+export function animLengths(text) {
+  try {
+    const a = JSON.parse(text).animations ?? {};
+    return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, Number(v.animation_length) || 0.5]));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Animation controller serangan.
+ * - prop kosong: tiap kali menyerang pilih acak di klien (cocok untuk NPC/model upload).
+ * - prop = "<ns>:atk": jenis serangan dipilih SERVER (entity property), klien hanya mengikuti, jadi animasi,
+ *   damage, semburan, dan hentakan selalu cocok satu sama lain.
+ */
+export function attackController(ns, fileId, keys, kinds = [], prop = "") {
+  const id = `controller.animation.${ns}.${fileId}.attack`;
+  const sel = prop ? `q.property('${prop}')` : "(v.atk ?? 0)";
+  // pemicu per jenis (query yang dipakai mob vanilla): delayed_attack -> q.is_delayed_attacking (ravager/warden),
+  // knockback_roar -> q.is_roaring (ravager), ranged_attack -> selama punya target.
+  const trig = (i) => {
+    if (!prop) return `v.attack_time > 0 && ${sel} == ${i}`;
+    if (kinds[i] === "stomp") return `q.is_roaring && ${sel} == ${i}`;
+    if (kinds[i] === "breath") return `q.has_target && ${sel} == ${i}`;
+    return `(v.attack_time > 0 || q.is_delayed_attacking) && ${sel} == ${i}`;
+  };
+  const states = {
+    default: {
+      transitions: keys.map((k, i) => ({ [k]: trig(i) })),
+    },
+  };
+  if (!prop) states.default.on_entry = [`v.atk = math.random_integer(0, ${keys.length - 1});`];
   for (const k of keys) states[k] = { animations: [k], transitions: [{ default: "q.all_animations_finished" }], blend_transition: 0.15 };
   return { id, file: { path: `resource_pack/animation_controllers/${fileId}.attack.ac.json`, content: json({ format_version: "1.10.0", animation_controllers: { [id]: { initial_state: "default", states } } }) } };
 }
@@ -139,6 +274,7 @@ export function visualFiles(n, o) {
   let geometryId = "geometry.humanoid.custom";
   let animated = true;
   let custom = null;
+  let attackMeta = null; // [{anim, kind, length}] untuk perilaku serangan di BP
 
   if (n.model === "custom") {
     if (!n.geoFile?.text) {
@@ -217,7 +353,10 @@ export function visualFiles(n, o) {
     if (custom.attacks) {
       const keys = custom.attacks.map((n, i) => `atk${i}`);
       custom.attacks.forEach((n, i) => (desc.animations[keys[i]] = n));
-      const ctrl = attackController(o.ns, o.fileId, keys);
+      const kinds = custom.attacks.map(attackKind);
+      const len = animLengths(n.animFile?.text ?? "{}");
+      attackMeta = custom.attacks.map((name, i) => ({ anim: name, kind: kinds[i], length: len[name] ?? 0.5 }));
+      const ctrl = attackController(o.ns, o.fileId, keys, kinds, o.attackProp ?? "");
       desc.animations.attack_ctrl = ctrl.id;
       animate.push("attack_ctrl");
       files.push(ctrl.file);
@@ -232,7 +371,7 @@ export function visualFiles(n, o) {
     desc.scripts = { scale, animate };
   }
   const client = { path: `resource_pack/entity/${o.fileId}.entity.json`, content: json({ format_version: "1.10.0", "minecraft:client_entity": { description: desc } }) };
-  return { files, client, errors, warnings };
+  return { files, client, errors, warnings, attacks: attackMeta };
 }
 
 /**

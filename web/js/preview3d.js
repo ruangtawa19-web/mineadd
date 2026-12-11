@@ -9,12 +9,13 @@ function lib() {
 
 /**
  * @param {HTMLElement} box  wadah (lebar diambil dari wadah)
- * @param {{geo: object, png: Uint8Array | string, anim?: object, play?: string}} m
+ * @param {{geo: object, png: Uint8Array | string, anim?: object, play?: string, particles?: Record<string, {json: object, png: Uint8Array}>}} m
+ *   particles: efek partikel yang dipanggil animasi (particle_effects + locator), mis. semburan
  *   png: byte PNG atau data URL
  * @returns {Promise<{play: (name: string) => void, dispose: () => void, animations: string[]}>}
  */
 export async function showModel(box, m) {
-  const { StandaloneModelViewer } = await lib();
+  const { StandaloneModelViewer, Wintersky } = await lib();
   box.replaceChildren();
   const canvas = document.createElement("canvas");
   canvas.className = "viewer";
@@ -25,7 +26,21 @@ export async function showModel(box, m) {
   let viewer;
   try {
     // viewer butuh satu entri geometry, bukan seluruh file .geo.json
-    const geo = m.geo?.["minecraft:geometry"]?.[0] ?? m.geo;
+    let geo = m.geo?.["minecraft:geometry"]?.[0] ?? m.geo;
+    // bridge-model-viewer menaruh locator di dalam grup pivot tanpa mengurangi pivot (di game locator = koordinat
+    // model absolut). Salinan khusus pratinjau: geser locator relatif ke pivot. File game tidak diubah.
+    if (geo?.bones?.some((b) => b.locators)) {
+      geo = structuredClone(geo);
+      for (const b of geo.bones) {
+        if (!b.locators) continue;
+        const pv = b.pivot ?? [0, 0, 0];
+        for (const [k, v] of Object.entries(b.locators)) {
+          const p = Array.isArray(v) ? v : v?.offset;
+          if (!Array.isArray(p)) continue;
+          b.locators[k] = [-(p[0] - pv[0]), p[1] - pv[1], p[2] - pv[2]];
+        }
+      }
+    }
     viewer = new StandaloneModelViewer(canvas, geo, url, { width, height, antialias: true });
     await viewer.loadedModel;
   } catch (e) {
@@ -33,6 +48,23 @@ export async function showModel(box, m) {
     throw new Error(`Pratinjau gagal: ${e?.message ?? e}. Browser ini mungkin tidak mendukung WebGL.`);
   }
   const model = viewer.getModel();
+  const texUrls = [];
+  if (Wintersky && m.particles && Object.keys(m.particles).length) {
+    const textures = new Map();
+    const scene = new Wintersky.Scene({ fetchTexture: (cfg) => textures.get(cfg.particle_texture_path) });
+    // model di penampil memakai satuan piksel (16 per blok), partikel Bedrock memakai satuan blok
+    scene.global_options.scale = Number(globalThis.__wsScale ?? 16);
+    scene.global_options.tick_rate = 60;
+    viewer.scene.add(scene.space);
+    model.animator.setupWintersky(scene);
+    for (const [name, p] of Object.entries(m.particles)) {
+      const path = p.json?.particle_effect?.description?.basic_render_parameters?.texture ?? "x";
+      const url = URL.createObjectURL(new Blob([p.png], { type: "image/png" }));
+      texUrls.push(url);
+      textures.set(path, url);
+      model.animator.addEmitter(name, p.json);
+    }
+  }
   const names = Object.keys(m.anim?.animations ?? {});
   for (const n of names) {
     try {
@@ -68,6 +100,7 @@ export async function showModel(box, m) {
       }
       canvas.remove();
       if (typeof m.png !== "string") URL.revokeObjectURL(url);
+      for (const u of texUrls) URL.revokeObjectURL(u);
     },
   };
   if (m.play) api.play(m.play);

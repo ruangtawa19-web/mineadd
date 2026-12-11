@@ -12,6 +12,7 @@ import { renderCatalog } from "./catalog_ui.js";
 import { BUNDLE_KINDS } from "./gen/bundle.js";
 import { applyChatAnswer, chatFor, chatKey, chatPrompt, msgKey, pushChat } from "./gen/chat.js";
 import { parseDropLine } from "./gen/mob.js";
+import { breathFiles } from "./gen/visual.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 
@@ -639,19 +640,19 @@ function previewSource(entry) {
   if (!entry) return null;
   if (state.tab === "models") {
     const m = buildModel({ ...SCHEMAS.models.defaults, ...entry, id: entry.id || "pratinjau" });
-    return m.errors.length ? { error: m.errors.join(" ") } : { geo: m.geo, png: m.png, anim: m.anim, info: m.stats };
+    return m.errors.length ? { error: m.errors.join(" ") } : { geo: m.geo, png: m.png, anim: m.anim, info: m.stats, breath: m.breath };
   }
   if (entry.model === "auto") {
     const m = buildModel(autoModelSpec({ ...SCHEMAS[state.tab].defaults, ...entry }));
     if (m.errors.length) return { error: m.errors.join(" ") };
-    return { geo: m.geo, png: entry.textureFile?.dataUrl ?? m.png, anim: m.anim, info: m.stats };
+    return { geo: m.geo, png: entry.textureFile?.dataUrl ?? m.png, anim: m.anim, info: m.stats, breath: m.breath };
   }
   if (entry.model === "gen") {
     const spec = modelMap(state.project).get(entry.modelRef);
     if (!spec) return { error: "Pilih model dari tab Model untuk melihat pratinjau." };
     const m = buildModel(spec);
     if (m.errors.length) return { error: m.errors.join(" ") };
-    return { geo: m.geo, png: entry.textureFile?.dataUrl ?? m.png, anim: m.anim, info: m.stats };
+    return { geo: m.geo, png: entry.textureFile?.dataUrl ?? m.png, anim: m.anim, info: m.stats, breath: m.breath };
   }
   if (entry.model === "custom" && entry.geoFile?.text) {
     if (!entry.textureFile?.dataUrl) return { error: "Upload tekstur .png untuk melihat pratinjau." };
@@ -682,7 +683,13 @@ async function update3d() {
   stage.append(el("p", { class: "muted" }, "Memuat penampil…"));
   try {
     const { showModel } = await import("./preview3d.js");
-    viewer3d = await showModel(stage, { geo: src.geo, png: src.png, anim: src.anim });
+    // partikel semburan = file .particle.json yang SAMA dengan yang masuk ke game (diputar Wintersky)
+    const particles = {};
+    if (src.breath && src.breath !== "none") {
+      const [part, tex] = breathFiles(src.breath, "mineadd", "pratinjau");
+      if (part) particles.breath = { json: JSON.parse(part.content), png: tex.content };
+    }
+    viewer3d = await showModel(stage, { geo: src.geo, png: src.png, anim: src.anim, particles });
     const ATK = { attack: "Serang", attack_claw: "Cakar", attack_tail: "Sabet ekor", attack_stomp: "Hentak", attack_wing: "Kepak sayap", attack_tentacle: "Cambuk tentakel", attack_breath: "Semburan", idle: "Diam", walk: "Jalan", fly: "Terbang" };
     const label = (n) => ATK[n.split(".").pop()] ?? n.split(".").pop();
     const btns = [["", "Pose"], ...viewer3d.animations.map((n) => [n, label(n)])];

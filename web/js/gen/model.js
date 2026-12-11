@@ -797,7 +797,9 @@ function packUv(cubes) {
   // + celah 1 px di sekelilingnya supaya tepi bidang tidak "bocor" mengambil warna kubus tetangga (garis tipis)
   const items = cubes.map((c, i) => {
     const pad = c.mask ? 2 : 0;
-    return { i, pad: pad / 2, w: 2 * (c.size[2] + c.size[0]) + pad, h: c.size[2] + Math.max(c.size[1], c.mask ? 1 : 0) + pad };
+    // +1 kolom kosong di antara sisi atas & bawah bidang: tanpa itu tepi sisi atas "membaca" kolom pertama
+    // sisi bawah (dan sebaliknya) sehingga muncul garis tipis memanjang di ujung sayap.
+    return { i, pad: pad / 2, w: 2 * (c.size[2] + c.size[0]) + pad + (c.mask ? 1 : 0), h: c.size[2] + Math.max(c.size[1], c.mask ? 1 : 0) + pad };
   });
   const order = [...items].sort((a, b) => b.h - a.h || b.w - a.w);
   const maxW = Math.max(...items.map((x) => x.w), 16);
@@ -830,12 +832,12 @@ function packUv(cubes) {
 // Semburan dari mulut (partikel kotak). Warna awal -> akhir, kecepatan, ukuran, gravitasi.
 export const BREATHS = {
   none: { label: "Tidak ada" },
-  api: { label: "Api", colors: ["#fff3a0", "#ffb020", "#ff4a10", "#3a2a2a"], speed: 14, size: [0.25, 0.7], gravity: -2 },
-  es: { label: "Es / beku", colors: ["#ffffff", "#bfefff", "#5ab4ff", "#c8e8ff"], speed: 11, size: [0.2, 0.55], gravity: 1 },
-  racun: { label: "Racun", colors: ["#e6ff7a", "#7ad13a", "#3a7a2a", "#2a3a1a"], speed: 8, size: [0.3, 0.8], gravity: -0.5 },
-  petir: { label: "Petir", colors: ["#ffffff", "#a8f0ff", "#4a8aff", "#2a2a6a"], speed: 22, size: [0.12, 0.3], gravity: 0 },
-  air: { label: "Air", colors: ["#e8fbff", "#6ad0ff", "#2a7aff", "#1a4a9a"], speed: 13, size: [0.2, 0.45], gravity: 6 },
-  gelap: { label: "Kegelapan", colors: ["#c77dff", "#6a2aa8", "#2a1040", "#0a0510"], speed: 9, size: [0.3, 0.9], gravity: -1 },
+  api: { label: "Api", colors: ["#fff3a0", "#ffb020", "#ff4a10", "#3a2a2a"], speed: 14, size: [0.15, 0.42], gravity: -2 },
+  es: { label: "Es / beku", colors: ["#ffffff", "#bfefff", "#5ab4ff", "#c8e8ff"], speed: 11, size: [0.12, 0.33], gravity: 1 },
+  racun: { label: "Racun", colors: ["#e6ff7a", "#7ad13a", "#3a7a2a", "#2a3a1a"], speed: 8, size: [0.18, 0.48], gravity: -0.5 },
+  petir: { label: "Petir", colors: ["#ffffff", "#a8f0ff", "#4a8aff", "#2a2a6a"], speed: 22, size: [0.07, 0.18], gravity: 0 },
+  air: { label: "Air", colors: ["#e8fbff", "#6ad0ff", "#2a7aff", "#1a4a9a"], speed: 13, size: [0.12, 0.27], gravity: 6 },
+  gelap: { label: "Kegelapan", colors: ["#c77dff", "#6a2aa8", "#2a1040", "#0a0510"], speed: 9, size: [0.18, 0.54], gravity: -1 },
 };
 
 // Bagian tubuh yang boleh diberi pola menyala (bukan gigi, cakar, selaput).
@@ -898,7 +900,7 @@ function paint(cubes, uv, spec) {
     const faces = [
       // panduan gaya Minecraft: atas & depan lebih terang dari bawah & belakang, cahaya dari kiri atas
       [u0 + d, v0, w, d, 1.15], // atas
-      [u0 + d + w, v0, w, d, 0.7], // bawah
+      [u0 + d + w + (c.mask ? 1 : 0), v0, w, d, 0.7], // bawah (bidang tipis: geser 1 px, lihat packUv)
       [u0, v0 + d, d, h, 0.92], // samping kena cahaya
       [u0 + d, v0 + d, w, h, 1.0], // depan
       [u0 + d + w, v0 + d, d, h, 0.82], // samping bayangan
@@ -1223,7 +1225,7 @@ export function buildModel(spec) {
               if (c.mask) {
                 // bidang tipis: hanya sisi atas & bawah (sisi setebal 0 tidak digambar, jadi tidak ada garis aneh)
                 const [w, , d] = c.size;
-                return { origin: c.origin, size: c.size, uv: { up: { uv: [u + d, v + d], uv_size: [w, -d] }, down: { uv: [u + d + w, v], uv_size: [w, d] } } };
+                return { origin: c.origin, size: c.size, uv: { up: { uv: [u + d, v + d], uv_size: [w, -d] }, down: { uv: [u + d + w + 1, v], uv_size: [w, d] } } };
               }
               const out = { origin: c.origin, size: c.size, uv: [u, v] };
               if (c.inflate) out.inflate = c.inflate; // pelat zirah sedikit mengembang = tidak z-fighting dengan badan
