@@ -454,8 +454,8 @@ export function assemble(spec) {
   const eyes = get("mata");
   if (eyes) {
     anchors.forEach((a, hi2) => {
-      if (a.snout) {
-        // kepala naga: mata di sisi kiri-kanan, dekat depan atas
+      if (a.snout || (a.body && mantle)) {
+        // kepala naga / kraken: mata di sisi kiri-kanan, dekat depan atas
         for (const sg of [-1, 1]) {
           const ex = sg < 0 ? a.x - a.w / 2 - eyes.d : a.x + a.w / 2;
           cube(a.bone, ex, a.y + a.h - 2 - eyes.h, a.z + 1, eyes.d, eyes.h, eyes.w, "eye", `eye${hi2}`);

@@ -99,6 +99,7 @@ export function buildPacks(project, result, now = new Date()) {
   if (real("behavior_pack/scripts/data/companions/")) notes.push("Skill NPC companion jalan lewat script add-on Mineadd utama, tidak ikut di paket ini.");
   if (real("behavior_pack/scripts/data/recipes/")) notes.push("Resep grid 5x5/7x7/masak butuh script crafting Mineadd utama.");
   if (real("behavior_pack/scripts/data/mobs/")) notes.push("Mob tetap bisa spawn, jalan, dan menyerang. Sihir & fase bos mob butuh script Mineadd utama.");
+  if (ns === "mineadd") notes.push('Namespace "mineadd" sama dengan add-on Mineadd utama. Kalau keduanya aktif di satu dunia, ID yang sama bisa bentrok: pakai namespace lain untuk paket uji.');
   if (left.some((p) => p.startsWith("addons/"))) notes.push("Data sihir untuk add-on sihir tidak ikut (pakai .zip untuk itu).");
   return { bp, rp, left, notes };
 }
