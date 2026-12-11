@@ -1,0 +1,33 @@
+# Aturan gaya model & tekstur (Mineadd Studio)
+
+Ringkasan dari [Minecraft Style Guide (wiki Blockbench)](https://www.blockbench.net/wiki/guides/minecraft-style-guide) dan tutorial pixel art komunitas. Aturan ini dipakai generator `web/js/gen/model.js` dan prompt Claude di web (`web/js/gen/style.js`).
+
+## Proses kerja (wajib)
+1. **Cari referensi dulu.** Untuk anatomi pakai hewan atau benda dunia nyata, misalnya sayap kelelawar atau kaki komodo. Untuk proporsi dan gaya pakai mob vanilla atau mod yang bagus, misalnya Ender Dragon, Warden, atau screenshot dari Zero di `ref-frames/`. Tulis apa yang diambil dari tiap referensi.
+2. Siluet dan proporsi dulu, baru detail.
+3. Warna dasar per material, lalu bayangan dan sorotan, lalu detail material.
+4. Cek dari beberapa sisi: depan, samping, atas, bawah. Cek juga saat beranimasi.
+
+## Model
+- Pakai kubus sesedikit mungkin, tapi tetap mudah dikenali. Bentuk besar datang dari model, detail datang dari tekstur.
+- 1 piksel tekstur = 1 unit model. Jangan ada mixel, yaitu kubus yang lebih kecil dari 1 piksel atau tekstur yang diregangkan.
+- Bagian tipis (selaput, sirip, daun) dibuat sebagai bidang tebal 0 dengan piksel transparan, bukan tumpukan kubus.
+- Jangan membuat lengkungan dari tangga kubus. Kubus yang dirotasi harus punya alasan jelas, misalnya sendi.
+- Proporsi menentukan kesan: kepala besar terasa imut, badan dan lengan besar terasa kuat.
+
+## Tekstur
+- Palet terbatas per material: 1 warna tengah, 2 sampai 3 bayangan, dan 1 sampai 2 sorotan.
+- Hue shifting: bayangan condong ke ungu atau biru, sorotan condong ke kuning. Jangan hanya menggelapkan warna.
+- Cahaya datang dari kiri atas. Sisi atas dan depan lebih terang daripada sisi bawah dan belakang.
+- Hindari:
+  - noise acak per piksel,
+  - banding (tangga gradasi tebal),
+  - pillow shading (semua tepi digelapkan),
+  - pancake shading,
+  - dither yang berlebihan.
+- Material harus terbaca jelas:
+  - sisik berbentuk lengkung dengan tepi gelap,
+  - logam punya kilap tajam di tepi atas,
+  - batu berupa gumpalan,
+  - kulit memakai gradasi halus.
+- Bagian yang menyala (material emissive) hanya dipakai di tempat yang masuk akal: mata, urat sihir, retakan lava.

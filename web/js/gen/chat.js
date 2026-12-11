@@ -3,6 +3,7 @@
 import { extractJson } from "./spell.js";
 import { BUNDLE_KINDS, applyBundle, bundlePrompt } from "./bundle.js";
 import { applyEntryAnswer, entryPrompt } from "../ask_entry.js";
+import { STYLE_RULES } from "./style.js";
 
 const HISTORY = 12; // pesan terakhir yang ikut dikirim
 export const CHAT_PER_KEY = 60; // pesan yang disimpan per mob/model/NPC/item
@@ -27,7 +28,8 @@ export function chatPrompt(o) {
   const canCreate = BUNDLE_KINDS.includes(kind);
   const lines = [
     `Kamu Claude, asisten di web "Mineadd Studio" untuk add-on Minecraft Bedrock "${project.namespace}". Bahasa Indonesia santai, jujur, singkat.`,
-    "ATURAN GAYA TETAP: semua model/efek kotak-kotak ala Minecraft, jangan bulat/realistis.",
+    "ATURAN GAYA TETAP: semua model/efek kotak-kotak ala Minecraft, jangan bulat/realistis. Kerjakan seperti modeler & texture artist Minecraft berpengalaman:\n- " + STYLE_RULES,
+    kind === "models" || canCreate ? 'Untuk model/mob/NPC/item: di "reply" selalu sebut referensi yang kamu pakai (mis. "anatomi: kelelawar & komodo; proporsi: Ender Dragon"), lalu pilih template, bagian, pola, dan warna yang sesuai referensi itu.' : "",
     memory.length ? `MEMORI (hal yang pernah diminta untuk diingat, WAJIB dipatuhi):\n${memory.join("\n")}` : "MEMORI: (kosong)",
     history.length ? `PERCAKAPAN SEBELUMNYA:\n${history.join("\n")}` : "",
     `Tab yang sedang dibuka: ${kindLabel}. Percakapan ini khusus untuk ${entry ? `entri "${entry.name || entry.id || "tanpa nama"}"` : `membuat ${kindLabel} baru`}; entri lain punya chat sendiri, MEMORI berlaku untuk semua.`,
@@ -38,7 +40,7 @@ export function chatPrompt(o) {
   if (canCreate) {
     lines.push(
       `Kamu juga bisa membuat ${kindLabel} BARU lengkap lewat "create" dengan format berikut (isi bagian JSON-nya saja):`,
-      bundlePrompt(kind, "(lihat pesan)", project, spellIds).split("\n").slice(3, -1).join("\n"),
+      ((bp) => bp.slice(bp.indexOf("{"), -1).join("\n"))(bundlePrompt(kind, "(lihat pesan)", project, spellIds).split("\n")),
     );
   }
   lines.push(

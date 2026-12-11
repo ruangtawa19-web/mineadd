@@ -9,6 +9,7 @@ import { MOB_DEFAULTS, PERSONALITIES } from "./mob.js";
 import { NPC_DEFAULTS } from "./npc.js";
 import { GLOW_PATTERNS, PATTERNS, TEMPLATES } from "./model.js";
 import { ANATOMY_RULES, applyAnatomyDrops } from "./anatomy.js";
+import { STYLE_RULES } from "./style.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./recipe.js";
 import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, applySfxPreset } from "./sfx.js";
 
@@ -33,6 +34,7 @@ export function bundlePrompt(kind, request, project, spellIds = []) {
   }[kind];
   return [
     `Kamu merancang konten add-on Minecraft Bedrock "${ns}" (bahasa Indonesia). Gaya visual WAJIB kotak-kotak ala Minecraft.`,
+    "Gaya & proses (seperti artis Minecraft berpengalaman):\n- " + STYLE_RULES,
     "Buat paket LENGKAP dan seimbang untuk Minecraft (zombie: HP 20, damage 3; ender dragon: HP 200; berlian = langka).",
     "Jawab HANYA satu objek JSON (tanpa teks lain) dengan bentuk:",
     "{",

@@ -741,7 +741,8 @@ function hslToRgb([hh, ss, ll]) {
  */
 const rampCache = new Map();
 function ramp(base, k) {
-  const step = Math.round((k - 1) / 0.06);
+  // palet terbatas: paling banyak 5 tingkat bayangan + 3 tingkat sorotan per warna
+  const step = clamp(Math.round((k - 1) / 0.06), -5, 3);
   const key = base.join(",") + ":" + step;
   let v = rampCache.get(key);
   if (v) return v;
@@ -859,12 +860,13 @@ function paint(cubes, uv, spec) {
     const base = pal[c.color] ?? pal.main;
     const glow = c.color === "eye";
     const faces = [
-      [u0 + d, v0, w, d, 1.18], // atas
-      [u0 + d + w, v0, w, d, 0.68], // bawah
-      [u0, v0 + d, d, h, 0.86], // samping
+      // panduan gaya Minecraft: atas & depan lebih terang dari bawah & belakang, cahaya dari kiri atas
+      [u0 + d, v0, w, d, 1.15], // atas
+      [u0 + d + w, v0, w, d, 0.7], // bawah
+      [u0, v0 + d, d, h, 0.92], // samping kena cahaya
       [u0 + d, v0 + d, w, h, 1.0], // depan
-      [u0 + d + w, v0 + d, d, h, 0.86], // samping
-      [u0 + 2 * d + w, v0 + d, w, h, 0.94], // belakang
+      [u0 + d + w, v0 + d, d, h, 0.82], // samping bayangan
+      [u0 + 2 * d + w, v0 + d, w, h, 0.8], // belakang
     ];
     for (const [fi, [fx, fy, fw, fh, shade]] of faces.entries()) {
       for (let y = 0; y < fh; y++) {
@@ -886,8 +888,7 @@ function paint(cubes, uv, spec) {
           }
           if (c.role === "armor") {
             // logam berukir: tepi atas mengkilap, tepi bawah gelap, list emas di pinggir, ukiran wajik di tengah, paku keling
-            const n = hash(gx, gy, seed);
-            k *= 0.94 + n * 0.08;
+            k *= 0.96 + Math.round(hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 2) * 0.03;
             const edge = x === 0 || y === 0 || x === fw - 1 || y === fh - 1;
             const big = fw >= 5 && fh >= 4;
             if (big && y === 1 && x > 0 && x < fw - 1) trim = true; // list emas tipis di bawah tepi atas
@@ -900,7 +901,8 @@ function paint(cubes, uv, spec) {
           } else if (c.role === "armortrim") {
             k *= y === 0 ? 1.35 : 1.05 + hash(gx, gy, seed) * 0.1;
           } else if (!glow) {
-            const n = hash(gx, gy, seed);
+            // bukan noise acak per piksel (dilarang di panduan gaya): gumpalan 2x2 dengan 3 tingkat saja
+            const n = Math.round(hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 2) / 2;
             if (pattern === "polos") k *= 0.95 + n * 0.1;
             else if (pattern === "sisik") {
               // sisik berbentuk lengkung: tepi bawah gelap (garis), baris atas tiap sisik tersorot
@@ -922,8 +924,9 @@ function paint(cubes, uv, spec) {
               k *= Math.floor(rr) % 3 === 0 ? 0.74 : 0.98 + n * 0.06;
             }
             // gradasi atas terang -> bawah gelap di sisi tegak (cahaya dari atas), sisi atas sedikit lebih terang di tengah
-            if (fi >= 2 && fh > 2 && c.role !== "membrane") k *= 1.1 - (0.26 * y) / (fh - 1);
-            if (hi && c.role !== "membrane" && (x === 0 || y === 0 || x === fw - 1 || y === fh - 1) && fw > 2 && fh > 2) k *= 0.8;
+            if (fi >= 2 && fh > 2 && c.role !== "membrane") k *= 1.08 - (0.2 * y) / (fh - 1) + ((x + y) % 2 ? 0.02 : -0.02); // + dither papan catur di batas tingkat
+            // bukan pillow shading (semua tepi digelapkan): hanya baris paling bawah sisi tegak yang tertutup bayangan
+            if (hi && c.role !== "membrane" && fi >= 2 && y === fh - 1 && fh > 3) k *= 0.88;
             if (c.role === "membrane") {
               // selaput: halus (tanpa pola sisik), sedikit bintik, lebih terang di tengah bentangan
               k = 1.02 + (hash(gx, gy, seed) - 0.5) * 0.08 + (hash(Math.floor(gx / 4), Math.floor(gy / 4), seed + 3) - 0.5) * 0.1;
