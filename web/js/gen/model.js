@@ -4,6 +4,10 @@
 import { ID_RE, clamp, isHex, json, num } from "../util.js";
 import { encodePng } from "./png.js";
 
+// Inflate meruncing untuk leher/ekor: kelipatan 0.04 + 0.01, jadi tidak pernah sama
+// dengan siklus inflate zirah/duri (0.10 + 0.04k) -> tidak ada sisi sebidang yang berkedip.
+const taperInf = (f) => +(0.01 + 0.04 * Math.round((0.7 * f) / 0.04)).toFixed(2);
+
 export const PART_TYPES = {
   kepala: "Kepala",
   leher: "Leher",
@@ -43,6 +47,7 @@ export const TEMPLATES = {
     // Proporsi mengikuti naga besar Minecraft (badan panjang, kepala besar bermoncong panjang,
     // sayap sangat lebar, kaki belakang lebih besar dari depan, ekor panjang) tapi dirakit sendiri.
     label: "Naga bersayap",
+    pattern: "sisik",
     body: { w: 12, h: 12, d: 32, upright: false },
     parts: [
       P("leher", 1, 6, 6, 4, 8),
@@ -59,6 +64,7 @@ export const TEMPLATES = {
   naga_zirah: {
     // Naga yang sama + pelat zirah logam (warna "Zirah"). Drop otomatisnya ikut: pecahan zirah, besi.
     label: "Naga berarmor",
+    pattern: "sisik",
     body: { w: 12, h: 12, d: 32, upright: false },
     parts: [
       P("leher", 1, 6, 6, 4, 8),
@@ -139,6 +145,8 @@ export function applyTemplate(m, key) {
   m.template = key;
   m.body = structuredClone(t.body);
   m.parts = structuredClone(t.parts);
+  // pola kulit bawaan template (naga = sisik), hanya kalau pengguna belum memilih pola sendiri
+  if (t.pattern && (!m.pattern || m.pattern === "polos")) m.pattern = t.pattern;
   return m;
 }
 
@@ -340,7 +348,9 @@ export function assemble(spec) {
         const nw = Math.max(2, necks.w * k);
         const nh = Math.max(2, necks.h * k);
         const b = bone(`neck${i}_${s}`, parent, [x, y + nh / 2, z]);
-        cube(b, x - nw / 2, y, z - necks.d / 2, nw, nh, necks.d, necks.color, "neck");
+        // inflate menurun dari pangkal ke kepala (teknik Dragon Mounts 2): leher meruncing halus tanpa tangga kasar
+        const nInf = taperInf(1 - t);
+        cube(b, x - nw / 2, y, z - necks.d / 2, nw, nh, necks.d, necks.color, "neck", nInf ? { inflate: nInf } : undefined);
         if (hi) cube(b, x - nw / 2 + 1, y - 1, z - necks.d / 2, Math.max(1, nw - 2), 1, necks.d, "second", "belly");
         if (boss || get("duri")) cube(b, x - 0.5, y + nh, z - 1, 1, s % 2 === 0 ? 2 : 1, 2, "accent", "spike");
         parent = b.name;
@@ -453,7 +463,8 @@ export function assemble(spec) {
         const tw = Math.max(1, tail.w * k);
         const th = Math.max(1, tail.h * k);
         const b = bone(`tail${i}_${s}`, parent, [x, y, z]);
-        cube(b, x - tw / 2, y - th / 2, z, tw, th, tail.d, tail.color, "tail");
+        const tInf = taperInf(1 - s / Math.max(1, tail.seg - 1)); // ekor meruncing halus ke ujung
+        cube(b, x - tw / 2, y - th / 2, z, tw, th, tail.d, tail.color, "tail", tInf ? { inflate: tInf } : undefined);
         if (boss || (get("duri") && s < tail.seg - 1)) cube(b, x - 0.5, y + th / 2, z + 1, 1, s % 2 === 0 ? 2 : 1, 2, "accent", "spike");
         if (hi && tail.seg >= 6 && s === tail.seg - 1) {
           // sirip ujung ekor (sekop)
@@ -780,7 +791,10 @@ function ramp(base, k) {
   if (dh < -0.5) dh += 1;
   const nh = hh + dh * Math.min(0.35, Math.abs(dlt) * 0.45) * (ss > 0.05 ? 1 : 0);
   const ns = clamp(ss * (dlt > 0 ? 1 - dlt * 0.6 : 1 - dlt * 0.5), 0, 1);
-  const nl = clamp(ll + dlt * (0.38 + 0.25 * (1 - ll)), 0.02, 0.96);
+  // bayangan pada warna gelap tidak boleh jatuh ke hitam rata: paling gelap 64% dari terang dasarnya
+  let nl = ll + dlt * (0.38 + 0.25 * (1 - ll));
+  if (dlt < 0) nl = Math.max(nl, ll * (1 + dlt * 1.2));
+  nl = clamp(nl, 0.02, 0.96);
   v = hslToRgb([nh, ns, nl]);
   rampCache.set(key, v);
   return v;
@@ -891,6 +905,14 @@ function paint(cubes, uv, spec) {
   const pal = { main: hexRgb(spec.main), second: hexRgb(spec.second), accent: hexRgb(spec.accent), eye: hexRgb(spec.eye), tooth: [236, 232, 214], armor: hexRgb(spec.armor || MODEL_DEFAULTS.armor) };
   const seed = Math.round(num(spec.seed, 1));
   const hi = (spec.detail ?? "biasa") !== "biasa";
+  // perut: leher, ekor, dan badan yang memanjang (bukan badan tegak humanoid)
+  const bellyOf = (c) => spec.belly !== false && (c.role === "neck" || c.role === "tail" || (c.role === "body" && c.size[2] >= c.size[1]));
+  const bellyCache = new Map();
+  const bellyRgb = (b) => {
+    const key = b.join();
+    if (!bellyCache.has(key)) bellyCache.set(key, b.map((v, i) => Math.round(v * 0.55 + pal.accent[i] * 0.3 + 235 * 0.15)));
+    return bellyCache.get(key);
+  };
   const pattern = spec.pattern ?? "polos";
   cubes.forEach((c, ci) => {
     const [u0, v0] = uv.pos.get(ci);
@@ -914,6 +936,7 @@ function paint(cubes, uv, spec) {
           if (gx >= W || gy >= H) continue;
           let k = shade;
           let trim = false;
+          let belly = false;
           const o0 = (gy * W + gx) * 4;
           if (c.mask && fi < 2) {
             // sisi atas/bawah bidang tipis: x = sumbu X, y = sumbu Z (sisi bawah terbalik di Z)
@@ -938,18 +961,33 @@ function paint(cubes, uv, spec) {
             else if (big && x % 4 === 2 && y === 2) k *= 1.5; // paku keling
           } else if (c.role === "armortrim") {
             k *= y === 0 ? 1.35 : 1.05 + hash(gx, gy, seed) * 0.1;
+          } else if (!glow && bellyOf(c) && (fi === 1 || (fi >= 2 && fh >= 4 && y >= Math.ceil(fh * 0.62)))) {
+            // Sisik perut (ventral scutes) seperti reptil/naga asli & naga vanilla: perut lebih terang dan hangat
+            // (counter-shading), pelat melintang tiap 3 px. Garis pelat tegak lurus sumbu badan.
+            belly = true;
+            const top = fi >= 2 && y === Math.ceil(fh * 0.62);
+            const line = fi === 1 ? y % 3 === 0 : (fi === 2 || fi === 4) && x % 3 === 0;
+            k = shade * (top ? 0.82 : line ? 0.8 : 1.04 + ((x + y) % 2 ? 0.02 : -0.02));
           } else if (!glow) {
             // bukan noise acak per piksel (dilarang di panduan gaya): gumpalan 2x2 dengan 3 tingkat saja
             const n = Math.round(hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 2) / 2;
             if (pattern === "polos") k *= 0.95 + n * 0.1;
             else if (pattern === "sisik") {
-              // sisik berbentuk lengkung: tepi bawah gelap (garis), baris atas tiap sisik tersorot
-              const row = Math.floor(y / 3);
+              // sisik ikan/naga (scallop) 4x4, baris berselang setengah sisik. Tepi bawah gelap berbentuk "U"
+              // (bukan garis lurus menerus seperti bata), sorotan di puncak tiap sisik (cahaya dari atas).
+              //   . L L .
+              //   . M M .
+              //   D M M D
+              //   . D D .
+              const row = Math.floor(y / 4);
               const tx = (x + (row % 2) * 2) % 4;
-              const ty = y % 3;
-              if (ty === 2 || (tx === 0 && ty === 1)) k *= 0.72;
-              else if (ty === 0 && tx !== 0) k *= 1.16 + n * 0.05;
-              else k *= 0.97 + n * 0.05;
+              const ty = y % 4;
+              const edge = tx === 0 || tx === 3;
+              // kaki: warna dasarnya sudah gelap, kontras penuh membuatnya tampak seperti tembok bata -> lebih lembut
+              const soft = c.role === "leg" || c.role === "foot";
+              if ((ty === 2 && edge) || (ty === 3 && !edge)) k *= soft ? 0.86 : 0.74;
+              else if (ty === 0 && !edge) k *= soft ? 1.1 : 1.15;
+              else k *= 0.98 + n * 0.04;
             } else if (pattern === "bulu") k *= 0.85 + hash(gx, 0, seed) * 0.15 + n * 0.08;
             else if (pattern === "batu") k *= 0.8 + hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 0.3;
             else if (pattern === "kristal") k *= (x + y) % 5 === 0 ? 1.3 : 0.82 + n * 0.08;
@@ -973,7 +1011,7 @@ function paint(cubes, uv, spec) {
             k = x === 0 && y === 0 ? 1.25 : 1.05;
           }
           const o = (gy * W + gx) * 4;
-          let rgb = trim ? pal.accent : base;
+          let rgb = trim ? pal.accent : belly ? bellyRgb(base) : base;
           if (trim) k *= 1.1;
           let alpha = 255;
           if (glowKind && (glow || (GLOW_ROLES.has(c.role) && glowAt(glowKind, x, y, fw, fh, seed, ci + fi * 31)))) {

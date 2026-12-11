@@ -84,7 +84,6 @@ export function breathProjectileFiles(kind, ns, fileId, damage) {
           uncertainty_base: 7,
           uncertainty_multiplier: 0,
           reflect_on_hurt: false,
-          knockback: true,
         },
         "minecraft:physics": {},
         "minecraft:pushable": { is_pushable: false, is_pushable_by_piston: false },

@@ -15,6 +15,7 @@ import { parseDropLine } from "./gen/mob.js";
 import { breathFiles } from "./gen/visual.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
+import { buildPacks, mcaddonBytes, mcpackBytes } from "./pack.js";
 
 const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
 
@@ -854,7 +855,27 @@ function renderExport(main) {
   const files = blocked ? [] : exportFiles(state.project, result);
   box.append(
     el("p", {}, `${result.files.length} file add-on akan dibuat.`, skipped ? ` ${skipped} entri dilewati karena error.` : ""),
-    el("button", { class: "primary", id: "download-zip", disabled: blocked || !result.files.length, onclick: () => downloadZip(files) }, "Unduh .zip"),
+  );
+  const off = blocked || !result.files.length;
+  const packs = off ? null : buildPacks(state.project, result);
+  const ns = state.project.namespace;
+  box.append(
+    el("h3", {}, "Pasang langsung ke Minecraft"),
+    el(
+      "div",
+      { class: "row export-buttons" },
+      el("button", { class: "primary", id: "download-mcaddon", disabled: off, onclick: () => downloadPack(`${ns}.mcaddon`, mcaddonBytes(state.project, packs)) }, "Unduh .mcaddon"),
+      el("button", { id: "download-bp", disabled: off, onclick: () => downloadPack(`${ns}_BP.mcpack`, mcpackBytes(packs, "bp")) }, "BP .mcpack"),
+      el("button", { id: "download-rp", disabled: off, onclick: () => downloadPack(`${ns}_RP.mcpack`, mcpackBytes(packs, "rp")) }, "RP .mcpack"),
+    ),
+    el(
+      "p",
+      { class: "muted" },
+      "Buka file .mcaddon di HP/PC, Minecraft akan mengimpornya sendiri. Lalu aktifkan pack di pengaturan dunia (Behavior + Resource). Versi pack naik tiap unduhan, jadi Minecraft memakai yang terbaru.",
+    ),
+    ...(packs ? packs.notes.map((n) => el("p", { class: "warn" }, "! ", n)) : []),
+    el("h3", {}, "Untuk repo (developer)"),
+    el("button", { id: "download-zip", disabled: off, onclick: () => downloadZip(files) }, "Unduh .zip"),
     el(
       "p",
       { class: "muted" },
@@ -888,6 +909,11 @@ async function downloadBlob(blob, name) {
   document.body.append(a);
   a.click();
   setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+}
+
+function downloadPack(name, bytes) {
+  // .mcaddon/.mcpack = zip; tipe octet-stream supaya browser tidak mengganti ekstensinya jadi .zip
+  downloadBlob(new Blob([bytes], { type: "application/octet-stream" }), name);
 }
 
 function downloadZip(files) {

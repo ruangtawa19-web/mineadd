@@ -739,3 +739,44 @@ test("mob: pola serangan dipilih server, damage sinkron animasi, semburan jadi p
   assert.match(ac, /q\.is_roaring/);
   assert.match(ac, /q\.is_delayed_attacking/);
 });
+
+test("Ekspor .mcaddon/.mcpack: manifest valid, BP bergantung ke RP, lang & item_texture ikut, script tidak ikut", async () => {
+  const { applyAnatomyDrops } = await import("../js/gen/anatomy.js");
+  const { buildPacks, mcaddonBytes, mcpackBytes, stableUuid, packVersion } = await import("../js/pack.js");
+  const p = emptyProject();
+  const mob = { id: "naga_besi", name: "Naga Besi", model: "auto", autoTemplate: "naga_zirah", rank: "bos", health: 200, attack: 10, speed: 0.25, eggBase: "#555555", eggOverlay: "#aa3322", drops: "minecraft:bone 1-2" };
+  applyAnatomyDrops(mob, p);
+  p.mobs.push(mob);
+  const out = generateAll(p);
+  assert.deepEqual(out.problems.filter((x) => x.errors.length), []);
+  const packs = buildPacks(p, out, new Date(Date.UTC(2026, 11, 11, 12)));
+  const bpm = JSON.parse(packs.bp[0].content), rpm = JSON.parse(packs.rp[0].content);
+  assert.equal(packs.bp[0].path, "manifest.json");
+  assert.equal(bpm.modules[0].type, "data");
+  assert.equal(rpm.modules[0].type, "resources");
+  assert.equal(bpm.dependencies[0].uuid, rpm.header.uuid);
+  assert.deepEqual(bpm.dependencies[0].version, rpm.header.version);
+  const uu = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  for (const u of [bpm.header.uuid, bpm.modules[0].uuid, rpm.header.uuid, rpm.modules[0].uuid]) assert.match(u, uu);
+  assert.equal(new Set([bpm.header.uuid, bpm.modules[0].uuid, rpm.header.uuid, rpm.modules[0].uuid]).size, 4);
+  assert.equal(stableUuid("mineadd/bp"), bpm.header.uuid, "UUID tetap antar ekspor");
+  const v1 = packVersion(new Date(Date.UTC(2026, 11, 11, 12))), v2 = packVersion(new Date(Date.UTC(2026, 11, 11, 12, 5)));
+  assert.ok(v2[1] > v1[1] || (v2[1] === v1[1] && v2[2] > v1[2]), "versi naik");
+  const rpPaths = packs.rp.map((f) => f.path);
+  assert.ok(rpPaths.includes("texts/en_US.lang") && rpPaths.includes("texts/languages.json"));
+  assert.match(packs.rp.find((f) => f.path === "texts/en_US.lang").content, /^entity\.mineadd:naga_besi\.name=Naga Besi$/m);
+  const itex = JSON.parse(packs.rp.find((f) => f.path === "textures/item_texture.json").content);
+  assert.equal(itex.texture_name, "atlas.items");
+  assert.ok(Object.keys(itex.texture_data).length >= p.items.length);
+  assert.ok(packs.bp.some((f) => f.path === "entities/naga_besi.json" || f.path.startsWith("entities/")));
+  assert.ok(!packs.bp.some((f) => f.path.startsWith("scripts/")), "script data tidak ikut");
+  // zip: .mcaddon berisi 2 folder dengan manifest masing-masing; .mcpack manifest di akar
+  const names = (bytes) => {
+    const dec = new TextDecoder(), v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), r = [];
+    for (let i = 0; i + 4 <= bytes.length; i++) if (v.getUint32(i, true) === 0x02014b50) { const n = v.getUint16(i + 28, true); r.push(dec.decode(bytes.subarray(i + 46, i + 46 + n))); i += 45 + n; }
+    return r;
+  };
+  const add = names(mcaddonBytes(p, packs));
+  assert.ok(add.includes("mineadd_BP/manifest.json") && add.includes("mineadd_RP/manifest.json"));
+  assert.ok(names(mcpackBytes(packs, "rp")).includes("manifest.json"));
+});
