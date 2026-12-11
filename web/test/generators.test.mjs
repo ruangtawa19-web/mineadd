@@ -780,3 +780,19 @@ test("Ekspor .mcaddon/.mcpack: manifest valid, BP bergantung ke RP, lang & item_
   assert.ok(add.includes("mineadd_BP/manifest.json") && add.includes("mineadd_RP/manifest.json"));
   assert.ok(names(mcpackBytes(packs, "rp")).includes("manifest.json"));
 });
+
+test("Template kraken: mantel bertingkat miring + 8 tentakel menyebar di tanah", () => {
+  const m = applyTemplate({ ...MODEL_DEFAULTS, id: "kraken", name: "Kraken", detail: "tinggi" }, "kraken");
+  assert.equal(m.pattern, "kontur");
+  const r = buildModel(m);
+  assert.deepEqual(r.errors, []);
+  const bones = r.geo["minecraft:geometry"][0].bones;
+  const mantle = bones.filter((b) => /^mantle\d$/.test(b.name));
+  assert.equal(mantle.length, 4);
+  assert.ok(mantle.every((b) => b.rotation?.[0] > 0), "mantel miring ke belakang");
+  const roots = bones.filter((b) => /^tent\d+_0$/.test(b.name));
+  assert.equal(roots.length, 8);
+  // menyebar: arah (yaw) tiap tentakel berbeda, dan semuanya dekat tanah (bukan menggantung)
+  assert.equal(new Set(roots.map((b) => b.rotation?.[1])).size, 8);
+  assert.ok(roots.every((b) => b.pivot[1] <= 4));
+});
