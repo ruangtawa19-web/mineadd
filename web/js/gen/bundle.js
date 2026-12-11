@@ -7,7 +7,7 @@ import { ITEM_DEFAULTS } from "./item.js";
 import { ICON_SHAPES } from "./icon.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./mob.js";
 import { NPC_DEFAULTS } from "./npc.js";
-import { GLOW_PATTERNS, PATTERNS, TEMPLATES } from "./model.js";
+import { BREATHS, GLOW_PATTERNS, PATTERNS, TEMPLATES } from "./model.js";
 import { ANATOMY_RULES, applyAnatomyDrops } from "./anatomy.js";
 import { STYLE_RULES } from "./style.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./recipe.js";
@@ -28,7 +28,7 @@ export function bundlePrompt(kind, request, project, spellIds = []) {
   const spellHelp = `elemen ${[...parts[0]].join("|")}, bentuk ${[...parts[1]].join("|")}, kelas ${[...parts[2]].join("|")} (C lemah .. SS terkuat). Gabungan 2 elemen: "ignis+terra.ledakan.A"`;
   const ownItems = (project?.items ?? []).filter((i) => i.id).map((i) => `${ns}:${i.id}`);
   const main = {
-    mobs: `"main": { "name", "id", "rank": "biasa|elit|minibos|bos", "health", "attack", "speed" (zombie 0.23), "followRange", "armor" (0-1), "xp", "burnsInDaylight", "fireImmune", "scale", "eggBase" "#rrggbb", "eggOverlay" "#rrggbb", "autoTemplate": "${keys(TEMPLATES)}", "autoPattern": "${keys(PATTERNS)}", "autoGlowPattern": "${keys(GLOW_PATTERNS)}" (pola menyala, untuk makhluk sihir/lava/iblis), "autoGlow" "#rrggbb", "personality": "${keys(PERSONALITIES)}", "spellIntervalTicks", "resistProjectile" (0-95), "resistMagic" (0-95), "spawn": { "natural", "biomeTag", "surface", "underground", "maxLight", "weight", "herdMin", "herdMax" } }`,
+    mobs: `"main": { "name", "id", "rank": "biasa|elit|minibos|bos", "health", "attack", "speed" (zombie 0.23), "followRange", "armor" (0-1), "xp", "burnsInDaylight", "fireImmune", "scale", "eggBase" "#rrggbb", "eggOverlay" "#rrggbb", "autoTemplate": "${keys(TEMPLATES)}", "autoPattern": "${keys(PATTERNS)}", "autoGlowPattern": "${keys(GLOW_PATTERNS)}" (pola menyala, untuk makhluk sihir/lava/iblis), "autoGlow" "#rrggbb", "autoBreath": "${keys(BREATHS)}" (semburan dari mulut sesuai elemen makhluknya), "personality": "${keys(PERSONALITIES)}", "spellIntervalTicks", "resistProjectile" (0-95), "resistMagic" (0-95), "spawn": { "natural", "biomeTag", "surface", "underground", "maxLight", "weight", "herdMin", "herdMax" } }`,
     npcs: `"main": { "name", "id", "health", "attack", "speed" (0.3), "scale", "eggBase", "eggOverlay", "autoTemplate": "${keys(TEMPLATES)}", "autoPattern": "${keys(PATTERNS)}", "autoGlowPattern": "${keys(GLOW_PATTERNS)}", "autoGlow" "#rrggbb", "tameItem" (id item), "aggroRadius", "skill": { "name", "intervalTicks", "range", "damage" } }`,
     items: `"main": { "name", "id", "kind": "basic|material|wand|food", "category": "items|equipment|nature|construction", "stackSize", "glint", "iconShape": "${keys(ICON_SHAPES)}", "iconColor" "#rrggbb", "iconColor2" "#rrggbb", "nutrition", "saturation" }`,
   }[kind];
@@ -148,6 +148,7 @@ export function applyBundle(kind, text, project, spellIds) {
     if (main.autoPattern && !PATTERNS[main.autoPattern]) main.autoPattern = "";
     if (!GLOW_PATTERNS[main.autoGlowPattern]) main.autoGlowPattern = "none";
     if (!isHexColor(main.autoGlow)) main.autoGlow = defaults.autoGlow;
+    if (!BREATHS[main.autoBreath]) main.autoBreath = "none";
     for (const c of ["eggBase", "eggOverlay"]) if (!isHexColor(main[c])) main[c] = defaults[c];
     main.geoFile = main.animFile = main.textureFile = null;
     if (kind === "mobs" && !PERSONALITIES[main.personality]) main.personality = "terdekat";

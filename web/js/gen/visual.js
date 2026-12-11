@@ -1,5 +1,58 @@
 // Bagian tampilan yang dipakai bersama NPC dan mob: model Blockbench, animasi, tekstur, client entity.
 import { json } from "../util.js";
+import { BREATHS } from "./model.js";
+import { encodePng } from "./png.js";
+
+/** Partikel semburan (kotak piksel, ikut kepala lewat locator mulut). */
+export function breathFiles(kind, ns, fileId) {
+  const B = BREATHS[kind];
+  if (!B?.colors) return [];
+  const id = `${ns}:${fileId}_breath`;
+  const [s0, s1] = B.size;
+  const particle = {
+    format_version: "1.10.0",
+    particle_effect: {
+      description: { identifier: id, basic_render_parameters: { material: "particles_alpha", texture: `textures/particle/${ns}_kotak` } },
+      components: {
+        "minecraft:emitter_local_space": { position: true, rotation: true },
+        "minecraft:emitter_rate_steady": { spawn_rate: 90, max_particles: 240 },
+        "minecraft:emitter_lifetime_once": { active_time: 1.6 },
+        "minecraft:emitter_shape_point": { direction: ["math.random(-0.22, 0.22)", "math.random(-0.18, 0.12)", -1] },
+        "minecraft:particle_initial_speed": `math.random(${(B.speed * 0.8).toFixed(1)}, ${(B.speed * 1.2).toFixed(1)})`,
+        "minecraft:particle_lifetime_expression": { max_lifetime: "math.random(0.45, 0.8)" },
+        "minecraft:particle_motion_dynamic": { linear_acceleration: [0, -B.gravity, 0], linear_drag_coefficient: 2.2 },
+        "minecraft:particle_motion_collision": { collision_radius: 0.1, coefficient_of_restitution: 0.1, collision_drag: 4 },
+        "minecraft:particle_appearance_billboard": {
+          size: [`math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`, `math.lerp(${s0}, ${s1}, v.particle_age / v.particle_lifetime)`],
+          facing_camera_mode: "lookat_xyz",
+          uv: { texture_width: 4, texture_height: 4, uv: [0, 0], uv_size: [4, 4] },
+        },
+        "minecraft:particle_appearance_tinting": {
+          color: { gradient: { "0.0": B.colors[0], "0.25": B.colors[1], "0.65": B.colors[2], "1.0": B.colors[3] }, interpolant: "v.particle_age / v.particle_lifetime" },
+        },
+      },
+    },
+  };
+  // tekstur 4x4 putih (diwarnai oleh tinting): partikel tetap kotak sesuai gaya Minecraft
+  const px = new Uint8Array(4 * 4 * 4).fill(255);
+  return [
+    { path: `resource_pack/particles/${fileId}_breath.json`, content: json(particle) },
+    { path: `resource_pack/textures/particle/${ns}_kotak.png`, content: encodePng(4, 4, px), shared: true },
+  ];
+}
+
+/** Animation controller: tiap kali menyerang, pilih acak salah satu animasi serangan. */
+export function attackController(ns, fileId, keys) {
+  const id = `controller.animation.${ns}.${fileId}.attack`;
+  const states = {
+    default: {
+      on_entry: [`v.atk = math.random_integer(0, ${keys.length - 1});`],
+      transitions: keys.map((k, i) => ({ [k]: `v.attack_time > 0 && (v.atk ?? 0) == ${i}` })),
+    },
+  };
+  for (const k of keys) states[k] = { animations: [k], transitions: [{ default: "q.all_animations_finished" }], blend_transition: 0.15 };
+  return { id, file: { path: `resource_pack/animation_controllers/${fileId}.attack.ac.json`, content: json({ format_version: "1.10.0", animation_controllers: { [id]: { initial_state: "default", states } } }) } };
+}
 
 /** Ambil identifier geometry dari file .geo.json (format 1.12+ dan format lama 1.8). */
 export function readGeoIdentifier(text) {
@@ -60,6 +113,9 @@ export function pickAnimations(names) {
   const out = { idle: find("idle", "diam"), walk: find("walk", "move", "jalan", "run"), attack: find("attack", "serang", "bite") };
   const fly = find("fly", "terbang");
   if (fly) out.fly = fly;
+  // lebih dari satu animasi serangan -> dipilih acak lewat animation controller
+  const attacks = names.filter((n) => /attack|serang|bite|breath|sembur/i.test(n));
+  if (attacks.length > 1) out.attacks = attacks;
   return out;
 }
 
@@ -158,9 +214,20 @@ export function visualFiles(n, o) {
       desc.animations.fly = custom.fly;
       animate.push({ fly: "!q.is_on_ground" });
     }
-    if (custom.attack) {
+    if (custom.attacks) {
+      const keys = custom.attacks.map((n, i) => `atk${i}`);
+      custom.attacks.forEach((n, i) => (desc.animations[keys[i]] = n));
+      const ctrl = attackController(o.ns, o.fileId, keys);
+      desc.animations.attack_ctrl = ctrl.id;
+      animate.push("attack_ctrl");
+      files.push(ctrl.file);
+    } else if (custom.attack) {
       desc.animations.attack = custom.attack;
       animate.push({ attack: "v.attack_time" });
+    }
+    if (n.breath && custom.attacks?.some((a) => /breath|sembur/.test(a))) {
+      desc.particle_effects = { breath: `${o.ns}:${o.fileId}_breath` };
+      files.push(...breathFiles(n.breath, o.ns, o.fileId));
     }
     desc.scripts = { scale, animate };
   }
@@ -184,5 +251,5 @@ export function resolveGenModel(n, models, modelAsUpload, errors, warnings, auto
   const up = modelAsUpload(spec);
   errors.push(...up.errors.map((e) => `Model ${n.model === "auto" ? "otomatis" : n.modelRef}: ${e}`));
   warnings.push(...up.warnings);
-  return { ...n, model: "custom", geoFile: up.geoFile, animFile: up.animFile, textureBytes: up.textureBytes, humanoidBones: false, glowMaterial: Boolean(up.glow) };
+  return { ...n, model: "custom", geoFile: up.geoFile, animFile: up.animFile, textureBytes: up.textureBytes, humanoidBones: false, glowMaterial: Boolean(up.glow), breath: up.breath || "" };
 }

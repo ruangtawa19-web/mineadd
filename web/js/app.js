@@ -683,7 +683,8 @@ async function update3d() {
   try {
     const { showModel } = await import("./preview3d.js");
     viewer3d = await showModel(stage, { geo: src.geo, png: src.png, anim: src.anim });
-    const label = (n) => (n.endsWith(".idle") ? "Diam" : n.endsWith(".walk") ? "Jalan" : n.endsWith(".attack") ? "Serang" : n.endsWith(".fly") ? "Terbang" : n.split(".").pop());
+    const ATK = { attack: "Serang", attack_claw: "Cakar", attack_tail: "Sabet ekor", attack_stomp: "Hentak", attack_wing: "Kepak sayap", attack_tentacle: "Cambuk tentakel", attack_breath: "Semburan", idle: "Diam", walk: "Jalan", fly: "Terbang" };
+    const label = (n) => ATK[n.split(".").pop()] ?? n.split(".").pop();
     const btns = [["", "Pose"], ...viewer3d.animations.map((n) => [n, label(n)])];
     const draw = () =>
       bar.replaceChildren(

@@ -25,6 +25,7 @@ export const NPC_DEFAULTS = {
   autoPattern: "",
   autoGlowPattern: "none",
   autoGlow: "#c77dff",
+  autoBreath: "none",
   modelRef: "", // id model dari tab Model (kalau model = "gen")
   geoFile: null, // { name, text } kalau model custom
   animFile: null, // { name, text } .animation.json dari Blockbench

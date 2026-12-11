@@ -127,6 +127,7 @@ export const MODEL_DEFAULTS = {
   eye: "#ff3b3b",
   glow: "#c77dff",
   glowPattern: "none",
+  breath: "none",
   seed: 1,
   body: structuredClone(TEMPLATES.hewan.body),
   parts: structuredClone(TEMPLATES.hewan.parts),
@@ -350,6 +351,8 @@ export function assemble(spec) {
     const hz = upright && !necks ? -hd / 2 : z - hd / 2;
     const hb = bone(`head${i}`, parent, [x, hy + hh / 2, hz + hd]);
     cube(hb, x - hw / 2, hy, hz, hw, hh, hd, headP ? headP.color : "main", "head");
+    // titik mulut untuk semburan (partikel menempel di sini & ikut gerak kepala)
+    hb.locators = { [`mouth${i}`]: [r(x), r(hy + Math.max(1, Math.floor(hh / 3))), r(hz - (snout ? snout.d : 0) - 1)] };
     if (snout) {
       // moncong panjang di depan kepala + rahang bawah + gigi + lubang hidung
       const sw = Math.min(snout.w, hw), sh = Math.min(snout.h, hh), sd = snout.d;
@@ -802,6 +805,17 @@ function packUv(cubes) {
   throw new Error("Model terlalu besar untuk satu tekstur 2048 px.");
 }
 
+// Semburan dari mulut (partikel kotak). Warna awal -> akhir, kecepatan, ukuran, gravitasi.
+export const BREATHS = {
+  none: { label: "Tidak ada" },
+  api: { label: "Api", colors: ["#fff3a0", "#ffb020", "#ff4a10", "#3a2a2a"], speed: 14, size: [0.25, 0.7], gravity: -2 },
+  es: { label: "Es / beku", colors: ["#ffffff", "#bfefff", "#5ab4ff", "#c8e8ff"], speed: 11, size: [0.2, 0.55], gravity: 1 },
+  racun: { label: "Racun", colors: ["#e6ff7a", "#7ad13a", "#3a7a2a", "#2a3a1a"], speed: 8, size: [0.3, 0.8], gravity: -0.5 },
+  petir: { label: "Petir", colors: ["#ffffff", "#a8f0ff", "#4a8aff", "#2a2a6a"], speed: 22, size: [0.12, 0.3], gravity: 0 },
+  air: { label: "Air", colors: ["#e8fbff", "#6ad0ff", "#2a7aff", "#1a4a9a"], speed: 13, size: [0.2, 0.45], gravity: 6 },
+  gelap: { label: "Kegelapan", colors: ["#c77dff", "#6a2aa8", "#2a1040", "#0a0510"], speed: 9, size: [0.3, 0.9], gravity: -1 },
+};
+
 // Bagian tubuh yang boleh diberi pola menyala (bukan gigi, cakar, selaput).
 const GLOW_ROLES = new Set(["body", "head", "neck", "tail", "leg", "arm", "snout", "tentacle", "armor", "spike", "horn", "belly"]);
 const fract = (v) => v - Math.floor(v);
@@ -957,7 +971,7 @@ function paint(cubes, uv, spec) {
 
 // ---------------- animasi (Molang, sudut dalam derajat) ----------------
 
-function animations(id, bones) {
+function animations(id, bones, breath = "") {
   // Gerak lentur: tiap ruas rantai (leher, ekor, tentakel, sayap) memakai fase tertunda,
   // jadi gerakannya merambat dari pangkal ke ujung seperti cambuk, bukan kaku satu batang.
   const idle = {};
@@ -1035,15 +1049,107 @@ function animations(id, bones) {
       fly[b.name] = { rotation: [0, `math.sin(q.anim_time * 240 - 90) * ${(3 + s * 2) * (i % 2 === 0 ? 1 : -1)}`, 0] };
     }
   }
+  const extra = attackSet(bones, breath);
   return {
     format_version: "1.8.0",
     animations: {
       [`animation.${id}.idle`]: { loop: true, bones: idle },
       [`animation.${id}.walk`]: { loop: true, bones: walk },
       [`animation.${id}.attack`]: { animation_length: 0.5, bones: attack },
+      ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [`animation.${id}.attack_${k}`, v])),
       ...(bones.some((b) => b.name.startsWith("wing")) ? { [`animation.${id}.fly`]: { loop: true, bones: fly } } : {}),
     },
   };
+}
+
+/**
+ * Variasi serangan sesuai bagian tubuh yang ada (bukan pajangan): cakar, sabet ekor, hentak, kepak sayap,
+ * tentakel, sambar lengan, dan semburan. Keyframe dalam detik; sudut derajat, ditambahkan ke pose dasar.
+ * Di game dipilih acak oleh animation controller tiap kali mob menyerang.
+ */
+function attackSet(bones, breath) {
+  const has = (re) => bones.filter((b) => re.test(b.name)).map((b) => b.name);
+  const legs0 = has(/^leg\d+_0$/);
+  const legs1 = has(/^leg\d+_1$/);
+  const tail = has(/^tail0_\d+$/);
+  const necks = has(/^neck0_\d+$/);
+  const wings0 = has(/^wing\d+_0$/);
+  const wings1 = has(/^wing\d+_1$/);
+  const arms0 = has(/^arm\d+_0$/);
+  const tents = has(/^tent\d+_\d+$/);
+  const heads = has(/^head\d+$/);
+  const jaws = has(/^jaw\d+$/);
+  const segOf = (n) => Number(n.match(/_(\d+)$/)?.[1] ?? 0);
+  const idxOf = (n) => Number(n.match(/^[a-z]+(\d+)/)?.[1] ?? 0);
+  const K = (frames) => Object.fromEntries(frames.map(([t, v]) => [t.toFixed(2), v]));
+  const out = {};
+
+  // cakar: kaki/lengan depan kanan terangkat lalu menyabet ke bawah-dalam, badan condong
+  const front = arms0.length ? arms0.slice(0, 1) : legs0.filter((n) => idxOf(n) === 1);
+  if (front.length) {
+    const b = {};
+    b.body = { rotation: K([[0, [0, 0, 0]], [0.25, [-8, -6, 0]], [0.45, [6, 4, 0]], [0.8, [0, 0, 0]]]) };
+    for (const n of front) b[n] = { rotation: K([[0, [0, 0, 0]], [0.25, [-95, 0, -20]], [0.42, [35, 0, 10]], [0.55, [25, 0, 5]], [0.8, [0, 0, 0]]]) };
+    for (const n of legs1.filter((m) => idxOf(m) === 1)) b[n] = { rotation: K([[0, [0, 0, 0]], [0.25, [40, 0, 0]], [0.45, [-10, 0, 0]], [0.8, [0, 0, 0]]]) };
+    if (necks.length) b[necks[0]] = { rotation: K([[0, [0, 0, 0]], [0.25, [0, -12, 0]], [0.45, [6, 8, 0]], [0.8, [0, 0, 0]]]) };
+    out.claw = { animation_length: 0.8, bones: b };
+  }
+  // sabet ekor: badan berputar, ekor menyapu besar dengan rambatan (ujung paling telat & paling jauh)
+  if (tail.length >= 3) {
+    const b = { body: { rotation: K([[0, [0, 0, 0]], [0.3, [0, 25, 0]], [0.55, [0, -40, 0]], [0.75, [0, -30, 0]], [1.1, [0, 0, 0]]]) } };
+    for (const n of tail) {
+      const s = segOf(n);
+      const dl = s * 0.025;
+      const a = 6 + s * 2.2;
+      b[n] = { rotation: K([[0, [0, 0, 0]], [0.3 + dl, [0, -a, 0]], [0.55 + dl, [-3, a * 1.4, 0]], [0.8 + dl, [0, a * 0.5, 0]], [1.1, [0, 0, 0]]]) };
+    }
+    out.tail = { animation_length: 1.1, bones: b };
+  }
+  // hentak: badan bangkit (kaki depan terangkat) lalu menghantam tanah
+  if (legs0.length >= 4) {
+    const b = { body: { position: K([[0, [0, 0, 0]], [0.4, [0, 4, 2]], [0.55, [0, -1.5, -1]], [0.7, [0, 0, 0]], [1.0, [0, 0, 0]]]), rotation: K([[0, [0, 0, 0]], [0.4, [-22, 0, 0]], [0.55, [6, 0, 0]], [1.0, [0, 0, 0]]]) } };
+    for (const n of legs0.filter((m) => idxOf(m) < 2)) b[n] = { rotation: K([[0, [0, 0, 0]], [0.4, [-50, 0, 0]], [0.55, [10, 0, 0]], [1.0, [0, 0, 0]]]) };
+    for (const n of necks) b[n] = { rotation: K([[0, [0, 0, 0]], [0.4, [-6, 0, 0]], [0.55, [10, 0, 0]], [1.0, [0, 0, 0]]]) };
+    out.stomp = { animation_length: 1.0, bones: b };
+  }
+  // kepak sayap: sayap diangkat lalu dihempaskan ke depan (angin), badan sedikit terangkat
+  if (wings0.length) {
+    const b = { body: { position: K([[0, [0, 0, 0]], [0.35, [0, 2, 0]], [0.6, [0, 0.5, 0]], [0.9, [0, 0, 0]]]) } };
+    for (const n of wings0) {
+      const sg = idxOf(n) % 2 === 0 ? 1 : -1;
+      b[n] = { rotation: K([[0, [0, 0, 0]], [0.35, [0, -25 * sg, 55 * sg]], [0.55, [0, 35 * sg, -30 * sg]], [0.9, [0, 0, 0]]]) };
+    }
+    for (const n of wings1) {
+      const sg = idxOf(n) % 2 === 0 ? 1 : -1;
+      b[n] = { rotation: K([[0, [0, 0, 0]], [0.4, [0, -10 * sg, 25 * sg]], [0.6, [0, 20 * sg, -25 * sg]], [0.9, [0, 0, 0]]]) };
+    }
+    out.wing = { animation_length: 0.9, bones: b };
+  }
+  // tentakel: semua tentakel ditarik lalu dicambukkan bergantian
+  if (tents.length) {
+    const b = {};
+    for (const n of tents) {
+      const s = segOf(n);
+      const i = idxOf(n);
+      const dl = s * 0.04 + (i % 3) * 0.05;
+      b[n] = { rotation: K([[0, [0, 0, 0]], [0.25 + dl, [-25 - s * 6, 0, 0]], [0.5 + dl, [30 + s * 8, 0, (i % 2 ? 1 : -1) * 10]], [1.0, [0, 0, 0]]]) };
+    }
+    out.tentacle = { animation_length: 1.0, bones: b };
+  }
+  // semburan: kepala ditarik ke belakang (menghirup), lalu maju, rahang terbuka lebar, menyapu kiri-kanan
+  if (breath && heads.length) {
+    const b = {};
+    necks.forEach((n) => {
+      const s = segOf(n);
+      b[n] = { rotation: K([[0, [0, 0, 0]], [0.5, [-10 - s, 0, 0]], [0.8, [6, 0, 0]], [1.4, [6, -10, 0]], [2.0, [6, 10, 0]], [2.4, [4, 0, 0]], [2.8, [0, 0, 0]]]) };
+    });
+    for (const n of heads) b[n] = { rotation: K([[0, [0, 0, 0]], [0.5, [-25, 0, 0]], [0.8, [10, 0, 0]], [2.4, [10, 0, 0]], [2.8, [0, 0, 0]]]) };
+    for (const n of jaws) b[n] = { rotation: K([[0, [0, 0, 0]], [0.5, [8, 0, 0]], [0.8, [35, 0, 0]], [2.4, [35, 0, 0]], [2.8, [0, 0, 0]]]) };
+    b.body = { rotation: K([[0, [0, 0, 0]], [0.5, [-5, 0, 0]], [0.8, [3, 0, 0]], [2.8, [0, 0, 0]]]) };
+    const loc = heads.map((h) => `mouth${idxOf(h)}`);
+    out.breath = { animation_length: 2.8, bones: b, particle_effects: { "0.8": loc.map((l) => ({ effect: "breath", locator: l })) } };
+  }
+  return out;
 }
 
 // ---------------- hasil akhir ----------------
@@ -1088,6 +1194,7 @@ export function buildModel(spec) {
           const out = { name: b.name, pivot: b.pivot };
           if (b.parent) out.parent = b.parent;
           if (b.rot) out.rotation = b.rot;
+          if (b.locators) out.locators = b.locators;
           if (b.cubes.length) {
             out.cubes = b.cubes.map((c) => {
               const [u, v] = uv.pos.get(ci++);
@@ -1109,7 +1216,8 @@ export function buildModel(spec) {
     warnings,
     geo,
     geoId,
-    anim: animations(spec.id, bones),
+    anim: animations(spec.id, bones, BREATHS[spec.breath] && spec.breath !== "none" ? spec.breath : ""),
+    breath: BREATHS[spec.breath] && spec.breath !== "none" ? spec.breath : "",
     png: tex.previewPng ?? tex.png, // pratinjau: piksel menyala tampil penuh
     gamePng: tex.png, // untuk game: piksel menyala ber-alpha kecil (entity_emissive_alpha)
     glow: tex.glow,
@@ -1128,6 +1236,7 @@ export function modelAsUpload(spec) {
     animFile: { name: `${spec.id}.animation.json`, text: json(m.anim) },
     textureBytes: m.gamePng,
     glow: m.glow,
+    breath: m.breath,
   };
 }
 
@@ -1162,5 +1271,6 @@ export function autoModelSpec(n) {
   if (n.autoPattern && PATTERNS[n.autoPattern]) spec.pattern = n.autoPattern;
   if (GLOW_PATTERNS[n.autoGlowPattern]) spec.glowPattern = n.autoGlowPattern;
   if (isHex(n.autoGlow)) spec.glow = n.autoGlow;
+  if (BREATHS[n.autoBreath]) spec.breath = n.autoBreath;
   return applyTemplate(spec, TEMPLATES[n.autoTemplate] ? n.autoTemplate : "humanoid");
 }

@@ -661,3 +661,31 @@ test("Pola menyala: material emissive, sayap tetap alphatest, render controller 
   assert.deepEqual(ent.render_controllers, ["controller.render.mineadd.studio_glow"]);
   assert.equal(out.files.filter((f) => f.path.includes("studio_glow.render_controllers")).length, 1);
 });
+
+test("Serangan banyak + semburan: controller acak, partikel, locator mulut", async () => {
+  const { emptyProject, generateAll } = await import("../js/project.js");
+  const { buildModel, MODEL_DEFAULTS, applyTemplate } = await import("../js/gen/model.js");
+  const m = buildModel(applyTemplate({ ...structuredClone(MODEL_DEFAULTS), id: "naga_x", breath: "api" }, "naga"));
+  const names = Object.keys(m.anim.animations).map((n) => n.split(".").pop());
+  for (const k of ["attack", "attack_claw", "attack_tail", "attack_stomp", "attack_wing", "attack_breath"]) assert.ok(names.includes(k), k);
+  const head = m.geo["minecraft:geometry"][0].bones.find((b) => b.name === "head0");
+  assert.ok(head.locators.mouth0);
+  assert.ok(m.anim.animations["animation.naga_x.attack_breath"].particle_effects);
+  // humanoid: tanpa ekor/sayap -> tidak ada sabet ekor / kepak sayap
+  const hu = buildModel(applyTemplate({ ...structuredClone(MODEL_DEFAULTS), id: "orang" }, "humanoid"));
+  const hn = Object.keys(hu.anim.animations).join(" ");
+  assert.doesNotMatch(hn, /attack_tail|attack_wing|attack_breath/);
+  assert.match(hn, /attack_claw/);
+  const p = emptyProject();
+  for (const id of ["naga_a", "naga_b"]) p.mobs.push({ id, name: id, model: "auto", autoTemplate: "naga", autoBreath: "api", eggBase: "#553322", eggOverlay: "#ffaa00" });
+  const out = generateAll(p);
+  assert.deepEqual(out.projectErrors, []);
+  const ent = JSON.parse(out.files.find((f) => f.path === "resource_pack/entity/naga_a.entity.json").content)["minecraft:client_entity"].description;
+  assert.equal(ent.particle_effects.breath, "mineadd:naga_a_breath");
+  assert.ok(ent.scripts.animate.includes("attack_ctrl"));
+  const ac = JSON.parse(out.files.find((f) => f.path === "resource_pack/animation_controllers/naga_a.attack.ac.json").content);
+  const st = ac.animation_controllers["controller.animation.mineadd.naga_a.attack"].states;
+  assert.ok(Object.keys(st).length >= 7);
+  assert.ok(out.files.some((f) => f.path === "resource_pack/particles/naga_a_breath.json"));
+  assert.equal(out.files.filter((f) => f.path === "resource_pack/textures/particle/mineadd_kotak.png").length, 1);
+});

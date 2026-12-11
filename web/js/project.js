@@ -120,6 +120,9 @@ export function generateAll(project) {
 
   // Bentrok path antar jenis (misal item & NPC menulis file yang sama)
   const paths = new Map();
+  // file bersama (mis. tekstur partikel kotak) cukup satu
+  const sharedSeen = new Set();
+  out.files = out.files.filter((f) => !f.shared || (!sharedSeen.has(f.path) && sharedSeen.add(f.path)));
   for (const f of out.files) {
     if (paths.has(f.path)) out.projectErrors.push(`Dua entri menulis file yang sama: ${f.path}`);
     paths.set(f.path, true);

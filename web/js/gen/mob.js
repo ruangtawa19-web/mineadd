@@ -24,6 +24,7 @@ export const MOB_DEFAULTS = {
   autoPattern: "",
   autoGlowPattern: "none",
   autoGlow: "#c77dff",
+  autoBreath: "none",
   modelRef: "", // id model dari tab Model (kalau model = "gen")
   geoFile: null,
   animFile: null,
