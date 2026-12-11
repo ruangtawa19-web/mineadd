@@ -283,9 +283,12 @@ export function assemble(spec) {
       // betis: keluar sedikit (kaki depan condong ke depan, belakang ke belakang) lalu turun sampai tanah
       const fx = kx + sgn * t;
       const fz = z + (row - (rows - 1) / 2) * t * 1.5;
-      const shin = bone(`side${i}_2`, knee.name, [fx, kneeY, fz]);
-      cube(shin, sgn < 0 ? fx - t : fx, 0, fz - t / 2, t, kneeY + t, t, side.color, "leg");
-      if (boss) cube(shin, sgn < 0 ? fx - t - 1 : fx, 0, fz - t / 2 - 1, t + 1, 1, t + 1, "accent", "claw");
+      // betis miring keluar (seperti laba-laba vanilla), bukan tiang tegak; panjang dikompensasi supaya tetap menyentuh tanah
+      const SL = 22;
+      const shinL = Math.round((kneeY + t) / Math.cos((SL * Math.PI) / 180));
+      const shin = bone(`side${i}_2`, knee.name, [fx, kneeY, fz], [0, 0, -sgn * SL]);
+      cube(shin, sgn < 0 ? fx - t : fx, kneeY + t - shinL, fz - t / 2, t, shinL, t, side.color, "leg");
+      if (boss) cube(shin, sgn < 0 ? fx - t - 1 : fx, kneeY + t - shinL, fz - t / 2 - 1, t + 1, 1, t + 1, "accent", "claw");
     }
   }
 
