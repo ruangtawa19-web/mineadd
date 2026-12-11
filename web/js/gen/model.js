@@ -906,7 +906,9 @@ function paint(cubes, uv, spec) {
   const seed = Math.round(num(spec.seed, 1));
   const hi = (spec.detail ?? "biasa") !== "biasa";
   // perut: leher, ekor, dan badan yang memanjang (bukan badan tegak humanoid)
-  const bellyOf = (c) => spec.belly !== false && (c.role === "neck" || c.role === "tail" || (c.role === "body" && c.size[2] >= c.size[1]));
+  // hanya kulit reptil (pola sisik) atau kalau diminta eksplisit; hewan berbulu/kraken tidak punya pelat perut
+  const bellyOn = spec.belly === true || (spec.belly !== false && spec.pattern === "sisik");
+  const bellyOf = (c) => bellyOn && (c.role === "neck" || c.role === "tail" || (c.role === "body" && c.size[2] >= c.size[1]));
   const bellyCache = new Map();
   const bellyRgb = (b) => {
     const key = b.join();
