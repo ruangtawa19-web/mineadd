@@ -11,8 +11,11 @@ import { ID_RE, json } from "./util.js";
 
 export const PROJECT_VERSION = 1;
 
+export const CHAT_MAX = 80;
+export const MEMORY_MAX = 60;
+
 export function emptyProject() {
-  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], sfx: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig() };
+  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], sfx: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig(), chat: [], memory: [] };
 }
 
 /** Rapikan proyek hasil import supaya field yang hilang tidak bikin crash. */
@@ -30,6 +33,8 @@ export function normalizeProject(p) {
     vfx: Array.isArray(p.vfx) ? p.vfx : [],
     sfx: Array.isArray(p.sfx) ? p.sfx : [],
     spells: normalizeSpells(p.spells),
+    chat: Array.isArray(p.chat) ? p.chat.filter((m) => m && typeof m.text === "string").slice(-CHAT_MAX) : [],
+    memory: Array.isArray(p.memory) ? p.memory.filter((m) => typeof m === "string").slice(0, MEMORY_MAX) : [],
   };
 }
 

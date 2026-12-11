@@ -7,8 +7,11 @@
 //   proj/meta                 { namespace, version }
 //   proj/spells               konfigurasi sihir tanpa overrides { elements, shapes, classes, combos, rules }
 //   proj/spell_overrides      { overrides: { "<id sihir>": {...} } }
+//   proj/chat                 { messages: [{ role: "user"|"claude", text, t, tab }] }  riwayat chat Claude di web
+//   proj/memory               { notes: ["..."] }  hal yang diminta diingat (gaya, aturan, preferensi Zero)
 //   npcs/<_uid>, mobs/<_uid>, items/<_uid>, recipes/<_uid>, models/<_uid>   satu entri per dokumen
 
+export const PROJ_DOCS = ["proj/meta", "proj/spells", "proj/spell_overrides", "proj/chat", "proj/memory"];
 export const KIND_KEYS = ["npcs", "mobs", "items", "recipes", "models", "vfx", "sfx"];
 
 // ---------------- IndexedDB ----------------
@@ -56,6 +59,8 @@ export function projectToDocs(project) {
   const { overrides, ...spells } = project.spells ?? {};
   docs.set("proj/spells", spells);
   docs.set("proj/spell_overrides", { overrides: overrides ?? {} });
+  docs.set("proj/chat", { messages: project.chat ?? [] });
+  docs.set("proj/memory", { notes: project.memory ?? [] });
   for (const k of KIND_KEYS) for (const e of project[k] ?? []) docs.set(`${k}/${e._uid}`, e);
   return docs;
 }
@@ -68,6 +73,8 @@ export function docsToProject(docs) {
     version: meta.version ?? 1,
     namespace: meta.namespace ?? "mineadd",
     spells: spells ? { ...spells, overrides: docs.get("proj/spell_overrides")?.overrides ?? {} } : undefined,
+    chat: docs.get("proj/chat")?.messages ?? [],
+    memory: docs.get("proj/memory")?.notes ?? [],
   };
   for (const k of KIND_KEYS) {
     p[k] = [...docs]
@@ -92,7 +99,7 @@ function makeDbStore(db) {
 
   async function readAll() {
     const docs = new Map();
-    for (const path of ["proj/meta", "proj/spells", "proj/spell_overrides"]) {
+    for (const path of PROJ_DOCS) {
       const snap = await db.doc(path).get();
       if (snap.exists) docs.set(path, thaw(snap.data()));
     }
@@ -150,7 +157,7 @@ function makeDbStore(db) {
           }
         }, 400);
       };
-      for (const path of ["proj/meta", "proj/spells", "proj/spell_overrides"]) {
+      for (const path of PROJ_DOCS) {
         db.doc(path).onSnapshot((snap) => {
           if (snap.metadata?.hasPendingWrites) return;
           changed(path, snap.exists ? snap.data() : undefined);

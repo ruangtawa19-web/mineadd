@@ -6,11 +6,11 @@ import { KINDS, emptyProject, exportFiles, generateAll, modelMap, normalizeProje
 import { SCHEMAS } from "./schema.js";
 import { renderSpells, disposeSpellPreview } from "./spells_ui.js";
 import { json, slug } from "./util.js";
-import { applyEntryAnswer, entryPrompt } from "./ask_entry.js";
 import { confirmDialog } from "./dialog.js";
 import { allItems, openItemPicker } from "./item_picker.js";
 import { renderCatalog } from "./catalog_ui.js";
-import { BUNDLE_KINDS, applyBundle, bundlePrompt } from "./gen/bundle.js";
+import { BUNDLE_KINDS } from "./gen/bundle.js";
+import { applyChatAnswer, chatPrompt } from "./gen/chat.js";
 import { parseDropLine } from "./gen/mob.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
@@ -124,7 +124,7 @@ function render() {
   }
   const has3d = ["models", "vfx", "sfx", "mobs", "npcs"].includes(state.tab);
   // HP: satu panel sekaligus (Daftar / Edit / Pratinjau). Di layar lebar tombol ini disembunyikan CSS.
-  if (!state.project[state.tab].length) state.pane = "list";
+  if (!state.project[state.tab].length && !BUNDLE_KINDS.includes(state.tab)) state.pane = "list";
   state.pane ??= "edit";
   main.dataset.pane = state.pane;
   const paneBtn = (k, label) => el("button", { type: "button", class: state.pane === k ? "active" : "", onclick: () => ((state.pane = k), (main.dataset.pane = k), [...main.querySelectorAll(".panes button")].forEach((b) => b.classList.toggle("active", b.dataset.k === k)), k === "view" && has3d && schedule3d(0)), "data-k": k }, label);
@@ -242,71 +242,80 @@ function renderForm() {
 /** Kotak Minta Claude: disembunyikan sampai capability sample tersedia (versi claude.ai). */
 function renderAskBox(entry) {
   const kind = state.tab;
-  const req = el("textarea", { rows: 2, placeholder: "Contoh: goblin gua kecil yang cepat, takut cahaya, drop emas sedikit" });
-  const msg = el("div", { class: "msgs" });
-  const btn = el("button", { type: "button", class: "primary" }, BUNDLE_KINDS.includes(kind) ? "Isi form ini" : "Minta Claude");
-  const full = BUNDLE_KINDS.includes(kind)
-    ? el("button", { type: "button", title: "Claude membuat entri BARU lengkap dengan item, resep, suara, model, dan sihir" }, "Buat lengkap baru")
-    : null;
-  const box = el(
-    "fieldset",
-    { class: "askbox", hidden: true },
-    el("legend", {}, "Minta Claude"),
-    req,
-    el("div", { class: "row" }, entry ? btn : null, full),
-    full ? el("small", { class: "help" }, "Isi form ini = ubah entri yang sedang dibuka. Buat lengkap baru = entri baru + item drop/bahan, resep, suara, model, sihir sekaligus.") : null,
-    msg,
-  );
+  const p = state.project;
+  const list = el("div", { class: "chat-list", role: "log", "aria-live": "polite" });
+  const req = el("textarea", { rows: 2, placeholder: BUNDLE_KINDS.includes(kind) ? "Contoh: buat naga tanah lengkap · ingat: semua naga sayapnya kelelawar · ubah HP jadi 300" : "Tanya atau minta ubah entri ini…" });
+  const send = el("button", { type: "button", class: "primary" }, "Kirim");
+  const memBox = el("details", { class: "memory" });
+  const box = el("fieldset", { class: "askbox chat", hidden: true }, el("legend", {}, "Chat Claude"), list, el("div", { class: "chat-input" }, req, send), memBox);
+  const drawList = () => {
+    const msgs = p.chat ?? [];
+    list.replaceChildren(
+      ...(msgs.length
+        ? msgs.slice(-30).map((m) => el("div", { class: `msg ${m.role}` }, el("small", {}, m.role === "user" ? "Kamu" : "Claude"), el("p", {}, m.text)))
+        : [el("p", { class: "muted" }, "Belum ada chat. Claude ingat percakapan ini dan isi Memori di bawah, juga setelah web ditutup.")]),
+    );
+    requestAnimationFrame(() => (list.scrollTop = list.scrollHeight));
+  };
+  const drawMem = () => {
+    const mem = p.memory ?? [];
+    memBox.replaceChildren(
+      el("summary", {}, `Memori Claude (${mem.length})`),
+      mem.length
+        ? el("ol", {}, mem.map((m, i) => el("li", {}, m, " ", el("button", { type: "button", class: "icon danger", title: "Lupakan", onclick: () => (p.memory.splice(i, 1), save(), drawMem()) }, "✕"))))
+        : el("p", { class: "muted" }, 'Kosong. Tulis misalnya "ingat: semua naga sayapnya kelelawar".'),
+      el("div", { class: "row" },
+        el("input", { type: "text", placeholder: "Tambah ingatan manual…", onkeydown: (ev) => {
+          if (ev.key !== "Enter" || !ev.target.value.trim()) return;
+          (p.memory ??= []).push(ev.target.value.trim());
+          save();
+          drawMem();
+        } }),
+        el("button", { type: "button", onclick: async () => {
+          if (!(await confirmDialog("Hapus seluruh riwayat chat? Memori tetap disimpan.", "Hapus chat"))) return;
+          p.chat = [];
+          save();
+          drawList();
+        } }, "Hapus riwayat chat"),
+      ),
+    );
+  };
+  drawList();
+  drawMem();
   claudeCapability("sample")().then((sample) => {
     if (!sample) return;
     box.hidden = false;
-    if (full)
-      full.onclick = async () => {
-        if (!req.value.trim()) {
-          msg.replaceChildren(el("p", { class: "warn" }, "Tulis dulu permintaannya, misal: naga tanah yang lambat tapi keras."));
-          return;
-        }
-        full.disabled = btn.disabled = true;
-        msg.replaceChildren(el("p", { class: "muted" }, "Claude sedang merancang paket lengkap… (bisa 20-60 detik)"));
-        try {
-          const ids = buildSpells(state.project.spells).map((s) => s.id);
-          const out = await sample(bundlePrompt(kind, req.value, state.project, ids), { modelTier: "default", cache: false });
-          const res = applyBundle(kind, out.text, state.project, new Set(ids));
-          stampEntries(state.project);
-          state.selected[kind] = state.project[kind].indexOf(res.main);
-          save();
-          render();
-          const count = (k) => res.created.filter((c) => c.kind === k).length;
-          setStatus(`Dibuat: ${res.main.name}, ${count("items")} item baru, ${count("recipes")} resep, ${count("sfx")} suara. Cek tiap tab sebelum ekspor.`);
-          const box2 = document.querySelector(".askbox .msgs");
-          box2?.replaceChildren(
-            el("p", {}, `✓ ${res.main.name} dibuat. Ikut dibuat:`),
-            el("ul", { class: "bundle-list" }, res.created.map((c) => el("li", {}, `${KINDS[c.kind]?.label ?? c.kind}: ${c.name}`))),
-            ...res.notes.map((n) => el("p", { class: "muted" }, n)),
-          );
-        } catch (e) {
-          msg.replaceChildren(el("p", { class: "err" }, "✕ ", e?.code === "rate_limited" ? "Terlalu sering, tunggu sebentar." : e?.code === "not_granted" ? "Izin bertanya ke Claude ditolak." : `Gagal: ${e?.message ?? e}`));
-          full.disabled = btn.disabled = false;
-        }
-      };
-    btn.onclick = async () => {
-      if (!req.value.trim()) return;
-      btn.disabled = true;
-      msg.replaceChildren(el("p", { class: "muted" }, "Claude sedang mengisi…"));
+    const go = async () => {
+      const message = req.value.trim();
+      if (!message) return;
+      send.disabled = req.disabled = true;
+      list.append(el("div", { class: "msg user" }, el("small", {}, "Kamu"), el("p", {}, message)), el("p", { class: "muted typing" }, "Claude sedang menulis…"));
+      list.scrollTop = list.scrollHeight;
       try {
-        const extra =
-          kind === "mobs"
-            ? `ID sihir yang ada (contoh): ${buildSpells(state.project.spells).slice(0, 40).map((s) => s.id).join(", ")}, format <elemen>[+<elemen>].<bentuk>.<kelas>.`
-            : "";
-        const out = await sample(entryPrompt(KINDS[kind].label, SCHEMAS[kind], entry, req.value, extra, state.project), { modelTier: "default", cache: false });
-        const changed = applyEntryAnswer(SCHEMAS[kind], entry, out.text, state.project);
+        const spellIds = kind === "mobs" ? buildSpells(p.spells).map((s) => s.id) : [];
+        const o = { kind, kindLabel: KINDS[kind]?.label ?? kind, schema: SCHEMAS[kind], entry, project: p, message, spellIds };
+        const out = await sample(chatPrompt(o), { modelTier: "default", cache: false });
+        const res = applyChatAnswer(o, out.text);
+        stampEntries(p);
+        if (res.created) state.selected[kind] = p[kind].indexOf(res.created.main);
         save();
         render();
-        setStatus(changed.length ? `Claude mengisi ${changed.length} field: ${changed.join(", ")}. Cek sebelum ekspor.` : "Claude tidak mengubah apa pun.");
+        const parts = [];
+        if (res.changed.length) parts.push(`${res.changed.length} field diubah`);
+        if (res.created) parts.push(`${res.created.main.name} dibuat`);
+        if (res.remembered.length) parts.push(`${res.remembered.length} hal diingat`);
+        setStatus(parts.length ? `Claude: ${parts.join(", ")}. Cek sebelum ekspor.` : "Claude menjawab.");
       } catch (e) {
-        const code = e?.code;
-        msg.replaceChildren(el("p", { class: "err" }, "✕ ", code === "rate_limited" ? "Terlalu sering, tunggu sebentar." : code === "not_granted" ? "Izin bertanya ke Claude ditolak." : `Gagal: ${e?.message ?? e}`));
-        btn.disabled = false;
+        list.querySelector(".typing")?.remove();
+        list.append(el("p", { class: "err" }, "✕ ", e?.code === "rate_limited" ? "Terlalu sering, tunggu sebentar." : e?.code === "not_granted" ? "Izin bertanya ke Claude ditolak." : `Gagal: ${e?.message ?? e}`));
+        send.disabled = req.disabled = false;
+      }
+    };
+    send.onclick = go;
+    req.onkeydown = (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey && !matchMedia("(pointer: coarse)").matches) {
+        ev.preventDefault();
+        go();
       }
     };
   });

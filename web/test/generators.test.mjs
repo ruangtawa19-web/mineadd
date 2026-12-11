@@ -568,3 +568,33 @@ test("ikon item otomatis 16x16 dan katalog vanilla", async () => {
   assert.equal(searchItems(list, "", 10, "own").total, 1);
   assert.ok(searchItems(list, "stone", 500, "block").hits.every((x) => x.block));
 });
+
+test("Chat Claude: riwayat, memori, isi form, buat baru", async () => {
+  const { chatPrompt, applyChatAnswer } = await import("../js/gen/chat.js");
+  const { emptyProject, normalizeProject } = await import("../js/project.js");
+  const { SCHEMAS } = await import("../js/schema.js");
+  const { projectToDocs, docsToProject } = await import("../js/store.js");
+  const p = emptyProject();
+  const mob = { id: "goblin", name: "Goblin", health: 20 };
+  p.mobs.push(mob);
+  const o = (message) => ({ kind: "mobs", kindLabel: "Mob", schema: SCHEMAS.mobs, entry: mob, project: p, message, spellIds: ["terra.bola.C"] });
+  let r = applyChatAnswer(o("ingat: sayap naga selalu kelelawar. HP goblin jadi 30"), JSON.stringify({ reply: "Siap", fill: { health: 30 }, create: null, remember: ["Sayap naga selalu seperti kelelawar asli"] }));
+  assert.equal(mob.health, 30);
+  assert.deepEqual(p.memory, ["Sayap naga selalu seperti kelelawar asli"]);
+  assert.equal(p.chat.length, 2);
+  const prompt = chatPrompt(o("buat naga"));
+  assert.match(prompt, /1\. Sayap naga selalu seperti kelelawar asli/);
+  assert.match(prompt, /Zero: ingat: sayap naga/);
+  assert.match(prompt, /"main": \{ "name"/);
+  r = applyChatAnswer(o("buat naga"), "```json\n" + JSON.stringify({ reply: "Ini nagamu", create: { main: { name: "Naga Kelelawar", autoTemplate: "naga" } }, remember: ["Sayap naga selalu seperti kelelawar asli"], forget: [] }) + "\n```");
+  assert.equal(r.created.main.id, "naga_kelelawar");
+  assert.equal(p.memory.length, 1, "memori kembar tidak ditambah");
+  r = applyChatAnswer(o("lupakan itu"), JSON.stringify({ reply: "Oke", forget: [1] }));
+  assert.equal(p.memory.length, 0);
+  // jawaban bukan JSON tetap jadi balasan
+  r = applyChatAnswer(o("halo"), "Halo juga!");
+  assert.equal(r.reply, "Halo juga!");
+  // ikut tersimpan & termuat lewat db
+  const back = normalizeProject(docsToProject(projectToDocs(p)));
+  assert.equal(back.chat.length, 8);
+});

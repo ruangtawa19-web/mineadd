@@ -217,3 +217,18 @@ body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
 .catalog code { font-size: 12px; overflow-wrap: anywhere; }
 .catalog .cat-items td:first-child { width: 32px; }
 @media (max-width: 600px) { .catalog .cat-items td:nth-child(3) { display: none; } }
+
+/* ---------- chat Claude ---------- */
+.chat-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+.msg { max-width: 88%; border-radius: 10px; padding: 6px 10px; border: 1px solid var(--line); }
+.msg p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg small { color: var(--muted); font-size: 12px; }
+.msg.user { align-self: flex-end; background: var(--accent-soft); }
+.msg.claude { align-self: flex-start; background: var(--panel); }
+.chat-input { display: flex; gap: 6px; align-items: flex-end; margin-top: 8px; }
+.chat-input textarea { flex: 1; }
+.memory { margin-top: 8px; }
+.memory summary { cursor: pointer; color: var(--muted); }
+.memory ol { margin: 6px 0; padding-left: 22px; }
+.memory li { margin: 2px 0; }
+.memory .row input { flex: 1; }
