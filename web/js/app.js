@@ -1,4 +1,4 @@
-import { COLOR_KEYS, PART_TYPES, applyTemplate, autoModelSpec, buildModel } from "./gen/model.js";
+import { COLOR_KEYS, DECOR_ON, DECOR_SHAPES, PART_TYPES, applyTemplate, autoModelSpec, buildModel } from "./gen/model.js";
 import { gridSize } from "./gen/recipe.js";
 import { buildSpells } from "./gen/spell.js";
 import { VFX_DEFAULTS, buildVfx } from "./gen/vfx.js";
@@ -556,16 +556,37 @@ function renderParts(entry) {
       el(
         "tr",
         {},
-        el("td", {}, el("select", { onchange: (ev) => ((p.type = ev.target.value), onEdit()) }, Object.entries(PART_TYPES).map(([k, l]) => el("option", { value: k, selected: k === p.type }, l)))),
+        el("td", {}, el("select", { onchange: (ev) => ((p.type = ev.target.value), onEdit(true)) }, Object.entries(PART_TYPES).map(([k, l]) => el("option", { value: k, selected: k === p.type }, l)))),
         el("td", {}, num(p, "count", 0, 16)),
         el("td", {}, num(p, "seg", 1, 12)),
         el("td", {}, num(p, "w", 1, 64)),
         el("td", {}, num(p, "h", 1, 64)),
         el("td", {}, num(p, "d", 1, 64)),
-        el("td", {}, el("select", { onchange: (ev) => ((p.color = ev.target.value), onEdit()) }, colorOpts.map(([k, l]) => el("option", { value: k, selected: k === p.color }, l)))),
+        el("td", {}, el("select", { onchange: (ev) => ((p.color = ev.target.value), onEdit()) }, [...colorOpts, ...(/^#[0-9a-f]{6}$/i.test(p.color ?? "") ? [[p.color, "sendiri"]] : [])].map(([k, l]) => el("option", { value: k, selected: k === p.color }, l)))),
         el("td", {}, el("button", { type: "button", class: "icon danger", title: "Hapus", onclick: () => (entry.parts.splice(i, 1), onEdit(true)) }, "✕")),
       ),
     );
+    if (p.type === "hiasan") {
+      // baris kedua khusus hiasan: tempel di mana, bentuk apa, warna sendiri, menyala
+      t.append(
+        el(
+          "tr",
+          { class: "decor" },
+          el(
+            "td",
+            { colspan: 8 },
+            "Tempel di ",
+            el("select", { onchange: (ev) => ((p.on = ev.target.value), onEdit()) }, Object.entries(DECOR_ON).map(([k, l]) => el("option", { value: k, selected: k === (p.on ?? "punggung") }, l))),
+            " bentuk ",
+            el("select", { onchange: (ev) => ((p.shape = ev.target.value), onEdit()) }, Object.entries(DECOR_SHAPES).map(([k, l]) => el("option", { value: k, selected: k === (p.shape ?? "kristal") }, l))),
+            " warna sendiri ",
+            el("input", { type: "color", value: /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#9fe8ff", oninput: (ev) => ((p.color = ev.target.value), onEdit()) }),
+            " ",
+            el("label", {}, el("input", { type: "checkbox", checked: Boolean(p.glow), onchange: (ev) => ((p.glow = ev.target.checked), onEdit()) }), " menyala"),
+          ),
+        ),
+      );
+    }
   });
   const addBtn = el("button", { type: "button", onclick: () => (entry.parts.push({ type: "duri", count: 3, seg: 1, w: 2, h: 3, d: 2, color: "accent" }), onEdit(true)) }, "+ Bagian");
   return el("div", {}, el("div", { class: "tablewrap" }, t), addBtn);

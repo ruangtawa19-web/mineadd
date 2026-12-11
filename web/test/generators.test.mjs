@@ -796,3 +796,22 @@ test("Template kraken: mantel bertingkat miring + 8 tentakel menyebar di tanah",
   assert.equal(new Set(roots.map((b) => b.rotation?.[1])).size, 8);
   assert.ok(roots.every((b) => b.pivot[1] <= 4));
 });
+
+test("Hiasan bebas: chat bisa menambah kristal es di ekor (parts tetap array) dan model menempelkannya", async () => {
+  const { applyEntryAnswer } = await import("../js/ask_entry.js");
+  const { SCHEMAS } = await import("../js/schema.js");
+  const { autoModelSpec } = await import("../js/gen/model.js");
+  const mob = { id: "naga_es", name: "Naga Es", model: "auto", autoTemplate: "naga", eggBase: "#8b2a1a", eggOverlay: "#f0a020" };
+  const ans = JSON.stringify({ autoParts: [{ type: "hiasan", on: "ekor", shape: "kristal", count: 5, w: 3, h: 8, d: 3, color: "#9fe8ff", glow: true }, { type: "palsu" }] });
+  const changed = applyEntryAnswer(SCHEMAS.mobs, mob, ans, emptyProject());
+  assert.deepEqual(changed, ["autoParts"]);
+  assert.ok(Array.isArray(mob.autoParts) && mob.autoParts.length === 1, "array, bagian tak dikenal dibuang");
+  const spec = autoModelSpec(mob);
+  const r = buildModel(spec);
+  assert.deepEqual(r.errors, []);
+  const bones = r.geo["minecraft:geometry"][0].bones;
+  const decor = bones.filter((b) => /^decor0_\d+$/.test(b.name));
+  assert.equal(decor.length, 5);
+  assert.ok(decor.every((b) => /^tail/.test(b.parent)), "menempel di ruas ekor");
+  assert.ok(r.glow, "kristal menyala -> material emissive");
+});

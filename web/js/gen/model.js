@@ -23,7 +23,12 @@ export const PART_TYPES = {
   duri: "Duri punggung",
   mata: "Mata (di tiap kepala)",
   zirah: "Zirah / armor (pelat di kepala, leher, badan, kaki, ekor)",
+  hiasan: "Hiasan bebas (kristal, duri, sirip, lempeng) di bagian mana saja",
 };
+// Hiasan: menempel di bagian tubuh yang dipilih ("on"), bentuknya "shape". Dipakai chat untuk permintaan bebas
+// seperti "kristal es di ekor", "duri di kaki", "sirip di leher".
+export const DECOR_ON = { ekor: "Ekor", leher: "Leher", punggung: "Punggung", kepala: "Kepala", kaki: "Kaki", tangan: "Tangan", sayap: "Sayap", tentakel: "Tentakel", mantel: "Mantel", badan: "Sisi badan" };
+export const DECOR_SHAPES = { kristal: "Gugus kristal", duri: "Duri runcing", sirip: "Sirip tipis", lempeng: "Lempeng / sisik besar", tanduk: "Tanduk melengkung" };
 export const PATTERNS = { polos: "Polos", sisik: "Sisik", bulu: "Bulu", batu: "Batu", kristal: "Kristal", garis: "Garis", kontur: "Kontur / lingkar (kulit monster laut)" };
 // Pola menyala (emissive): di game piksel ini tetap terang di tempat gelap.
 export const GLOW_PATTERNS = { none: "Tidak ada", urat: "Urat / rune bergelombang", retak: "Retakan (lava / energi)", garis: "Garis tajam (iblis / mesin)", titik: "Bintik bercahaya" };
@@ -181,7 +186,8 @@ export function assemble(spec) {
     w: sz(p.w),
     h: sz(p.h),
     d: sz(p.d),
-    color: COLORS.includes(p.color) ? p.color : "main",
+    // hiasan boleh warna sendiri (#rrggbb), mis. kristal es biru muda di naga merah
+    color: COLORS.includes(p.color) || (p.type === "hiasan" && isHex(p.color)) ? p.color : "main",
   }));
   const get = (t) => parts.find((p) => p.type === t && p.count > 0);
   const bones = [];
@@ -803,6 +809,71 @@ export function assemble(spec) {
     }
   }
 
+  // ---------- hiasan bebas ----------
+  const DECOR_BONES = {
+    ekor: /^tail\d+_\d+$/, leher: /^neck\d+_\d+$/, kepala: /^head\d+$/, kaki: /^leg\d+_0$/, tangan: /^arm\d+_0$/,
+    sayap: /^wing\d+_0$/, tentakel: /^tent\d+_\d+$/, mantel: /^mantle\d+$/, punggung: /^body$/, badan: /^body$/,
+  };
+  const MAIN_ROLES = new Set(["body", "tail", "neck", "head", "leg", "arm", "tentacle", "mantle", "wingbone", "wing"]);
+  parts.filter((p) => p.type === "hiasan").forEach((p, pi) => {
+    const re = DECOR_BONES[p.on] ?? DECOR_BONES.punggung;
+    const targets = bones.filter((b) => re.test(b.name) && b.cubes.some((c) => MAIN_ROLES.has(c.role)));
+    if (!targets.length || !p.count) return;
+    const shape = DECOR_SHAPES[p.shape] ? p.shape : "kristal";
+    const extra = p.glow ? { emit: true } : undefined;
+    for (let k = 0; k < p.count; k++) {
+      // sebar rata sepanjang bagian (mis. ekor 12 ruas, 5 kristal -> ruas 0, 3, 6, 8, 11)
+      const tb = targets[Math.min(targets.length - 1, Math.floor(((k + 0.5) * targets.length) / p.count))];
+      const mc = tb.cubes.find((c) => MAIN_ROLES.has(c.role));
+      const [ox, oy, oz] = mc.origin;
+      const [cw, ch, cd] = mc.size;
+      const side = p.on === "badan" ? (k % 2 === 0 ? -1 : 1) : 0;
+      // titik tempel: atas tengah (sisi kiri/kanan untuk "badan"); kalau lebih dari 1 per ruas, geser sepanjang Z
+      const perBone = Math.max(1, Math.ceil(p.count / targets.length));
+      const along = perBone > 1 ? ((k % perBone) + 0.5) / perBone : 0.5;
+      // di punggung/ekor yang sudah punya duri tengah: geser kiri-kanan bergantian supaya tidak bertumpuk
+      const shift = !side && cw >= 4 && p.on !== "kepala" ? (k % 2 === 0 ? -1 : 1) * Math.max(1, Math.round(cw / 4)) : 0;
+      const bx = side ? (side < 0 ? ox : ox + cw) : ox + cw / 2 + shift;
+      const by = side ? oy + ch * 0.6 : oy + ch;
+      const bz = oz + cd * along;
+      const lean = (k % 2 === 0 ? 1 : -1) * 14; // condong bergantian supaya tidak kaku seperti pagar
+      const rootRot = side ? [0, 0, side * -70] : [lean * 0.5, 0, lean];
+      const db = bone(`decor${pi}_${k}`, tb.name, [bx, by, bz], rootRot);
+      const w = Math.max(1, p.w), h = Math.max(1, p.h), d = Math.max(1, p.d);
+      const shard = (b, x, y, z, sw, sh) => {
+        // satu bilah kristal: batang + ujung lebih kecil (runcing, tetap kotak)
+        cube(b, x - sw / 2, y, z - sw / 2, sw, sh, sw, p.color, "crystal", extra);
+        if (sw > 1) cube(b, x - Math.max(1, sw - 2) / 2, y + sh, z - Math.max(1, sw - 2) / 2, Math.max(1, sw - 2), Math.max(1, Math.round(sh * 0.35)), Math.max(1, sw - 2), p.color, "crystal", extra);
+      };
+      if (shape === "kristal") {
+        shard(db, bx, by - 1, bz, w, h);
+        // dua bilah kecil di samping, miring keluar -> gugus kristal
+        for (const sg of [-1, 1]) {
+          const sb = bone(`decor${pi}_${k}_${sg < 0 ? "a" : "b"}`, db.name, [bx + sg * (w / 2), by - 1, bz + sg * 0.5], [sg * 8, 0, sg * -28]);
+          shard(sb, bx + sg * (w / 2), by - 1, bz + sg * 0.5, Math.max(1, w - 1), Math.max(2, Math.round(h * (sg < 0 ? 0.7 : 0.55))));
+        }
+      } else if (shape === "duri") {
+        let yy = by - 1, ww = w;
+        for (let t = 0; t < 3 && ww >= 1; t++) {
+          const hh = Math.max(1, Math.round(h / 3));
+          cube(db, bx - ww / 2, yy, bz - ww / 2, ww, hh, ww, p.color, "crystal", extra);
+          yy += hh;
+          ww = Math.max(1, ww - Math.max(1, Math.round(w / 3)));
+          if (ww === 1 && t === 2) break;
+        }
+      } else if (shape === "sirip") {
+        cube(db, bx - 0.5, by - 1, bz - d / 2, 1, h, d, p.color, "crystal", extra);
+        cube(db, bx - 0.5, by - 1 + h, bz - d / 2, 1, Math.max(1, Math.round(h / 3)), Math.max(1, Math.round(d / 2)), p.color, "crystal", extra);
+      } else if (shape === "lempeng") {
+        cube(db, bx - w / 2, by - 1, bz - d / 2, w, Math.max(1, Math.min(h, 2)), d, p.color, "crystal", extra);
+      } else if (shape === "tanduk") {
+        cube(db, bx - w / 2, by - 1, bz - w / 2, w, Math.max(1, Math.round(h / 2)), w, p.color, "crystal", extra);
+        const tb2 = bone(`decor${pi}_${k}_t`, db.name, [bx, by - 1 + Math.round(h / 2), bz], [30, 0, 0]);
+        cube(tb2, bx - Math.max(1, w - 1) / 2, by - 1 + Math.round(h / 2), bz - Math.max(1, w - 1) / 2, Math.max(1, w - 1), Math.max(1, Math.round(h / 2)), Math.max(1, w - 1), p.color, "crystal", extra);
+      }
+    }
+  });
+
   return { bones, body, lift };
 }
 
@@ -970,6 +1041,7 @@ function paint(cubes, uv, spec) {
   const view = new Uint8Array(W * H * 4); // salinan untuk pratinjau (tanpa alpha emissive)
   const glowKind = GLOW_PATTERNS[spec.glowPattern] && spec.glowPattern !== "none" ? spec.glowPattern : "";
   const glowRgb = hexRgb(isHex(spec.glow) ? spec.glow : MODEL_DEFAULTS.glow);
+  let anyEmit = false;
   const EMIT = 24; // alpha kecil = makin menyala (material entity_emissive_alpha)
   const pal = { main: hexRgb(spec.main), second: hexRgb(spec.second), accent: hexRgb(spec.accent), eye: hexRgb(spec.eye), tooth: [236, 232, 214], armor: hexRgb(spec.armor || MODEL_DEFAULTS.armor) };
   const seed = Math.round(num(spec.seed, 1));
@@ -988,7 +1060,7 @@ function paint(cubes, uv, spec) {
   cubes.forEach((c, ci) => {
     const [u0, v0] = uv.pos.get(ci);
     const [w, h, d] = c.size;
-    const base = pal[c.color] ?? pal.main;
+    const base = pal[c.color] ?? (isHex(c.color) ? hexRgb(c.color) : pal.main);
     const glow = c.color === "eye";
     const faces = [
       // panduan gaya Minecraft: atas & depan lebih terang dari bawah & belakang, cahaya dari kiri atas
@@ -1032,6 +1104,16 @@ function paint(cubes, uv, spec) {
             else if (big && x % 4 === 2 && y === 2) k *= 1.5; // paku keling
           } else if (c.role === "armortrim") {
             k *= y === 0 ? 1.35 : 1.05 + hash(gx, gy, seed) * 0.1;
+          } else if (c.role === "crystal") {
+            // kristal: bidang terang di kiri (cahaya kiri atas), garis kilap tegak, sisi kanan gelap, ujung paling terang
+            if (fi === 0) k = 1.3;
+            else if (fi === 1) k = 0.7;
+            else {
+              const fx2 = fw <= 1 ? 0.5 : x / (fw - 1);
+              k = fx2 < 0.34 ? 1.22 : fx2 > 0.66 ? 0.84 : 1.02;
+              if (x === 1 && fw >= 3) k = 1.4; // garis kilap
+              k *= 1.08 - (0.16 * y) / Math.max(1, fh - 1);
+            }
           } else if (!glow && bellyOf(c) && (fi === 1 || (fi >= 2 && fh >= 4 && y >= Math.ceil(fh * 0.62)))) {
             // Sisik perut (ventral scutes) seperti reptil/naga asli & naga vanilla: perut lebih terang dan hangat
             // (counter-shading), pelat melintang tiap 3 px. Garis pelat tegak lurus sumbu badan.
@@ -1109,6 +1191,11 @@ function paint(cubes, uv, spec) {
             rgb = glowRgb;
             k = 0.95 + core * 0.15;
             alpha = EMIT;
+          } else if (c.emit) {
+            // hiasan bercahaya (mis. kristal es menyala): warnanya sendiri, sedikit lebih terang
+            k = Math.max(k, 1) * 1.05;
+            alpha = EMIT;
+            anyEmit = true;
           } else if (glowKind && (glow || (GLOW_ROLES.has(c.role) && glowAt(glowKind, x, y, fw, fh, seed, ci + fi * 31)))) {
             if (!glow) (rgb = glowRgb), (k = 1.05 + hash(gx, gy, seed) * 0.2);
             alpha = EMIT;
@@ -1123,7 +1210,8 @@ function paint(cubes, uv, spec) {
       }
     }
   });
-  return { W, H, png: encodePng(W, H, px), previewPng: glowKind ? encodePng(W, H, view) : null, glow: Boolean(glowKind) };
+  const lit = Boolean(glowKind) || anyEmit;
+  return { W, H, png: encodePng(W, H, px), previewPng: lit ? encodePng(W, H, view) : null, glow: lit };
 }
 
 // ---------------- animasi (Molang, sudut dalam derajat) ----------------
@@ -1457,5 +1545,8 @@ export function autoModelSpec(n) {
   if (GLOW_PATTERNS[n.autoGlowPattern]) spec.glowPattern = n.autoGlowPattern;
   if (isHex(n.autoGlow)) spec.glow = n.autoGlow;
   if (BREATHS[n.autoBreath]) spec.breath = n.autoBreath;
-  return applyTemplate(spec, TEMPLATES[n.autoTemplate] ? n.autoTemplate : "humanoid");
+  applyTemplate(spec, TEMPLATES[n.autoTemplate] ? n.autoTemplate : "humanoid");
+  // hiasan / bagian tambahan dari form mob (mis. kristal es di ekor) ditambahkan ke bagian template
+  if (Array.isArray(n.autoParts)) spec.parts.push(...structuredClone(n.autoParts.filter((p) => p && PART_TYPES[p.type])));
+  return spec;
 }
