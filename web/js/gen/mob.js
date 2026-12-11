@@ -21,6 +21,9 @@ export const MOB_DEFAULTS = {
   model: "auto",
   autoTemplate: "humanoid",
   autoDetail: "",
+  autoPattern: "",
+  autoGlowPattern: "none",
+  autoGlow: "#c77dff",
   modelRef: "", // id model dari tab Model (kalau model = "gen")
   geoFile: null,
   animFile: null,

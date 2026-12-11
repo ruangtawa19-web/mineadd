@@ -21,6 +21,29 @@ export function readGeoIdentifier(text) {
   return { error: "Tidak menemukan identifier geometry di file model." };
 }
 
+export const glowControllerId = (ns) => `controller.render.${ns}.studio_glow`;
+
+/** Render controller untuk model menyala: bone "wing*" memakai material terpisah. */
+export function glowControllerFile(ns) {
+  return {
+    path: `resource_pack/render_controllers/${ns}_studio_glow.render_controllers.json`,
+    content: JSON.stringify(
+      {
+        format_version: "1.8.0",
+        render_controllers: {
+          [glowControllerId(ns)]: {
+            geometry: "Geometry.default",
+            materials: [{ "*": "Material.default" }, { "wing*": "Material.wing" }],
+            textures: ["Texture.default"],
+          },
+        },
+      },
+      null,
+      2,
+    ) + "\n",
+  };
+}
+
 /** Daftar nama animasi dari .animation.json Blockbench. */
 export function readAnimations(text) {
   try {
@@ -97,11 +120,12 @@ export function visualFiles(n, o) {
   const scale = String(n.scale);
   const desc = {
     identifier: o.fullId,
-    materials: { default: "entity_alphatest" },
+    // model dengan pola menyala: badan pakai entity_emissive_alpha, bone sayap tetap alphatest (selaput transparan)
+    materials: n.glowMaterial ? { default: "entity_emissive_alpha", wing: "entity_alphatest" } : { default: "entity_alphatest" },
     textures: { default: `textures/entity/${o.ns}/${o.fileId}` },
     geometry: { default: geometryId },
     scripts: { scale },
-    render_controllers: [`controller.render.${o.ns}.simple`],
+    render_controllers: [n.glowMaterial ? glowControllerId(o.ns) : `controller.render.${o.ns}.simple`],
     spawn_egg: { base_color: n.eggBase, overlay_color: n.eggOverlay },
   };
   if (animated) {
@@ -160,5 +184,5 @@ export function resolveGenModel(n, models, modelAsUpload, errors, warnings, auto
   const up = modelAsUpload(spec);
   errors.push(...up.errors.map((e) => `Model ${n.model === "auto" ? "otomatis" : n.modelRef}: ${e}`));
   warnings.push(...up.warnings);
-  return { ...n, model: "custom", geoFile: up.geoFile, animFile: up.animFile, textureBytes: up.textureBytes, humanoidBones: false };
+  return { ...n, model: "custom", geoFile: up.geoFile, animFile: up.animFile, textureBytes: up.textureBytes, humanoidBones: false, glowMaterial: Boolean(up.glow) };
 }

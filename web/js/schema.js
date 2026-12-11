@@ -1,7 +1,7 @@
 // Deskripsi form tiap jenis konten. app.js membangun form dari sini.
 import { ITEM_DEFAULTS } from "./gen/item.js";
 import { MOB_DEFAULTS, PERSONALITIES } from "./gen/mob.js";
-import { DETAILS, MODEL_DEFAULTS, PATTERNS, TEMPLATES, autoModelSpec } from "./gen/model.js";
+import { DETAILS, GLOW_PATTERNS, MODEL_DEFAULTS, PATTERNS, TEMPLATES, autoModelSpec } from "./gen/model.js";
 import { NPC_DEFAULTS } from "./gen/npc.js";
 import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, WAVES, applySfxPreset } from "./gen/sfx.js";
 import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
@@ -158,6 +158,8 @@ export const SCHEMAS = {
           { key: "accent", label: "Warna aksen (tanduk, duri)", type: "color" },
           { key: "armor", label: "Warna zirah / armor (logam)", type: "color" },
           { key: "eye", label: "Warna mata", type: "color" },
+          { key: "glowPattern", label: "Pola menyala", type: "select", options: Object.entries(GLOW_PATTERNS), help: "Seperti urat ungu kraken / retakan lava golem: tetap terang di tempat gelap (material emissive). Mata ikut menyala." },
+          { key: "glow", label: "Warna menyala", type: "color", show: (e) => e.glowPattern && e.glowPattern !== "none" },
           { key: "seed", label: "Variasi pola (angka acak)", type: "number", min: 1 },
         ],
       },
@@ -214,6 +216,9 @@ export const SCHEMAS = {
           },
           { key: "autoTemplate", label: "Bentuk tubuh", type: "select", options: Object.entries(TEMPLATES).map(([k, t]) => [k, t.label]), show: (e) => e.model === "auto" },
           { key: "autoDetail", label: "Detail model", type: "select", options: [["", "Ikut tingkat (bos = paling detail)"], ...Object.entries(DETAILS)], show: (e) => e.model === "auto" },
+          { key: "autoPattern", label: "Pola kulit", type: "select", options: [["", "Polos"], ...Object.entries(PATTERNS).filter(([k]) => k !== "polos")], show: (e) => e.model === "auto" },
+          { key: "autoGlowPattern", label: "Pola menyala", type: "select", options: Object.entries(GLOW_PATTERNS), show: (e) => e.model === "auto" },
+          { key: "autoGlow", label: "Warna menyala", type: "color", show: (e) => e.model === "auto" && e.autoGlowPattern && e.autoGlowPattern !== "none" },
           { key: "_makeModel", label: "Ingin ubah bagian tubuh satu per satu?", type: "action", button: "Salin ke tab Model untuk diedit", run: copyAutoModel, show: (e) => e.model === "auto", help: "Warna model diambil dari warna spawn egg." },
           { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },
@@ -282,6 +287,9 @@ export const SCHEMAS = {
             ] },
           { key: "autoTemplate", label: "Bentuk tubuh", type: "select", options: Object.entries(TEMPLATES).map(([k, t]) => [k, t.label]), show: (e) => e.model === "auto" },
           { key: "autoDetail", label: "Detail model", type: "select", options: [["", "Ikut tingkat (bos = paling detail)"], ...Object.entries(DETAILS)], show: (e) => e.model === "auto" },
+          { key: "autoPattern", label: "Pola kulit", type: "select", options: [["", "Polos"], ...Object.entries(PATTERNS).filter(([k]) => k !== "polos")], show: (e) => e.model === "auto" },
+          { key: "autoGlowPattern", label: "Pola menyala", type: "select", options: Object.entries(GLOW_PATTERNS), show: (e) => e.model === "auto" },
+          { key: "autoGlow", label: "Warna menyala", type: "color", show: (e) => e.model === "auto" && e.autoGlowPattern && e.autoGlowPattern !== "none" },
           { key: "_makeModel", label: "Ingin ubah bagian tubuh satu per satu?", type: "action", button: "Salin ke tab Model untuk diedit", run: copyAutoModel, show: (e) => e.model === "auto", help: "Warna model diambil dari warna spawn egg." },
           { key: "modelRef", label: "Model dari tab Model", type: "select", options: modelOptions, show: (e) => e.model === "gen" },
           { key: "geoFile", label: "File model .geo.json", type: "file", accept: ".json", read: "text", show: (e) => e.model === "custom" },

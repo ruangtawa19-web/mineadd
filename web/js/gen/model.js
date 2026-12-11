@@ -19,7 +19,9 @@ export const PART_TYPES = {
   mata: "Mata (di tiap kepala)",
   zirah: "Zirah / armor (pelat di kepala, leher, badan, kaki, ekor)",
 };
-export const PATTERNS = { polos: "Polos", sisik: "Sisik", bulu: "Bulu", batu: "Batu", kristal: "Kristal", garis: "Garis" };
+export const PATTERNS = { polos: "Polos", sisik: "Sisik", bulu: "Bulu", batu: "Batu", kristal: "Kristal", garis: "Garis", kontur: "Kontur / lingkar (kulit monster laut)" };
+// Pola menyala (emissive): di game piksel ini tetap terang di tempat gelap.
+export const GLOW_PATTERNS = { none: "Tidak ada", urat: "Urat / rune bergelombang", retak: "Retakan (lava / energi)", garis: "Garis tajam (iblis / mesin)", titik: "Bintik bercahaya" };
 export const DETAILS = { biasa: "Biasa", tinggi: "Tinggi", bos: "Bos (paling detail)" };
 const COLORS = ["main", "second", "accent", "armor"];
 export const COLOR_KEYS = COLORS;
@@ -68,7 +70,7 @@ export const TEMPLATES = {
       P("tanduk", 2, 2, 3, 2, 3, "accent"),
       P("mata", 1, 2, 2, 1, 1, "accent"),
       P("duri", 4, 2, 5, 8, 1, "accent"),
-      P("zirah", 1, 1, 1, 1, 1, "armor"),
+      P("zirah", 1, 4, 1, 2, 1, "armor"),
     ],
   },
   hydra: {
@@ -123,6 +125,8 @@ export const MODEL_DEFAULTS = {
   accent: "#e8d36a",
   armor: "#a9b0b8",
   eye: "#ff3b3b",
+  glow: "#c77dff",
+  glowPattern: "none",
   seed: 1,
   body: structuredClone(TEMPLATES.hewan.body),
   parts: structuredClone(TEMPLATES.hewan.parts),
@@ -597,7 +601,13 @@ export function assemble(spec) {
   // Bentuknya cangkang di atas + sisi (perut & sendi tetap terbuka supaya masuk akal untuk bergerak).
   const armor = get("zirah");
   if (armor) {
+    // Ukuran bagian "Zirah": lebar (w) = seberapa jauh pelat melebar keluar badan (1 tipis .. 8 megah),
+    // tinggi (h) = tebal pelat, panjang (d) = tingkat hiasan 1..3 (pauldron, sirip helm, duri pelat, tanduk helm).
     const t = clamp(armor.h, 1, 3);
+    const fl = clamp(armor.w, 1, 8);
+    const orn = clamp(armor.d, 1, 3) + (boss ? 1 : 0);
+    const A = (b, x, y, z, w2, h2, d2) => cube(b, x, y, z, w2, h2, d2, "armor", "armor");
+    const T = (b, x, y, z, w2, h2, d2) => cube(b, x, y, z, w2, h2, d2, "accent", "armortrim");
     const covers = (b, c) => {
       const m = b.name.match(/^([a-z]+)(\d+)?(?:_(\d+))?/);
       const kind = b.name === "body" ? "body" : m?.[1];
@@ -605,33 +615,85 @@ export function assemble(spec) {
       if (c.role === "body" || c.role === "head") return true;
       if (c.role === "neck") return s % 2 === 0 || boss; // selang-seling = sendi leher tetap lentur
       if (c.role === "leg") return kind === "leg" && s === 0;
-      if (c.role === "tail") return s < 5 && s % 2 === 0;
+      if (c.role === "arm") return kind === "arm" && s === 0;
+      if (c.role === "tail") return s < 6 && s % 2 === 0;
       return false;
     };
+    const legRows = legs ? Math.ceil(legs.count / 2) : 0;
     for (const b of bones) {
       for (const c of [...b.cubes]) {
         if (!covers(b, c)) continue;
         const [x, y, z] = c.origin;
         const [cw2, ch, cd] = c.size;
-        if (c.role === "leg") {
-          // pelindung paha: depan + sisi luar
-          cube(b, x - t, y + Math.floor(ch / 3), z - t, cw2 + 2 * t, Math.ceil((ch * 2) / 3), cd + t, "armor", "armor");
+        const idx = Number(b.name.match(/^[a-z]+(\d+)/)?.[1] ?? 0);
+        const seg = Number(b.name.match(/_(\d+)$/)?.[1] ?? 0);
+        if (c.role === "leg" || c.role === "arm") {
+          const sgn = x + cw2 / 2 < 0 ? -1 : 1;
+          // pelindung paha / lengan
+          A(b, x - t, y + Math.floor(ch / 3), z - t, cw2 + 2 * t, Math.ceil((ch * 2) / 3), cd + t);
+          const front = c.role === "arm" || upright || Math.floor(idx / 2) === 0 || legRows <= 1;
+          if (front && orn >= 2) {
+            // pauldron: pelat bahu lebar berlapis yang mencuat keluar
+            const pw = cw2 + fl + t;
+            const px0 = sgn < 0 ? x - fl - t : x;
+            for (let k = 0; k < Math.min(3, orn); k++) A(b, sgn < 0 ? px0 - k : px0 + k, y + ch - 2 - k * 2, z - t - 1, pw, 2 + (k === 0 ? 1 : 0), cd + 2 * t + 2);
+            T(b, sgn < 0 ? px0 - 1 : px0 + pw - 2 + 1, y + ch, z - t - 1, 2, 1, cd + 2 * t + 2);
+            if (orn >= 3) A(b, sgn < 0 ? px0 - 1 : px0 + pw - 1, y + ch + 1, z + cd / 2 - 1, 2, 3 + orn, 2);
+          }
           continue;
         }
         if (c.role === "body") {
-          // pelana zirah di punggung, dibagi beberapa pelat supaya punggung bisa melengkung
-          const n = Math.max(2, Math.round(cd / 8));
+          // pelana besar: tiap pelat melebar ke samping (rok zirah) + list tepi berukir + duri di punggung
+          const n = Math.max(2, Math.round(cd / 7));
           const len = cd / n;
-          for (let k = 0; k < n; k++) cube(b, x - t, y + Math.floor(ch / 2), z + k * len + 0.5, cw2 + 2 * t, Math.ceil(ch / 2) + t, len - 1, "armor", "armor");
+          for (let k = 0; k < n; k++) {
+            const zz = z + k * len + 0.5;
+            const mid = 1 - Math.abs((k + 0.5) / n - 0.5); // pelat tengah paling lebar
+            const f = Math.round(fl * (0.6 + 0.6 * mid));
+            const top = upright ? y + ch - 2 : y + Math.floor(ch * 0.45);
+            A(b, x - f, top, zz, cw2 + 2 * f, y + ch + t - top, len - 1);
+            if (orn >= 2) {
+              // rok samping turun ke bawah, ujungnya list warna aksen
+              const skirt = Math.round(ch * 0.4);
+              for (const sg of [-1, 1]) {
+                const sx = sg < 0 ? x - f : x + cw2 + f - t;
+                A(b, sx, top - skirt, zz, t, skirt, len - 1);
+                T(b, sx, top - skirt - 1, zz, t, 1, len - 1);
+              }
+              // duri / sirip di tulang punggung
+              const sh = 2 + orn + (k % 2 === 0 ? 1 : 0);
+              A(b, x + cw2 / 2 - 1, y + ch + t, zz + 1, 2, sh, Math.max(2, len - 3));
+              T(b, x + cw2 / 2 - 1, y + ch + t + sh, zz + 1, 2, 1, Math.max(1, len - 4));
+            }
+          }
           continue;
         }
         if (c.role === "head") {
-          // helm: atas + sisi + pelindung dahi, mata tetap terlihat
-          cube(b, x - t, y + Math.ceil(ch * 0.6), z - t, cw2 + 2 * t, Math.floor(ch * 0.4) + t, cd + t, "armor", "armor");
-          cube(b, x + cw2 / 2 - 1, y + ch + t, z - t, 2, 2, 3, "armor", "armor");
+          // helm: menutup atas & sisi, pipi melebar, sirip tengah, tanduk helm; mata tetap terlihat
+          const cheek = Math.max(1, Math.round(fl / 2));
+          A(b, x - t, y + Math.ceil(ch * 0.6), z - t, cw2 + 2 * t, Math.floor(ch * 0.4) + t, cd + t);
+          A(b, x - t - cheek, y + 1, z + Math.floor(cd * 0.4), cheek, Math.ceil(ch * 0.7), Math.ceil(cd * 0.6));
+          A(b, x + cw2 + t, y + 1, z + Math.floor(cd * 0.4), cheek, Math.ceil(ch * 0.7), Math.ceil(cd * 0.6));
+          T(b, x - t, y + Math.ceil(ch * 0.6) - 1, z - t, cw2 + 2 * t, 1, 1);
+          if (orn >= 2) A(b, x + cw2 / 2 - 1, y + ch + t, z, 2, 2 + orn, cd); // sirip helm
+          if (orn >= 3)
+            for (const sg of [-1, 1]) {
+              const hx = sg < 0 ? x - t - 2 : x + cw2 + t;
+              A(b, hx, y + ch, z + cd - 2, 2, 2, 4);
+              A(b, hx + sg, y + ch + 2, z + cd + 1, 2, 2, 4);
+              T(b, hx + sg * 2, y + ch + 4, z + cd + 4, 2, 2, 2);
+            }
           continue;
         }
-        cube(b, x - t, y + Math.floor(ch / 2), z + 0.5, cw2 + 2 * t, Math.ceil(ch / 2) + t, Math.max(1, cd - 1), "armor", "armor");
+        if (c.role === "neck") {
+          const f = seg === 0 ? Math.round(fl * 0.8) + t : t; // kerah lebar di pangkal leher
+          A(b, x - f, y + Math.floor(ch / 2), z + 0.5, cw2 + 2 * f, Math.ceil(ch / 2) + t, Math.max(1, cd - 1));
+          if (orn >= 2) A(b, x + cw2 / 2 - 0.5, y + ch + t, z + 1, 1, 1 + Math.ceil(orn / 2), Math.max(1, cd - 2));
+          continue;
+        }
+        // ekor
+        A(b, x - t, y + Math.floor(ch / 2), z + 0.5, cw2 + 2 * t, Math.ceil(ch / 2) + t, Math.max(1, cd - 1));
+        if (orn >= 2) A(b, x + cw2 / 2 - 0.5, y + ch + t, z + 1, 1, orn, Math.max(1, cd - 2));
       }
     }
   }
@@ -687,10 +749,54 @@ function packUv(cubes) {
   throw new Error("Model terlalu besar untuk satu tekstur 2048 px.");
 }
 
+// Bagian tubuh yang boleh diberi pola menyala (bukan gigi, cakar, selaput).
+const GLOW_ROLES = new Set(["body", "head", "neck", "tail", "leg", "arm", "snout", "tentacle", "armor", "spike", "horn", "belly"]);
+const fract = (v) => v - Math.floor(v);
+
+/** true kalau piksel (x, y) di sisi selebar fw x fh kena pola menyala. */
+function glowAt(kind, x, y, fw, fh, seed, ci) {
+  const s = seed * 7.13 + ci * 1.7;
+  if (kind === "urat") {
+    // garis bergelombang memanjang + cabang pendek
+    const wave = Math.sin(y * 0.55 + s) * 1.6 + Math.sin(y * 0.21 + s * 2) * 2.2;
+    const lane = (x - wave) / 7;
+    if (Math.abs(fract(lane) - 0.5) < 0.07 && hash(Math.floor(lane), Math.floor(y / 6), seed + ci) > 0.25) return true;
+    return hash(x, y, seed + ci) > 0.992;
+  }
+  if (kind === "retak") {
+    // sel Voronoi: retakan = batas antar sel
+    const cs = 7;
+    const cx = Math.floor(x / cs);
+    const cy = Math.floor(y / cs);
+    let d1 = 1e9;
+    let d2 = 1e9;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const px = (cx + i + hash(cx + i, cy + j, seed + ci)) * cs;
+        const py = (cy + j + hash(cy + j, cx + i, seed + ci + 9)) * cs;
+        const dd = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+        if (dd < d1) (d2 = d1), (d1 = dd);
+        else if (dd < d2) d2 = dd;
+      }
+    return d2 - d1 < 0.75 && hash(cx, cy, seed + ci + 5) > 0.2;
+  }
+  if (kind === "garis") {
+    // chevron / pita tajam seperti zirah iblis
+    const v = (y + Math.abs(x - fw / 2) * 0.8 + Math.floor(s)) % 7;
+    return v < 1 && fh > 3;
+  }
+  if (kind === "titik") return hash(x, y, seed + ci * 3) > 0.94;
+  return false;
+}
+
 /** Lukis tekstur box-UV: warna per bagian, sisi atas terang, bawah gelap, pola piksel. */
 function paint(cubes, uv, spec) {
   const { W, H } = uv;
   const px = new Uint8Array(W * H * 4);
+  const view = new Uint8Array(W * H * 4); // salinan untuk pratinjau (tanpa alpha emissive)
+  const glowKind = GLOW_PATTERNS[spec.glowPattern] && spec.glowPattern !== "none" ? spec.glowPattern : "";
+  const glowRgb = hexRgb(isHex(spec.glow) ? spec.glow : MODEL_DEFAULTS.glow);
+  const EMIT = 24; // alpha kecil = makin menyala (material entity_emissive_alpha)
   const pal = { main: hexRgb(spec.main), second: hexRgb(spec.second), accent: hexRgb(spec.accent), eye: hexRgb(spec.eye), tooth: [236, 232, 214], armor: hexRgb(spec.armor || MODEL_DEFAULTS.armor) };
   const seed = Math.round(num(spec.seed, 1));
   const hi = (spec.detail ?? "biasa") !== "biasa";
@@ -715,6 +821,7 @@ function paint(cubes, uv, spec) {
           const gy = fy + y;
           if (gx >= W || gy >= H) continue;
           let k = shade;
+          let trim = false;
           const o0 = (gy * W + gx) * 4;
           if (c.mask && fi < 2) {
             // sisi atas/bawah bidang tipis: x = sumbu X, y = sumbu Z (sisi bawah terbalik di Z)
@@ -726,13 +833,19 @@ function paint(cubes, uv, spec) {
             }
           }
           if (c.role === "armor") {
-            // logam: tepi atas mengkilap, tepi bawah gelap, paku keling tiap 4 piksel
+            // logam berukir: tepi atas mengkilap, tepi bawah gelap, list emas di pinggir, ukiran wajik di tengah, paku keling
             const n = hash(gx, gy, seed);
             k *= 0.94 + n * 0.08;
-            if (y === 0) k *= 1.3;
-            else if (y === fh - 1 && fh > 2) k *= 0.62;
-            else if (y === 1 && x % 4 === 1 && fh > 3) k *= 1.45;
+            const edge = x === 0 || y === 0 || x === fw - 1 || y === fh - 1;
+            const big = fw >= 5 && fh >= 4;
+            if (big && y === 1 && x > 0 && x < fw - 1) trim = true; // list emas tipis di bawah tepi atas
+            else if (y === 0) k *= 1.32;
+            else if (y === fh - 1 && fh > 2) k *= 0.6;
             else if (x === 0 || x === fw - 1) k *= 0.8;
+            else if (big && ((x + y) % 4 === 0 || Math.abs(x - y) % 4 === 0) && x > 1 && y > 1 && x < fw - 2 && y < fh - 2) k *= 0.72; // ukiran
+            else if (big && x % 4 === 2 && y === 2) k *= 1.5; // paku keling
+          } else if (c.role === "armortrim") {
+            k *= y === 0 ? 1.35 : 1.05 + hash(gx, gy, seed) * 0.1;
           } else if (!glow) {
             const n = hash(gx, gy, seed);
             if (pattern === "polos") k *= 0.95 + n * 0.1;
@@ -743,21 +856,36 @@ function paint(cubes, uv, spec) {
             else if (pattern === "batu") k *= 0.8 + hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 0.3;
             else if (pattern === "kristal") k *= (x + y) % 5 === 0 ? 1.3 : 0.82 + n * 0.08;
             else if (pattern === "garis") k *= y % 3 === 0 ? 0.75 : 1 + n * 0.05;
+            else if (pattern === "kontur") {
+              // lingkar-lingkar seperti serat kayu / kulit kraken
+              const cx = fw / 2 + Math.sin(ci * 1.3 + seed) * fw * 0.2;
+              const cy = fh / 2 + Math.cos(ci * 0.7 + seed) * fh * 0.2;
+              const rr = Math.hypot((x - cx) * 0.9, (y - cy) * 1.3) + Math.sin(x * 0.7 + y * 0.3 + seed) * 0.8;
+              k *= Math.floor(rr) % 3 === 0 ? 0.74 : 0.98 + n * 0.06;
+            }
             if (hi && c.role !== "membrane" && (x === 0 || y === 0 || x === fw - 1 || y === fh - 1) && fw > 2 && fh > 2) k *= 0.72;
             if (c.role === "membrane") k *= 0.92 + hash(Math.floor(gx / 3), gy, seed) * 0.12; // urat selaput halus
           } else {
             k = x === 0 && y === 0 ? 1.25 : 1.05;
           }
           const o = (gy * W + gx) * 4;
-          px[o] = clamp(Math.round(base[0] * k), 0, 255);
-          px[o + 1] = clamp(Math.round(base[1] * k), 0, 255);
-          px[o + 2] = clamp(Math.round(base[2] * k), 0, 255);
-          px[o + 3] = 255;
+          let rgb = trim ? pal.accent : base;
+          if (trim) k *= 1.1;
+          let alpha = 255;
+          if (glowKind && (glow || (GLOW_ROLES.has(c.role) && glowAt(glowKind, x, y, fw, fh, seed, ci + fi * 31)))) {
+            if (!glow) (rgb = glowRgb), (k = 1.05 + hash(gx, gy, seed) * 0.2);
+            alpha = EMIT;
+          }
+          px[o] = view[o] = clamp(Math.round(rgb[0] * k), 0, 255);
+          px[o + 1] = view[o + 1] = clamp(Math.round(rgb[1] * k), 0, 255);
+          px[o + 2] = view[o + 2] = clamp(Math.round(rgb[2] * k), 0, 255);
+          px[o + 3] = alpha;
+          view[o + 3] = 255;
         }
       }
     }
   });
-  return { W, H, png: encodePng(W, H, px) };
+  return { W, H, png: encodePng(W, H, px), previewPng: glowKind ? encodePng(W, H, view) : null, glow: Boolean(glowKind) };
 }
 
 // ---------------- animasi (Molang, sudut dalam derajat) ----------------
@@ -915,7 +1043,9 @@ export function buildModel(spec) {
     geo,
     geoId,
     anim: animations(spec.id, bones),
-    png: tex.png,
+    png: tex.previewPng ?? tex.png, // pratinjau: piksel menyala tampil penuh
+    gamePng: tex.png, // untuk game: piksel menyala ber-alpha kecil (entity_emissive_alpha)
+    glow: tex.glow,
     stats: { cubes: cubes.length, bones: bones.length, texture: `${uv.W}×${uv.H}` },
   };
 }
@@ -929,7 +1059,8 @@ export function modelAsUpload(spec) {
     warnings: m.warnings,
     geoFile: { name: `${spec.id}.geo.json`, text: json(m.geo) },
     animFile: { name: `${spec.id}.animation.json`, text: json(m.anim) },
-    textureBytes: m.png,
+    textureBytes: m.gamePng,
+    glow: m.glow,
   };
 }
 
@@ -961,6 +1092,8 @@ export function autoModelSpec(n) {
   const over = /^#[0-9a-fA-F]{6}$/.test(n.eggOverlay ?? "") ? n.eggOverlay : MODEL_DEFAULTS.accent;
   const detail = n.autoDetail || (n.rank === "bos" ? "bos" : n.rank === "minibos" || n.rank === "elit" ? "tinggi" : "biasa");
   const spec = { ...structuredClone(MODEL_DEFAULTS), id: `auto_${n.id || "x"}`, name: n.name || "", main: base, second: shade(base, 0.7), accent: over, detail, seed: n.autoSeed ?? 1 };
-  if (n.autoPattern) spec.pattern = n.autoPattern;
+  if (n.autoPattern && PATTERNS[n.autoPattern]) spec.pattern = n.autoPattern;
+  if (GLOW_PATTERNS[n.autoGlowPattern]) spec.glowPattern = n.autoGlowPattern;
+  if (isHex(n.autoGlow)) spec.glow = n.autoGlow;
   return applyTemplate(spec, TEMPLATES[n.autoTemplate] ? n.autoTemplate : "humanoid");
 }

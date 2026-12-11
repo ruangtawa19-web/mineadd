@@ -8,6 +8,7 @@ import { spellFxFiles, spellSfxFiles } from "./gen/spellfx.js";
 import { entitySoundsJson, generateSfx, soundDefinitions } from "./gen/sfx.js";
 import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
 import { ID_RE, json } from "./util.js";
+import { glowControllerFile, glowControllerId } from "./gen/visual.js";
 
 export const PROJECT_VERSION = 1;
 
@@ -114,6 +115,8 @@ export function generateAll(project) {
   const es = entitySoundsJson(ents, project.sfx, project.namespace);
   if (es.missing.length) out.problems.push({ kind: "sfx", label: "Suara entity", id: "sounds.json", errors: [], warnings: es.missing });
   if (es.json) out.files.push({ path: "resource_pack/sounds.json", content: JSON.stringify(es.json, null, 2) + "\n" });
+
+  if (out.files.some((f) => f.path.startsWith("resource_pack/entity/") && String(f.content).includes(glowControllerId(project.namespace)))) out.files.push(glowControllerFile(project.namespace));
 
   // Bentrok path antar jenis (misal item & NPC menulis file yang sama)
   const paths = new Map();

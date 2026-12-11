@@ -633,3 +633,20 @@ test("Chat Claude: riwayat, memori, isi form, buat baru", async () => {
   const back = normalizeProject(docsToProject(projectToDocs(p)));
   assert.equal(back.chat.length, 8);
 });
+
+test("Pola menyala: material emissive, sayap tetap alphatest, render controller sekali", async () => {
+  const { emptyProject, generateAll } = await import("../js/project.js");
+  const { buildModel, MODEL_DEFAULTS, applyTemplate } = await import("../js/gen/model.js");
+  const spec = applyTemplate({ ...structuredClone(MODEL_DEFAULTS), id: "golem_lava", pattern: "batu", glowPattern: "retak", glow: "#ff7a1a" }, "golem");
+  const m = buildModel(spec);
+  assert.equal(m.glow, true);
+  assert.notDeepEqual(m.png, m.gamePng, "pratinjau beda dari tekstur game");
+  const p = emptyProject();
+  for (const id of ["golem_lava", "naga_api"]) p.mobs.push({ id, name: id, model: "auto", autoTemplate: id === "golem_lava" ? "golem" : "naga", autoGlowPattern: "retak", autoGlow: "#ff7a1a", eggBase: "#333333", eggOverlay: "#ff7a1a" });
+  const out = generateAll(p);
+  assert.deepEqual(out.projectErrors, []);
+  const ent = JSON.parse(out.files.find((f) => f.path === "resource_pack/entity/naga_api.entity.json").content)["minecraft:client_entity"].description;
+  assert.deepEqual(ent.materials, { default: "entity_emissive_alpha", wing: "entity_alphatest" });
+  assert.deepEqual(ent.render_controllers, ["controller.render.mineadd.studio_glow"]);
+  assert.equal(out.files.filter((f) => f.path.includes("studio_glow.render_controllers")).length, 1);
+});
