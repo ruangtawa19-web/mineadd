@@ -842,3 +842,30 @@ test("Variasi bentuk naga: tiap ID beda, pilihan eksplisit dipakai, item kategor
   const bp = (files.files ?? files).find((f) => f.path.includes("behavior_pack/items/"));
   assert.equal(JSON.parse(bp.content)["minecraft:item"].description.menu_category.category, "items");
 });
+
+test("Variasi bentuk untuk semua template (bukan hanya naga) + tanpa sisi sebidang", async () => {
+  const { autoModelSpec, pickShape, TEMPLATES, TEMPLATE_SHAPES } = await import("../js/gen/model.js");
+  for (const t of Object.keys(TEMPLATES)) assert.ok(TEMPLATE_SHAPES[t], `template ${t} punya variasi`);
+  // hewan: 12 ID harus menghasilkan banyak bentuk berbeda
+  const sig = new Set(Array.from({ length: 12 }, (_, i) => JSON.stringify(pickShape({ id: `serigala_${i}` }, "hewan"))));
+  assert.ok(sig.size >= 9);
+  // humanoid dgn tanduk iblis & telinga runcing -> ada bone tanduk & kubus telinga
+  const spec = autoModelSpec({ id: "iblis", model: "auto", autoTemplate: "humanoid", autoHorn: "iblis", autoEars: "runcing" });
+  const bones = buildModel(spec).geo["minecraft:geometry"][0].bones;
+  assert.ok(bones.some((b) => /^horn0_/.test(b.name)), "tanduk ditambahkan");
+  const coplanar = (geo) => {
+    const faces = (c) => { const i = c.inflate || 0; const [x, y, z] = c.origin.map((v) => v - i), [w, h, d] = c.size.map((v) => v + 2 * i);
+      return [["x", -1, x, [y, y + h, z, z + d]], ["x", 1, x + w, [y, y + h, z, z + d]], ["y", -1, y, [x, x + w, z, z + d]], ["y", 1, y + h, [x, x + w, z, z + d]], ["z", -1, z, [x, x + w, y, y + h]], ["z", 1, z + d, [x, x + w, y, y + h]]]; };
+    const ov = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 0.01;
+    let n = 0;
+    for (const b of geo["minecraft:geometry"][0].bones) { const cs = (b.cubes ?? []).filter((c) => c.size.every(Boolean));
+      for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) for (const fa of faces(cs[i])) for (const fb of faces(cs[j]))
+        if (fa[0] === fb[0] && fa[1] === fb[1] && Math.abs(fa[2] - fb[2]) < 0.001 && ov(fa[3], fb[3])) n++; }
+    return n;
+  };
+  const tpls = Object.keys(TEMPLATES);
+  for (let i = 0; i < 120; i++) {
+    const m = { id: `acak${i}`, model: "auto", autoTemplate: tpls[i % tpls.length], autoDetail: ["biasa", "tinggi", "bos"][i % 3] };
+    assert.equal(coplanar(buildModel(autoModelSpec(m)).geo), 0, `sebidang pada ${m.id} ${m.autoTemplate}`);
+  }
+});

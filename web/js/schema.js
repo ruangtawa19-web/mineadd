@@ -42,12 +42,13 @@ const shapeFields = () =>
     key: SHAPE_FIELDS[k],
     label: def.label,
     type: "select",
-    options: [["", "Acak (tetap per ID)"], ...Object.entries(def.opts)],
+    options: [["", "Acak (tetap per ID, sesuai template)"], ...Object.entries(def.opts)],
     show: (e) => e.model === "auto",
+    help: k === "build" ? "Beberapa pilihan hanya berpengaruh pada template tertentu (mis. kaki panjang untuk laba-laba, sayap lebar untuk makhluk terbang)." : undefined,
   }));
 // untuk tab Model (ukuran badan/kepala diatur langsung, jadi hanya tanduk/punggung/ekor)
 const modelShapeFields = () =>
-  [["hornStyle", "horn"], ["spineStyle", "spine"], ["tailTip", "tailTip"]].map(([key, k]) => ({
+  [["hornStyle", "horn"], ["spineStyle", "spine"], ["tailTip", "tailTip"], ["ears", "ears"]].map(([key, k]) => ({
     key,
     label: SHAPE_OPTIONS[k].label,
     type: "select",

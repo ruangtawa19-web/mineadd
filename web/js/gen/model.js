@@ -294,7 +294,7 @@ export function assemble(spec) {
       const shinL = Math.round((kneeY + t) / Math.cos((SL * Math.PI) / 180));
       const shin = bone(`side${i}_2`, knee.name, [fx, kneeY, fz], [0, 0, -sgn * SL]);
       cube(shin, sgn < 0 ? fx - t : fx, kneeY + t - shinL, fz - t / 2, t, shinL, t, side.color, "leg");
-      if (boss) cube(shin, sgn < 0 ? fx - t - 1 : fx, kneeY + t - shinL, fz - t / 2 - 1, t + 1, 1, t + 1, "accent", "claw");
+      if (boss) cube(shin, sgn < 0 ? fx - t - 1 : fx, kneeY + t - shinL, fz - t / 2 - 1, t + 1, 1, t + 1, "accent", "claw", { inflate: 0.05 });
     }
   }
 
@@ -440,20 +440,22 @@ export function assemble(spec) {
       // rahang bawah = bone sendiri supaya bisa membuka saat menyerang
       const jb = bone(`jaw${i}`, hb.name, [x, sy, hz + hd * 0.6]);
       cube(jb, x - sw / 2 + 0.5, hy, hz - sd + 1, sw - 1, jh, sd + hd * 0.6 - 1, "second", "jaw");
-      for (let t = 0; t < Math.max(2, Math.floor(sd / 2)); t++) {
+      const big = sw >= 4 && sh >= 2 && sd >= 3; // paruh/moncong kecil: tanpa gigi & lubang hidung
+      for (let t = 0; big && t < Math.max(1, Math.floor((sd - 1) / 2)); t++) { // gigi tetap di dalam panjang moncong
         cube(hb, x - sw / 2, sy - 1, hz - sd + 1 + t * 2, 1, 1, 1, "tooth", "tooth");
         cube(hb, x + sw / 2 - 1, sy - 1, hz - sd + 1 + t * 2, 1, 1, 1, "tooth", "tooth");
         cube(jb, x - sw / 2 + 1, sy, hz - sd + 2 + t * 2, 1, 1, 1, "tooth", "tooth");
         cube(jb, x + sw / 2 - 2, sy, hz - sd + 2 + t * 2, 1, 1, 1, "tooth", "tooth");
       }
-      cube(hb, x - sw / 2 + 1, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
-      cube(hb, x + sw / 2 - 2, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
-      if (hi) cube(hb, x - sw / 2, sy + sh, hz - sd + 2, sw, 1, Math.max(1, sd - 3), "main", "ridge");
+      if (big) cube(hb, x - sw / 2 + 1, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
+      if (big) cube(hb, x + sw / 2 - 2, sy + sh, hz - sd, 1, 1, 1, "second", "nostril");
+      if (hi && big) cube(hb, x - sw / 2, sy + sh, hz - sd + 2, sw, 1, Math.max(1, sd - 3), "main", "ridge");
     } else if (hi) {
       // rahang + gigi
       const jh = Math.max(1, Math.floor(hh / 3));
       cube(hb, x - hw / 2 + 1, hy - jh, hz - 1, Math.max(1, hw - 2), jh, Math.max(2, hd - 2), "second", "jaw");
-      for (let t = 0; t < Math.max(1, Math.floor((hw - 2) / 2)); t++) cube(hb, x - hw / 2 + 1 + t * 2, hy - 1, hz - 1, 1, 1, 1, "tooth", "tooth");
+      // gigi menonjol 1 px di depan rahang (sisi depan tidak sebidang dengan rahang)
+      for (let t = 0; t < Math.max(1, Math.floor((hw - 2) / 2)); t++) cube(hb, x - hw / 2 + 1 + t * 2, hy - 1, hz - 2, 1, 1, 1, "tooth", "tooth");
     }
     if (boss || snout) cube(hb, x - hw / 2 - 1, hy + hh - 2, hz - 1, hw + 2, 1, 3, "accent", "brow", { inflate: 0.05 }); // lebih lebar 1px tiap sisi: tidak sebidang dengan sisi kepala
     heads.push({ bone: hb, x, y: hy, z: hz, w: hw, h: hh, d: hd, snout: Boolean(snout) });
@@ -469,7 +471,9 @@ export function assemble(spec) {
       if (a.snout || (a.body && mantle)) {
         // kepala naga / kraken: mata di sisi kiri-kanan, dekat depan atas
         for (const sg of [-1, 1]) {
-          const ex = sg < 0 ? a.x - a.w / 2 - eyes.d : a.x + a.w / 2;
+          const left = r(a.x - a.w / 2);
+          const out = a.body && boss ? 1 : 0; // badan bos punya pelat samping 1 px: mata di luarnya
+          const ex = sg < 0 ? left - eyes.d - out : left + sz(a.w) + out;
           cube(a.bone, ex, a.y + a.h - 2 - eyes.h, a.z + 1, eyes.d, eyes.h, eyes.w, "eye", `eye${hi2}`);
         }
         return;
@@ -484,7 +488,7 @@ export function assemble(spec) {
   }
 
   // ---------- tanduk ----------
-  const horns = get("tanduk");
+  const horns = spec.hornStyle === "tidak" ? null : get("tanduk");
   const hornStyle = spec.hornStyle && spec.hornStyle !== "belakang" ? spec.hornStyle : null;
   // satu ruas tanduk = balok sepanjang L ke arah sumbu yang paling dominan (tetap kotak, tanpa rotasi)
   const hornSeg = (b, x, y, z, dx, dy, dz, tw, L, color) => {
@@ -496,7 +500,6 @@ export function assemble(spec) {
   if (horns && hornStyle === "mahkota") {
     // mahkota duri: deret duri pendek di tepi belakang kepala, mengipas ke belakang-atas
     anchors.forEach((a, k) => {
-      if (!a.snout) return;
       const n = boss ? 7 : 5;
       for (let i = 0; i < n; i++) {
         const t = n === 1 ? 0.5 : i / (n - 1);
@@ -506,8 +509,16 @@ export function assemble(spec) {
         const y = a.y + a.h - 1 - (1 - mid) * 2;
         const z = a.z + a.d - 1;
         const b = bone(`horn${k}_${i}_0`, a.bone.name, [x, y, z]);
-        cube(b, x - 0.5, y, z, 1, Math.max(1, Math.round(L * 0.4)), L, horns.color, "horn");
-        cube(b, x - 0.5, y + 1, z + L, 1, 1, Math.max(1, Math.round(L * 0.5)), horns.color, "horn");
+        if (a.snout) {
+          // naga: mengipas ke belakang
+          cube(b, x - 0.5, y, z, 1, Math.max(1, Math.round(L * 0.4)), L, horns.color, "horn");
+          cube(b, x - 0.5, y + 1, z + L, 1, 1, Math.max(1, Math.round(L * 0.5)), horns.color, "horn");
+        } else {
+          // kepala tegak/biasa: mahkota duri berdiri di tepi atas kepala
+          const cz = a.z + Math.floor(a.d / 2) - 0.5;
+          cube(b, x - 0.5, a.y + a.h, cz, 1, Math.max(1, Math.round(L * 0.6)), 1, horns.color, "horn");
+          cube(b, x - 0.5, a.y + a.h + Math.max(1, Math.round(L * 0.6)), cz, 1, Math.max(1, Math.round(L * 0.4)), 1, horns.color, "horn");
+        }
       }
     });
   } else if (horns) {
@@ -519,7 +530,7 @@ export function assemble(spec) {
         let z = a.snout ? a.z + a.d - horns.d : a.z + a.d / 2;
         const sgn = x < a.x ? -1 : x > a.x ? 1 : n === 1 ? 0 : 1;
         let parent = a.bone.name;
-        if (a.snout && hornStyle) {
+        if (hornStyle) {
           const L = horns.h;
           const segs = hornStyle === "domba" ? Math.max(5, horns.seg + 2) : horns.seg + (boss ? 2 : 1);
           for (let s = 0; s < segs; s++) {
@@ -536,6 +547,12 @@ export function assemble(spec) {
               else dy = L * 0.7, dz = -L * 0.35, dx = sgn * 0.4;
             } else if (hornStyle === "rusa") {
               dy = L * 0.8; dz = L * 0.35; dx = sgn * 0.6;
+            } else if (hornStyle === "cula") {
+              // cula badak/unicorn: tegak sedikit condong ke depan
+              dy = L * 0.85; dz = -L * 0.25;
+            } else if (hornStyle === "iblis") {
+              if (s === 0) dx = sgn * L * 0.6, dy = L * 0.5;
+              else dy = L * 0.8, dz = L * 0.2, dx = sgn * 0.3;
             } else {
               // lurus (kambing/antelop): rebah ke belakang, sedikit naik
               dz = L * 0.85; dy = L * 0.25; dx = sgn * 0.3;
@@ -573,6 +590,24 @@ export function assemble(spec) {
             z += 1;
           }
         }
+      }
+    });
+  }
+
+  // ---------- telinga ----------
+  // di sudut atas kepala, mulai tepat di atas permukaan kepala (tidak sebidang dengan sisi kepala)
+  if (spec.ears) {
+    anchors.forEach((a) => {
+      if (a.body) return;
+      const [ew0, eh, ed] = spec.ears === "panjang" ? [2, Math.max(4, Math.round(a.h * 0.8)), 1] : spec.ears === "lebar" ? [3, 2, 2] : [2, Math.max(2, Math.round(a.h * 0.4)), 1];
+      const ew = Math.min(ew0, Math.floor(a.w / 2) - 1); // dua telinga tidak boleh bertumpuk di kepala kecil
+      if (ew < 1) return;
+      for (const sg of [-1, 1]) {
+        const ex = sg < 0 ? r(a.x - a.w / 2) : r(a.x - a.w / 2) + sz(a.w) - ew;
+        const ez = a.z + Math.round(a.d * 0.55);
+        cube(a.bone, ex, a.y + a.h, ez, ew, eh, ed, "main", "ear");
+        if (spec.ears === "runcing") cube(a.bone, sg < 0 ? ex : ex + ew - 1, a.y + a.h + eh, ez, 1, 1, ed, "main", "ear");
+        if (spec.ears !== "lebar" && ew > 1) cube(a.bone, sg < 0 ? ex + 1 : ex, a.y + a.h, ez - 1, 1, Math.max(1, eh - 1), 1, "second", "ear");
       }
     });
   }
@@ -655,11 +690,13 @@ export function assemble(spec) {
           // belakang yang makin panjang ke arah ujung sayap (bukan batang tulang oranye)
           cube(b, x0, y + wings.h, z, wings.w, 1, Math.max(1, Math.round(wd * 0.4)), "main", "wing");
           const nf = Math.max(2, Math.min(4, Math.round(wings.w / 2)));
-          const fw = wings.w / nf;
+          const bx0 = r(x0);
           for (let f = 0; f < nf; f++) {
             const outward = sgn < 0 ? nf - 1 - f : f; // 0 = dekat badan
             const len = 1 + Math.round(((outward + 1) / nf) * (s + 1) * 1.5);
-            cube(b, x0 + f * fw, y, z + wd, fw, wings.h, len, wings.color, "wing");
+            // batas bulu dibulatkan dulu: bulu bersebelahan bersentuhan, tidak menumpuk 1 px
+            const fa = bx0 + Math.round((f * wings.w) / nf), fb = bx0 + Math.round(((f + 1) * wings.w) / nf);
+            cube(b, fa, y, z + wd, fb - fa, wings.h, len, wings.color, "wing");
           }
         }
         parent = b.name;
@@ -765,7 +802,7 @@ export function assemble(spec) {
   }
 
   // ---------- duri punggung ----------
-  const spikes = get("duri");
+  const spikes = spec.spineStyle === "tidak" ? null : get("duri");
   if (spikes) {
     const n = spikes.count + (boss ? 2 : 0);
     for (let i = 0; i < n; i++) {
@@ -775,7 +812,7 @@ export function assemble(spec) {
       // panjang duri dibatasi jarak antar-duri supaya sisi duri tidak saling tumpang (z-fighting),
       // lalu ujungnya diruncingkan bertingkat (pangkal lebar -> ujung kecil) seperti duri mob vanilla.
       const gap = upright ? (h - spikes.d) / n : (d - spikes.d) / n;
-      const dd = Math.max(1, Math.min(spikes.d, Math.floor(gap) - 1 || spikes.d));
+      const dd = Math.max(1, Math.min(spikes.d, Math.floor(gap) - 1)); // jarak sempit -> duri tipis, tidak menumpuk
       const tip = sh >= 3 ? Math.ceil(sh / 3) : 0;
       if (upright) {
         cube(B, -spikes.w / 2, yy, -bz, spikes.w, dd, sh - tip, spikes.color, "spike");
@@ -784,7 +821,7 @@ export function assemble(spec) {
         // sirip tipis menyambung (layar punggung): tinggi naik ke tengah badan, sisi tidak sebidang (tebal 1)
         const mid = 1 - Math.abs((i + 0.5) / n - 0.5) * 2;
         const fh = Math.max(2, Math.round(sh * (0.6 + mid * 0.8)));
-        cube(B, -0.5, yy, zz, 1, fh, Math.max(1, Math.ceil(gap)), spikes.color, "spike");
+        cube(B, -0.5, yy, zz, 1, fh, Math.max(1, Math.floor(gap)), spikes.color, "spike");
         cube(B, -0.5, yy + fh, zz + Math.floor(gap / 3), 1, 1, 1, spikes.color, "spike");
       } else if (spec.spineStyle === "lempeng") {
         // lempeng bertingkat kiri-kanan bergantian (stegosaurus)
@@ -1648,18 +1685,85 @@ const shade = (hex, k) =>
  * Model otomatis untuk mob/NPC yang belum punya model sendiri: dari template + warna spawn egg.
  * Bos/minibos otomatis memakai detail tinggi.
  */
-// Variasi bentuk supaya tiap naga/makhluk tidak "template". Daftar ciri mengikuti checklist desain naga
-// (bentuk badan, bentuk kepala & panjang moncong, jenis tanduk domba/banteng/rusa, punggung duri/sirip/surai,
-// ujung ekor sekop/gada/bilah/duri). "acak" = dipilih tetap dari ID, jadi makhluk berbeda bentuknya beda
-// tapi makhluk yang sama tidak berubah tiap dibuka.
+// Variasi bentuk supaya tiap makhluk tidak "template". Ciri diambil dari checklist desain naga
+// (Dragon's Pen) + tips desain makhluk (CreativeBloq: siluet jelas, pinjam ciri hewan nyata,
+// ubah proporsi kepala/badan, tukar bahan/ciri). "acak" = dipilih tetap dari ID: makhluk berbeda
+// bentuknya beda, makhluk yang sama tidak berubah tiap dibuka.
 export const SHAPE_OPTIONS = {
-  build: { label: "Bentuk badan", opts: { sedang: "Sedang", ramping: "Ramping & leher panjang", kekar: "Kekar & berat", ular: "Panjang seperti ular" } },
-  head: { label: "Bentuk kepala", opts: { sedang: "Sedang", runcing: "Runcing, moncong panjang", lebar: "Lebar & kotak", tumpul: "Pendek & tumpul" } },
-  horn: { label: "Jenis tanduk", opts: { belakang: "Melengkung ke belakang", domba: "Melingkar (domba)", banteng: "Ke samping lalu depan (banteng)", rusa: "Bercabang (rusa)", mahkota: "Mahkota duri", lurus: "Lurus ke belakang (kambing)" } },
-  spine: { label: "Punggung", opts: { duri: "Deret duri", sirip: "Sirip tipis menyambung", surai: "Surai di leher", lempeng: "Lempeng bertingkat" } },
+  build: {
+    label: "Bentuk badan",
+    opts: {
+      sedang: "Sedang", ramping: "Ramping / kaki panjang", kekar: "Kekar & berat", ular: "Panjang seperti ular (naga)",
+      panjang: "Badan panjang kaki pendek (musang)", raksasa: "Lengan panjang bungkuk (gorila/ogre)", pendek: "Pendek gempal (kurcaci)",
+      menara: "Tinggi menjulang", gemuk: "Gemuk / perut besar", kaki_panjang: "Kaki/tentakel sangat panjang",
+      pipih: "Pipih melebar", sayap_lebar: "Sayap sangat lebar (elang)",
+    },
+  },
+  head: {
+    label: "Bentuk kepala",
+    opts: { sedang: "Sedang", runcing: "Runcing, moncong panjang", lebar: "Lebar & kotak", tumpul: "Pendek & tumpul", besar: "Besar", kecil: "Kecil", tinggi: "Tinggi lonjong", moncong: "Bermoncong (serigala/paruh)" },
+  },
+  horn: {
+    label: "Jenis tanduk",
+    opts: { tidak: "Tanpa tanduk", belakang: "Melengkung ke belakang", domba: "Melingkar (domba)", banteng: "Ke samping lalu depan (banteng)", rusa: "Bercabang (rusa)", mahkota: "Mahkota duri", lurus: "Lurus ke belakang (kambing)", cula: "Satu cula di tengah", iblis: "Tanduk iblis pendek" },
+  },
+  ears: { label: "Telinga", opts: { tidak: "Tanpa telinga", runcing: "Runcing (rubah/elf)", panjang: "Panjang (kelinci)", lebar: "Lebar pendek (beruang)" } },
+  spine: { label: "Punggung", opts: { tidak: "Polos", duri: "Deret duri", sirip: "Sirip tipis menyambung", surai: "Surai", lempeng: "Lempeng bertingkat" } },
+  tail: { label: "Ekor", opts: { bawaan: "Bawaan template", tidak: "Tanpa ekor", pendek: "Pendek", panjang: "Panjang", lebat: "Tebal / lebat" } },
   tailTip: { label: "Ujung ekor", opts: { sekop: "Sekop", gada: "Gada berduri", bilah: "Bilah tegak", duri: "Kipas duri", sirip: "Sirip lebar", runcing: "Runcing saja" } },
 };
-export const SHAPE_FIELDS = { build: "autoBuild", head: "autoHead", horn: "autoHorn", spine: "autoSpine", tailTip: "autoTailTip" };
+export const SHAPE_FIELDS = { build: "autoBuild", head: "autoHead", horn: "autoHorn", ears: "autoEars", spine: "autoSpine", tail: "autoTail", tailTip: "autoTailTip" };
+
+// ciri yang masuk akal per template (nilai ganda = lebih sering terpilih saat acak)
+const NAGA_SHAPES = {
+  build: ["sedang", "ramping", "kekar", "ular"],
+  head: ["sedang", "runcing", "lebar", "tumpul"],
+  horn: ["belakang", "domba", "banteng", "rusa", "mahkota", "lurus"],
+  spine: ["duri", "sirip", "surai", "lempeng"],
+  tailTip: ["sekop", "gada", "bilah", "duri", "sirip", "runcing"],
+};
+export const TEMPLATE_SHAPES = {
+  naga: NAGA_SHAPES,
+  naga_zirah: NAGA_SHAPES,
+  hydra: { ...NAGA_SHAPES, build: ["sedang", "kekar", "ramping"] },
+  humanoid: {
+    build: ["sedang", "ramping", "kekar", "raksasa", "pendek"],
+    head: ["sedang", "besar", "kecil", "tinggi"],
+    horn: ["tidak", "tidak", "tidak", "iblis", "domba", "banteng", "cula", "mahkota"],
+    ears: ["tidak", "tidak", "runcing", "panjang", "lebar"],
+    spine: ["tidak", "tidak", "duri"],
+  },
+  hewan: {
+    build: ["sedang", "ramping", "kekar", "panjang"],
+    head: ["sedang", "moncong", "moncong", "besar", "kecil"],
+    horn: ["tidak", "tidak", "tidak", "rusa", "banteng", "cula", "domba"],
+    ears: ["runcing", "runcing", "panjang", "lebar", "tidak"],
+    spine: ["tidak", "tidak", "surai", "duri", "lempeng"],
+    tail: ["panjang", "pendek", "lebat"],
+  },
+  golem: {
+    build: ["sedang", "raksasa", "menara", "kekar"],
+    head: ["sedang", "kecil", "besar", "tinggi"],
+    horn: ["tidak", "tidak", "cula", "banteng", "mahkota"],
+    spine: ["duri", "tidak"],
+  },
+  laba: {
+    build: ["sedang", "kaki_panjang", "gemuk", "ramping"],
+    head: ["sedang", "besar", "kecil"],
+    horn: ["tidak", "tidak", "cula", "mahkota"],
+    spine: ["tidak", "duri"],
+  },
+  terbang: {
+    build: ["sedang", "sayap_lebar", "kekar", "ramping"],
+    head: ["sedang", "besar", "kecil", "moncong"],
+    horn: ["tidak", "tidak", "iblis", "cula"],
+    ears: ["tidak", "runcing", "lebar"],
+    tail: ["pendek", "panjang", "lebat"],
+  },
+  slime: { build: ["sedang", "pipih", "menara", "gemuk"], horn: ["tidak", "tidak", "tidak", "cula", "iblis"] },
+  tentakel: { build: ["sedang", "gemuk", "ramping", "kaki_panjang"], horn: ["tidak", "tidak", "mahkota", "cula"] },
+  kraken: { build: ["sedang", "gemuk", "ramping", "kaki_panjang"], horn: ["tidak", "tidak", "mahkota"] },
+};
 
 function strHash(t) {
   let h = 2166136261;
@@ -1671,45 +1775,132 @@ function strHash(t) {
   return h >>> 0;
 }
 
-/** Pilih variasi: nilai dari entri kalau ada, selain itu tetap-acak dari ID (tiap ciri pakai hash sendiri). */
-export function pickShape(n) {
+/** Pilih variasi: nilai dari entri kalau ada, selain itu tetap-acak dari ID, hanya dari ciri yang cocok untuk templatenya. */
+export function pickShape(n, template = n.autoTemplate || "naga") {
+  const allowed = TEMPLATE_SHAPES[template] ?? {};
   const out = {};
   for (const [k, def] of Object.entries(SHAPE_OPTIONS)) {
     const v = n[SHAPE_FIELDS[k]];
-    const keys = Object.keys(def.opts);
-    out[k] = def.opts[v] ? v : keys[strHash(`${n.id || n.name || "x"}:${k}`) % keys.length];
+    if (def.opts[v]) out[k] = v;
+    else if (allowed[k]) out[k] = allowed[k][strHash(`${n.id || n.name || "x"}:${k}`) % allowed[k].length];
   }
   return out;
 }
 
-/** Terapkan bentuk badan & kepala ke ukuran bagian (dipakai mob/NPC otomatis). */
+/** Terapkan variasi ke ukuran & daftar bagian (dipakai mob/NPC otomatis). */
 export function applyShape(spec, shape) {
   const P2 = (t) => spec.parts.find((p) => p.type === t);
   const mul = (o, k, f, min = 1) => o && (o[k] = Math.max(min, Math.round(o[k] * f)));
-  const b = spec.body, neck = P2("leher"), tail = P2("ekor"), leg = P2("kaki"), head = P2("kepala"), sn = P2("moncong");
-  if (shape.build === "ramping") {
-    mul(b, "w", 0.8, 2); mul(b, "h", 0.85, 2); mul(b, "d", 1.05, 2);
-    if (neck) neck.seg = Math.min(12, neck.seg + 2), mul(neck, "w", 0.85, 2), mul(neck, "h", 0.85, 2);
-    if (leg) mul(leg, "w", 0.8), mul(leg, "h", 1.15);
-  } else if (shape.build === "kekar") {
-    mul(b, "w", 1.3, 2); mul(b, "h", 1.15, 2); mul(b, "d", 0.85, 2);
-    if (neck) neck.seg = Math.max(2, neck.seg - 3), mul(neck, "w", 1.25, 2), mul(neck, "h", 1.25, 2);
-    if (leg) mul(leg, "w", 1.3), mul(leg, "h", 0.9);
-    if (head) mul(head, "w", 1.15);
-  } else if (shape.build === "ular") {
-    mul(b, "w", 0.75, 2); mul(b, "h", 0.7, 2); mul(b, "d", 1.3, 2);
-    if (neck) neck.seg = Math.min(12, neck.seg + 3), mul(neck, "w", 0.85, 2), mul(neck, "h", 0.85, 2);
-    if (tail) tail.seg = 12;
-    if (leg) mul(leg, "h", 0.65), mul(leg, "w", 0.8);
+  const scale = (o, f, keys = ["w", "h", "d"]) => o && keys.forEach((k) => mul(o, k, f));
+  const b = spec.body, neck = P2("leher"), leg = P2("kaki"), arm = P2("tangan"), head = P2("kepala"), sn = P2("moncong");
+  const side = P2("kaki_samping"), tent = P2("tentakel"), wing = P2("sayap"), mantle = P2("mantel");
+  let tail = P2("ekor");
+  switch (shape.build) {
+    case "ramping":
+      mul(b, "w", 0.8, 2); mul(b, "h", 0.85, 2); mul(b, "d", 1.05, 2);
+      if (neck) neck.seg = Math.min(12, neck.seg + 2), mul(neck, "w", 0.85, 2), mul(neck, "h", 0.85, 2);
+      if (leg) mul(leg, "w", 0.8), mul(leg, "h", 1.25);
+      if (arm) mul(arm, "w", 0.8), mul(arm, "h", 1.1);
+      if (side) mul(side, "w", 0.7), mul(side, "d", 1.2);
+      if (tent) mul(tent, "w", 0.75), mul(tent, "h", 1.2);
+      break;
+    case "kekar":
+      mul(b, "w", 1.3, 2); mul(b, "h", 1.15, 2); mul(b, "d", b.upright ? 1.2 : 0.85, 2);
+      if (neck) neck.seg = Math.max(2, neck.seg - 3), mul(neck, "w", 1.25, 2), mul(neck, "h", 1.25, 2);
+      if (leg) mul(leg, "w", 1.3), mul(leg, "h", 0.9);
+      if (arm) mul(arm, "w", 1.35), mul(arm, "d", 1.3);
+      if (head) mul(head, "w", 1.15);
+      if (wing) mul(wing, "w", 0.85);
+      break;
+    case "ular":
+      mul(b, "w", 0.75, 2); mul(b, "h", 0.7, 2); mul(b, "d", 1.3, 2);
+      if (neck) neck.seg = Math.min(12, neck.seg + 3), mul(neck, "w", 0.85, 2), mul(neck, "h", 0.85, 2);
+      if (tail) tail.seg = 12;
+      if (leg) mul(leg, "h", 0.65), mul(leg, "w", 0.8);
+      break;
+    case "panjang": // musang/berang-berang
+      mul(b, "d", 1.45, 2); mul(b, "h", 0.8, 2); mul(b, "w", 0.85, 2);
+      if (leg) mul(leg, "h", 0.6);
+      if (tail) tail.seg = Math.max(tail.seg, 5);
+      break;
+    case "raksasa": // ogre/gorila: lengan menjuntai, kaki pendek, kepala kecil
+      mul(b, "w", 1.25, 2); mul(b, "h", 0.95, 2); mul(b, "d", 1.3, 2);
+      if (arm) mul(arm, "h", 1.55), mul(arm, "w", 1.3), mul(arm, "d", 1.3);
+      if (leg) mul(leg, "h", 0.7), mul(leg, "w", 1.2);
+      if (head) scale(head, 0.8);
+      break;
+    case "pendek": // kurcaci: gempal, kaki pendek, kepala relatif besar
+      mul(b, "w", 1.2, 2); mul(b, "h", 0.75, 2); mul(b, "d", 1.4, 2);
+      if (leg) mul(leg, "h", 0.55), mul(leg, "w", 1.1);
+      if (arm) mul(arm, "h", 0.8), mul(arm, "w", 1.1);
+      if (head) scale(head, 1.1);
+      break;
+    case "menara":
+      mul(b, "h", 1.4, 2); mul(b, "w", 0.8, 2);
+      if (leg) mul(leg, "h", 1.2);
+      if (arm) mul(arm, "h", 1.25);
+      if (head) scale(head, 0.85);
+      break;
+    case "gemuk":
+      mul(b, "w", 1.3, 2); mul(b, "h", 1.25, 2); mul(b, "d", 1.2, 2);
+      if (side) mul(side, "w", 1.3), mul(side, "d", 0.8);
+      if (tent) mul(tent, "w", 1.25), mul(tent, "h", 0.85);
+      if (mantle) scale(mantle, 1.15);
+      break;
+    case "kaki_panjang":
+      if (side) mul(side, "d", 1.8), mul(side, "w", 0.6), mul(b, "h", 0.85, 2);
+      if (tent) tent.seg = Math.min(12, tent.seg + 3), mul(tent, "w", 0.8);
+      if (mantle) mul(mantle, "h", 1.3);
+      break;
+    case "pipih":
+      mul(b, "h", 0.5, 2); mul(b, "w", 1.3, 2); mul(b, "d", 1.3, 2);
+      break;
+    case "sayap_lebar":
+      if (wing) mul(wing, "w", 1.7), mul(wing, "d", 1.15);
+      if (tail) mul(tail, "w", 1.3);
+      break;
   }
   if (head && sn) {
     if (shape.head === "runcing") { mul(sn, "d", 1.35); mul(sn, "w", 0.75, 2); mul(head, "h", 0.9, 3); }
     else if (shape.head === "lebar") { mul(head, "w", 1.25); mul(sn, "w", 1.3, 2); mul(sn, "d", 0.75); mul(sn, "h", 1.25); }
     else if (shape.head === "tumpul") { mul(sn, "d", 0.55); mul(sn, "h", 1.4); mul(head, "h", 1.1); }
+  } else if (head) {
+    if (shape.head === "besar") scale(head, 1.25);
+    else if (shape.head === "kecil") scale(head, 0.75);
+    else if (shape.head === "tinggi") mul(head, "h", 1.35), mul(head, "w", 0.85);
+    else if (shape.head === "lebar") mul(head, "w", 1.3), mul(head, "h", 0.85);
+    else if (shape.head === "moncong") {
+      // moncong serigala / paruh: gigi + lubang hidung ikut dari perakitan moncong
+      spec.parts.push(P("moncong", 1, Math.max(2, Math.round(head.w * 0.55)), Math.max(2, Math.round(head.h * 0.45)), Math.max(2, Math.round(head.d * 0.6))));
+    }
   }
-  spec.hornStyle = shape.horn;
+  // tanduk: tambah bagian kalau template belum punya, buang kalau "tidak"
+  if (shape.horn === "tidak") spec.parts = spec.parts.filter((p) => p.type !== "tanduk");
+  else if (shape.horn && !P2("tanduk")) {
+    const hw = head ? head.w : b.w;
+    const hh = head ? head.h : b.h;
+    spec.parts.push(P("tanduk", shape.horn === "cula" ? 1 : 2, Math.max(1, Math.round(hw / 5)), Math.max(2, Math.round(hh / 3)), Math.max(1, Math.round(hw / 5)), 2, "accent"));
+  }
+  if (shape.horn === "cula") { const t = spec.parts.find((p) => p.type === "tanduk"); if (t) t.count = 1, t.w = Math.max(t.w, 2); }
+  // punggung
+  if (shape.spine === "tidak") spec.parts = spec.parts.filter((p) => p.type !== "duri");
+  else if (shape.spine && !P2("duri")) {
+    const len = b.upright ? b.h : b.d;
+    spec.parts.push(P("duri", Math.max(3, Math.round(len / 5)), 2, shape.spine === "surai" ? 2 : 3, 2, 1, "accent"));
+  }
+  // ekor
+  if (shape.tail && shape.tail !== "bawaan") {
+    spec.parts = spec.parts.filter((p) => p.type !== "ekor");
+    tail = null;
+    const base = Math.max(2, Math.round(Math.min(b.w, b.h) / 4));
+    if (shape.tail === "pendek") spec.parts.push(P("ekor", 1, base, base, 2, 1));
+    else if (shape.tail === "panjang") spec.parts.push(P("ekor", 1, Math.max(1, base - 1), Math.max(1, base - 1), 4, 6));
+    else if (shape.tail === "lebat") spec.parts.push(P("ekor", 1, Math.round(base * 1.5), Math.round(base * 1.5), 4, 2, "second")); // ekor rubah: tebal tapi pendek
+  }
+  spec.hornStyle = shape.horn && shape.horn !== "tidak" ? shape.horn : spec.hornStyle;
   spec.spineStyle = shape.spine;
   spec.tailTip = shape.tailTip;
+  spec.ears = shape.ears && shape.ears !== "tidak" ? shape.ears : undefined;
   return spec;
 }
 
@@ -1723,7 +1914,7 @@ export function autoModelSpec(n) {
   if (isHex(n.autoGlow)) spec.glow = n.autoGlow;
   if (BREATHS[n.autoBreath]) spec.breath = n.autoBreath;
   applyTemplate(spec, TEMPLATES[n.autoTemplate] ? n.autoTemplate : "humanoid");
-  applyShape(spec, pickShape(n));
+  applyShape(spec, pickShape(n, TEMPLATES[n.autoTemplate] ? n.autoTemplate : "humanoid"));
   // hiasan / bagian tambahan dari form mob (mis. kristal es di ekor) ditambahkan ke bagian template
   if (Array.isArray(n.autoParts)) spec.parts.push(...structuredClone(n.autoParts.filter((p) => p && PART_TYPES[p.type])));
   return spec;
