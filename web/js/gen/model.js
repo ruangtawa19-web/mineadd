@@ -1005,6 +1005,7 @@ function animations(id, bones, breath = "") {
   idle.body = { position: [0, "math.sin(q.anim_time * 90) * 0.3", 0], rotation: ["math.sin(q.anim_time * 90) * 0.6", 0, 0] };
   walk.body = { position: [0, "math.abs(math.sin(q.anim_time * 360)) * 0.6", 0], rotation: [0, "math.sin(q.anim_time * 200) * 2", "math.sin(q.anim_time * 200) * 1.5"] };
   fly.body = { position: [0, "math.sin(q.anim_time * 240 - 60) * 1.2", 0], rotation: ["-4 + math.sin(q.anim_time * 240) * 2", 0, 0] };
+  const neckSegs = Math.max(1, bones.filter((b) => /^neck0_\d+$/.test(b.name)).length);
   for (const b of bones) {
     const m = b.name.match(/^([a-z]+)(\d+)(?:_(\d+))?(?:_(\d+))?$/);
     if (!m) continue;
@@ -1042,8 +1043,10 @@ function animations(id, bones, breath = "") {
       walk[b.name] = { rotation: [`math.sin(q.anim_time * 400 - ${s * 30}) * 1.5`, `math.sin(q.anim_time * 200 - ${s * 25}) * 2`, 0] };
       // serang: leher ditarik ke belakang lalu menyambar, ruas ujung menyusul belakangan
       const dl = (s * 0.012).toFixed(3);
-      attack[b.name] = { rotation: { "0.0": [0, 0, 0], [`${(0.08 + +dl).toFixed(3)}`]: [8, 0, 0], [`${(0.2 + +dl).toFixed(3)}`]: [-12, 0, 0], "0.5": [0, 0, 0] } };
-      fly[b.name] = { rotation: [`-6 + math.sin(q.anim_time * 240 - ${60 + s * 30}) * 2`, 0, 0] };
+      // sudut dijumlah sepanjang leher: bagi rata ke semua ruas (leher 8 ruas tidak menekuk 96°)
+      const kN = Math.min(1, 3 / neckSegs);
+      attack[b.name] = { rotation: { "0.0": [0, 0, 0], [`${(0.08 + +dl).toFixed(3)}`]: [+(8 * kN).toFixed(1), 0, 0], [`${(0.2 + +dl).toFixed(3)}`]: [+(-12 * kN).toFixed(1), 0, 0], "0.5": [0, 0, 0] } };
+      fly[b.name] = { rotation: [`${+(-6 * kN).toFixed(1)} + math.sin(q.anim_time * 240 - ${60 + s * 30}) * 2`, 0, 0] };
     } else if (kind === "jaw") {
       idle[b.name] = { rotation: [`math.max(0, math.sin(q.anim_time * 60 + ${i * 40})) * 6`, 0, 0] };
       attack[b.name] = { rotation: { "0.0": [0, 0, 0], "0.1": [28, 0, 0], "0.3": [28, 0, 0], "0.42": [0, 0, 0] } };
@@ -1130,10 +1133,14 @@ function attackSet(bones, breath) {
   // sabet ekor: badan berputar, ekor menyapu besar dengan rambatan (ujung paling telat & paling jauh)
   if (tail.length >= 3) {
     const b = { body: { rotation: K([[0, [0, 0, 0]], [0.3, [0, 25, 0]], [0.55, [0, -40, 0]], [0.75, [0, -30, 0]], [1.1, [0, 0, 0]]]) } };
+    // Sudut per ruas DIJUMLAH sepanjang rantai (tiap ruas anak ruas sebelumnya). Total puncak dibatasi ~120°
+    // supaya ekor 12 ruas menyabet, bukan melingkar jadi gulungan.
+    const sumT = tail.reduce((a, n) => a + 6 + segOf(n) * 2.2, 0);
+    const kT = Math.min(1, 120 / (1.4 * sumT));
     for (const n of tail) {
       const s = segOf(n);
       const dl = s * 0.025;
-      const a = 6 + s * 2.2;
+      const a = +((6 + s * 2.2) * kT).toFixed(1);
       b[n] = { rotation: K([[0, [0, 0, 0]], [0.3 + dl, [0, -a, 0]], [0.55 + dl, [-3, a * 1.4, 0]], [0.8 + dl, [0, a * 0.5, 0]], [1.1, [0, 0, 0]]]) };
     }
     out.tail = { animation_length: 1.1, bones: b };
@@ -1142,7 +1149,8 @@ function attackSet(bones, breath) {
   if (legs0.length >= 4) {
     const b = { body: { position: K([[0, [0, 0, 0]], [0.4, [0, 4, 2]], [0.55, [0, -1.5, -1]], [0.7, [0, 0, 0]], [1.0, [0, 0, 0]]]), rotation: K([[0, [0, 0, 0]], [0.4, [-22, 0, 0]], [0.55, [6, 0, 0]], [1.0, [0, 0, 0]]]) } };
     for (const n of legs0.filter((m) => idxOf(m) < 2)) b[n] = { rotation: K([[0, [0, 0, 0]], [0.4, [-50, 0, 0]], [0.55, [10, 0, 0]], [1.0, [0, 0, 0]]]) };
-    for (const n of necks) b[n] = { rotation: K([[0, [0, 0, 0]], [0.4, [-6, 0, 0]], [0.55, [10, 0, 0]], [1.0, [0, 0, 0]]]) };
+    const kN = Math.min(1, 3 / Math.max(1, necks.length)); // total leher ≈ 3 ruas x sudut asal
+    for (const n of necks) b[n] = { rotation: K([[0, [0, 0, 0]], [0.4, [-6 * kN, 0, 0]], [0.55, [10 * kN, 0, 0]], [1.0, [0, 0, 0]]]) };
     out.stomp = { animation_length: 1.0, bones: b };
   }
   // kepak sayap: sayap diangkat lalu dihempaskan ke depan (angin), badan sedikit terangkat
@@ -1161,11 +1169,14 @@ function attackSet(bones, breath) {
   // tentakel: semua tentakel ditarik lalu dicambukkan bergantian
   if (tents.length) {
     const b = {};
+    const segsT = Math.max(1, ...tents.map(segOf)) + 1;
+    const sumC = Array.from({ length: segsT }, (_, s) => 30 + s * 8).reduce((a, b) => a + b, 0);
+    const kC = Math.min(1, 110 / sumC); // satu tentakel melengkung paling banyak ~110°
     for (const n of tents) {
       const s = segOf(n);
       const i = idxOf(n);
       const dl = s * 0.04 + (i % 3) * 0.05;
-      b[n] = { rotation: K([[0, [0, 0, 0]], [0.25 + dl, [-25 - s * 6, 0, 0]], [0.5 + dl, [30 + s * 8, 0, (i % 2 ? 1 : -1) * 10]], [1.0, [0, 0, 0]]]) };
+      b[n] = { rotation: K([[0, [0, 0, 0]], [0.25 + dl, [+((-25 - s * 6) * kC).toFixed(1), 0, 0]], [0.5 + dl, [+((30 + s * 8) * kC).toFixed(1), 0, (i % 2 ? 1 : -1) * 10 * kC]], [1.0, [0, 0, 0]]]) };
     }
     out.tentacle = { animation_length: 1.0, bones: b };
   }
@@ -1174,7 +1185,10 @@ function attackSet(bones, breath) {
     const b = {};
     necks.forEach((n) => {
       const s = segOf(n);
-      b[n] = { rotation: K([[0, [0, 0, 0]], [0.5, [-10 - s, 0, 0]], [0.8, [6, 0, 0]], [1.4, [6, -10, 0]], [2.0, [6, 10, 0]], [2.4, [4, 0, 0]], [2.8, [0, 0, 0]]]) };
+      // dibagi rata ke semua ruas: total tarik ≈ -35°, tunduk ≈ +18°, sapuan kiri-kanan ≈ ±30°
+      const kB = Math.min(1, 3 / Math.max(1, necks.length));
+      const f = (v) => +(v * kB).toFixed(1);
+      b[n] = { rotation: K([[0, [0, 0, 0]], [0.5, [f(-10 - s), 0, 0]], [0.8, [f(6), 0, 0]], [1.4, [f(6), f(-10), 0]], [2.0, [f(6), f(10), 0]], [2.4, [f(4), 0, 0]], [2.8, [0, 0, 0]]]) };
     });
     for (const n of heads) b[n] = { rotation: K([[0, [0, 0, 0]], [0.5, [-25, 0, 0]], [0.8, [10, 0, 0]], [2.4, [10, 0, 0]], [2.8, [0, 0, 0]]]) };
     for (const n of jaws) b[n] = { rotation: K([[0, [0, 0, 0]], [0.5, [8, 0, 0]], [0.8, [35, 0, 0]], [2.4, [35, 0, 0]], [2.8, [0, 0, 0]]]) };

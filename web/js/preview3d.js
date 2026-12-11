@@ -37,7 +37,9 @@ export async function showModel(box, m) {
         for (const [k, v] of Object.entries(b.locators)) {
           const p = Array.isArray(v) ? v : v?.offset;
           if (!Array.isArray(p)) continue;
-          b.locators[k] = [-(p[0] - pv[0]), p[1] - pv[1], p[2] - pv[2]];
+          // Wintersky (mode locator) membalik X & Y arah butiran (konvensi locator Blockbench yang berputar 180° di Z).
+          // Locator penampil tidak berputar, jadi diberi putaran Z 180° supaya balikan itu batal.
+          b.locators[k] = { offset: [-(p[0] - pv[0]), p[1] - pv[1], p[2] - pv[2]], rotation: [0, 0, Math.PI] };
         }
       }
     }
@@ -62,7 +64,6 @@ export async function showModel(box, m) {
       const url = URL.createObjectURL(new Blob([p.png], { type: "image/png" }));
       texUrls.push(url);
       textures.set(path, url);
-      // Catatan: penampil memakai sumbu berbeda dari game; arah semburan di pratinjau bisa sedikit beda dengan game.
       const pj = p.json;
       model.animator.addEmitter(name, pj);
     }
