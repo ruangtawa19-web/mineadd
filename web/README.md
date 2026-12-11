@@ -25,7 +25,7 @@ partikel, dan suara bergaya kotak-kotak / piksel / 8-bit ala Minecraft.
 | NPC / Mob | Entity BP+RP, loot, spawn rule, data script. Model bawaan **Otomatis** (template + warna spawn egg), bisa disalin ke tab Model untuk diedit. |
 | Sihir | 1400 sihir dari rumus (elemen × bentuk × kelas + gabungan) → `addons/sihir/behavior_pack/scripts/data/spells/`. Tombol ▶ memutar pratinjau efek + suara. Ekspor juga menulis partikel & suara sihir per elemen (`fx.js` berisi `FX` dan `SOUND`). |
 | Item / Resep | Item BP + ikon; resep vanilla atau data grid 5x5/7x7/masak. |
-| Ekspor | Satu `.zip`: `bedrock/...`, `addons/sihir/...`, `TEMPEL_MANUAL.md`, salinan proyek. |
+| Ekspor | **`.mcaddon`** (BP+RP, langsung dibuka di Minecraft) atau `.mcpack` per pack (`js/pack.js`): manifest dibuat otomatis (UUID tetap per namespace, versi naik tiap unduh), `.lang` dan `item_texture.json` ikut. Data script (skill NPC, resep grid, sihir mob, data sihir) tidak ikut karena butuh add-on Mineadd utama. Untuk repo: `.zip` berisi `bedrock/...`, `addons/sihir/...`, `TEMPEL_MANUAL.md`, salinan proyek. |
 
 ## Ekspor langsung ke repo (CLI)
 
