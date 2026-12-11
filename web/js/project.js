@@ -12,7 +12,7 @@ import { glowControllerFile, glowControllerId } from "./gen/visual.js";
 
 export const PROJECT_VERSION = 1;
 
-export const CHAT_MAX = 80;
+export const CHAT_MAX = 1500;
 export const MEMORY_MAX = 60;
 
 export function emptyProject() {

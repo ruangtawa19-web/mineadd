@@ -708,6 +708,58 @@ function hexRgb(h) {
   return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
 }
 
+function rgbToHsl([r, g, b]) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const dd = mx - mn;
+  const sat = l > 0.5 ? dd / (2 - mx - mn) : dd / (mx + mn);
+  const hue = mx === r ? (g - b) / dd + (g < b ? 6 : 0) : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4;
+  return [hue / 6, sat, l];
+}
+function hslToRgb([hh, ss, ll]) {
+  if (ss === 0) return [ll, ll, ll].map((v) => Math.round(v * 255));
+  const q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss;
+  const p = 2 * ll - q;
+  const f = (t) => {
+    t = ((t % 1) + 1) % 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [f(hh + 1 / 3), f(hh), f(hh - 1 / 3)].map((v) => Math.round(clamp(v, 0, 1) * 255));
+}
+/**
+ * Warna bertingkat ala pixel art: k = 1 warna asli, k < 1 bayangan, k > 1 sorotan.
+ * Terang/gelap ditambah (bukan dikali) supaya warna sangat gelap tetap punya gradasi,
+ * bayangan bergeser ke ungu/biru & lebih jenuh, sorotan ke kuning & sedikit pudar. Dipatok ke beberapa tingkat.
+ */
+const rampCache = new Map();
+function ramp(base, k) {
+  const step = Math.round((k - 1) / 0.06);
+  const key = base.join(",") + ":" + step;
+  let v = rampCache.get(key);
+  if (v) return v;
+  const dlt = step * 0.06;
+  const [hh, ss, ll] = rgbToHsl(base);
+  // sorotan condong ke kuning (0.14), bayangan condong ke ungu-biru (0.7), lewat jalur hue terpendek
+  const target = dlt > 0 ? 0.14 : 0.7;
+  let dh = target - hh;
+  if (dh > 0.5) dh -= 1;
+  if (dh < -0.5) dh += 1;
+  const nh = hh + dh * Math.min(0.35, Math.abs(dlt) * 0.45) * (ss > 0.05 ? 1 : 0);
+  const ns = clamp(ss * (dlt > 0 ? 1 - dlt * 0.6 : 1 - dlt * 0.5), 0, 1);
+  const nl = clamp(ll + dlt * (0.38 + 0.25 * (1 - ll)), 0.02, 0.96);
+  v = hslToRgb([nh, ns, nl]);
+  rampCache.set(key, v);
+  return v;
+}
+
 function hash(x, y, seed) {
   let n = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
   n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -842,7 +894,8 @@ function paint(cubes, uv, spec) {
             else if (y === 0) k *= 1.32;
             else if (y === fh - 1 && fh > 2) k *= 0.6;
             else if (x === 0 || x === fw - 1) k *= 0.8;
-            else if (big && ((x + y) % 4 === 0 || Math.abs(x - y) % 4 === 0) && x > 1 && y > 1 && x < fw - 2 && y < fh - 2) k *= 0.72; // ukiran
+            else if (big && fw >= 7 && Math.abs(x - (fw - 1) / 2) + Math.abs(y - (fh + 1) / 2) === Math.min(3, Math.floor(fh / 2) - 1)) k *= 0.7; // ukiran wajik di tengah pelat
+            else if (fi >= 2) k *= 1.08 - (0.2 * y) / Math.max(1, fh - 1); // logam: kilap atas, redup bawah
             else if (big && x % 4 === 2 && y === 2) k *= 1.5; // paku keling
           } else if (c.role === "armortrim") {
             k *= y === 0 ? 1.35 : 1.05 + hash(gx, gy, seed) * 0.1;
@@ -850,8 +903,13 @@ function paint(cubes, uv, spec) {
             const n = hash(gx, gy, seed);
             if (pattern === "polos") k *= 0.95 + n * 0.1;
             else if (pattern === "sisik") {
-              const s = (x + (Math.floor(y / 2) % 2) * 2) % 4;
-              k *= s === 0 ? 0.78 : s === 2 ? 1.08 : 0.95 + n * 0.06;
+              // sisik berbentuk lengkung: tepi bawah gelap (garis), baris atas tiap sisik tersorot
+              const row = Math.floor(y / 3);
+              const tx = (x + (row % 2) * 2) % 4;
+              const ty = y % 3;
+              if (ty === 2 || (tx === 0 && ty === 1)) k *= 0.72;
+              else if (ty === 0 && tx !== 0) k *= 1.16 + n * 0.05;
+              else k *= 0.97 + n * 0.05;
             } else if (pattern === "bulu") k *= 0.85 + hash(gx, 0, seed) * 0.15 + n * 0.08;
             else if (pattern === "batu") k *= 0.8 + hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 0.3;
             else if (pattern === "kristal") k *= (x + y) % 5 === 0 ? 1.3 : 0.82 + n * 0.08;
@@ -863,8 +921,13 @@ function paint(cubes, uv, spec) {
               const rr = Math.hypot((x - cx) * 0.9, (y - cy) * 1.3) + Math.sin(x * 0.7 + y * 0.3 + seed) * 0.8;
               k *= Math.floor(rr) % 3 === 0 ? 0.74 : 0.98 + n * 0.06;
             }
-            if (hi && c.role !== "membrane" && (x === 0 || y === 0 || x === fw - 1 || y === fh - 1) && fw > 2 && fh > 2) k *= 0.72;
-            if (c.role === "membrane") k *= 0.92 + hash(Math.floor(gx / 3), gy, seed) * 0.12; // urat selaput halus
+            // gradasi atas terang -> bawah gelap di sisi tegak (cahaya dari atas), sisi atas sedikit lebih terang di tengah
+            if (fi >= 2 && fh > 2 && c.role !== "membrane") k *= 1.1 - (0.26 * y) / (fh - 1);
+            if (hi && c.role !== "membrane" && (x === 0 || y === 0 || x === fw - 1 || y === fh - 1) && fw > 2 && fh > 2) k *= 0.8;
+            if (c.role === "membrane") {
+              // selaput: halus (tanpa pola sisik), sedikit bintik, lebih terang di tengah bentangan
+              k = 1.02 + (hash(gx, gy, seed) - 0.5) * 0.08 + (hash(Math.floor(gx / 4), Math.floor(gy / 4), seed + 3) - 0.5) * 0.1;
+            }
           } else {
             k = x === 0 && y === 0 ? 1.25 : 1.05;
           }
@@ -876,9 +939,10 @@ function paint(cubes, uv, spec) {
             if (!glow) (rgb = glowRgb), (k = 1.05 + hash(gx, gy, seed) * 0.2);
             alpha = EMIT;
           }
-          px[o] = view[o] = clamp(Math.round(rgb[0] * k), 0, 255);
-          px[o + 1] = view[o + 1] = clamp(Math.round(rgb[1] * k), 0, 255);
-          px[o + 2] = view[o + 2] = clamp(Math.round(rgb[2] * k), 0, 255);
+          const col = ramp(rgb, k);
+          px[o] = view[o] = col[0];
+          px[o + 1] = view[o + 1] = col[1];
+          px[o + 2] = view[o + 2] = col[2];
           px[o + 3] = alpha;
           view[o + 3] = 255;
         }

@@ -10,7 +10,7 @@ import { confirmDialog } from "./dialog.js";
 import { allItems, openItemPicker } from "./item_picker.js";
 import { renderCatalog } from "./catalog_ui.js";
 import { BUNDLE_KINDS } from "./gen/bundle.js";
-import { applyChatAnswer, chatPrompt } from "./gen/chat.js";
+import { applyChatAnswer, chatFor, chatKey, chatPrompt, msgKey, pushChat } from "./gen/chat.js";
 import { parseDropLine } from "./gen/mob.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
@@ -243,17 +243,19 @@ function renderForm() {
 function renderAskBox(entry) {
   const kind = state.tab;
   const p = state.project;
+  const key = chatKey(kind, entry);
+  const who = entry ? entry.name || entry.id || "entri ini" : "entri baru";
   const list = el("div", { class: "chat-list", role: "log", "aria-live": "polite" });
   const req = el("textarea", { rows: 2, placeholder: BUNDLE_KINDS.includes(kind) ? "Contoh: buat naga tanah lengkap · ingat: semua naga sayapnya kelelawar · ubah HP jadi 300" : "Tanya atau minta ubah entri ini…" });
   const send = el("button", { type: "button", class: "primary" }, "Kirim");
   const memBox = el("details", { class: "memory" });
-  const box = el("fieldset", { class: "askbox chat", hidden: true }, el("legend", {}, "Chat Claude"), list, el("div", { class: "chat-input" }, req, send), memBox);
+  const box = el("fieldset", { class: "askbox chat", hidden: true }, el("legend", {}, `Chat Claude · ${who}`), list, el("div", { class: "chat-input" }, req, send), memBox);
   const drawList = () => {
-    const msgs = p.chat ?? [];
+    const msgs = chatFor(p, key);
     list.replaceChildren(
       ...(msgs.length
         ? msgs.slice(-30).map((m) => el("div", { class: `msg ${m.role}` }, el("small", {}, m.role === "user" ? "Kamu" : "Claude"), el("p", {}, m.text)))
-        : [el("p", { class: "muted" }, "Belum ada chat. Claude ingat percakapan ini dan isi Memori di bawah, juga setelah web ditutup.")]),
+        : [el("p", { class: "muted" }, `Belum ada chat untuk ${who}. Tiap mob/model/NPC/item punya chat sendiri; Memori di bawah berlaku untuk semuanya.`)]),
     );
     requestAnimationFrame(() => (list.scrollTop = list.scrollHeight));
   };
@@ -272,11 +274,11 @@ function renderAskBox(entry) {
           drawMem();
         } }),
         el("button", { type: "button", onclick: async () => {
-          if (!(await confirmDialog("Hapus seluruh riwayat chat? Memori tetap disimpan.", "Hapus chat"))) return;
-          p.chat = [];
+          if (!(await confirmDialog(`Hapus riwayat chat ${who}? Chat entri lain dan Memori tetap disimpan.`, "Hapus chat"))) return;
+          p.chat = (p.chat ?? []).filter((m) => msgKey(m) !== key);
           save();
           drawList();
-        } }, "Hapus riwayat chat"),
+        } }, "Hapus chat entri ini"),
       ),
     );
   };
@@ -293,10 +295,12 @@ function renderAskBox(entry) {
       list.scrollTop = list.scrollHeight;
       try {
         const spellIds = kind === "mobs" ? buildSpells(p.spells).map((s) => s.id) : [];
-        const o = { kind, kindLabel: KINDS[kind]?.label ?? kind, schema: SCHEMAS[kind], entry, project: p, message, spellIds };
+        const o = { kind, kindLabel: KINDS[kind]?.label ?? kind, schema: SCHEMAS[kind], entry, project: p, message, spellIds, chatKey: key };
         const out = await sample(chatPrompt(o), { modelTier: "default", cache: false });
         const res = applyChatAnswer(o, out.text);
         stampEntries(p);
+        // entri yang baru dibuat Claude membawa awal percakapannya sendiri
+        if (res.created) pushChat(p, res.messages.map((m) => ({ ...m, key: chatKey(kind, res.created.main) })));
         if (res.created) state.selected[kind] = p[kind].indexOf(res.created.main);
         save();
         render();

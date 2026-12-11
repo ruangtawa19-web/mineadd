@@ -632,6 +632,17 @@ test("Chat Claude: riwayat, memori, isi form, buat baru", async () => {
   // ikut tersimpan & termuat lewat db
   const back = normalizeProject(docsToProject(projectToDocs(p)));
   assert.equal(back.chat.length, 8);
+  // tiap mob punya chat sendiri, memori dipakai bersama
+  const { chatKey, chatFor } = await import("../js/gen/chat.js");
+  const mobB = { id: "orc", name: "Orc", _uid: "u2" };
+  p.mobs.push(mobB);
+  p.memory = ["Semua naga bersayap kelelawar"];
+  const promptB = chatPrompt({ ...o("halo orc"), entry: mobB });
+  assert.doesNotMatch(promptB, /HP goblin/);
+  assert.match(promptB, /Semua naga bersayap kelelawar/);
+  applyChatAnswer({ ...o("halo orc"), entry: mobB }, JSON.stringify({ reply: "Halo dari orc" }));
+  assert.equal(chatFor(p, chatKey("mobs", mobB)).length, 2);
+  assert.equal(chatFor(p, chatKey("mobs", mob)).length, 8);
 });
 
 test("Pola menyala: material emissive, sayap tetap alphatest, render controller sekali", async () => {

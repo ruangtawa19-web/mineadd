@@ -5,6 +5,17 @@ import { BUNDLE_KINDS, applyBundle, bundlePrompt } from "./bundle.js";
 import { applyEntryAnswer, entryPrompt } from "../ask_entry.js";
 
 const HISTORY = 12; // pesan terakhir yang ikut dikirim
+export const CHAT_PER_KEY = 60; // pesan yang disimpan per mob/model/NPC/item
+
+/**
+ * Tiap entri punya percakapan sendiri (mob A dan mob B tidak tercampur); memori tetap satu untuk semua.
+ * Tanpa entri terbuka = percakapan "baru" di tab itu. Pesan lama tanpa key dianggap milik "baru" di tab-nya.
+ */
+export function chatKey(kind, entry) {
+  return entry ? `${kind}/${entry._uid ?? entry.id ?? "?"}` : `${kind}/_baru`;
+}
+export const msgKey = (m) => m.key ?? `${m.tab ?? "?"}/_baru`;
+export const chatFor = (project, key) => (project.chat ?? []).filter((m) => msgKey(m) === key);
 
 /**
  * @param {{kind: string, kindLabel: string, schema: any, entry: any, project: any, message: string, spellIds?: string[]}} o
@@ -12,14 +23,14 @@ const HISTORY = 12; // pesan terakhir yang ikut dikirim
 export function chatPrompt(o) {
   const { kind, kindLabel, schema, entry, project, message, spellIds = [] } = o;
   const memory = (project.memory ?? []).map((m, i) => `${i + 1}. ${m}`);
-  const history = (project.chat ?? []).slice(-HISTORY).map((m) => `${m.role === "user" ? "Zero" : "Claude"}: ${m.text}`);
+  const history = chatFor(project, o.chatKey ?? chatKey(kind, entry)).slice(-HISTORY).map((m) => `${m.role === "user" ? "Zero" : "Claude"}: ${m.text}`);
   const canCreate = BUNDLE_KINDS.includes(kind);
   const lines = [
     `Kamu Claude, asisten di web "Mineadd Studio" untuk add-on Minecraft Bedrock "${project.namespace}". Bahasa Indonesia santai, jujur, singkat.`,
     "ATURAN GAYA TETAP: semua model/efek kotak-kotak ala Minecraft, jangan bulat/realistis.",
     memory.length ? `MEMORI (hal yang pernah diminta untuk diingat, WAJIB dipatuhi):\n${memory.join("\n")}` : "MEMORI: (kosong)",
     history.length ? `PERCAKAPAN SEBELUMNYA:\n${history.join("\n")}` : "",
-    `Tab yang sedang dibuka: ${kindLabel}.`,
+    `Tab yang sedang dibuka: ${kindLabel}. Percakapan ini khusus untuk ${entry ? `entri "${entry.name || entry.id || "tanpa nama"}"` : `membuat ${kindLabel} baru`}; entri lain punya chat sendiri, MEMORI berlaku untuk semua.`,
   ];
   if (entry) {
     lines.push("Entri yang sedang dibuka (bisa kamu ubah lewat \"fill\"):", entryPrompt(kindLabel, schema, entry, "(lihat pesan)", "", project).split("\n").slice(2, -2).join("\n"));
@@ -68,14 +79,30 @@ export function applyChatAnswer(o, text) {
   }
   project.memory = project.memory.slice(-60);
   const t = Date.now();
-  project.chat ??= [];
-  project.chat.push({ role: "user", text: message, t, tab: kind });
+  const key = o.chatKey ?? chatKey(kind, entry);
   const notes = [];
   if (out.changed.length) notes.push(`mengubah ${out.changed.length} field`);
   if (out.created) notes.push(`membuat ${out.created.main.name} + ${out.created.created.length} lainnya`);
   if (out.remembered.length) notes.push(`mengingat ${out.remembered.length} hal`);
   if (out.forgotten.length) notes.push(`melupakan ${out.forgotten.length} hal`);
-  project.chat.push({ role: "claude", text: out.reply + (notes.length ? `\n(${notes.join(", ")})` : ""), t: t + 1, tab: kind });
-  project.chat = project.chat.slice(-80);
+  out.messages = [
+    { role: "user", text: message, t, tab: kind, key },
+    { role: "claude", text: out.reply + (notes.length ? `\n(${notes.join(", ")})` : ""), t: t + 1, tab: kind, key },
+  ];
+  pushChat(project, out.messages);
   return out;
+}
+
+/** Tambah pesan, batasi jumlah per entri (bukan total), supaya chat entri lain tidak terhapus. */
+export function pushChat(project, msgs) {
+  project.chat = [...(project.chat ?? []), ...msgs];
+  const count = new Map();
+  const keep = [];
+  for (let i = project.chat.length - 1; i >= 0; i--) {
+    const k = msgKey(project.chat[i]);
+    const n = (count.get(k) ?? 0) + 1;
+    count.set(k, n);
+    if (n <= CHAT_PER_KEY) keep.push(project.chat[i]);
+  }
+  project.chat = keep.reverse().slice(-1500);
 }
