@@ -68,7 +68,11 @@ export async function showModel(box, m) {
   const names = Object.keys(m.anim?.animations ?? {});
   for (const n of names) {
     try {
-      model.animator.addAnimation(n, m.anim.animations[n]);
+      let a = m.anim.animations[n];
+      // Animasi jalan yang digerakkan jarak (anim_time_update = q.modified_distance_moved): penampil tidak punya
+      // jarak tempuh, jadi waktu dipercepat ~10,5x (≈ mob berjalan normal) supaya langkahnya terlihat.
+      if (/modified_distance_moved/.test(a?.anim_time_update ?? "")) a = JSON.parse(JSON.stringify(a).replace(/q(uery)?\.anim_time/g, "(q.anim_time * 10.48)"));
+      model.animator.addAnimation(n, a);
     } catch (e) {
       console.warn("animasi dilewati", n, e);
     }

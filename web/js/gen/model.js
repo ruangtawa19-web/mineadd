@@ -1074,11 +1074,20 @@ function animations(id, bones, breath = "") {
     }
   }
   const extra = attackSet(bones, breath);
+  // Langkah digerakkan JARAK tempuh, bukan waktu (pola animation.quadruped.walk vanilla:
+  // anim_time_update = q.modified_distance_moved, 38.17°/satuan untuk kaki 12 px). Kaki tidak "meluncur"
+  // di kecepatan berapa pun; kaki panjang melangkah lebih jarang. 400°/dtk lama dipetakan ke 38.17 x (12/kaki).
+  const legLen = bones.filter((b) => /^leg\d+_\d+$/.test(b.name) && b.name.startsWith("leg0_")).reduce((a, b) => a + (b.cubes.find((c) => c.role === "leg")?.size[1] ?? 0), 0) || 12;
+  const f = (38.17 / 400) * (12 / clamp(legLen, 4, 48));
+  const byDist = (v) => (typeof v === "string" ? v.replace(/q\.anim_time \* ([0-9.]+)/g, (_, n) => `q.anim_time * ${+(Number(n) * f).toFixed(3)}`) : v);
+  const walkDist = Object.fromEntries(
+    Object.entries(walk).map(([k, ch]) => [k, Object.fromEntries(Object.entries(ch).map(([t, arr]) => [t, Array.isArray(arr) ? arr.map(byDist) : arr]))]),
+  );
   return {
     format_version: "1.8.0",
     animations: {
       [`animation.${id}.idle`]: { loop: true, bones: idle },
-      [`animation.${id}.walk`]: { loop: true, bones: walk },
+      [`animation.${id}.walk`]: { loop: true, anim_time_update: "q.modified_distance_moved", bones: walkDist },
       [`animation.${id}.attack`]: { animation_length: 0.5, bones: attack },
       ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [`animation.${id}.attack_${k}`, v])),
       ...(bones.some((b) => b.name.startsWith("wing")) ? { [`animation.${id}.fly`]: { loop: true, bones: fly } } : {}),
