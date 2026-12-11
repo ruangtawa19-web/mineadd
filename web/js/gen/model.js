@@ -554,7 +554,18 @@ export function assemble(spec) {
         const b = bone(`wing${i}_${s}`, parent, [x, y, z]);
         const x0 = sgn < 0 ? x - wings.w : x;
         cube(b, x0, y, z, wings.w, wings.h, wd, wings.color, "wing");
-        if (hi) cube(b, x0, y + wings.h, z, wings.w, 1, 1, "accent", "wingbone");
+        if (hi) {
+          // sayap berbulu (burung): bulu penutup warna badan di tepi depan atas, bulu terbang bertangga di tepi
+          // belakang yang makin panjang ke arah ujung sayap (bukan batang tulang oranye)
+          cube(b, x0, y + wings.h, z, wings.w, 1, Math.max(1, Math.round(wd * 0.4)), "main", "wing");
+          const nf = Math.max(2, Math.min(4, Math.round(wings.w / 2)));
+          const fw = wings.w / nf;
+          for (let f = 0; f < nf; f++) {
+            const outward = sgn < 0 ? nf - 1 - f : f; // 0 = dekat badan
+            const len = 1 + Math.round(((outward + 1) / nf) * (s + 1) * 1.5);
+            cube(b, x0 + f * fw, y, z + wd, fw, wings.h, len, wings.color, "wing");
+          }
+        }
         parent = b.name;
         x += sgn * wings.w;
       }
