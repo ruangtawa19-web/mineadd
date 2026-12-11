@@ -1,5 +1,9 @@
 import { ID_RE, clamp, json, langText, num } from "../util.js";
 import { dataUrlToBytes } from "./npc.js";
+import { ICON_SHAPES, itemIcon } from "./icon.js";
+
+// kategori menu kreatif yang diterima Bedrock; nilai lain (mis. "food" dari chat) jadi "items"
+export const MENU_CATEGORIES = ["construction", "equipment", "items", "nature", "none"];
 
 export const ITEM_DEFAULTS = {
   id: "",
@@ -13,6 +17,10 @@ export const ITEM_DEFAULTS = {
   canAlwaysEat: false,
   useSeconds: 1.6,
   textureFile: null,
+  // Ikon otomatis (dipakai kalau tidak upload png)
+  iconShape: "bijih",
+  iconColor: "#8a8a8a",
+  iconColor2: "",
 };
 
 /** @param {typeof ITEM_DEFAULTS} input @param {{namespace: string}} project */
@@ -55,7 +63,7 @@ export function generateItem(input, project) {
       content: json({
         format_version: "1.21.90",
         "minecraft:item": {
-          description: { identifier: fullId, menu_category: { category: it.category || "items" } },
+          description: { identifier: fullId, menu_category: { category: MENU_CATEGORIES.includes(it.category) ? it.category : "items" } },
           components,
         },
       }),
@@ -64,7 +72,8 @@ export function generateItem(input, project) {
   if (it.textureFile?.dataUrl) {
     files.push({ path: `resource_pack/textures/items/${it.id}.png`, content: dataUrlToBytes(it.textureFile.dataUrl) });
   } else {
-    warnings.push(`Ikon belum di-upload. Siapkan resource_pack/textures/items/${it.id}.png (16x16).`);
+    if (!ICON_SHAPES[it.iconShape]) warnings.push(`Bentuk ikon "${it.iconShape}" tidak dikenal, dipakai bongkah.`);
+    files.push({ path: `resource_pack/textures/items/${it.id}.png`, content: itemIcon(it.iconShape, it.iconColor, it.iconColor2) });
   }
   if (it.kind === "wand") {
     warnings.push("Item tipe tongkat cuma bentuk itemnya. Efek sihir saat dipakai tetap perlu script (lihat wand.js).");
