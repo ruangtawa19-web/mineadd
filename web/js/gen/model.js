@@ -1005,7 +1005,12 @@ function paint(cubes, uv, spec) {
             if (hi && c.role !== "membrane" && fi >= 2 && y === fh - 1 && fh > 3) k *= 0.88;
             if (c.role === "membrane") {
               // selaput: halus (tanpa pola sisik), sedikit bintik, lebih terang di tengah bentangan
-              k = 1.02 + (hash(gx, gy, seed) - 0.5) * 0.08 + (hash(Math.floor(gx / 4), Math.floor(gy / 4), seed + 3) - 0.5) * 0.1;
+              // + serat elastin tipis searah bentang sayap (seperti selaput kelelawar asli), tiap 5 px, putus-putus
+              k = 1.02 + (hash(Math.floor(gx / 4), Math.floor(gy / 4), seed + 3) - 0.5) * 0.06;
+              if (fi < 2) {
+                const wz = fi === 0 ? c.origin[2] + y : c.origin[2] + d - y - 1;
+                if (((wz % 5) + 5) % 5 === 0 && hash(Math.floor(gx / 3), gy, seed + 7) > 0.25) k *= 0.9;
+              }
             }
           } else {
             k = x === 0 && y === 0 ? 1.25 : 1.05;

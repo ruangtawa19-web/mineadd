@@ -26,8 +26,10 @@ Ringkasan dari [Minecraft Style Guide (wiki Blockbench)](https://www.blockbench.
   - pancake shading,
   - dither yang berlebihan.
 - Material harus terbaca jelas:
-  - sisik berbentuk lengkung dengan tepi gelap,
+  - sisik berbentuk lengkung (pola "U" 4x4, baris berselang setengah sisik) dengan tepi gelap. Garis gelap lurus menerus + sambungan tegak = tembok bata, jangan,
+  - perut reptil/naga: pelat melintang lebih terang dan hangat (counter-shading),
   - logam punya kilap tajam di tepi atas,
   - batu berupa gumpalan,
   - kulit memakai gradasi halus.
+- Warna gelap tetap punya bayangan yang terbaca: bayangan paling gelap = 64% terang warna dasarnya, bukan hitam rata.
 - Bagian yang menyala (material emissive) hanya dipakai di tempat yang masuk akal: mata, urat sihir, retakan lava.
