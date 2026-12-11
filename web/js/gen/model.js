@@ -19,6 +19,7 @@ export const PART_TYPES = {
   moncong: "Moncong + rahang (di tiap kepala)",
   tanduk: "Tanduk (di tiap kepala)",
   tentakel: "Tentakel",
+  mantel: "Mantel (kerucut bertingkat ala cumi/kraken; tentakel jadi menyebar di tanah)",
   duri: "Duri punggung",
   mata: "Mata (di tiap kepala)",
   zirah: "Zirah / armor (pelat di kepala, leher, badan, kaki, ekor)",
@@ -118,6 +119,14 @@ export const TEMPLATES = {
     label: "Makhluk tentakel",
     body: { w: 12, h: 12, d: 12, upright: false },
     parts: [P("tentakel", 6, 3, 4, 3, 4, "second"), P("mata", 1, 4, 3, 1, 1, "accent")],
+  },  kraken: {
+    // Mengacu referensi kraken kiriman Zero (ref-frames/zero-2026-12-11/kraken.jpg): kepala rendah,
+    // mantel kerucut bertingkat yang naik miring ke belakang, 8 tentakel meruncing menyebar di tanah,
+    // kulit "kontur" (lingkar seperti serat kayu) + urat menyala (atur di Pola menyala).
+    label: "Kraken / cumi raksasa",
+    pattern: "kontur",
+    body: { w: 14, h: 9, d: 14, upright: false },
+    parts: [P("mantel", 1, 13, 9, 13, 4), P("tentakel", 8, 4, 6, 4, 5), P("mata", 2, 2, 2, 1, 1, "accent")],
   },
 };
 
@@ -199,6 +208,7 @@ export function assemble(spec) {
   let lift = 0;
   if (legs) lift = legs.h * legs.seg;
   else if (side) lift = Math.max(2, side.h * 2);
+  else if (tent && get("mantel")) lift = tent.w; // kraken: tentakel menyebar di tanah
   else if (tent) lift = tent.h * tent.seg;
   const { w, h, d, upright } = body;
   const bx = -w / 2;
@@ -280,7 +290,50 @@ export function assemble(spec) {
   }
 
   // ---------- tentakel ----------
-  if (tent) {
+  const mantle = get("mantel");
+  if (mantle) {
+    // kerucut bertingkat: tiap ruas lebih kecil, sendi miring ke belakang (+Z) sehingga ujungnya condong seperti
+    // mantel cumi yang terangkat. Rotasi rantai dijumlah: total miring ~55°.
+    let parent = "body";
+    let y = lift + h;
+    let z = 0;
+    const tilt = 55 / mantle.seg;
+    for (let s = 0; s < mantle.seg; s++) {
+      const k = Math.pow(0.74, s);
+      const mw = Math.max(2, mantle.w * k);
+      const md = Math.max(2, mantle.d * k);
+      const mh = Math.max(2, mantle.h * (s === mantle.seg - 1 ? 1.2 : 1) * Math.pow(0.9, s));
+      const b = bone(`mantle${s}`, parent, [0, y, z], [tilt, 0, 0]);
+      cube(b, -mw / 2, y, z - md / 2, mw, mh, md, mantle.color, "mantle", s ? { inflate: 0.05 } : undefined);
+      parent = b.name;
+      y += mh;
+      z += 0;
+    }
+  }
+  if (tent && mantle) {
+    // tentakel menyebar seperti bintang di depan & samping badan, menempel tanah, ujung melengkung naik
+    const n = tent.count;
+    for (let i = 0; i < n; i++) {
+      const yaw = -110 + (220 * (i + 0.5)) / n; // derajat, 0 = lurus ke depan (-Z)
+      const ar = (yaw * Math.PI) / 180;
+      const rx = Math.sin(ar) * (w / 2 - tent.w);
+      const rz = -Math.cos(ar) * (d / 2 - tent.w);
+      let parent = "body";
+      let z = rz;
+      for (let s = 0; s < tent.seg; s++) {
+        const k = Math.max(0.34, 1 - s * 0.16);
+        const tw = Math.max(1, Math.round(tent.w * k));
+        const L = Math.max(2, Math.round(tent.h * (1 - s * 0.08)));
+        const y = lift - tent.w / 2;
+        // ruas pertama berputar (yaw) mengikuti arah sebar, ruas ujung melengkung naik
+        const rot = s === 0 ? [6, -yaw, 0] : [s >= tent.seg - 2 ? -14 : -3, 0, 0];
+        const b = bone(`tent${i}_${s}`, parent, [rx, y, z], rot);
+        cube(b, rx - tw / 2, y - tw / 2, z - L, tw, tw, L, tent.color, "tentacle", { inflate: +(0.01 + 0.04 * ((s + i) % 3)).toFixed(2) });
+        parent = b.name;
+        z -= L;
+      }
+    }
+  } else if (tent) {
     const n = tent.count;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
