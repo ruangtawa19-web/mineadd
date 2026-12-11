@@ -437,42 +437,109 @@ export function assemble(spec) {
   // Sayap naga: tulang lengan di depan (warna aksen), selaput di belakangnya makin ke ujung makin pendek,
   // jari-jari tulang menyusur selaput. Pangkal sayap diangkat ~30 derajat.
   const wings = get("sayap");
-  if (wings) {
-    const big = wings.d >= 10;
+  if (wings && wings.w >= 20) batWings(wings);
+  else if (wings) {
     for (let i = 0; i < wings.count; i++) {
       const sgn = i % 2 === 0 ? -1 : 1;
       const pair = Math.floor(i / 2);
       let x = sgn * (w / 2);
       const y = top - 1 - pair * 2;
-      const z = bz + (big ? d * 0.18 : 1) + pair * wings.d * 0.6;
+      const z = bz + 1 + pair * wings.d * 0.6;
       let parent = "body";
       for (let s = 0; s < wings.seg; s++) {
-        const k = big ? Math.max(0.4, 1 - s * 0.22) : Math.max(0.5, 1 - s * 0.2);
+        const k = Math.max(0.5, 1 - s * 0.2);
         const wd = Math.max(1, wings.d * k);
-        const huge = wings.w >= 20;
-        const rot = big && s === 0 ? [0, 0, sgn * (huge ? -18 : -30)] : big && s === 1 ? [0, 0, sgn * (huge ? 12 : 18)] : undefined;
-        const b = bone(`wing${i}_${s}`, parent, [x, y, z], rot);
+        const b = bone(`wing${i}_${s}`, parent, [x, y, z]);
         const x0 = sgn < 0 ? x - wings.w : x;
         cube(b, x0, y, z, wings.w, wings.h, wd, wings.color, "wing");
-        // tulang lengan sayap: tebal di pangkal, menipis ke ujung
-        const arm = huge ? Math.max(2, Math.round(4 - s * 1.5)) : 2;
-        if (big || hi) cube(b, x0, y - (arm - 2), z - arm + 1, wings.w, arm, arm, huge ? "main" : "accent", "wingbone");
-        if (huge) {
-          // jari-jari tulang menyebar di selaput
-          for (let f = 1; f <= 2; f++) {
-            const fx = sgn < 0 ? x0 + (wings.w * f) / 3 : x0 + wings.w - (wings.w * f) / 3 - 1;
-            cube(b, fx, y + wings.h, z, 1, 1, wd * (0.6 + 0.2 * f), "accent", "wingbone");
-          }
-        }
-        if (big) {
-          // jari tulang di ujung segmen, menyusur ke belakang
-          const fx = sgn < 0 ? x0 : x0 + wings.w - 1;
-          cube(b, fx, y + wings.h, z, 1, 1, wd, "accent", "wingbone");
-          if (s === wings.seg - 1) cube(b, sgn < 0 ? x0 - 1 : x0 + wings.w, y, z - 1, 1, 2, 3, "tooth", "claw");
-        }
+        if (hi) cube(b, x0, y + wings.h, z, wings.w, 1, 1, "accent", "wingbone");
         parent = b.name;
         x += sgn * wings.w;
       }
+    }
+  }
+
+  /**
+   * Sayap kelelawar (anatomi asli): lengan atas -> siku -> lengan bawah -> pergelangan dengan ibu jari bercakar,
+   * lalu 4 jari sangat panjang menyebar seperti kipas. Selaput terbentang di antara jari, tepi belakangnya
+   * melengkung ke dalam di antara ujung jari (bergelombang), dan menempel ke sisi badan.
+   * Selaput dirakit dari lajur kubus bertangga (tetap kotak-kotak); jari = bone berotasi.
+   */
+  function batWings(wp) {
+    const S = wp.w * wp.seg; // bentang satu sayap
+    const D = wp.d; // kedalaman selaput
+    const elbowU = S * 0.3;
+    const wristU = S * 0.52;
+    // titik (u = jarak keluar dari badan, v = ke belakang dari tepi depan)
+    const wrist = [wristU, -0.04 * D];
+    const tips = [
+      [S, 0.12 * D],
+      [S * 0.9, 0.62 * D],
+      [S * 0.72, 1.0 * D],
+      [S * 0.52, 1.12 * D],
+    ];
+    const bodyBack = [0, 0.85 * D];
+    // tepi depan: bahu -> siku -> pergelangan -> ujung jari pertama
+    const lead = [[0, 0], [elbowU, -0.08 * D], wrist, tips[0]];
+    // tepi belakang: ujung jari -> lengkung ke dalam -> ujung jari berikutnya ... -> sisi badan
+    const trail = [tips[0]];
+    const sag = (a, b, k) => {
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      return [m[0] + (wrist[0] - m[0]) * k, m[1] + (wrist[1] - m[1]) * k];
+    };
+    for (let f = 0; f < tips.length - 1; f++) trail.push(sag(tips[f], tips[f + 1], 0.32), tips[f + 1]);
+    trail.push(sag(tips[tips.length - 1], bodyBack, 0.18), bodyBack);
+    // poligon tertutup: lead (maju) lalu trail dari ujung jari 1 sampai badan
+    const ring = [...lead.slice(0, -1), ...trail];
+    const vRange = (u) => {
+      const hits = [];
+      for (let k = 0; k < ring.length; k++) {
+        const [a, b] = [ring[k], ring[(k + 1) % ring.length]];
+        if ((a[0] <= u && b[0] > u) || (b[0] <= u && a[0] > u)) hits.push(a[1] + ((u - a[0]) / (b[0] - a[0])) * (b[1] - a[1]));
+      }
+      if (hits.length < 2) return null;
+      return [Math.min(...hits), Math.max(...hits)];
+    };
+    const cw = 3; // lebar lajur selaput
+    for (let i = 0; i < wp.count; i++) {
+      const sgn = i % 2 === 0 ? -1 : 1;
+      const pair = Math.floor(i / 2);
+      const x0 = sgn * (w / 2);
+      const y = top - 2 - pair * 2;
+      const z0 = bz + d * 0.16 + pair * D * 0.5;
+      const X = (u) => x0 + sgn * u;
+      const shoulder = bone(`wing${i}_0`, "body", [x0, y, z0], [0, 0, sgn * -22]);
+      const outer = bone(`wing${i}_1`, shoulder.name, [X(elbowU), y, z0], [0, 0, sgn * 14]);
+      // selaput (lajur bertangga). Lajur dalam ikut bahu, lajur luar ikut siku.
+      for (let u = 0; u < S; u += cw) {
+        const r2 = vRange(u + cw / 2);
+        if (!r2) continue;
+        const [v0, v1] = r2;
+        const len = Math.max(1, Math.round(v1 - v0));
+        const xs = sgn < 0 ? X(u) - cw : X(u);
+        cube(u + cw / 2 < elbowU ? shoulder : outer, xs, y, z0 + v0, cw, wp.h, len, wp.color, "membrane");
+      }
+      // lengan atas (tebal) dan lengan bawah
+      const ua = 3;
+      cube(shoulder, sgn < 0 ? X(elbowU) : x0, y, z0 - 0.08 * D * 0.5 - ua / 2, elbowU, ua, ua, "main", "wingbone");
+      const fa = 2;
+      cube(outer, sgn < 0 ? X(wristU) : X(elbowU), y + 0.5, z0 - 0.06 * D - fa / 2, wristU - elbowU, fa, fa, "main", "wingbone");
+      // ibu jari bercakar di pergelangan, menghadap depan
+      cube(outer, X(wristU) - 1, y + 1, z0 + wrist[1] - 4, 2, 2, 3, "main", "thumb");
+      cube(outer, X(wristU) - 0.5, y + 1, z0 + wrist[1] - 5, 1, 1, 1, "tooth", "claw");
+      // jari-jari: bone berotasi dari pergelangan ke tiap ujung
+      tips.forEach((t, k) => {
+        const du = t[0] - wrist[0];
+        const dv = t[1] - wrist[1];
+        const len = Math.hypot(du, dv);
+        // sudut di bidang datar: 0 = lurus keluar, positif = condong ke belakang
+        const ang = (Math.atan2(dv, du) * 180) / Math.PI;
+        const px = X(wristU);
+        const pz = z0 + wrist[1];
+        const fb = bone(`wingf${i}_${k}`, outer.name, [px, y + 1, pz], [0, -sgn * ang, 0]);
+        const th = k === 0 ? 2 : 1;
+        cube(fb, sgn < 0 ? px - len : px, y + 1, pz - th / 2, len, th, th, "main", "finger");
+      });
     }
   }
 
@@ -573,7 +640,8 @@ function paint(cubes, uv, spec) {
             else if (pattern === "batu") k *= 0.8 + hash(Math.floor(gx / 2), Math.floor(gy / 2), seed) * 0.3;
             else if (pattern === "kristal") k *= (x + y) % 5 === 0 ? 1.3 : 0.82 + n * 0.08;
             else if (pattern === "garis") k *= y % 3 === 0 ? 0.75 : 1 + n * 0.05;
-            if (hi && (x === 0 || y === 0 || x === fw - 1 || y === fh - 1) && fw > 2 && fh > 2) k *= 0.72;
+            if (hi && c.role !== "membrane" && (x === 0 || y === 0 || x === fw - 1 || y === fh - 1) && fw > 2 && fh > 2) k *= 0.72;
+            if (c.role === "membrane") k *= 0.92 + hash(Math.floor(gx / 3), gy, seed) * 0.12; // urat selaput halus
           } else {
             k = x === 0 && y === 0 ? 1.25 : 1.05;
           }
