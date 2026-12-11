@@ -230,8 +230,10 @@ export function assemble(spec) {
         cube(b, x - legs.w / 2 - thick / 2, yTop - legs.h, z - legs.d / 2 - thick / 2, legs.w + thick, legs.h, legs.d + thick, legs.color, "leg");
         if (s === legs.seg - 1 && (hi || legs.seg > 1)) {
           // telapak + cakar di depan
-          cube(b, x - legs.w / 2, 0, z - legs.d / 2 - 2, legs.w, 2, 2, legs.color, "foot");
-          for (let t = 0; t < Math.max(2, Math.floor(legs.w / 2)); t++) cube(b, x - legs.w / 2 + t * 2, 0, z - legs.d / 2 - 3, 1, 1, 1, "tooth", "claw");
+          // telapak mulai tepat di depan kaki (ikut tebal paha) supaya alasnya tidak sebidang dengan alas kaki
+          const fz = z - legs.d / 2 - Math.ceil(thick / 2);
+          cube(b, x - legs.w / 2, 0, fz - 2, legs.w, 2, 2, legs.color, "foot");
+          for (let t = 0; t < Math.max(2, Math.floor(legs.w / 2)); t++) cube(b, x - legs.w / 2 + t * 2, 0, fz - 3, 1, 1, 1, "tooth", "claw");
         }
         parent = b.name;
       }
@@ -377,7 +379,7 @@ export function assemble(spec) {
       cube(hb, x - hw / 2 + 1, hy - jh, hz - 1, Math.max(1, hw - 2), jh, Math.max(2, hd - 2), "second", "jaw");
       for (let t = 0; t < Math.max(1, Math.floor((hw - 2) / 2)); t++) cube(hb, x - hw / 2 + 1 + t * 2, hy - 1, hz - 1, 1, 1, 1, "tooth", "tooth");
     }
-    if (boss || snout) cube(hb, x - hw / 2 - 0.5, hy + hh - 2, hz - 0.5, hw + 1, 1, 3, "accent", "brow");
+    if (boss || snout) cube(hb, x - hw / 2 - 1, hy + hh - 2, hz - 1, hw + 2, 1, 3, "accent", "brow", { inflate: 0.05 }); // lebih lebar 1px tiap sisi: tidak sebidang dengan sisi kepala
     heads.push({ bone: hb, x, y: hy, z: hz, w: hw, h: hh, d: hd, snout: Boolean(snout) });
   }
 
@@ -594,8 +596,18 @@ export function assemble(spec) {
       const zz = upright ? 0 : bz + ((d - spikes.d) * (i + 0.5)) / n;
       const yy = upright ? lift + ((h - spikes.d) * (i + 0.5)) / n : top;
       const sh = spikes.h + (boss && i % 2 === 0 ? 1 : 0);
-      if (upright) cube(B, -spikes.w / 2, yy, -bz, spikes.w, spikes.d, sh, spikes.color, "spike");
-      else cube(B, -spikes.w / 2, yy, zz, spikes.w, sh, spikes.d, spikes.color, "spike");
+      // panjang duri dibatasi jarak antar-duri supaya sisi duri tidak saling tumpang (z-fighting),
+      // lalu ujungnya diruncingkan bertingkat (pangkal lebar -> ujung kecil) seperti duri mob vanilla.
+      const gap = upright ? (h - spikes.d) / n : (d - spikes.d) / n;
+      const dd = Math.max(1, Math.min(spikes.d, Math.floor(gap) - 1 || spikes.d));
+      const tip = sh >= 3 ? Math.ceil(sh / 3) : 0;
+      if (upright) {
+        cube(B, -spikes.w / 2, yy, -bz, spikes.w, dd, sh - tip, spikes.color, "spike");
+        if (tip) cube(B, -spikes.w / 2 + (spikes.w > 1 ? 0.5 : 0), yy + Math.floor(dd / 4), -bz + sh - tip, Math.max(1, spikes.w - 1), Math.max(1, Math.ceil(dd / 2)), tip, spikes.color, "spike");
+      } else {
+        cube(B, -spikes.w / 2, yy, zz, spikes.w, sh - tip, dd, spikes.color, "spike");
+        if (tip) cube(B, -spikes.w / 2 + (spikes.w > 1 ? 0.5 : 0), yy + sh - tip, zz + Math.floor(dd / 4), Math.max(1, spikes.w - 1), tip, Math.max(1, Math.ceil(dd / 2)), spikes.color, "spike");
+      }
     }
   }
 
@@ -609,8 +621,18 @@ export function assemble(spec) {
     const t = clamp(armor.h, 1, 3);
     const fl = clamp(armor.w, 1, 8);
     const orn = clamp(armor.d, 1, 3) + (boss ? 1 : 0);
-    const A = (b, x, y, z, w2, h2, d2) => cube(b, x, y, z, w2, h2, d2, "armor", "armor");
-    const T = (b, x, y, z, w2, h2, d2) => cube(b, x, y, z, w2, h2, d2, "accent", "armortrim");
+    // inflate kecil (0,1 / 0,15 px) memisahkan permukaan yang sebidang dengan badan atau pelat lain,
+    // jadi tidak berkedip (z-fighting). Trik sama dipakai lapisan baju/jaket pada model vanilla.
+    // Pelat yang ditumpuk di bone sama dapat inflate bergiliran (0,10..0,26) supaya sisi yang sebidang
+    // antar-pelat (rok vs pelana, lapisan pauldron) juga tidak berkedip.
+    const layer = new Map();
+    const inf = (b) => {
+      const k = layer.get(b) ?? 0;
+      layer.set(b, k + 1);
+      return +(0.1 + (k % 5) * 0.04).toFixed(2);
+    };
+    const A = (b, x, y, z, w2, h2, d2) => cube(b, x, y, z, w2, h2, d2, "armor", "armor", { inflate: inf(b) });
+    const T = (b, x, y, z, w2, h2, d2) => cube(b, x, y, z, w2, h2, d2, "accent", "armortrim", { inflate: +(inf(b) + 0.02).toFixed(2) });
     const covers = (b, c) => {
       const m = b.name.match(/^([a-z]+)(\d+)?(?:_(\d+))?/);
       const kind = b.name === "body" ? "body" : m?.[1];
@@ -633,7 +655,7 @@ export function assemble(spec) {
         if (c.role === "leg" || c.role === "arm") {
           const sgn = x + cw2 / 2 < 0 ? -1 : 1;
           // pelindung paha / lengan
-          A(b, x - t, y + Math.floor(ch / 3), z - t, cw2 + 2 * t, Math.ceil((ch * 2) / 3), cd + t);
+          A(b, x - t, y + Math.floor(ch / 3), z - t, cw2 + 2 * t, Math.ceil((ch * 2) / 3), cd + 2 * t);
           const front = c.role === "arm" || upright || Math.floor(idx / 2) === 0 || legRows <= 1;
           if (front && orn >= 2) {
             // pauldron: pelat bahu lebar berlapis yang mencuat keluar
@@ -674,7 +696,7 @@ export function assemble(spec) {
         if (c.role === "head") {
           // helm: menutup atas & sisi, pipi melebar, sirip tengah, tanduk helm; mata tetap terlihat
           const cheek = Math.max(1, Math.round(fl / 2));
-          A(b, x - t, y + Math.ceil(ch * 0.6), z - t, cw2 + 2 * t, Math.floor(ch * 0.4) + t, cd + t);
+          A(b, x - t, y + Math.ceil(ch * 0.6), z - t, cw2 + 2 * t, Math.floor(ch * 0.4) + t, cd + 2 * t);
           A(b, x - t - cheek, y + 1, z + Math.floor(cd * 0.4), cheek, Math.ceil(ch * 0.7), Math.ceil(cd * 0.6));
           A(b, x + cw2 + t, y + 1, z + Math.floor(cd * 0.4), cheek, Math.ceil(ch * 0.7), Math.ceil(cd * 0.6));
           T(b, x - t, y + Math.ceil(ch * 0.6) - 1, z - t, cw2 + 2 * t, 1, 1);
@@ -1203,7 +1225,9 @@ export function buildModel(spec) {
                 const [w, , d] = c.size;
                 return { origin: c.origin, size: c.size, uv: { up: { uv: [u + d, v + d], uv_size: [w, -d] }, down: { uv: [u + d + w, v], uv_size: [w, d] } } };
               }
-              return { origin: c.origin, size: c.size, uv: [u, v] };
+              const out = { origin: c.origin, size: c.size, uv: [u, v] };
+              if (c.inflate) out.inflate = c.inflate; // pelat zirah sedikit mengembang = tidak z-fighting dengan badan
+              return out;
             });
           }
           return out;

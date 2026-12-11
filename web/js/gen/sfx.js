@@ -190,10 +190,11 @@ export function soundDefinitions(list, ns, extra = {}) {
   for (const s of list) {
     if (!s?.id || !ID_RE.test(s.id)) continue;
     const v = { ...SFX_DEFAULTS, ...s };
-    const pv = clamp(num(v.pitchVar, 0), 0, 0.5);
+    // pitch di sound_definitions HARUS angka tunggal (contoh resmi Mojang tidak pernah pakai rentang).
+    // Variasi acak dipasang di sounds.json (event entity) dan lewat opsi pitch saat script memutar suara.
     defs[sfxEventName(ns, s.id)] = {
       category: v.category,
-      sounds: [{ name: `sounds/${ns}/${s.id}`, volume: 1, pitch: pv ? [1 - pv, 1 + pv] : 1 }],
+      sounds: [{ name: `sounds/${ns}/${s.id}`, volume: 1 }],
     };
   }
   return { format_version: "1.14.0", sound_definitions: defs };
@@ -205,6 +206,7 @@ export function soundDefinitions(list, ns, extra = {}) {
  */
 export function entitySoundsJson(entries, sfxList, ns) {
   const have = new Set((sfxList ?? []).map((s) => s.id).filter(Boolean));
+  const varOf = new Map((sfxList ?? []).map((s) => [s.id, clamp(num(s.pitchVar ?? SFX_DEFAULTS.pitchVar, 0), 0, 0.5)]));
   const entities = {};
   const missing = [];
   for (const e of entries) {
@@ -215,7 +217,10 @@ export function entitySoundsJson(entries, sfxList, ns) {
       if (!have.has(id)) missing.push(`${e.fullId} ${ev}: SFX "${id}" tidak ada di tab SFX`);
       else events[ev] = sfxEventName(ns, id);
     }
-    if (Object.keys(events).length) entities[e.fullId] = { volume: 1, pitch: [0.9, 1.1], events };
+    if (!Object.keys(events).length) continue;
+    // Rentang pitch di sounds.json = variasi acak (format resmi: "pitch": [min, max]).
+    const pv = Math.max(0, ...["ambient", "hurt", "death"].map((ev) => varOf.get(e[ev]) ?? 0));
+    entities[e.fullId] = { volume: 1, pitch: pv ? [+(1 - pv).toFixed(2), +(1 + pv).toFixed(2)] : 1, events };
   }
   if (!Object.keys(entities).length) return { json: null, missing };
   return { json: { entity_sounds: { entities } }, missing };

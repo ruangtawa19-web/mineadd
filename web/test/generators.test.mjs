@@ -439,7 +439,8 @@ test("sfx: semua preset jadi WAV mono 16-bit valid, sound_definitions benar", as
     assert.ok(peak > 0.05 && peak <= 1, `${k} tidak sunyi dan tidak clipping (${peak})`);
   }
   const d = soundDefinitions([{ id: "bola_api", category: "player", pitchVar: 0.1 }], "mineadd");
-  assert.deepEqual(d.sound_definitions["mineadd.bola_api"].sounds[0], { name: "sounds/mineadd/bola_api", volume: 1, pitch: [0.9, 1.1] });
+  assert.deepEqual(d.sound_definitions["mineadd.bola_api"].sounds[0], { name: "sounds/mineadd/bola_api", volume: 1 }); // pitch rentang tidak sah di sound_definitions
+  assert.equal(typeof (d.sound_definitions["mineadd.bola_api"].sounds[0].pitch ?? 1), "number");
 });
 
 test("CLI export: dump db dan file proyek menghasilkan file yang sama", async () => {
@@ -688,4 +689,27 @@ test("Serangan banyak + semburan: controller acak, partikel, locator mulut", asy
   assert.ok(Object.keys(st).length >= 7);
   assert.ok(out.files.some((f) => f.path === "resource_pack/particles/naga_a_breath.json"));
   assert.equal(out.files.filter((f) => f.path === "resource_pack/textures/particle/mineadd_kotak.png").length, 1);
+});
+
+test("model: tidak ada sisi sebidang yang berkedip (z-fighting) di semua template", async () => {
+  const M = await import("../js/gen/model.js");
+  const faces = (c) => {
+    const inf = c.inflate || 0;
+    const [x, y, z] = c.origin.map((v) => v - inf);
+    const [w, h, d] = c.size.map((v) => v + 2 * inf);
+    return [["x", -1, x, [y, y + h, z, z + d]], ["x", 1, x + w, [y, y + h, z, z + d]], ["y", -1, y, [x, x + w, z, z + d]],
+      ["y", 1, y + h, [x, x + w, z, z + d]], ["z", -1, z, [x, x + w, y, y + h]], ["z", 1, z + d, [x, x + w, y, y + h]]];
+  };
+  const ov = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 0.01 && Math.min(a[3], b[3]) - Math.max(a[2], b[2]) > 0.01;
+  for (const key of Object.keys(M.TEMPLATES)) {
+    const g = M.buildModel(M.applyTemplate({ ...M.MODEL_DEFAULTS, id: "t" }, key)).geo["minecraft:geometry"][0];
+    let n = 0;
+    for (const b of g.bones) {
+      const cs = (b.cubes ?? []).filter((c) => c.size.every((v) => v > 0));
+      for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++)
+        for (const fa of faces(cs[i])) for (const fb of faces(cs[j]))
+          if (fa[0] === fb[0] && fa[1] === fb[1] && Math.abs(fa[2] - fb[2]) < 1e-3 && ov(fa[3], fb[3])) n++;
+    }
+    assert.equal(n, 0, `template ${key}: ${n} sisi sebidang`);
+  }
 });
