@@ -857,22 +857,25 @@ function renderExport(main) {
     el("p", {}, `${result.files.length} file add-on akan dibuat.`, skipped ? ` ${skipped} entri dilewati karena error.` : ""),
   );
   const off = blocked || !result.files.length;
-  const packs = off ? null : buildPacks(state.project, result);
+  const built = off ? null : buildPacks(state.project, result);
+  // hanya manifest = belum ada isi yang bisa dipasang (sihir saja ikut add-on sihir, bukan paket ini)
+  const packs = built && (built.bp.length > 1 || built.rp.length > 1) ? built : null;
   const ns = state.project.namespace;
   box.append(
     el("h3", {}, "Pasang langsung ke Minecraft"),
     el(
       "div",
       { class: "row export-buttons" },
-      el("button", { class: "primary", id: "download-mcaddon", disabled: off, onclick: () => downloadPack(`${ns}.mcaddon`, mcaddonBytes(state.project, packs)) }, "Unduh .mcaddon"),
-      el("button", { id: "download-bp", disabled: off, onclick: () => downloadPack(`${ns}_BP.mcpack`, mcpackBytes(packs, "bp")) }, "BP .mcpack"),
-      el("button", { id: "download-rp", disabled: off, onclick: () => downloadPack(`${ns}_RP.mcpack`, mcpackBytes(packs, "rp")) }, "RP .mcpack"),
+      el("button", { class: "primary", id: "download-mcaddon", disabled: !packs, onclick: () => downloadPack(`${ns}.mcaddon`, mcaddonBytes(state.project, packs)) }, "Unduh .mcaddon"),
+      el("button", { id: "download-bp", disabled: !packs || packs.bp.length < 2, onclick: () => downloadPack(`${ns}_BP.mcpack`, mcpackBytes(packs, "bp")) }, "BP .mcpack"),
+      el("button", { id: "download-rp", disabled: !packs || packs.rp.length < 2, onclick: () => downloadPack(`${ns}_RP.mcpack`, mcpackBytes(packs, "rp")) }, "RP .mcpack"),
     ),
     el(
       "p",
       { class: "muted" },
       "Buka file .mcaddon di HP/PC, Minecraft akan mengimpornya sendiri. Lalu aktifkan pack di pengaturan dunia (Behavior + Resource). Versi pack naik tiap unduhan, jadi Minecraft memakai yang terbaru.",
     ),
+    ...(!off && !packs ? [el("p", { class: "muted" }, "Belum ada mob, NPC, item, model, VFX, atau SFX untuk dipaket.")] : []),
     ...(packs ? packs.notes.map((n) => el("p", { class: "warn" }, "! ", n)) : []),
     el("h3", {}, "Untuk repo (developer)"),
     el("button", { id: "download-zip", disabled: off, onclick: () => downloadZip(files) }, "Unduh .zip"),
