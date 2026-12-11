@@ -570,7 +570,8 @@ export function assemble(spec) {
       const outer = bone(`wing${i}_1`, shoulder.name, [X(elbowU), y, z0], [0, 0, sgn * 14]);
       // selaput = bidang tebal 0 dengan tekstur transparan di luar bentuk sayap (seperti selaput Ender Dragon).
       // mask menerima koordinat dunia (x, z) pusat piksel.
-      const mask = (wx, wz) => inside(sgn * (wx - x0), wz - z0);
+      // diperlebar 1 px ke depan (tertutup tulang lengan) supaya tidak ada celah putus-putus di tepi depan
+      const mask = (wx, wz) => inside(sgn * (wx - x0), wz - z0) || inside(sgn * (wx - x0), wz - z0 + 1);
       const eU = Math.round(elbowU);
       const SU = Math.ceil(S);
       plane(shoulder, sgn < 0 ? x0 - eU : x0, y, z0 + vMin, eU, vMax - vMin, wp.color, "membrane", mask);
