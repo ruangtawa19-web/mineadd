@@ -110,8 +110,9 @@ public final class DungeonLayout {
 		for (int y = 0; y <= top; y++) {
 			set(level, origin.offset(x, y, z), block.defaultBlockState());
 		}
-		// Lampu menghadap ke tengah ruangan, setinggi mata lebih sedikit.
-		set(level, origin.offset(x, 3, z), Blocks.SEA_LANTERN.defaultBlockState());
+		for (int y = 3; y < top; y += 5) {
+			set(level, origin.offset(x, y, z), Blocks.SEA_LANTERN.defaultBlockState());
+		}
 	}
 
 	private static void lantern(ServerLevel level, BlockPos origin, int x, int y, int z, Block block) {

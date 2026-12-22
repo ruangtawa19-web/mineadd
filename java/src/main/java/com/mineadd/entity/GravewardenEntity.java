@@ -3,6 +3,7 @@ package com.mineadd.entity;
 import com.mineadd.Balance;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -80,8 +81,10 @@ public class GravewardenEntity extends Monster {
 	}
 
 	private void slam(ServerLevel server) {
-		Fx.burst(server, position().add(0, 0.3, 0), ParticleTypes.EXPLOSION, 6, 1.5, 0);
-		Fx.ring(server, position().add(0, 0.2, 0), Balance.SLAM_RADIUS * 0.7, 40, ParticleTypes.LARGE_SMOKE);
+		// Pecahan lantai yang diinjak, terlempar ke atas.
+		BlockParticleOption debris = new BlockParticleOption(ParticleTypes.BLOCK, server.getBlockState(getOnPos()));
+		Fx.burst(server, position().add(0, 0.3, 0), debris, 80, 1.6, 0.3);
+		Fx.ring(server, position().add(0, 0.3, 0), Balance.SLAM_RADIUS * 0.7, 40, debris);
 		Fx.sound(server, position(), SoundEvents.GENERIC_EXPLODE.value(), 1.5f, 0.6f);
 		Fx.sound(server, position(), SoundEvents.IRON_GOLEM_HURT, 2, 0.5f);
 		Fx.shake(server, position(), 24, 0.35f, 10);

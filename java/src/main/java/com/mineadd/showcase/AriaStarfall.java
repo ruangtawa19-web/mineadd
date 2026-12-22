@@ -3,12 +3,12 @@ package com.mineadd.showcase;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
+import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.CutscenePayload.Fade;
 import com.mineadd.net.CutscenePayload.Shot;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -95,6 +95,7 @@ public final class AriaStarfall {
 
 	private static List<Showcase.Step> steps(ServerLevel level, LivingEntity caster, Vec3 ground) {
 		List<Showcase.Step> steps = new ArrayList<>();
+		steps.add(new Showcase.Step(0, () -> clearStage(level, caster)));
 		steps.add(new Showcase.Step(6, () -> {
 			Fx.sound(level, caster.position(), SoundEvents.BEACON_ACTIVATE, 2, 1);
 			Fx.sound(level, caster.position(), SoundEvents.EVOKER_PREPARE_SUMMON, 2, 1);
@@ -119,7 +120,7 @@ public final class AriaStarfall {
 					() -> ArcaneFxEntity.spawn(level, Kind.STAR, at, 0.9f, ArcaneFxEntity.STAR_FALL_TICKS + 6)));
 			steps.add(new Showcase.Step(impact, () -> {
 				Fx.arcane(level, at.add(0, 0.5, 0), 40, 0.5, 0.35);
-				Fx.burst(level, at.add(0, 0.5, 0), ParticleTypes.EXPLOSION, 2, 0.6, 0);
+				ArcaneFxEntity.spawn(level, Kind.BLAST, at, 2.2f, 8);
 				Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5f, 0.8f + level.getRandom().nextFloat() * 0.4f);
 				Fx.sound(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6f);
 				Fx.shake(level, at, 48, 0.3f, 8);
@@ -131,13 +132,24 @@ public final class AriaStarfall {
 				() -> ArcaneFxEntity.spawn(level, Kind.STAR, ground, 3, ArcaneFxEntity.STAR_FALL_TICKS + 6)));
 		steps.add(new Showcase.Step(FINALE, () -> {
 			Fx.arcane(level, ground.add(0, 1, 0), 160, 1.5, 0.6);
-			Fx.burst(level, ground.add(0, 1, 0), ParticleTypes.EXPLOSION_EMITTER, 1, 0, 0);
+			ArcaneFxEntity.spawn(level, Kind.BLAST, ground, 7, 16);
 			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.LIGHTNING_BOLT_THUNDER, 3, 0.8f);
 			Fx.shake(level, ground, 48, 0.8f, 26);
 			hit(level, caster, ground, Balance.FINAL_RADIUS, Balance.FINAL_DAMAGE);
 		}));
 		return steps;
+	}
+
+	/** Dorong monster kecil menjauh supaya tidak menutupi Aria di kamera. */
+	private static void clearStage(ServerLevel level, LivingEntity caster) {
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(5),
+				e -> e instanceof Enemy && !(e instanceof GravewardenEntity))) {
+			Vec3 away = e.position().subtract(caster.position()).multiply(1, 0, 1);
+			Vec3 push = away.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : away.normalize();
+			e.setDeltaMovement(push.scale(1.3).add(0, 0.3, 0));
+			e.hurtMarked = true;
+		}
 	}
 
 	private static void hit(ServerLevel level, LivingEntity caster, Vec3 at, double radius, float damage) {

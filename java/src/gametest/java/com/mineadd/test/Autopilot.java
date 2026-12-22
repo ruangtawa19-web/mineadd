@@ -119,14 +119,14 @@ public class Autopilot implements ClientModInitializer {
 			}
 			case 6 -> {
 				int t = CutsceneCamera.currentTick();
-				for (int at : new int[] {20, 34, 56, 76, 95, 118, 128}) {
+				for (int at : new int[] {20, 34, 56, 74, 91, 117, 126}) {
 					if (t >= at && lastShot < at) {
 						lastShot = at;
 						shot(mc, String.format("04-ultimate-%03d", at));
 						break;
 					}
 				}
-				if (lastShot >= 128 && !CutsceneCamera.isActive()) {
+				if (lastShot >= 126 && !CutsceneCamera.isActive()) {
 					next(20);
 				}
 			}

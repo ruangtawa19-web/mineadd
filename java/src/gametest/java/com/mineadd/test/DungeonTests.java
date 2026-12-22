@@ -21,6 +21,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Tiap tes memakai dungeon sendiri, jauh di atas area tes lain. */
 public class DungeonTests implements FabricGameTest {
+	/** Server tes berjalan secepat mungkin, sedangkan chunk dimuat di latar, jadi batas tick-nya longgar. */
+	private static final int CHUNK_WAIT = 20000;
+
 	/** Bangun dungeon, tunggu chunk-nya siap, lalu jalankan isi tes. */
 	private static void withRun(GameTestHelper helper, int slot, Consumer<DungeonRun> body) {
 		DungeonRun run = new DungeonRun(new BlockPos(slot * 208, 150, 0));
@@ -33,7 +36,7 @@ public class DungeonTests implements FabricGameTest {
 				.thenExecute(() -> body.accept(run));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "waves", timeoutTicks = 200)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "waves", timeoutTicks = CHUNK_WAIT)
 	public void wavesNeverExceedCap(GameTestHelper helper) {
 		withRun(helper, 1, run -> {
 			ServerLevel level = helper.getLevel();
@@ -48,7 +51,7 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate", timeoutTicks = 400)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate", timeoutTicks = CHUNK_WAIT)
 	public void starfallHurtsBossOnce(GameTestHelper helper) {
 		withRun(helper, 2, run -> {
 			ServerLevel level = helper.getLevel();
@@ -75,7 +78,7 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "door", timeoutTicks = 200)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "door", timeoutTicks = CHUNK_WAIT)
 	public void doorOpensOnlyAfterBossDies(GameTestHelper helper) {
 		withRun(helper, 3, run -> {
 			ServerLevel level = helper.getLevel();
@@ -91,7 +94,7 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "aria", timeoutTicks = 300)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "aria", timeoutTicks = CHUNK_WAIT)
 	public void ariaAttacksMonsters(GameTestHelper helper) {
 		withRun(helper, 4, run -> {
 			ServerLevel level = helper.getLevel();

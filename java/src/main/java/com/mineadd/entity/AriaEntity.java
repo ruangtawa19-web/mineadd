@@ -2,6 +2,7 @@ package com.mineadd.entity;
 
 import com.mineadd.Balance;
 import com.mineadd.showcase.Fx;
+import com.mineadd.showcase.Showcase;
 import java.util.Comparator;
 import java.util.EnumSet;
 import net.minecraft.server.level.ServerLevel;
@@ -77,9 +78,24 @@ public class AriaEntity extends PathfinderMob {
 		return true;
 	}
 
+	/** Selama ultimate Aria diam di tempat, supaya tidak keluar dari kamera. */
+	private boolean performing() {
+		return level() instanceof ServerLevel server && Showcase.isRunning(server);
+	}
+
+	@Override
+	protected boolean isImmobile() {
+		return super.isImmobile() || performing();
+	}
+
+	@Override
+	public boolean isPushable() {
+		return super.isPushable() && !performing();
+	}
+
 	@Override
 	public boolean hurt(DamageSource source, float amount) {
-		if (source.getEntity() instanceof Player) {
+		if (source.getEntity() instanceof Player || performing()) {
 			return false;
 		}
 		return super.hurt(source, amount);

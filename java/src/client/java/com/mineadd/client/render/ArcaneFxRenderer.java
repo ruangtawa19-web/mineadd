@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** Lingkaran sihir datar di tanah dan bintang jatuh berbentuk balok. */
+/** Lingkaran sihir datar di tanah bintang jatuh berbentuk balok, dan ledakan kotak. */
 public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	private static final ResourceLocation CIRCLE = Mineadd.id("textures/entity/magic_circle.png");
 	private static final ResourceLocation STAR = Mineadd.id("textures/entity/star.png");
@@ -34,10 +34,10 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		float age = fx.tickCount + partial;
 		VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentEmissive(getTextureLocation(fx)));
 		pose.pushPose();
-		if (fx.kind() == ArcaneFxEntity.Kind.CIRCLE) {
-			circle(fx, age, pose, out);
-		} else {
-			star(fx, age, pose, out);
+		switch (fx.kind()) {
+			case CIRCLE -> circle(fx, age, pose, out);
+			case STAR -> star(fx, age, pose, out);
+			case BLAST -> blast(fx, age, pose, out);
 		}
 		pose.popPose();
 		super.render(fx, yaw, partial, pose, buffers, light);
@@ -65,8 +65,19 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 			box(pose, out, s / 2, y, y + s, 1);
 		}
 		// Ekor cahaya: balok tipis dari bintang ke atas, menyempit setelah mendarat.
-		float tail = s * 0.28f * alpha;
+		float tail = s * 0.38f * alpha;
 		box(pose, out, tail, y + s * 0.5f, Math.max(y + s, FALL_HEIGHT * 0.9f), 0.65f * alpha);
+	}
+
+	/** Ledakan kotak: dua kubus yang membesar cepat lalu memudar. */
+	private static void blast(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
+		float t = Mth.clamp(age / fx.life(), 0, 1);
+		float r = fx.size() * (1 - (1 - t) * (1 - t));
+		float alpha = (1 - t) * 0.7f;
+		pose.mulPose(Axis.YP.rotationDegrees(45 * t));
+		box(pose, out, r * 0.6f, 0.02f, r * 1.2f, alpha);
+		pose.mulPose(Axis.YP.rotationDegrees(45));
+		box(pose, out, r, 0.02f, r * 0.5f, alpha * 0.6f);
 	}
 
 	private static void flat(PoseStack pose, VertexConsumer out, float r, float y, float alpha) {
