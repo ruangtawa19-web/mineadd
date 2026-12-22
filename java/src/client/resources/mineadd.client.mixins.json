@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.mineadd.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["CameraMixin", "GameRendererMixin", "GuiMixin", "KeyboardInputMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

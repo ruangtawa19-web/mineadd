@@ -1,0 +1,29 @@
+package com.mineadd;
+
+import com.mineadd.dungeon.DungeonEvents;
+import com.mineadd.net.ModPayloads;
+import com.mineadd.registry.ModEntities;
+import com.mineadd.registry.ModItems;
+import com.mineadd.registry.ModParticles;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class Mineadd implements ModInitializer {
+	public static final String ID = "mineadd";
+	public static final Logger LOG = LoggerFactory.getLogger(ID);
+
+	public static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(ID, path);
+	}
+
+	@Override
+	public void onInitialize() {
+		ModParticles.register();
+		ModEntities.register();
+		ModItems.register();
+		ModPayloads.register();
+		DungeonEvents.register();
+	}
+}

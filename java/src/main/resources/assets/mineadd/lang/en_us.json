@@ -1,0 +1,22 @@
+{
+	"item.mineadd.wand_beginner": "Beginner's Wand",
+	"item.mineadd.wand_beginner.tip1": "Right-click: Arcane Bolt",
+	"item.mineadd.wand_beginner.tip2": "Sneak + right-click: enter / leave the dungeon",
+	"entity.mineadd.aria": "Aria",
+	"entity.mineadd.gravewarden": "Gravewarden",
+	"entity.mineadd.arcane_fx": "Arcane Effect",
+	"mineadd.title.prologue": "PROLOGUE",
+	"mineadd.title.prologue.sub": "The First Dungeon",
+	"mineadd.title.boss.sub": "Keeper of the first floor",
+	"mineadd.title.boss_dead": "Miniboss Defeated",
+	"mineadd.title.boss_dead.sub": "The treasure room is open",
+	"mineadd.ultimate.starfall": "Arcane Starfall",
+	"mineadd.talk": "<%s> %s",
+	"mineadd.talk.start": "Let's go in. Try your basic magic first: right-click with the wand.",
+	"mineadd.talk.boss_half": "Get back! I'll handle this one!",
+	"mineadd.talk.treasure": "Let's rest in the treasure room for a while.",
+	"mineadd.aria.down": "Aria is down. She returns in %s seconds.",
+	"mineadd.exit.confirm": "Sneak + right-click again to leave the dungeon.",
+	"mineadd.hud": "Next wave %s   Monsters %s/%s",
+	"mineadd.error.no_dimension": "The dungeon dimension is not loaded. Try a new world."
+}

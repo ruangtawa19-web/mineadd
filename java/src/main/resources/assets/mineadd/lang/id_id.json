@@ -1,0 +1,22 @@
+{
+	"item.mineadd.wand_beginner": "Tongkat Pemula",
+	"item.mineadd.wand_beginner.tip1": "Klik kanan: Bola Arkana",
+	"item.mineadd.wand_beginner.tip2": "Jongkok + klik kanan: masuk / keluar dungeon",
+	"entity.mineadd.aria": "Aria",
+	"entity.mineadd.gravewarden": "Gravewarden",
+	"entity.mineadd.arcane_fx": "Efek Arkana",
+	"mineadd.title.prologue": "PROLOG",
+	"mineadd.title.prologue.sub": "Dungeon Pertama",
+	"mineadd.title.boss.sub": "Penjaga lantai pertama",
+	"mineadd.title.boss_dead": "Minibos Dikalahkan",
+	"mineadd.title.boss_dead.sub": "Pintu ruang harta terbuka",
+	"mineadd.ultimate.starfall": "Hujan Bintang Arkana",
+	"mineadd.talk": "<%s> %s",
+	"mineadd.talk.start": "Ayo masuk. Coba sihir dasarmu dulu, klik kanan pakai tongkat.",
+	"mineadd.talk.boss_half": "Mundur! Biar aku yang urus ini!",
+	"mineadd.talk.treasure": "Kita istirahat dulu di ruang harta.",
+	"mineadd.aria.down": "Aria tumbang. Dia kembali dalam %s detik.",
+	"mineadd.exit.confirm": "Jongkok + klik kanan sekali lagi untuk keluar dari dungeon.",
+	"mineadd.hud": "Gelombang berikutnya %s   Monster %s/%s",
+	"mineadd.error.no_dimension": "Dimensi dungeon tidak termuat. Coba buat world baru."
+}
