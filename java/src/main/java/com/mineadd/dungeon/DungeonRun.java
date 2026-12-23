@@ -5,10 +5,12 @@ import com.mineadd.Mineadd;
 import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
+import com.mineadd.magic.Vitals;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.TalkPayload;
 import com.mineadd.registry.ModEntities;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.GravewardenArrival;
 import com.mineadd.showcase.Showcase;
@@ -153,6 +155,7 @@ public final class DungeonRun {
 		List<HudPayload.Member> party = PARTY.stream().map(m -> {
 			CompanionEntity c = companion(level, m.type);
 			return new HudPayload.Member(m.id(), m.type.getDescription(), c == null ? 0 : c.getHealth() / c.getMaxHealth(),
+					c == null ? 0 : c.mana(), c == null ? 0 : c.energy(),
 					c == null ? Mth.positiveCeilDiv(returning.getOrDefault(m.id(), 20), 20) : 0);
 		}).toList();
 		HudPayload hud = new HudPayload(phase.name().toLowerCase(Locale.ROOT), phase == Phase.TREASURE ? -1 : Math.max(0, waveTimer) / 20,
@@ -213,6 +216,32 @@ public final class DungeonRun {
 		} else if (warnTimer-- == 0 && companion(level, next.type).castUltimate(level, boss)) {
 			ultimatesDone.add(next.id());
 		}
+	}
+
+	/** Pemain tumbang: bangkit di pintu masuk tanpa kehilangan barang, tapi bosnya ikut memulihkan diri. */
+	void fall(ServerLevel level, ServerPlayer player) {
+		Fx.burst(level, player.position().add(0, 1, 0), ModParticles.WISP, 24, 0.4, 0.08);
+		player.setHealth(player.getMaxHealth());
+		player.clearFire();
+		player.removeAllEffects();
+		player.setDeltaMovement(Vec3.ZERO);
+		player.resetFallDistance();
+		Vitals vitals = Vitals.of(player);
+		vitals.capMana(Vitals.MAX / 2f);
+		vitals.protect(Balance.FALL_SAFE);
+		Vec3 at = respawnPoint();
+		player.teleportTo(level, at.x, at.y, at.z, -90, 0);
+		GravewardenEntity boss = phase == Phase.BOSS ? boss(level) : null;
+		if (boss != null) {
+			boss.heal(boss.getMaxHealth() * Balance.BOSS_HEAL_ON_FALL);
+		}
+		title(List.of(player), Component.translatable("mineadd.title.fallen"),
+				Component.translatable(boss == null ? "mineadd.title.fallen.sub" : "mineadd.title.fallen.boss"), 0xF4715C);
+	}
+
+	/** Tempat pemain yang tumbang bangkit lagi. */
+	private Vec3 respawnPoint() {
+		return DungeonLayout.at(origin, DungeonLayout.PLAYER_START);
 	}
 
 	private void spawnBoss(ServerLevel level, List<ServerPlayer> players) {
@@ -317,7 +346,11 @@ public final class DungeonRun {
 	}
 
 	private static void talk(List<ServerPlayer> players, EntityType<? extends CompanionEntity> speaker, String key) {
-		TalkPayload line = new TalkPayload(EntityType.getKey(speaker).getPath(), speaker.getDescription(), Component.translatable(key));
+		talk(players, speaker, Component.translatable(key));
+	}
+
+	private static void talk(List<ServerPlayer> players, EntityType<? extends CompanionEntity> speaker, Component text) {
+		TalkPayload line = new TalkPayload(EntityType.getKey(speaker).getPath(), speaker.getDescription(), text);
 		players.forEach(p -> ServerPlayNetworking.send(p, line));
 	}
 
@@ -327,7 +360,8 @@ public final class DungeonRun {
 
 	void welcome(ServerPlayer player) {
 		title(List.of(player), Component.translatable("mineadd.title.prologue"), Component.translatable("mineadd.title.prologue.sub"), 0xD9FFF8);
-		talk(List.of(player), ModEntities.ARIA, "mineadd.talk.start");
+		talk(List.of(player), ModEntities.ARIA, Component.translatable("mineadd.talk.start",
+				Component.keybind("key.mineadd.chain"), Component.keybind("key.mineadd.nova"), Component.keybind("key.mineadd.dodge")));
 	}
 
 	void save(CompoundTag tag) {

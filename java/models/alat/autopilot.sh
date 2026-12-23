@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mainkan prolog tanpa layar (sekitar 1,5 menit), lalu susun fotonya: /tmp/boss.jpg dan /tmp/ult.jpg (satu kolom per ultimate).
+# Mainkan prolog tanpa layar (sekitar 2,5 menit), lalu susun fotonya: /tmp/boss.jpg, /tmp/skill.jpg, dan /tmp/ult.jpg (satu kolom per ultimate).
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot; mkdir -p build/autopilot
 printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:movement\nguiScale:3\n' > build/autopilot/options.txt
 JAVA_HOME=${JDK25:-/usr/lib/jvm/java-25-openjdk-amd64} LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1440x744x24" \
@@ -16,6 +16,7 @@ def sheet(files, cols, size, out, down=False):
 		im.paste(Image.open(n).convert("RGB").resize(size), (c * size[0], r * size[1]))
 	im.save(out, quality=86)
 sheet(sorted(glob.glob("03-*"), key=lambda n: int(re.findall(r"-(\d+)\.", n)[0]))[:12], 3, (640, 360), "/tmp/boss.jpg")
+sheet(sorted(glob.glob("021-*")), 3, (640, 330), "/tmp/skill.jpg")
 ult = sorted(glob.glob("04-*"))
 sheet(ult, max(1, len({n[:13] for n in ult})), (490, 276), "/tmp/ult.jpg", True)
 P

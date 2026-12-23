@@ -1,4 +1,5 @@
 [
+	{ "title": "Mod 0.6.0", "points": ["Gravewarden jauh lebih sulit: tiga fase, raungan, duri nisan, dan kubur yang meletus", "Bar bos berbentuk Gravewarden, arena bos empat kali lebih luas", "Mana dan energi untuk kamu dan semua pendamping", "Skill baru: R Rantai Bintang, G Ledakan Bintang, Alt kiri menghindar", "Tumbang di dungeon tidak menghilangkan barang", "Batas bangun di dunia biasa naik sampai Y 1007"] },
 	{ "title": "Mod 0.5.1", "points": ["Pendamping berjalan di kiri dan kananmu, tidak lagi menutupi pandangan", "Bar bos, daftar tim, dan panel tujuan tidak lagi bertumpuk di layar laptop", "Gravewarden lebih bergantung pada seranganmu", "Penggeser, tab, kolom tulisan, dan kotak centang bergaya Mineadd"] },
 	{ "title": "Mod 0.5.0", "points": ["Tongkat Pemula: tiga pukulan beruntun, yang ketiga meledak", "Tahan klik kanan lalu lepas untuk Tombak Bintang", "Kamera mendekat saat mengisi dan tersentak saat dilepas"] },
 	{ "title": "Aplikasi 3.2", "points": ["Halaman Buat: skill, world generation, dan shader buatan sendiri"] },

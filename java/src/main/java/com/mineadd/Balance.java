@@ -29,6 +29,44 @@ public final class Balance {
 	/** Bantuan bidik: target diperbesar segini blok. Penting untuk layar sentuh. */
 	public static final double WAND_AIM_ASSIST = 0.6;
 
+	public static final int LANCE_MANA = 25;
+
+	// Mana dan energi pemain, penuh = 100
+	public static final float MANA_REGEN = 5; // per detik
+	/** Mana kembali tiap pukulan tongkat yang kena, supaya menyerang biasa tetap berguna. */
+	public static final float MANA_PER_HIT = 2;
+	public static final float ENERGY_REGEN = 20; // per detik
+	/** Energi baru pulih sesudah selama ini tidak menghindar. */
+	public static final int ENERGY_REST = 20;
+
+	// Rantai Bintang
+	public static final int CHAIN_MANA = 20;
+	public static final int CHAIN_COOLDOWN = 120;
+	/** Damage tiap lompatan, jadi panjangnya juga jumlah sasaran terbanyak. */
+	public static final float[] CHAIN_DAMAGE = {12, 9, 7, 5};
+	public static final double CHAIN_JUMP = 7;
+
+	// Ledakan Bintang
+	public static final int NOVA_MANA = 30;
+	public static final int NOVA_COOLDOWN = 200;
+	public static final double NOVA_RADIUS = 5;
+	public static final float NOVA_DAMAGE = 14;
+
+	// Menghindar
+	public static final int DODGE_ENERGY = 30;
+	public static final int DODGE_COOLDOWN = 12;
+	public static final int DODGE_SAFE = 10;
+	public static final double DODGE_SPEED = 1.1;
+
+	// Tumbang di dungeon
+	public static final int FALL_SAFE = 60;
+	public static final float BOSS_HEAL_ON_FALL = 0.05f;
+
+	// Mana dan energi pendamping, penuh = 100
+	public static final float COMPANION_REGEN = 4; // per detik
+	/** Biaya skill utama per detik jedanya. Sedikit di atas pemulihan, jadi mereka melambat kalau pertarungannya lama. */
+	public static final float COMPANION_COST = 5.5f;
+
 	// Aria
 	public static final double ARIA_HEALTH = 120;
 	public static final int ARIA_SKILL_INTERVAL = 100;
@@ -131,7 +169,7 @@ public final class Balance {
 	public static final int COMPANION_RESPAWN = 600;
 
 	// Gravewarden
-	public static final double BOSS_HEALTH = 2400; // sepuluh pendamping
+	public static final double BOSS_HEALTH = 2000; // sepuluh pendamping: simulasi pemain yang menyerang terus dan tidak menghindar sekitar 4 menit
 	public static final double BOSS_DAMAGE = 11;
 	/** Serangan biasa pendamping ke bos dikali ini, supaya pemain yang menentukan. Ultimate tetap penuh. */
 	public static final float BOSS_FROM_COMPANION = 0.4f;

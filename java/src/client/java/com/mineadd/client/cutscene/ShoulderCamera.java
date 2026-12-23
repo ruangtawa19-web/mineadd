@@ -31,8 +31,8 @@ public final class ShoulderCamera {
 	private static final double BACK = 3.2, BACK_BOSS = 4.6, RIGHT = 1.25, UP = 0.25, BOSS_RANGE = 14, WALL_GAP = 0.25;
 	private static final double AIM_MIN = 5, AIM_MAX = 24;
 	/** Per jenis HitPayload: jarak sentakan (minus = maju), geser ke samping, dan lamanya. */
-	private static final double[] KICK = {-0.45, 0.5, 0.5, 0.95, 1.8}, SWAY = {0, 0.16, -0.16, 0, 0};
-	private static final int[] KICK_TICKS = {6, 6, 6, 9, 14};
+	private static final double[] KICK = {-0.45, 0.5, 0.5, 0.95, 1.8, 1.2}, SWAY = {0, 0.16, -0.16, 0, 0, 0};
+	private static final int[] KICK_TICKS = {6, 6, 6, 9, 14, 11};
 
 	/** Ganti antara belakang bahu dan mata pemain. Tombolnya bisa diubah di menu Kontrol. */
 	public static final KeyMapping SWITCH = new KeyMapping("key.mineadd.camera", GLFW.GLFW_KEY_V, "key.categories.mineadd");

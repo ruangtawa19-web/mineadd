@@ -1,5 +1,6 @@
 package com.mineadd.entity;
 
+import com.mineadd.Balance;
 import com.mineadd.showcase.Showcase;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -44,6 +45,7 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	private LivingEntity castTarget;
 	private int castTick;
 	private int cooldown;
+	private float mana = 100, energy = 100;
 
 	protected CompanionEntity(EntityType<? extends CompanionEntity> type, Level level, Skill skill) {
 		super(type, level);
@@ -70,6 +72,32 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		return skill.range < 6;
 	}
 
+	/** Petarung fisik terutama memakai energi, penyihir terutama memakai mana. */
+	protected boolean physical() {
+		return melee();
+	}
+
+	/** Bayar satu skill: penuh dari sumber utamanya, sepertiganya dari yang lain. */
+	private boolean pay() {
+		float cost = Math.min(60, skill.interval / 20f * Balance.COMPANION_COST), fromMana = physical() ? cost / 3 : cost, fromEnergy = physical() ? cost : cost / 3;
+		if (mana < fromMana || energy < fromEnergy) {
+			return false;
+		}
+		mana -= fromMana;
+		energy -= fromEnergy;
+		return true;
+	}
+
+	/** 0 sampai 1. */
+	public float mana() {
+		return mana / 100;
+	}
+
+	/** 0 sampai 1. */
+	public float energy() {
+		return energy / 100;
+	}
+
 	@Override
 	protected void registerGoals() {
 		goalSelector.addGoal(0, new FloatGoal(this));
@@ -85,6 +113,8 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		if (tickCount % 20 == 0) {
 			heal(1);
 		}
+		mana = Math.min(100, mana + Balance.COMPANION_REGEN / 20);
+		energy = Math.min(100, energy + Balance.COMPANION_REGEN / 20);
 		if (performing()) {
 			castTarget = null;
 			setAggressive(false);
@@ -99,6 +129,9 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		}
 		if (--cooldown <= 0) {
 			castTarget = chooseTarget(skill.range);
+			if (castTarget != null && !pay()) {
+				castTarget = null; // kehabisan tenaga, tunggu pulih
+			}
 			cooldown = castTarget == null ? 10 : skill.interval; // belum ada target, cek lagi setengah detik kemudian
 			castTick = 0;
 			if (castTarget != null) {
@@ -145,6 +178,7 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 	public void playUltimate() {
 		castTarget = null;
+		mana = energy = 0; // seluruh tenaganya keluar di sini
 		triggerAnim(ACTION, ULTIMATE);
 	}
 

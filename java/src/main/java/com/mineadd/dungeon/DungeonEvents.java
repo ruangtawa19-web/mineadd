@@ -1,28 +1,51 @@
 package com.mineadd.dungeon;
 
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Skills;
+import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
+import com.mineadd.net.SkillPayload;
 import com.mineadd.showcase.Showcase;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.phys.Vec3;
 
 public final class DungeonEvents {
 	private DungeonEvents() {}
 
 	public static void register() {
 		ServerTickEvents.END_WORLD_TICK.register(Showcase::tick);
-		ServerTickEvents.END_SERVER_TICK.register(server -> Prologue.get(server).tick(server));
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			Prologue.get(server).tick(server);
+			Vitals.tickAll(server);
+		});
+		ServerPlayNetworking.registerGlobalReceiver(SkillPayload.TYPE, (payload, context) ->
+				Skills.use(context.player(), payload.skill(), new Vec3(payload.x(), 0, payload.z())));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Showcase.clearAll();
 			BeginnerWandItem.clearAll();
+			Vitals.clearAll();
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
 			if (source.getEntity() instanceof ServerPlayer player && player != entity && player.level().dimension() == Prologue.DIMENSION) {
 				HitPayload.send(player, HitPayload.HIT);
 			}
+		});
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+				!(entity instanceof ServerPlayer player) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !Vitals.of(player).isSafe());
+		// Kalah dari bos tidak boleh menghilangkan barang di dimensi yang sulit didatangi lagi
+		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
+			if (!(entity instanceof ServerPlayer player) || player.level().dimension() != Prologue.DIMENSION
+					|| source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+				return true;
+			}
+			Prologue.get(player.server).run().fall(player.serverLevel(), player);
+			return false;
 		});
 		// Dinding dungeon tidak bisa dibongkar, supaya pintu harta tidak bisa dilewati.
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->

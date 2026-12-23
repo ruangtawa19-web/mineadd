@@ -3,6 +3,8 @@ package com.mineadd.item;
 import com.mineadd.Balance;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.CompanionEntity;
+import com.mineadd.magic.Skill;
+import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
@@ -40,10 +42,10 @@ public class BeginnerWandItem extends Item {
 		super(properties);
 	}
 
-	/** Rantai pukulan dan jeda skill tiap pemain. Hanya dipakai di thread server. */
+	/** Rantai pukulan tiap pemain. Hanya dipakai di thread server. */
 	private static final class Chain {
 		int step;
-		long last = Long.MIN_VALUE / 2, lanceReady;
+		long last = Long.MIN_VALUE / 2;
 	}
 
 	private static final Map<Player, Chain> CHAINS = new WeakHashMap<>();
@@ -96,9 +98,8 @@ public class BeginnerWandItem extends Item {
 
 		Vec3 eye = player.getEyePosition(), dir = player.getLookAngle();
 		Vec3 end = wall(level, player, eye, dir);
-		EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, eye, end,
-				new AABB(eye, end).inflate(1 + Balance.WAND_AIM_ASSIST), BeginnerWandItem::canHurt, (float) Balance.WAND_AIM_ASSIST);
-		Vec3 to = hit != null ? hit.getEntity().getBoundingBox().getCenter() : end;
+		LivingEntity hit = aimed(level, player);
+		Vec3 to = hit != null ? hit.getBoundingBox().getCenter() : end;
 		Vec3 tip = tip(player), side = right(player);
 		switch (chain.step) {
 			case 1 -> Fx.line(level, tip, to);
@@ -115,13 +116,14 @@ public class BeginnerWandItem extends Item {
 		}
 		Fx.sound(level, player.position(), SoundEvents.EVOKER_CAST_SPELL, 0.8f, 1.3f + chain.step * 0.2f);
 		if (hit != null) {
-			hit.getEntity().hurt(level.damageSources().indirectMagic(player, player), Balance.COMBO_DAMAGE[chain.step - 1]);
+			Vitals.of(player).gainMana(Balance.MANA_PER_HIT);
+			hit.hurt(level.damageSources().indirectMagic(player, player), Balance.COMBO_DAMAGE[chain.step - 1]);
 			Fx.arcane(level, to, 8, 0.25, 0.12);
 			Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 1 + chain.step * 0.15f);
 		}
 		if (finisher) {
 			for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(to, 1, 1, 1).inflate(Balance.COMBO_SPLASH_RADIUS), BeginnerWandItem::canHurt)) {
-				if ((hit == null || near != hit.getEntity()) && near.getBoundingBox().getCenter().distanceTo(to) <= Balance.COMBO_SPLASH_RADIUS) {
+				if ((hit == null || near != hit) && near.getBoundingBox().getCenter().distanceTo(to) <= Balance.COMBO_SPLASH_RADIUS) {
 					near.hurt(level.damageSources().indirectMagic(player, player), Balance.COMBO_SPLASH_DAMAGE);
 				}
 			}
@@ -142,8 +144,7 @@ public class BeginnerWandItem extends Item {
 		if (!(level instanceof ServerLevel server) || !(user instanceof ServerPlayer player) || held < 5) {
 			return; // ketukan biasa belum terhitung mengisi
 		}
-		Chain chain = CHAINS.get(player);
-		if (Showcase.isRunning(server) || chain != null && level.getGameTime() < chain.lanceReady) {
+		if (Showcase.isRunning(server) || !Vitals.of(player).ready(player, Skill.LANCE)) {
 			player.stopUsingItem();
 			return;
 		}
@@ -176,12 +177,10 @@ public class BeginnerWandItem extends Item {
 
 	/** Tombak Bintang: menembus semua musuh segaris sampai dinding. @return jumlah yang kena, -1 kalau skill belum siap */
 	public static int lance(ServerLevel level, ServerPlayer player) {
-		Chain chain = CHAINS.computeIfAbsent(player, p -> new Chain());
-		if (level.getGameTime() < chain.lanceReady) {
+		if (!Vitals.of(player).spend(player, Skill.LANCE)) {
 			return -1;
 		}
-		chain.lanceReady = level.getGameTime() + Balance.LANCE_COOLDOWN;
-		chain.step = 0;
+		CHAINS.computeIfAbsent(player, p -> new Chain()).step = 0;
 		player.getCooldowns().addCooldown(ModItems.WAND_BEGINNER, Balance.COMBO_END_COOLDOWN);
 		Vec3 eye = player.getEyePosition(), dir = player.getLookAngle(), end = wall(level, player, eye, dir), tip = tip(player);
 		int count = 0;
@@ -211,7 +210,15 @@ public class BeginnerWandItem extends Item {
 		return count;
 	}
 
-	private static boolean canHurt(Entity e) {
+	/** Musuh yang sedang dibidik, null kalau tidak ada. */
+	public static LivingEntity aimed(ServerLevel level, Player player) {
+		Vec3 eye = player.getEyePosition(), end = wall(level, player, eye, player.getLookAngle());
+		EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, eye, end,
+				new AABB(eye, end).inflate(1 + Balance.WAND_AIM_ASSIST), BeginnerWandItem::canHurt, (float) Balance.WAND_AIM_ASSIST);
+		return hit == null ? null : (LivingEntity) hit.getEntity();
+	}
+
+	public static boolean canHurt(Entity e) {
 		return e instanceof LivingEntity && e.isAlive() && !(e instanceof Player) && !(e instanceof CompanionEntity);
 	}
 
@@ -226,7 +233,7 @@ public class BeginnerWandItem extends Item {
 	}
 
 	/** Ujung tongkat di tangan kanan. */
-	private static Vec3 tip(Player player) {
+	public static Vec3 tip(Player player) {
 		return player.getEyePosition().add(player.getLookAngle().scale(0.8)).add(right(player).scale(0.35)).add(0, -0.3, 0);
 	}
 
@@ -242,6 +249,8 @@ public class BeginnerWandItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip1").withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip3").withStyle(ChatFormatting.LIGHT_PURPLE));
+		lines.add(Component.translatable("item.mineadd.wand_beginner.tip4", Component.keybind("key.mineadd.chain"), Component.keybind("key.mineadd.nova"),
+				Component.keybind("key.mineadd.dodge")).withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip2").withStyle(ChatFormatting.GRAY));
 	}
 }
