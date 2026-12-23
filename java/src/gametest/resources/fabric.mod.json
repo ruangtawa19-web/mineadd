@@ -6,7 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": ["com.mineadd.test.DungeonTests", "com.mineadd.test.StudioTests", "com.mineadd.test.StudioWorldTests"],
-		"client": ["com.mineadd.test.Autopilot"]
+		"client": ["com.mineadd.test.Autopilot", "com.mineadd.test.WorldAutopilot"]
 	},
 	"depends": { "mineadd": "*" }
 }

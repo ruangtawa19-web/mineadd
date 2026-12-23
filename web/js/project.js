@@ -3,6 +3,8 @@ import { generateNpc } from "./gen/npc.js";
 import { generateMob } from "./gen/mob.js";
 import { MODEL_DEFAULTS, generateModel } from "./gen/model.js";
 import { generateRecipe } from "./gen/recipe.js";
+import { generateSkill } from "./gen/skill.js";
+import { generateWorld } from "./gen/world.js";
 import { generateVfx, vfxIndex } from "./gen/vfx.js";
 import { spellFxFiles, spellSfxFiles } from "./gen/spellfx.js";
 import { entitySoundsJson, generateSfx, soundDefinitions } from "./gen/sfx.js";
@@ -16,7 +18,7 @@ export const CHAT_MAX = 1500;
 export const MEMORY_MAX = 60;
 
 export function emptyProject() {
-  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], sfx: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig(), chat: [], memory: [] };
+  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], sfx: [], npcs: [], mobs: [], items: [], recipes: [], skills: [], worldgen: [], spells: defaultSpellConfig(), chat: [], memory: [] };
 }
 
 /** Rapikan proyek hasil import supaya field yang hilang tidak bikin crash. */
@@ -29,6 +31,8 @@ export function normalizeProject(p) {
     npcs: Array.isArray(p.npcs) ? p.npcs : [],
     items: Array.isArray(p.items) ? p.items : [],
     recipes: Array.isArray(p.recipes) ? p.recipes : [],
+    skills: Array.isArray(p.skills) ? p.skills : [],
+    worldgen: Array.isArray(p.worldgen) ? p.worldgen : [],
     mobs: Array.isArray(p.mobs) ? p.mobs : [],
     models: Array.isArray(p.models) ? p.models : [],
     vfx: Array.isArray(p.vfx) ? p.vfx : [],
@@ -61,6 +65,9 @@ export const KINDS = {
   mobs: { label: "Mob", gen: generateMob },
   items: { label: "Item", gen: generateItem },
   recipes: { label: "Resep", gen: generateRecipe },
+  // Hanya untuk mod Java: hasilnya di .java, bukan .files
+  skills: { label: "Skill", gen: generateSkill },
+  worldgen: { label: "Dunia", gen: generateWorld },
 };
 
 /** Jalankan semua generator, kumpulkan file, snippet, error per entri. */
@@ -76,7 +83,7 @@ export function generateAll(project) {
   const models = modelMap(project);
   for (const [kind, { label, gen }] of Object.entries(KINDS)) {
     const seen = new Set();
-    for (const entry of project[kind]) {
+    for (const entry of project[kind] ?? []) {
       const res = gen(entry, project, { spellIds, models });
       const errors = [...res.errors];
       if (entry.id && seen.has(entry.id)) errors.push(`ID "${entry.id}" dipakai lebih dari sekali.`);

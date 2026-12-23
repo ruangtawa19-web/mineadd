@@ -109,7 +109,9 @@ public final class StudioStructures {
 		int separation = Math.min(spacing - 1, (int) number(o, "separation", spacing / 3.0, 0, 511));
 		pack.put(world + "structure_set/" + id.getPath() + ".json", """
 				{"structures":[{"structure":"%s","weight":1}],"placement":{"type":"minecraft:random_spread",\
-				"spacing":%d,"separation":%d,"salt":%d}}""".formatted(id, spacing, separation, id.toString().hashCode() & Integer.MAX_VALUE));
+				"spacing":%d,"separation":%d,"salt":%d%s}}""".formatted(id, spacing, separation, id.toString().hashCode() & Integer.MAX_VALUE,
+				// Jangan menimpa rumah warga.
+				surface ? ",\"exclusion_zone\":{\"other_set\":\"minecraft:villages\",\"chunk_count\":5}" : ""));
 	}
 
 	/**

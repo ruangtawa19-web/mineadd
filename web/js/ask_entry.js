@@ -37,11 +37,28 @@ export function fieldOptions(f, project) {
   return Array.isArray(o) ? o : [];
 }
 
+const rowsHelp = (f, project) =>
+  `array objek { ${f.columns.map((c) => `"${c.key}": ${c.type === "number" ? `angka ${c.min}-${c.max}` : c.type === "block" ? '"minecraft:id_blok_java"' : fieldOptions(c, project).map((o) => o[0]).filter(Boolean).join("|")}`).join(", ")} }. Kirim seluruh daftar.`;
+
+/** Baris dari jawaban Claude: hanya kolom yang dikenal, dengan jenis dan rentang yang benar. */
+export function cleanRows(v, f, project) {
+  if (!Array.isArray(v)) return null;
+  return v.filter((r) => r && typeof r === "object").slice(0, 40).map((r) => {
+    const row = f.make(project);
+    for (const c of f.columns) {
+      if (c.type === "number") {
+        if (Number.isFinite(Number(r[c.key] ?? NaN))) row[c.key] = Math.min(c.max, Math.max(c.min, Number(r[c.key])));
+      } else if (typeof r[c.key] === "string" && (c.type === "block" || fieldOptions(c, project).some((o) => o[0] === r[c.key]))) row[c.key] = r[c.key];
+    }
+    return row;
+  });
+}
+
 export function entryPrompt(kindLabel, schema, entry, request, extra = "", project) {
   const fields = fillableFields(schema).map((f) => {
     const list = f.options ? fieldOptions(f, project) : [];
     const opts = list.length ? ` pilihan: ${list.map((o) => o[0]).join("|")}` : "";
-    return `- ${f.key} (${f.type}): ${f.label}${opts}${f.type === "parts" ? ` — ${PARTS_HELP}` : ""}`;
+    return `- ${f.key} (${f.type}): ${f.label}${opts}${f.type === "parts" ? ` — ${PARTS_HELP}` : ""}${f.type === "rows" ? ` — ${rowsHelp(f, project)}` : ""}${f.type === "multi" ? " — array berisi nilai pilihan" : ""}`;
   });
   const current = Object.fromEntries(fillableFields(schema).map((f) => [f.key, getPath(entry, f.key)]));
   return [
@@ -81,6 +98,13 @@ export function applyEntryAnswer(schema, entry, text, project) {
     if (f.type === "checkbox") val = Boolean(v);
     if (f.type === "select" && !fieldOptions(f, project).some((o) => o[0] === v)) continue;
     if (f.type === "number" && !Number.isFinite(val)) continue;
+    if (f.type === "rows" || f.type === "multi") {
+      const list = f.type === "rows" ? cleanRows(v, f, project) : Array.isArray(v) ? v.filter((x) => fieldOptions(f, project).some((o) => o[0] === x)) : null;
+      if (!list) continue;
+      entry[key] = list;
+      changed.push(key);
+      continue;
+    }
     if (f.type === "parts") {
       // array bagian harus tetap array (dulu diubah jadi teks "[object Object]" -> perubahan bentuk tubuh hilang)
       const parts = cleanParts(v);
