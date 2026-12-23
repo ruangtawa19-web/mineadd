@@ -1,0 +1,21 @@
+# Membuat tokoh baru untuk mod Java
+
+## Menyiapkan alat (sekali per mesin)
+- `apt install openjdk-25-jdk-headless xvfb` (Gradle butuh JDK 25: `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`)
+- Node 24 dari nodejs.org, lalu `git clone https://github.com/sigee-min/ashfox`, checkout `1ac1558`, `npm ci`, bangun CLI-nya, dan
+  `export ASHFOX=<repo ashfox>/apps/cli/dist/ashfox.cjs`
+
+## Alur
+1. Cari referensi dulu (aturan Zero): proporsi, siluet, dan senjata. Hanya ide, jangan menyalin model atau tekstur mod lain.
+2. Tulis `java/models/<nama>.py` dengan mencontoh `garran.py` (zirah), `kael.py` (ringan), `toren.py` (penyihir api). Badan, kepala, dan gerakan dasar dari `manusia.py`.
+   Animasi wajib: `idle`, `walk`, `cast`, `ultimate`.
+3. `alat/model.sh <nama> /tmp/a.jpg "idle@0@30@10,walk@0.2@30@10,cast@0.4@30@10,ultimate@1@30@10" 4`, lalu lihat gambarnya.
+4. Entity: turunan `CompanionEntity` (contoh `KaelEntity`), daftar di `ModEntities` dan `MineaddClient`, nama dan dialog di `lang/id_id.json` dan `en_us.json`.
+5. Ultimate: kelas di `showcase/` memakai `Stage` (contoh `TorenSecondSun`). Tekstur efek dari `efek.py`, jenis efek di `ArcaneFxEntity.Kind`.
+6. Tes di `DungeonTests`, `./gradlew build runGametest`, lalu `alat/autopilot.sh` dan LIHAT fotonya.
+
+## Pelajaran
+- Satu bentuk dominan per tokoh (perisai, pedang panjang, topi). Zirah: tengah terang, tepi gelap. Senjata sekitar 1,5 kali badan.
+- Harus ada minimal satu bagian yang menyala. Glowmask kosong membuat seluruh tokoh hitam di dalam game.
+- Ayunan naik turun saat jalan ditaruh di `root.position`; idle 4 detik, walk 0,9 detik (gerbang mutu Ashfox).
+- Tanpa pendar bulat atau mulus: semua efek kotak-kotak ala Minecraft.
