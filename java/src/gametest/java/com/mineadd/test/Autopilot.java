@@ -6,17 +6,24 @@ import com.mineadd.dungeon.DungeonRun;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.registry.ModItems;
+import com.mineadd.studio.StudioMob;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -34,6 +41,7 @@ public class Autopilot implements ClientModInitializer {
 	private int wait = 40;
 	private int total;
 	private int lastShot = -1;
+	private int frame;
 
 	@Override
 	public void onInitializeClient() {
@@ -152,11 +160,84 @@ public class Autopilot implements ClientModInitializer {
 			case 10 -> {
 				if (mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
 					shot(mc, "07-kembali");
-					next(10);
+					server(mc, p -> {
+						p.serverLevel().setDayTime(6000);
+						p.teleportTo(p.serverLevel(), 0.5, -60, 0.5, 0, 0);
+						studioMob(p, "naga_es", -7, 22, false);
+						studioMob(p, "golem_batu", 5, 8, false);
+					});
+					mc.options.hideGui = true;
+					next(60);
 				}
+			}
+			case 11 -> {
+				shot(mc, "08-studio-siang");
+				server(mc, p -> {
+					p.serverLevel().setDayTime(18000);
+					studioMob(p, "serigala_gua", 0, 5, false);
+				});
+				next(60);
+			}
+			case 12 -> {
+				shot(mc, "09-studio-malam");
+				server(mc, p -> {
+					clearStudioMobs(p);
+					p.serverLevel().setDayTime(6000);
+					// Naga berjalan dari kanan ke kiri lalu menyerang iron golem yang diam.
+					IronGolem victim = EntityType.IRON_GOLEM.create(p.serverLevel());
+					victim.moveTo(5, -60, 22);
+					victim.setNoAi(true);
+					p.serverLevel().addFreshEntity(victim);
+					studioMob(p, "naga_es", -7, 22, true).setTarget(victim);
+				});
+				next(30);
+			}
+			case 13 -> {
+				if (++frame <= 12) {
+					shot(mc, String.format("10-studio-serang-%02d", frame));
+					wait = 7;
+				} else {
+					next(0);
+				}
+			}
+			case 14 -> {
+				server(mc, p -> {
+					clearStudioMobs(p);
+					for (String id : new String[] {"kristal_es", "sup_naga", "tongkat_es", "naga_es_spawn_egg",
+							"golem_batu_spawn_egg", "serigala_gua_spawn_egg"}) {
+						p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(
+								ResourceLocation.fromNamespaceAndPath("tesstudio", id))));
+					}
+				});
+				mc.options.hideGui = false;
+				next(20);
+			}
+			case 15 -> {
+				mc.setScreen(new InventoryScreen(mc.player));
+				next(10);
+			}
+			case 16 -> {
+				shot(mc, "11-studio-item");
+				mc.setScreen(null);
+				next(5);
 			}
 			default -> finish(mc, null);
 		}
+	}
+
+	private static Mob studioMob(ServerPlayer p, String id, double x, double z, boolean ai) {
+		Mob mob = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("tesstudio", id))
+				.create(p.serverLevel());
+		mob.moveTo(x, -60, z, 180, 0);
+		mob.setYHeadRot(180);
+		mob.setYBodyRot(180);
+		mob.setNoAi(!ai);
+		p.serverLevel().addFreshEntity(mob);
+		return mob;
+	}
+
+	private static void clearStudioMobs(ServerPlayer p) {
+		p.serverLevel().getEntitiesOfClass(StudioMob.class, p.getBoundingBox().inflate(100)).forEach(Mob::discard);
 	}
 
 	private static void server(Minecraft mc, Consumer<ServerPlayer> action) {

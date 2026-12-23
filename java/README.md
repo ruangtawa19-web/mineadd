@@ -10,9 +10,22 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 
 Model Aria dan Gravewarden masih sementara (model pemain).
 
+## Paket dari Mineadd Studio
+
+1. Di Studio, tekan **Unduh paket Java (.zip)**.
+2. Taruh file itu, tanpa diekstrak, di folder `mineadd-studio` di dalam folder game (sejajar dengan `mods`). Mod membuat folder ini saat pertama kali dijalankan.
+3. Tutup lalu buka lagi game-nya. Item dan telur spawn ada di tab Creative **Mineadd Studio**.
+
+Yang sudah dibaca: item, makanan, resep vanilla, drop, statistik mob, spawn alami, model dan animasi 3D, tekstur menyala, boss bar.
+Yang belum: sihir mob, resep grid 5x5/7x7, partikel, suara, NPC, dan efek tongkat.
+
+- Kalau ada isi paket yang rusak, bagian itu dilewati dan alasannya muncul di chat saat masuk world.
+- Paket yang dihapus membuat item dan mob-nya hilang dari world. Cadangkan world dulu.
+- Untuk main bersama, server dan semua pemain harus punya paket yang sama.
+
 ## Pasang
 
-Butuh Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 1.21.1, Java 21. Taruh `mineadd-fabric-1.21.1-*.jar` dan Fabric API di folder `mods`.
+Butuh Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 1.21.1, Java 21. GeckoLib sudah ada di dalam jar. Taruh `mineadd-fabric-1.21.1-*.jar` dan Fabric API di folder `mods`.
 
 Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, atau rakit dari 1 Amethyst Shard di atas 2 Stick.
 
@@ -23,6 +36,6 @@ Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, ata
 | `./gradlew build` | Jar ada di `build/libs/` |
 | `./gradlew runClient` | Buka game dengan mod |
 | `./gradlew runGametest` | Tes logika di server |
-| `./gradlew runAutopilot` | Memainkan prolog sendiri dan mengambil screenshot |
+| `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |
 
-Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request.
+Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request. Paket contoh untuk tes ada di `src/gametest/studio`; `tes-studio.zip` adalah hasil ekspor asli Studio.

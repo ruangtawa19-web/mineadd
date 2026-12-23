@@ -5,6 +5,7 @@ import com.mineadd.net.ModPayloads;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.studio.StudioContent;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -25,5 +26,6 @@ public final class Mineadd implements ModInitializer {
 		ModItems.register();
 		ModPayloads.register();
 		DungeonEvents.register();
+		StudioContent.register();
 	}
 }

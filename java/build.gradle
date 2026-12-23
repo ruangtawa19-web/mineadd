@@ -45,6 +45,21 @@ loom {
 	}
 }
 
+repositories {
+	// Hanya untuk GeckoLib (model 3D mob dari Mineadd Studio).
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "GeckoLib"
+				url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+			}
+		}
+		filter {
+			includeGroup "software.bernie.geckolib"
+		}
+	}
+}
+
 configurations {
 	gametestImplementation.extendsFrom implementation
 	gametestRuntimeOnly.extendsFrom runtimeOnly
@@ -55,12 +70,23 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Ikut dibungkus di dalam jar (lisensi MIT), jadi pemain tidak perlu memasangnya sendiri.
+	include modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
 }
 
 // Source set tes memakai ulang classpath main + client.
 sourceSets.gametest {
 	compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
 	runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+
+// Paket contoh untuk tes, ditaruh di tempat yang sama dengan milik pemain.
+["gametest", "autopilot"].each { run ->
+	def copy = tasks.register("copyStudioPacksFor${run.capitalize()}", Sync) {
+		from "src/gametest/studio"
+		into layout.buildDirectory.dir("${run}/mineadd-studio")
+	}
+	tasks.matching { it.name == "run${run.capitalize()}" }.configureEach { dependsOn copy }
 }
 
 processResources {
