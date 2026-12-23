@@ -34,11 +34,11 @@ icon.resize((256, 256), Image.NEAREST).save(sys.argv[1] + "/icon.ico", sizes=[(1
 PY
 
 cd "$out"
-args=(-langversion:5 -optimize -nostdlib -lib:net48 -r:mscorlib,System,System.Core,System.Web.Extensions,System.IO.Compression,System.IO.Compression.FileSystem,Microsoft.CSharp)
+args=(-langversion:5 -optimize -nostdlib -lib:net48 -r:mscorlib,System,System.Core,System.Web.Extensions,System.IO.Compression,System.IO.Compression.FileSystem,Microsoft.CSharp,Microsoft.VisualBasic)
 for f in "$mod" "fabric-api-$api.jar" fabric.json icon.png; do args+=("-resource:$f,$f"); done
-mcs "${args[@]}" -out:Tests.exe ../../launcher/Core.cs ../../launcher/Tests.cs
+mcs "${args[@]}" -out:Tests.exe ../../launcher/{Core,Library,Net,Tests}.cs
 mono Tests.exe ../../src/gametest/studio/tes-studio.zip
 cp LICENSE.txt lisensi-webview2.txt
-for f in lisensi-webview2.txt index.html style.css app.js model.js hero.jpg Microsoft.Web.WebView2.{Core,WinForms}.dll WebView2Loader.{x64,x86}.dll; do args+=("-resource:$f,$f"); done
-mcs "${args[@]}" -target:winexe -win32icon:icon.ico -r:System.Drawing,System.Windows.Forms,Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.WinForms.dll -out:Mineadd.exe ../../launcher/Core.cs ../../launcher/Window.cs
+for f in lisensi-webview2.txt index.html style.css app.js browse.js library.js model.js notes.json hero.jpg Microsoft.Web.WebView2.{Core,WinForms}.dll WebView2Loader.{x64,x86}.dll; do args+=("-resource:$f,$f"); done
+mcs "${args[@]}" -target:winexe -win32icon:icon.ico -r:System.Drawing,System.Windows.Forms,Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.WinForms.dll -out:Mineadd.exe ../../launcher/{Core,Library,Net,Window}.cs
 ls -l Mineadd.exe

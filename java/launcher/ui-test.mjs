@@ -81,7 +81,45 @@ try {
 	assert.ok(fs.existsSync(path.join(packs, "studio-tesstudio.zip")), "seret file gagal");
 	await page.evaluate(() => document.getElementById("tes").remove());
 
+	// Katalog, dengan Modrinth yang sesungguhnya.
+	const mods = () => fs.readdirSync(path.join(game, "mods")).join(" ");
+	await page.locator("[data-page=browse]").click();
+	await page.locator("#search").fill("sodium");
+	await page.locator(".hit h3", { hasText: /^Sodium oleh/ }).waitFor();
+	await page.waitForTimeout(1500);
+	await shot("4-jelajahi");
+	// Versi lama dulu, supaya pembaruannya juga dicoba.
+	await page.evaluate(async () => {
+		const list = await modrinth('project/sodium/version?loaders=["fabric"]&game_versions=["1.21.1"]');
+		await installProject({ project: list[0].project_id, title: "Sodium", kind: "mod", version: list.filter(v => v.version_type === "release").pop() });
+	});
+	assert.match(mods(), /sodium/);
+	const before = mods();
+	await page.locator("[data-page=mods]").click();
+	await page.locator(".hit .button", { hasText: "Perbarui ke" }).click({ timeout: 30000 });
+	await page.locator(".toast", { hasText: "Sodium diperbarui" }).waitFor({ timeout: 60000 });
+	assert.notEqual(mods(), before);
+	assert.equal(mods().match(/sodium/g).length, 1, "versi lama Sodium tertinggal");
+	await page.evaluate(() => browseKind("shader"));
+	await page.locator("#search").fill("complementary");
+	await page.locator(".hit h3", { hasText: "Complementary" }).first().waitFor();
+	await page.locator(".hit .button.install").first().click();
+	await page.locator(".toast", { hasText: "terpasang, bersama" }).waitFor({ timeout: 90000 });
+	assert.match(mods(), /iris/);
+	assert.match(fs.readFileSync(path.join(game, "config", "iris.properties"), "utf8"), /shaderPack=Complementary.*\r?\nenableShaders=true/);
+	await page.locator(".hit .open").first().click();
+	await page.locator(".prose p").first().waitFor();
+	await page.waitForTimeout(2000);
+	await shot("5-halaman-mod");
+	await page.locator("[data-page=mods]").click();
+	await page.waitForTimeout(6000);
+	await shot("6-mod");
+
 	await page.locator("[data-page=settings]").click();
+	await page.locator(".button", { hasText: "Catatan game" }).click();
+	await says("Belum ada catatan");
+	await page.locator(".button", { hasText: "Cari pembaruan" }).click();
+	await says("sudah versi terbaru");
 	await page.locator("input[type=range]").fill("3");
 	await says("RAM diatur ke 3 GB");
 	assert.match(profile().javaArgs, /^-Xmx3G .*G1GC/);
@@ -89,10 +127,11 @@ try {
 	await says("Pintasan Mineadd");
 	assert.ok(fs.existsSync(path.join(os.homedir(), "Desktop", "Mineadd.lnk")));
 	await page.waitForTimeout(6000);
-	await shot("4-pengaturan");
+	await shot("7-pengaturan");
 	await page.locator("[data-page=home]").click();
-	await page.waitForTimeout(1000);
-	desktop("5-desktop");
+	await page.waitForTimeout(3000);
+	await shot("8-beranda");
+	desktop("9-desktop");
 	assert.deepEqual(problems, []);
 	console.log("lulus: semua langkah di jendela asli");
 } catch (error) {

@@ -4,26 +4,35 @@ const $ = id => document.getElementById(id);
 const host = window.chrome.webview;
 const waiting = new Map();
 const meshes = new Map(), contents = new Map();
-let state, page = "home", detail = null, search = "", busy = false, drawn = "", spinning = [];
+let state, page = "home", detail = null, search = "", busy = false, drawn = "", spinning = [], update = null, notes = [];
 
 // ---------- hubungan ke aplikasi ----------
 
 host.addEventListener("message", event => {
-	const { id, state: next, error, result } = event.data;
-	if (next) state = next;
+	const { id, state: next, error, result, progress, done, total } = event.data;
+	if (progress !== undefined) {
+		const request = waiting.get(progress);
+		if (request && request.step && total > 0) request.step(done / total);
+		return;
+	}
+	if (next) {
+		if (next.playing) next.lastPlayed = null; // berubah terus selama game jalan
+		state = next;
+	}
 	if (id !== undefined) {
 		const { resolve, reject } = waiting.get(id);
 		waiting.delete(id);
 		error ? reject(new Error(error)) : resolve(result);
 	}
 	render();
+	if (next) identify();
 });
 
 let lastId = 0;
-function ask(action, value = null, files = []) {
+function ask(action, value = null, files = [], step = null) {
 	return new Promise((resolve, reject) => {
 		const id = ++lastId;
-		waiting.set(id, { resolve, reject });
+		waiting.set(id, { resolve, reject, step });
 		const message = { id, action, value };
 		if (!files.length) return host.postMessage(message);
 		try {
@@ -81,12 +90,12 @@ function toast(text, bad = false) {
 	setTimeout(() => node.remove(), bad ? 14000 : 5000);
 }
 
-function confirmed(title, text, yes) {
+function confirmed(title, text, yes, kind = "danger") {
 	const dialog = $("dialog");
 	dialog.className = "";
 	dialog.replaceChildren(el("h2", {}, title), el("p", {}, text), el("footer", {},
 		el("button", { className: "button", autofocus: true, onclick: () => dialog.close() }, "Batal"),
-		el("button", { className: "button danger", onclick: () => dialog.close("ya") }, yes)));
+		el("button", { className: "button " + kind, onclick: () => dialog.close("ya") }, yes)));
 	dialog.returnValue = "";
 	dialog.showModal();
 	return new Promise(resolve => dialog.addEventListener("close", () => resolve(dialog.returnValue === "ya"), { once: true }));
@@ -110,7 +119,15 @@ const icon = path => {
 	svg.append(shape);
 	return svg;
 };
-const PLAY = "M4 2h2v1h2v1h2v1h2v1h1v1h1v2h-1v1h-1v1h-2v1H8v1H6v1H4z", DOWN = "M7 1h2v7h3v1h-1v1h-1v1H9v1H7v-1H6v-1H5V9H4V8h3zM2 13h12v2H2z", BACK = "M8 3h2v2H8v2H6v2h2v2h2v2H8v-2H6v-2H4V7h2V5h2z";
+const PLAY = "M4 2h2v1h2v1h2v1h2v1h1v1h1v2h-1v1h-1v1h-2v1H8v1H6v1H4z", DOWN = "M7 1h2v7h3v1h-1v1h-1v1H9v1H7v-1H6v-1H5V9H4V8h3zM2 13h12v2H2z", BACK = "M8 3h2v2H8v2H6v2h2v2h2v2H8v-2H6v-2H4V7h2V5h2z", BIN = "M6 1h4v1h4v2H2V2h4zM3 5h10v10H3zm2 2v6h1V7zm2.5 0v6h1V7zM10 7v6h1V7z";
+const searchBox = placeholder => el("input", { className: "search", id: "search", type: "search", placeholder, value: search, "aria-label": placeholder, oninput: e => { search = e.target.value; render(true); } });
+
+function photo(src, alt) {
+	const dialog = $("dialog");
+	dialog.className = "photo";
+	dialog.replaceChildren(el("img", { alt, src, onclick: () => dialog.close() }));
+	dialog.showModal();
+}
 
 // ---------- isi paket ----------
 
@@ -219,30 +236,47 @@ const emptyPacks = () => el("div", { className: "empty" }, el("h2", {}, "Belum a
 	el("p", { className: "muted" }, "Buat item atau mob di Mineadd Studio, lalu klik \"Unduh paket Java\". Paketnya muncul di sini sendiri."),
 	button("Buka Mineadd Studio", () => act("studio"), "main"));
 
+const notice = (kind, title, text, ...actions) => el("div", { className: "notice " + kind }, el("div", {}, el("b", {}, title), el("p", { className: "muted" }, text)), actions);
+const section = (title, more, ...content) => el("section", {}, el("div", { className: "bar" }, el("h2", {}, title), more && el("button", { className: "link", onclick: more }, "Lihat semua")), content);
+
+let popular = null;
+function loadPopular() {
+	popular = [];
+	find("mod", { sort: "downloads", tag: "adventure", limit: 6 }).then(({ hits }) => { popular = hits; if (page === "home") render(true); }).catch(() => setTimeout(() => { popular = null; }, 60000));
+}
+
 function home() {
-	const label = busy ? "Sebentar..." : state.installed ? "Main" : state.outdated ? "Perbarui" : "Pasang";
-	const play = el("button", { className: "play", disabled: busy || !state.minecraft, onclick: () => state.installed
+	if (!popular) loadPopular();
+	const label = busy ? "Sebentar..." : state.playing ? "Sedang main" : state.installed ? "Main" : state.outdated ? "Perbarui" : "Pasang";
+	const play = el("button", { className: "play", disabled: busy || !state.minecraft || state.playing, onclick: () => state.installed
 		? act("play", null, "Minecraft Launcher dibuka. Pilih profil \"Mineadd\", lalu klik Play.")
 		: act("install", null, "Mineadd terpasang. Klik Main untuk mulai.") }, icon(state.installed ? PLAY : DOWN), label);
-	const facts = [["Minecraft", "1.21.1"], ["RAM", state.memory + " GB"], ["Terakhir main", state.lastPlayed ? ago(state.lastPlayed) : "Belum pernah"]];
+	const total = state.worlds.reduce((sum, w) => sum + w.played, 0), mods = state.entries.filter(e => e.kind === "mod" && e.enabled).length;
+	const facts = [["Minecraft", "1.21.1"], ["Mod aktif", mods || "-"], ["RAM", state.memory + " GB"], ["Waktu main", total < 60 ? "-" : hours(total).replace(" dimainkan", "")], ["Terakhir main", state.playing ? "Sekarang" : state.lastPlayed ? ago(state.lastPlayed) : "Belum pernah"]];
+	const updates = state.entries.filter(updateOf);
 	return [
 		el("section", { className: "hero" }, el("h1", {}, "Mineadd"),
 			el("p", {}, "Bertahan dari gelombang monster di dungeon, lawan Gravewarden, dan saksikan ultimate Aria."),
 			el("div", { className: "launch" }, play, el("dl", { className: "facts" }, facts.map(([name, value]) => el("div", {}, el("dt", {}, name), el("dd", {}, value)))))),
 		el("div", { className: "home" },
-			!state.minecraft && el("div", { className: "notice bad" }, el("div", {}, el("b", {}, "Minecraft Java belum ditemukan"),
-				el("p", { className: "muted" }, "Pasang Minecraft Launcher, masuk dengan akunmu, buka sekali, lalu kembali ke sini."))),
-			state.downloads.length > 0 && el("section", {}, el("h2", {}, "Baru di folder Unduhan"), el("div", { className: "cards" }, state.downloads.map(downloadCard))),
-			el("section", {}, el("h2", {}, "Paketmu"), state.packs.length ? el("div", { className: "cards" }, state.packs.map(packCard)) : emptyPacks())),
+			!state.minecraft && notice("bad", "Minecraft Java belum ditemukan", "Pasang Minecraft Launcher, masuk dengan akunmu, buka sekali, lalu kembali ke sini."),
+			state.crashed && notice("bad", "Game terakhir berhenti karena crash", "Lihat laporannya untuk tahu kemungkinan penyebabnya.", button("Lihat laporan", () => showReport("crash"))),
+			updates.length > 0 && notice("", `${updates.length} pembaruan tersedia`, updates.map(e => e.name).join(", "), button("Perbarui semua", () => updates.forEach(updateEntry), "main")),
+			state.downloads.length > 0 && section("Baru di folder Unduhan", null, el("div", { className: "cards" }, state.downloads.map(downloadCard))),
+			state.worlds.length > 0 && section("World terakhir", () => go("worlds"), el("div", { className: "tiles" }, state.worlds.slice(0, 3).map(world => el("article", { className: "tile" }, worldIcon(world),
+				el("div", {}, el("h3", {}, world.name), el("p", { className: "muted" }, ago(world.time))), button("Cadangkan", () => backup(world)))))),
+			section("Paket Studio", state.packs.length ? () => go("packs") : null, state.packs.length ? el("div", { className: "cards" }, state.packs.slice(0, 3).map(packCard)) : emptyPacks()),
+			popular && popular.length > 0 && section("Mod petualangan populer", () => { browse.sort = "downloads"; Object.assign(browse, { kind: "mod", tag: "adventure", query: "" }); go("browse"); searchNow(); },
+				el("div", { className: "tiles" }, popular.map(hit => el("article", { className: "tile" }, el("button", { className: "open", onclick: () => openProject(hit.project_id, "mod") }, picture(hit.icon_url, hit.title), el("div", {}, el("h3", {}, hit.title), el("p", { className: "muted" }, number(hit.downloads) + " unduhan"))), installButton(hitItem(hit, "mod")))))),
+			notes.length > 0 && section("Catatan versi", null, el("div", { className: "notes" }, notes.slice(0, 3).map(n => el("article", {}, el("h3", {}, n.title), el("ul", {}, n.points.map(p => el("li", {}, p)))))))),
 	];
 }
 
 function packs() {
 	const match = p => p.ns.includes(search.toLowerCase());
 	const list = state.packs.filter(match);
-	const input = el("input", { className: "search", id: "search", type: "search", placeholder: "Cari paket", value: search, "aria-label": "Cari paket", oninput: e => { search = e.target.value; render(true); } });
 	return el("div", { className: "page" },
-		el("div", { className: "top" }, el("h1", {}, "Paket"), state.packs.length > 0 && input, button("Pilih file...", () => act("browse", null, added))),
+		el("div", { className: "top" }, el("h1", {}, "Paket Studio"), state.packs.length > 5 && searchBox("Cari paket"), button("Pilih file...", () => act("browse", null, added))),
 		state.downloads.length > 0 && el("section", { style: "margin-bottom:32px" }, el("h2", {}, "Baru di folder Unduhan"), el("div", { className: "cards" }, state.downloads.map(downloadCard))),
 		state.packs.length > 0 && el("h2", {}, "Terpasang"),
 		!state.packs.length ? emptyPacks() : list.length ? el("div", { className: "cards" }, list.map(packCard)) : el("p", { className: "muted" }, `Tidak ada paket bernama "${search}".`));
@@ -277,15 +311,9 @@ function packDetail(pack) {
 }
 
 function shots() {
-	const open = shot => {
-		const dialog = $("dialog");
-		dialog.className = "photo";
-		dialog.replaceChildren(el("img", { alt: shot.name, src: "layar/" + encodeURIComponent(shot.name), onclick: () => dialog.close() }));
-		dialog.showModal();
-	};
 	return el("div", { className: "page" },
 		el("div", { className: "top" }, el("h1", {}, "Galeri"), state.shots.length > 0 && button("Buka folder", () => act("folder", "screenshots"))),
-		state.shots.length ? el("div", { className: "shots" }, state.shots.map(shot => el("button", { title: ago(shot.time), onclick: () => open(shot) }, el("img", { loading: "lazy", alt: shot.name, src: "layar/" + encodeURIComponent(shot.name) }))))
+		state.shots.length ? el("div", { className: "shots" }, state.shots.map(shot => el("button", { title: ago(shot.time), onclick: () => photo("layar/" + encodeURIComponent(shot.name), shot.name) }, el("img", { loading: "lazy", alt: shot.name, src: "layar/" + encodeURIComponent(shot.name) }))))
 			: el("div", { className: "empty" }, el("h2", {}, "Belum ada screenshot"), el("p", { className: "muted" }, "Tekan F2 di dalam game. Gambarnya muncul di sini.")));
 }
 
@@ -303,16 +331,34 @@ function settings() {
 			el("div", { className: "side" }, button("Buat pintasan", () => act("shortcut", null, "Pintasan Mineadd ada di Desktop dan menu Start.")))),
 		el("section", { className: "setting" }, el("h2", {}, "Pasang ulang"), el("p", {}, "Kalau game tidak mau terbuka. World, paket, dan setelanmu tidak berubah."),
 			el("div", { className: "side" }, button("Pasang ulang", () => act("install", null, "Mineadd sudah dipasang ulang.")))),
-		el("section", { className: "setting" }, el("h2", {}, "Folder"), el("p", {}, "Tidak perlu dibuka untuk main. Berguna untuk mencadangkan world atau menambah mod lain."),
+		el("section", { className: "setting" }, el("h2", {}, "Laporan"), el("p", {}, "Kalau game bermasalah, salin laporannya dan kirim ke Claude."),
+			el("div", { className: "side" }, state.hasReport && button("Crash terakhir", () => showReport("crash")), button("Catatan game", () => showReport("log")))),
+		el("section", { className: "setting" }, el("h2", {}, "Folder"), el("p", {}, "Tidak perlu dibuka untuk main."),
 			el("div", { className: "side" }, folder("World", "saves"), folder("Mod", "mods"), folder("Semua", null))),
-		el("section", { className: "setting" }, el("h2", {}, "Tentang"), el("p", {}, `Mod ${state.version}, aplikasi ${state.app}. Tidak berafiliasi dengan Mojang atau Microsoft. Memakai Fabric, GeckoLib, dan Microsoft WebView2.`),
-			el("div", { className: "side" }, button("Lisensi WebView2", async () => {
+		el("section", { className: "setting" }, el("h2", {}, "Tentang"), el("p", {}, `Mod ${state.version}, aplikasi ${state.app}. Tidak berafiliasi dengan Mojang, Microsoft, atau Modrinth. Memakai Fabric, GeckoLib, dan Microsoft WebView2.`),
+			el("div", { className: "side" }, button("Cari pembaruan", () => checkUpdate(true)), button("Lisensi WebView2", async () => {
 				license.textContent = await (await fetch("lisensi-webview2.txt")).text();
 				license.hidden = !license.hidden;
 			}))), license);
 }
 
+/** Pembaruan aplikasi. Tanpa internet atau tanpa rilis baru, tidak ada yang ditampilkan kecuali diminta. */
+async function checkUpdate(asked) {
+	try {
+		update = await ask("check-update");
+		if (asked && !update) toast("Aplikasi sudah versi terbaru.");
+	} catch (error) {
+		if (asked) toast(error.message, true);
+	}
+	const bar = $("update");
+	bar.hidden = !update;
+	if (update) bar.replaceChildren(el("b", {}, "Versi " + update.version + " tersedia"), button("Perbarui aplikasi", async () => {
+		if (await confirmed("Perbarui ke versi " + update.version + "?", (update.notes ? update.notes.slice(0, 400) + "\n\n" : "") + "Aplikasi akan menutup dan terbuka lagi sendiri.", "Perbarui", "main")) act("update");
+	}, "main"));
+}
+
 function go(next, key = null) {
+	search = "";
 	page = next;
 	detail = key;
 	render(true);
@@ -329,16 +375,18 @@ function render(force = false) {
 	const main = $("main"), scroll = main.scrollTop;
 	spinning = [];
 	const pack = page === "packs" && state.packs.find(p => p.key === detail);
-	main.replaceChildren(...[pack ? packDetail(pack) : { home, packs, shots, settings }[page]()].flat());
+	main.replaceChildren(...[pack ? packDetail(pack) : { home, packs, shots, settings, browse: browsePage, project: projectPage, worlds: worldsPage, mods: libraryPage, textures: libraryPage, shaders: libraryPage }[page]()].flat().filter(Boolean));
 	main.scrollTop = scroll;
 	if (typeof typing === "number") { $("search").focus(); $("search").setSelectionRange(typing, typing); }
 	for (const b of document.querySelectorAll("nav [data-page]")) {
-		b.classList.toggle("on", b.dataset.page === page);
-		b.setAttribute("aria-current", b.dataset.page === page ? "page" : "false");
+		const on = b.dataset.page === (page === "project" ? detail.from : page), count = { packs: state.downloads.length, mods: updatesOf("mod").length, textures: updatesOf("resourcepack").length, shaders: updatesOf("shader").length }[b.dataset.page];
+		b.classList.toggle("on", on);
+		b.setAttribute("aria-current", on ? "page" : "false");
+		const badge = b.querySelector("i");
+		if (badge) { badge.hidden = !count; badge.textContent = count; }
 	}
-	$("badge").hidden = !state.downloads.length;
-	$("badge").textContent = state.downloads.length;
-	$("versions").textContent = "Mod " + state.version;
+	$("versions").textContent = `Mod ${state.version} · Aplikasi ${state.app}`;
+	drawQueue();
 }
 
 // ---------- mulai ----------
@@ -359,3 +407,7 @@ addEventListener("drop", e => {
 });
 
 ask("state").catch(error => toast(error.message, true));
+fetch("notes.json").then(r => r.json()).then(list => { notes = list; render(true); });
+checkUpdate(false);
+// Menangkap game yang dibuka atau ditutup, world baru, dan unduhan baru tanpa perlu diklik.
+setInterval(() => { if (!document.hidden && !busy) ask("state").catch(() => {}); }, 5000);

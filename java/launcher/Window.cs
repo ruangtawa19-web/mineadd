@@ -15,7 +15,8 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Mineadd")]
 [assembly: AssemblyProduct("Mineadd")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Mineadd {
 	/// <summary>
@@ -27,7 +28,11 @@ namespace Mineadd {
 		const string StudioUrl = "https://claude.ai/artifact/Fq2Diuq6bPJpWzHGYYUDXY";
 		static readonly Color Back = Color.FromArgb(16, 14, 21);
 
+		const string UpdateFeed = "https://api.github.com/repos/ruangtawa19-web/mineadd/releases/latest";
+
 		readonly Core core;
+		readonly Library library;
+		Net.Release update;
 		readonly WebView2 view = new WebView2();
 		readonly object working = new object();
 		/// <summary>Paket yang sedang ditampilkan, supaya halaman hanya bisa meminta file dari daftar ini.</summary>
@@ -35,11 +40,12 @@ namespace Mineadd {
 
 		public Window(Core core) {
 			this.core = core;
+			library = new Library(core.Game);
 			Text = "Mineadd";
 			AutoScaleDimensions = new SizeF(96, 96);
 			AutoScaleMode = AutoScaleMode.Dpi;
-			ClientSize = new Size(1120, 720);
-			MinimumSize = new Size(900, 600);
+			ClientSize = new Size(1200, 760);
+			MinimumSize = new Size(960, 620);
 			StartPosition = FormStartPosition.CenterScreen;
 			BackColor = Back;
 			Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -59,7 +65,7 @@ namespace Mineadd {
 				web.Settings.AreBrowserAcceleratorKeysEnabled = false;
 				web.Settings.IsStatusBarEnabled = false;
 				web.Settings.IsZoomControlEnabled = false;
-				web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+				web.AddWebResourceRequestedFilter(Host + "*", CoreWebView2WebResourceContext.All);
 				web.WebResourceRequested += (s, e) => {
 					try {
 						Serve(environment, e);
@@ -117,6 +123,12 @@ namespace Mineadd {
 				string file = Shots().FirstOrDefault(f => Path.GetFileName(f) == parts[1]);
 				return file == null ? null : File.ReadAllBytes(file);
 			}
+			if (parts[0] == "ikon" && parts.Length == 3) {
+				return library.IconOf(parts[1], parts[2]);
+			}
+			if (parts[0] == "dunia" && parts.Length == 2) {
+				return library.WorldIcon(parts[1]);
+			}
 			return Core.Resource(path);
 		}
 
@@ -149,6 +161,10 @@ namespace Mineadd {
 					action = "add";
 				}
 				reply["result"] = await Task.Run(() => {
+					// Unduhan bisa lama dan tidak menyentuh paket Studio, jadi tidak ikut mengantre.
+					if (action == "download" || action == "check-update" || action == "report") {
+						return Slow(action, value, message["id"]);
+					}
 					lock (working) {
 						return Run(action, value, dropped);
 					}
@@ -167,6 +183,35 @@ namespace Mineadd {
 				}
 			}
 			Post(reply);
+		}
+
+		object Slow(string action, object value, object id) {
+			if (action == "check-update") {
+				update = Net.FindUpdate(UpdateFeed, Assembly.GetExecutingAssembly().GetName().Version);
+				return update == null ? null : new { version = update.Version, notes = update.Notes };
+			}
+			if (action == "report") {
+				return library.ReadReport("crash".Equals(value));
+			}
+			var file = (Dictionary<string, object>) value;
+			Net.DownloadContent(library, (string) file["kind"], (string) file["url"], (string) file["name"], (string) file["sha512"], (string) file["replaces"], Reporter(id));
+			if ((bool) file["enable"]) {
+				library.SetEnabled((string) file["kind"], (string) file["name"], true);
+			}
+			return null;
+		}
+
+		/// <summary>Kemajuan dikirim paling sering sepuluh kali per detik, supaya halamannya tidak kebanjiran.</summary>
+		Action<long, long> Reporter(object id) {
+			var clock = Stopwatch.StartNew();
+			long last = -1000;
+			return (done, total) => {
+				if (clock.ElapsedMilliseconds - last < 100) {
+					return;
+				}
+				last = clock.ElapsedMilliseconds;
+				BeginInvoke(new Action(() => Post(new { progress = id, done, total })));
+			};
 		}
 
 		object Run(string action, object value, List<string> files) {
@@ -205,8 +250,43 @@ namespace Mineadd {
 				case "studio":
 					Process.Start(StudioUrl);
 					return null;
+				case "link":
+					var link = new Uri((string) value);
+					if (link.Scheme != "https" && link.Scheme != "http") {
+						throw new UserException("Tautan ini tidak bisa dibuka.");
+					}
+					Process.Start(link.AbsoluteUri);
+					return null;
+				case "entry-on":
+				case "entry-off":
+				case "entry-delete":
+					var entry = (Dictionary<string, object>) value;
+					if (action == "entry-delete") {
+						library.Delete((string) entry["kind"], (string) entry["file"]);
+					} else {
+						library.SetEnabled((string) entry["kind"], (string) entry["file"], action == "entry-on");
+					}
+					return null;
+				case "world-backup":
+					return library.Backup((string) value);
+				case "world-delete":
+					library.DeleteWorld((string) value);
+					return null;
+				case "backup-restore":
+					return library.Restore((string) value);
+				case "backup-delete":
+					library.DeleteBackup((string) value);
+					return null;
+				case "update":
+					if (update == null) {
+						throw new UserException("Aplikasi sudah versi terbaru.");
+					}
+					Net.Replace(update, Application.ExecutablePath, (done, total) => {});
+					Process.Start(Application.ExecutablePath);
+					BeginInvoke(new Action(Close));
+					return null;
 				case "folder":
-					string folder = value == null ? core.Game : Path.Combine(core.Game, new[] { "mineadd-studio", "mods", "saves", "screenshots" }.First(value.Equals));
+					string folder = value == null ? core.Game : Path.Combine(core.Game, new[] { "mineadd-studio", "mods", "saves", "screenshots", "resourcepacks", "shaderpacks", "backups" }.First(value.Equals));
 					Directory.CreateDirectory(folder);
 					Process.Start(folder);
 					return null;
@@ -244,6 +324,14 @@ namespace Mineadd {
 				lastPlayed = core.LastPlayed == null ? null : core.LastPlayed.Value.ToString("o"),
 				packs = have.Select(p => Describe(p.Namespace, p)).ToList(),
 				downloads = found.Select(p => Describe("unduhan-" + p.Namespace, p)).ToList(),
+				playing = library.Playing,
+				crashed = library.Crashed,
+				hasReport = library.LastCrash != null,
+				entries = Library.Folders.Keys.SelectMany(library.Entries).Select(e => new { kind = e.Kind, file = e.File, id = e.Id, name = e.Name, version = e.Version,
+					description = e.Description, icon = e.Icon != null, sha512 = e.Sha512, enabled = e.Enabled, required = e.Required }).ToList(),
+				worlds = library.Worlds().Select(w => new { folder = w.Folder, name = w.Name, mode = w.Mode, hardcore = w.Hardcore, icon = w.HasIcon, size = w.Size,
+					played = w.PlaySeconds, time = w.LastPlayed.ToString("o") }).ToList(),
+				backups = library.BackupFiles().Select(f => new { name = f.Name, size = f.Length, time = f.LastWriteTimeUtc.ToString("o") }).ToList(),
 				shots = Shots().Select(f => new { name = Path.GetFileName(f), time = File.GetLastWriteTimeUtc(f).ToString("o") }).ToList(),
 			};
 		}
@@ -337,6 +425,11 @@ namespace Mineadd {
 					Process.Start("https://developer.microsoft.com/microsoft-edge/webview2");
 				}
 				return;
+			}
+			// Sisa pembaruan sebelumnya. Gagal kalau versi lamanya belum benar-benar tertutup; dicoba lagi lain kali.
+			try {
+				File.Delete(Application.ExecutablePath + ".lama");
+			} catch (Exception) {
 			}
 			Application.Run(new Window(new Core(
 				Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

@@ -25,7 +25,9 @@ Yang belum: sihir mob, resep grid 5x5/7x7, partikel, suara, NPC, dan efek tongka
 
 ## Pasang
 
-**Windows:** jalankan `Mineadd.exe`, klik **Pasang**, lalu **Main**. Aplikasi ini memasang Fabric, Fabric API, dan mod ke folder game terpisah (`%appdata%\.mineadd`), lalu menambah profil "Mineadd" di Minecraft Launcher. Paket Studio di folder Unduhan muncul di sana dan dipasang dengan satu klik. Di sana juga ada isi tiap paket dengan model mob 3D, tombol untuk mematikan paket, galeri screenshot, dan pengaturan RAM. Tampilannya (`launcher/ui`) memakai WebView2, yang sudah ada di Windows 11 dan hampir semua Windows 10.
+**Windows:** jalankan `Mineadd.exe`, klik **Pasang**, lalu **Main**. Aplikasi ini memasang Fabric, Fabric API, dan mod ke folder game terpisah (`%appdata%\.mineadd`), lalu menambah profil "Mineadd" di Minecraft Launcher. Paket Studio di folder Unduhan muncul di sana dan dipasang dengan satu klik. Di sana juga ada katalog mod, tekstur, dan shader dari Modrinth, pengelola mod yang terpasang, cadangan world, galeri, laporan crash, dan pengaturan RAM. Tampilannya (`launcher/ui`) memakai WebView2, yang sudah ada di Windows 11 dan hampir semua Windows 10.
+
+Aplikasi yang terpasang memperbarui dirinya dari GitHub Releases. Rilis dibuat otomatis saat `AssemblyVersion` di `launcher/Window.cs` naik dan perubahannya masuk ke `main`; catatannya diambil dari `launcher/ui/notes.json`.
 
 **Manual:** pasang Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 1.21.1, Java 21, lalu taruh `mineadd-fabric-1.21.1-*.jar` dan Fabric API di folder `mods`. GeckoLib sudah ada di dalam jar.
 

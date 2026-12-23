@@ -309,6 +309,26 @@ namespace Mineadd {
 			return content.TryGetValue(key, out list) && list is ICollection ? ((ICollection) list).Count : 0;
 		}
 
+		static readonly Dictionary<string, Pack> Known = new Dictionary<string, Pack>();
+
+		/// <summary>Daftar dibaca ulang tiap beberapa detik, jadi file yang tidak berubah tidak dibuka lagi. null = bukan paket.</summary>
+		static Pack Remembered(string file) {
+			var info = new FileInfo(file);
+			string key = file + "|" + info.LastWriteTimeUtc.Ticks + "|" + info.Length;
+			lock (Known) {
+				Pack pack;
+				if (!Known.TryGetValue(key, out pack)) {
+					try {
+						pack = Inspect(file);
+					} catch (UserException) {
+						pack = null;
+					}
+					Known[key] = pack;
+				}
+				return pack == null ? null : new Pack { File = pack.File, Namespace = pack.Namespace, Root = pack.Root, Items = pack.Items, Mobs = pack.Mobs };
+			}
+		}
+
 		static IEnumerable<Pack> Scan(string folder) {
 			if (!Directory.Exists(folder)) {
 				yield break;
@@ -316,7 +336,7 @@ namespace Mineadd {
 			foreach (string file in Directory.GetFiles(folder, "*.zip").OrderByDescending(File.GetLastWriteTimeUtc)) {
 				Pack pack = null;
 				try {
-					pack = Inspect(file);
+					pack = Remembered(file);
 				} catch (Exception) {
 					// Bukan paket Studio, atau sedang diunduh. Tidak ditampilkan.
 				}
