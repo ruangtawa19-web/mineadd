@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -19,12 +20,13 @@ namespace Mineadd {
 	public class Pack {
 		public string File;
 		public string Namespace;
+		/// <summary>Folder pembungkus di dalam .zip, "" kalau tidak ada.</summary>
+		public string Root;
 		public int Items;
 		public int Mobs;
 		/// <summary>Baru dipasang saat Minecraft masih terbuka, aktif setelah game dibuka lagi.</summary>
 		public bool Waiting;
-
-		public string Summary { get { return Items + " item, " + Mobs + " mob"; } }
+		public bool Enabled = true;
 	}
 
 	/// <summary>
@@ -35,7 +37,7 @@ namespace Mineadd {
 	public class Core {
 		const string ProfileId = "mineadd";
 		static readonly string[] ProfileFiles = { "launcher_profiles.json", "launcher_profiles_microsoft_store.json" };
-		static readonly Regex Content = new Regex(@"^(?:[^/]+/)?data/([a-z0-9_.-]+)/mineadd/content\.json$");
+		static readonly Regex Content = new Regex(@"^([^/]+/)?data/([a-z0-9_.-]+)/mineadd/content\.json$");
 		const int MaxContent = 32 * 1024 * 1024;
 
 		readonly string minecraft;
@@ -51,6 +53,9 @@ namespace Mineadd {
 		string Mods { get { return Path.Combine(Game, "mods"); } }
 		string Packs { get { return Path.Combine(Game, "mineadd-studio"); } }
 		string Waiting { get { return Path.Combine(Packs, ".baru"); } }
+		/// <summary>Mod melewati folder yang namanya diawali titik, jadi paket di sini tidak dimuat.</summary>
+		string Disabled { get { return Path.Combine(Packs, ".nonaktif"); } }
+		public string Screenshots { get { return Path.Combine(Game, "screenshots"); } }
 
 		// ---------- mod ----------
 
@@ -58,7 +63,7 @@ namespace Mineadd {
 			get { return Assembly.GetExecutingAssembly().GetManifestResourceNames().Where(n => n.EndsWith(".jar")); }
 		}
 
-		static byte[] Resource(string name) {
+		public static byte[] Resource(string name) {
 			using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
 			using (var m = new MemoryStream()) {
 				s.CopyTo(m);
@@ -149,6 +154,9 @@ namespace Mineadd {
 			if (!profile.ContainsKey("created")) {
 				profile["created"] = now;
 			}
+			if (!profile.ContainsKey("javaArgs")) {
+				profile["javaArgs"] = DefaultJavaArgs.Replace("-Xmx2G", "-Xmx" + SuggestedMemory + "G");
+			}
 			profile["name"] = "Mineadd";
 			profile["type"] = "custom";
 			profile["icon"] = "data:image/png;base64," + Convert.ToBase64String(Resource("icon.png"));
@@ -156,11 +164,97 @@ namespace Mineadd {
 			profile["lastUsed"] = now; // supaya langsung terpilih di launcher
 			profile["lastVersionId"] = version;
 
+			Save(file, root);
+		}
+
+		static void Save(string file, Dictionary<string, object> root) {
 			string temp = file + ".mineadd-baru";
 			File.WriteAllText(temp, Json().Serialize(root), new UTF8Encoding(false));
 			File.Copy(file, file + ".mineadd-cadangan", true);
 			File.Copy(temp, file, true);
 			File.Delete(temp);
+		}
+
+		// ---------- memori ----------
+
+		// Argumen bawaan Minecraft Launcher. Mengisi javaArgs menggantikan semuanya, jadi harus ditulis lengkap.
+		const string DefaultJavaArgs = "-Xmx2G -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M";
+		static readonly Regex MaxHeap = new Regex(@"(?<!\S)-Xmx(\d+)([gGmM])(?!\S)");
+
+		[StructLayout(LayoutKind.Sequential)]
+		class MemoryStatus {
+			public uint Length = 64;
+			public uint Load;
+			public ulong TotalPhysical, AvailPhysical, TotalPage, AvailPage, TotalVirtual, AvailVirtual, AvailExtended;
+		}
+
+		[DllImport("kernel32.dll")]
+		static extern bool GlobalMemoryStatusEx([In, Out] MemoryStatus status);
+
+		/// <summary>RAM komputer dalam GB, dibulatkan karena sebagian selalu dipakai perangkat keras.</summary>
+		public static int TotalMemory {
+			get {
+				try {
+					var status = new MemoryStatus();
+					if (GlobalMemoryStatusEx(status)) {
+						return (int) Math.Round(status.TotalPhysical / 1073741824.0);
+					}
+				} catch (Exception) {
+					// Bukan Windows (tes di Linux).
+				}
+				return 8;
+			}
+		}
+
+		public static int SuggestedMemory { get { return TotalMemory >= 8 ? 4 : 2; } }
+
+		/// <summary>Sisakan RAM untuk Windows, supaya game tidak malah tersendat.</summary>
+		public static int MaxMemory { get { return Math.Max(2, Math.Min(16, TotalMemory - 3)); } }
+
+		public int Memory {
+			get {
+				foreach (string file in ExistingProfiles()) {
+					try {
+						object args;
+						if (Child(Child(Parse(File.ReadAllText(file)), "profiles"), ProfileId).TryGetValue("javaArgs", out args)) {
+							Match m = MaxHeap.Match((string) args);
+							if (m.Success) {
+								int size = int.Parse(m.Groups[1].Value);
+								return m.Groups[2].Value.ToLowerInvariant() == "g" ? size : Math.Max(1, size / 1024);
+							}
+						}
+						return 2;
+					} catch (Exception) {
+						// Tidak terbaca: anggap bawaan.
+					}
+				}
+				return SuggestedMemory;
+			}
+		}
+
+		public void SetMemory(int gigabytes) {
+			if (gigabytes < 2 || gigabytes > MaxMemory) {
+				throw new UserException("RAM harus antara 2 dan " + MaxMemory + " GB.");
+			}
+			if (!IsInstalled) {
+				throw new UserException("Pasang Mineadd dulu, baru atur RAM.");
+			}
+			foreach (var p in ExistingProfiles().ToDictionary(f => f, ReadProfiles)) {
+				var profile = Child(Child(p.Value, "profiles"), ProfileId);
+				object old;
+				string args = profile.TryGetValue("javaArgs", out old) && old is string ? (string) old : DefaultJavaArgs;
+				string heap = "-Xmx" + gigabytes + "G";
+				profile["javaArgs"] = MaxHeap.IsMatch(args) ? MaxHeap.Replace(args, heap) : (heap + " " + args).Trim();
+				Save(p.Key, p.Value);
+			}
+		}
+
+		/// <summary>Kapan game terakhir dibuka lewat profil Mineadd, dilihat dari log-nya.</summary>
+		public DateTime? LastPlayed {
+			get {
+				string log = Path.Combine(Game, "logs", "latest.log");
+				return File.Exists(log) ? File.GetLastWriteTimeUtc(log) : (DateTime?) null;
+			}
 		}
 
 		/// <summary>Membuat objeknya kalau belum ada.</summary>
@@ -189,7 +283,7 @@ namespace Mineadd {
 				using (ZipArchive zip = ZipFile.OpenRead(file)) {
 					var found = zip.Entries.Select(e => new { Entry = e, Match = Content.Match(e.FullName.Replace('\\', '/')) })
 						.Where(x => x.Match.Success).ToList();
-					if (found.Count != 1 || found[0].Match.Groups[1].Value == "minecraft") {
+					if (found.Count != 1 || found[0].Match.Groups[2].Value == "minecraft") {
 						throw new UserException("Ini bukan paket Mineadd Studio. Pakai file dari tombol \"Unduh paket Java\" di Studio.");
 					}
 					if (found[0].Entry.Length > MaxContent) {
@@ -197,7 +291,7 @@ namespace Mineadd {
 					}
 					using (var reader = new StreamReader(found[0].Entry.Open(), Encoding.UTF8)) {
 						var content = Parse(reader.ReadToEnd());
-						return new Pack { File = file, Namespace = found[0].Match.Groups[1].Value, Items = Count(content, "items"), Mobs = Count(content, "mobs") };
+						return new Pack { File = file, Namespace = found[0].Match.Groups[2].Value, Root = found[0].Match.Groups[1].Value, Items = Count(content, "items"), Mobs = Count(content, "mobs") };
 					}
 				}
 			} catch (InvalidDataException) {
@@ -235,7 +329,10 @@ namespace Mineadd {
 		public List<Pack> Installed() {
 			var waiting = Scan(Waiting).ToList();
 			waiting.ForEach(p => p.Waiting = true);
-			return waiting.Concat(Scan(Packs).Where(p => waiting.All(w => w.Namespace != p.Namespace))).ToList();
+			var disabled = Scan(Disabled).ToList();
+			disabled.ForEach(p => p.Enabled = false);
+			// Urutan abjad, supaya kartunya tidak berpindah saat dimatikan atau diganti.
+			return waiting.Concat(Scan(Packs)).Concat(disabled).GroupBy(p => p.Namespace).Select(g => g.First()).OrderBy(p => p.Namespace, StringComparer.Ordinal).ToList();
 		}
 
 		/// <summary>Paket di folder Unduhan yang belum dipasang. Untuk tiap proyek hanya yang terbaru.</summary>
@@ -260,6 +357,7 @@ namespace Mineadd {
 				foreach (Pack old in Scan(Packs).Where(p => p.Namespace == pack.Namespace).ToList()) {
 					Retire(old.File);
 				}
+				DropDisabled(pack.Namespace);
 				File.Move(temp, Path.Combine(Packs, name));
 				if (File.Exists(Path.Combine(Waiting, name))) {
 					File.Delete(Path.Combine(Waiting, name));
@@ -270,17 +368,60 @@ namespace Mineadd {
 				Directory.CreateDirectory(Waiting);
 				File.Copy(temp, Path.Combine(Waiting, name), true);
 				File.Delete(temp);
+				DropDisabled(pack.Namespace);
 				return true;
 			}
 		}
 
 		public void Remove(Pack pack) {
 			try {
-				foreach (Pack p in Scan(Waiting).Concat(Scan(Packs)).Where(p => p.Namespace == pack.Namespace).ToList()) {
+				foreach (Pack p in Scan(Waiting).Concat(Scan(Packs)).Concat(Scan(Disabled)).Where(p => p.Namespace == pack.Namespace).ToList()) {
 					Retire(p.File);
 				}
 			} catch (IOException e) {
 				throw new UserException("Paket sedang dipakai. Tutup Minecraft dulu, lalu coba lagi.", e);
+			}
+		}
+
+		/// <summary>Paket yang dimatikan tetap tersimpan utuh dan bisa dinyalakan lagi.</summary>
+		public void SetEnabled(Pack pack, bool enabled) {
+			if (pack.Enabled == enabled) {
+				return;
+			}
+			if (pack.Waiting) {
+				throw new UserException("Paket ini belum aktif. Buka Minecraft sekali dulu, lalu matikan.");
+			}
+			try {
+				string folder = enabled ? Packs : Disabled;
+				Directory.CreateDirectory(folder);
+				string target = Path.Combine(folder, "studio-" + pack.Namespace + ".zip");
+				if (File.Exists(target)) {
+					Retire(target);
+				}
+				File.Move(pack.File, target);
+			} catch (IOException e) {
+				throw new UserException("Paket sedang dipakai. Tutup Minecraft dulu, lalu coba lagi.", e);
+			}
+		}
+
+		void DropDisabled(string ns) {
+			foreach (Pack p in Scan(Disabled).Where(p => p.Namespace == ns).ToList()) {
+				Retire(p.File);
+			}
+		}
+
+		/// <returns>null kalau tidak ada di dalam paket</returns>
+		public static byte[] ReadEntry(Pack pack, string path) {
+			using (ZipArchive zip = ZipFile.OpenRead(pack.File)) {
+				ZipArchiveEntry entry = zip.GetEntry(pack.Root + path);
+				if (entry == null || entry.Length > MaxContent) {
+					return null;
+				}
+				using (Stream s = entry.Open())
+				using (var m = new MemoryStream()) {
+					s.CopyTo(m);
+					return m.ToArray();
+				}
 			}
 		}
 

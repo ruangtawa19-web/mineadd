@@ -1,0 +1,101 @@
+// Memakai Mineadd.exe seperti pemain, di Windows sungguhan (dijalankan GitHub Actions). Butuh playwright-core.
+import { chromium } from "playwright-core";
+import { execFileSync, spawn } from "node:child_process";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const minecraft = path.join(process.env.APPDATA, ".minecraft"), game = path.join(process.env.APPDATA, ".mineadd");
+const profiles = path.join(minecraft, "launcher_profiles.json"), packs = path.join(game, "mineadd-studio");
+const downloads = path.join(os.homedir(), "Downloads"), pack = path.resolve("tes-studio.zip");
+fs.mkdirSync(minecraft, { recursive: true });
+fs.mkdirSync(downloads, { recursive: true });
+fs.mkdirSync("layar", { recursive: true });
+fs.writeFileSync(profiles, '{"profiles":{},"settings":{},"version":3}');
+fs.copyFileSync(pack, path.join(downloads, "mineadd-java.zip"));
+
+const app = spawn(path.resolve("Mineadd.exe"), { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" } });
+let browser;
+try {
+	for (let i = 0; !browser; i++) {
+		await new Promise(resolve => setTimeout(resolve, 1000));
+		browser = await chromium.connectOverCDP("http://127.0.0.1:9222").catch(error => { if (i > 30) throw error; });
+	}
+	const page = browser.contexts()[0].pages()[0];
+	page.setDefaultTimeout(15000);
+	const problems = [];
+	page.on("pageerror", error => problems.push(error.message));
+	const shot = name => page.screenshot({ path: `layar/${name}.png` });
+	const says = text => page.locator(".toast", { hasText: text }).last().waitFor();
+	const main = page.locator("main");
+
+	await main.getByText("Baru di folder Unduhan").waitFor();
+	await page.waitForTimeout(1500);
+	await shot("1-awal");
+	await page.locator(".play", { hasText: "Pasang" }).click();
+	await says("Mineadd terpasang");
+	await page.locator(".play", { hasText: "Main" }).waitFor();
+	assert.equal(fs.readdirSync(path.join(game, "mods")).length, 2);
+	const profile = () => JSON.parse(fs.readFileSync(profiles, "utf8")).profiles.mineadd;
+	assert.equal(profile().gameDir, game);
+
+	await page.locator(".card .button", { hasText: "Pasang" }).click();
+	await says('Paket "tesstudio" terpasang');
+	assert.ok(fs.existsSync(path.join(packs, "studio-tesstudio.zip")));
+	await page.waitForTimeout(6000); // pesan hilang dulu
+	await shot("2-terpasang");
+
+	await page.locator("[data-page=packs]").click();
+	await page.locator(".switch").click();
+	await page.locator("dialog .danger").click();
+	await says("Paket dimatikan");
+	assert.ok(!fs.existsSync(path.join(packs, "studio-tesstudio.zip")));
+	await page.locator(".switch[aria-checked=false]").click();
+	await says("Paket dinyalakan");
+	assert.ok(fs.existsSync(path.join(packs, "studio-tesstudio.zip")));
+	await page.locator(".card .art").click();
+	await main.getByText("Naga Es").waitFor();
+	await page.waitForTimeout(6000);
+	assert.ok(await page.locator(".mob canvas").first().evaluate(c => c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(v => v)), "model mob kosong");
+	await shot("3-isi-paket");
+
+	await page.locator(".top .button", { hasText: "Hapus" }).click();
+	await page.locator("dialog .danger").click();
+	await says("Paket dihapus");
+	assert.ok(!fs.existsSync(path.join(packs, "studio-tesstudio.zip")));
+
+	// Seperti menyeret file ke jendela: halaman menerima File, aplikasi mencari letak aslinya.
+	const input = await page.evaluateHandle(() => document.body.appendChild(Object.assign(document.createElement("input"), { type: "file", id: "tes" })));
+	await input.asElement().setInputFiles(pack);
+	await page.evaluate(() => act("add", null, added, [...document.getElementById("tes").files]));
+	assert.ok(fs.existsSync(path.join(packs, "studio-tesstudio.zip")), "seret file gagal");
+	await page.evaluate(() => document.getElementById("tes").remove());
+
+	await page.locator("[data-page=settings]").click();
+	await page.locator("input[type=range]").fill("3");
+	await says("RAM diatur ke 3 GB");
+	assert.match(profile().javaArgs, /^-Xmx3G .*G1GC/);
+	await page.locator(".button", { hasText: "Buat pintasan" }).click();
+	await says("Pintasan Mineadd");
+	assert.ok(fs.existsSync(path.join(os.homedir(), "Desktop", "Mineadd.lnk")));
+	await page.waitForTimeout(6000);
+	await shot("4-pengaturan");
+	await page.locator("[data-page=home]").click();
+	await page.waitForTimeout(1000);
+	execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+		$area = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $image = New-Object Drawing.Bitmap $area.Width, $area.Height
+		[Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size); $image.Save("$pwd\\layar\\5-desktop.png")`]);
+	assert.deepEqual(problems, []);
+	console.log("lulus: semua langkah di jendela asli");
+} catch (error) {
+	if (browser) {
+		const page = browser.contexts()[0].pages()[0];
+		await page.screenshot({ path: "layar/gagal.png" });
+		console.log(await page.locator("body").innerText());
+	}
+	throw error;
+} finally {
+	app.kill();
+}
+process.exit(0);

@@ -53,6 +53,12 @@ namespace Mineadd {
 					&& (int) json["version"] == 3 && (bool) ((Dictionary<string, object>) json["settings"])["keepLauncherOpen"], "profil lain tetap utuh");
 				var added = (Dictionary<string, object>) all["mineadd"];
 				Check((string) added["gameDir"] == core.Game && File.Exists(Path.Combine(minecraft, "versions", (string) added["lastVersionId"], added["lastVersionId"] + ".json")), "profil Mineadd benar");
+				Check(core.Memory == Core.SuggestedMemory, "RAM awal sesuai komputer");
+				core.SetMemory(2);
+				Check(core.Memory == 2 && core.IsInstalled && File.ReadAllText(profiles).Contains("-Xmx4G") && File.ReadAllText(profiles).Contains("G1GC"), "RAM bisa diubah, argumen lain dan profil lain tetap");
+				Check(Refused(() => core.SetMemory(500)), "RAM di luar batas ditolak");
+				core.Install();
+				Check(core.Memory == 2, "memasang ulang tidak mengembalikan RAM");
 
 				File.Copy(args[0], Path.Combine(downloads, "paket (1).zip"));
 				File.WriteAllText(Path.Combine(downloads, "bukan.zip"), "bukan zip");
@@ -61,6 +67,13 @@ namespace Mineadd {
 				core.Add(args[0]);
 				Check(core.Installed().Count == 1, "memasang ulang mengganti, tidak menumpuk");
 				Check(Refused(() => core.Add(Path.Combine(downloads, "bukan.zip"))), "file rusak ditolak");
+				Check(Core.ReadEntry(core.Installed()[0], "data/tesstudio/mineadd/content.json") != null && Core.ReadEntry(core.Installed()[0], "tidak/ada") == null, "isi paket bisa dibaca");
+
+				core.SetEnabled(core.Installed()[0], false);
+				Check(!core.Installed().Single().Enabled && Directory.GetFiles(Path.Combine(core.Game, "mineadd-studio"), "*.zip").Length == 0 && core.Downloaded().Count == 0, "paket dimatikan");
+				core.SetEnabled(core.Installed()[0], true);
+				Check(core.Installed().Single().Enabled, "paket dinyalakan lagi");
+
 				core.Remove(core.Installed()[0]);
 				Check(core.Installed().Count == 0 && Directory.GetFiles(Path.Combine(core.Game, "mineadd-studio", ".lama")).Length == 2, "paket dihapus masih ada di .lama");
 
@@ -69,6 +82,12 @@ namespace Mineadd {
 					core.Remove(core.Installed()[0]);
 				}
 				Check(core.Installed().Count == 0 && Directory.GetFiles(Path.Combine(core.Game, "mineadd-studio", ".lama")).Length == 22, "pasang dan hapus beruntun tidak bertabrakan");
+
+				core.Add(args[0]);
+				core.SetEnabled(core.Installed()[0], false);
+				core.Add(args[0]);
+				Check(core.Installed().Single().Enabled, "memasang paket yang dimatikan menyalakannya, tidak ganda");
+				core.Remove(core.Installed()[0]);
 
 				core.Add(args[0]);
 				Pack used = core.Installed()[0];
