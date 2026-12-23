@@ -12,7 +12,8 @@
 3. `alat/model.sh <nama> /tmp/a.jpg "idle@0@30@10,walk@0.2@30@10,cast@0.4@30@10,ultimate@1@30@10" 4`, lalu lihat gambarnya.
 4. Entity: turunan `CompanionEntity` (contoh `KaelEntity`), daftar di `ModEntities` dan `MineaddClient`, nama dan dialog di `lang/id_id.json` dan `en_us.json`.
 5. Ultimate: kelas di `showcase/` memakai `Stage` (contoh `TorenSecondSun`). Tekstur efek dari `efek.py`, jenis efek di `ArcaneFxEntity.Kind`.
-6. Tes di `DungeonTests`, `./gradlew build runGametest`, lalu `alat/autopilot.sh` dan LIHAT fotonya.
+6. Potret untuk panel tim: `alat/potret.py <nama> <naik> <putar> <zoom>` (hasilnya `gui/sprites/portrait/<nama>.png`).
+7. Tes di `DungeonTests`, `./gradlew build runGametest`, lalu `alat/autopilot.sh` dan LIHAT fotonya.
 
 ## Pelajaran
 - Satu bentuk dominan per tokoh (perisai, pedang panjang, topi). Zirah: tengah terang, tepi gelap. Senjata sekitar 1,5 kali badan.

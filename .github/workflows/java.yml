@@ -3,9 +3,9 @@ name: Mod Java
 on:
   push:
     branches: [main]
-    paths: ["java/**", ".github/workflows/java.yml"]
+    paths: ["java/**", "web/**", ".github/workflows/java.yml"]
   pull_request:
-    paths: ["java/**", ".github/workflows/java.yml"]
+    paths: ["java/**", "web/**", ".github/workflows/java.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,8 @@ jobs:
           java-version: 25
           distribution: microsoft
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
       - name: Build jar
         run: ./gradlew build --stacktrace
       - uses: actions/upload-artifact@v4
@@ -56,6 +58,8 @@ jobs:
           java-version: 25
           distribution: microsoft
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
       - name: Tes logika di server
         run: |
           mkdir -p build/gametest && echo "eula=true" > build/gametest/eula.txt
@@ -122,6 +126,8 @@ jobs:
           java-version: 25
           distribution: microsoft
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
       - uses: actions/download-artifact@v4
         with:
           name: terpasang
@@ -142,9 +148,46 @@ jobs:
         run: |
           for f in build/autopilot/screenshots/*.png; do ffmpeg -v error -y -i "$f" -vf scale=640:-1 /tmp/a.jpg && echo "GAMBAR $(basename "$f") $(base64 -w0 /tmp/a.jpg)"; done
 
+  # Semua gaya shader dari halaman Buat dijalankan Iris di game sungguhan.
+  shader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 25
+          distribution: microsoft
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
+      - name: Siapkan Iris, Sodium, dan shader
+        run: |
+          mkdir -p build/mod-lain build/autopilot/config
+          for mod in iris sodium; do
+            curl -fsSG "https://api.modrinth.com/v2/project/$mod/version" --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.1"]' > "build/$mod.json"
+          done
+          # Iris menyebut versi Sodium yang cocok dengannya; yang terbaru bisa saja ditolak.
+          iris=$(jq -c '[.[] | select(.version_type == "release")][0]' build/iris.json)
+          sodium=$(jq -r '.dependencies[] | select(.project_id == "AANobbMI") | .version_id // empty' <<< "$iris")
+          jq -r '.files[0] | [.url, .filename] | @tsv' <<< "$iris" > build/unduh.tsv
+          jq -r --arg id "$sodium" '([.[] | select(.id == $id)] + [.[] | select(.version_type == "release")])[0].files[0] | [.url, .filename] | @tsv' build/sodium.json >> build/unduh.tsv
+          while IFS=$'\t' read -r url name; do curl -fsS "$url" -o "build/mod-lain/$name"; done < build/unduh.tsv
+          ls build/mod-lain
+          node ../web/tools/shader.mjs build/autopilot/shaderpacks
+          printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\n' > build/autopilot/options.txt
+      - name: Keliling dengan tiap shader
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" timeout 1200 ./gradlew prodAutopilot -Ptur -PmodLain=build/mod-lain
+      - name: Gambar kecil di log
+        if: always()
+        run: |
+          for f in build/autopilot/screenshots/*.png; do ffmpeg -v error -y -i "$f" -vf scale=640:-1 /tmp/a.jpg && echo "GAMBAR $(basename "$f") $(base64 -w0 /tmp/a.jpg)"; done
+
   # Aplikasi yang sudah terpasang mencari pembaruan di rilis terbaru. Rilis hanya dibuat kalau nomor versinya naik.
   rilis:
-    needs: [windows, game, mod-lain]
+    needs: [windows, game, mod-lain, shader]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:

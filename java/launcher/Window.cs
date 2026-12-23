@@ -261,6 +261,9 @@ namespace Mineadd {
 					} finally {
 						File.Delete(made);
 					}
+				case "make-shader":
+					var shader = (Dictionary<string, object>) value;
+					return library.AddShader((string) shader["file"], Convert.FromBase64String((string) shader["zip"]));
 				case "link":
 					var link = new Uri((string) value);
 					if (link.Scheme != "https" && link.Scheme != "http") {
@@ -349,7 +352,7 @@ namespace Mineadd {
 
 		static object Describe(string key, Pack p) {
 			var file = new FileInfo(p.File);
-			return new { key, ns = p.Namespace, items = p.Items, mobs = p.Mobs, enabled = p.Enabled, waiting = p.Waiting,
+			return new { key, ns = p.Namespace, items = p.Items, mobs = p.Mobs, skills = p.Skills, world = p.World, enabled = p.Enabled, waiting = p.Waiting,
 				file = file.Name, size = file.Length, time = file.LastWriteTimeUtc.ToString("o") };
 		}
 

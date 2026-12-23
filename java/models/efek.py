@@ -33,3 +33,8 @@ def fire(x, y):
 	_, l, _ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
 	return (255, int(70 + 180 * l), int(20 + 150 * max(0, l - .4)), a)
 draw("magic_circle_fire.png", *circle.size, fire)
+def soul(x, y):
+	r, g, b, a = circle.getpixel((x, y))
+	_, l, _ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+	return (int(20 + 200 * max(0, l - .35)), int(110 + 145 * l), int(130 + 120 * l), a)
+draw("magic_circle_soul.png", *circle.size, soul)

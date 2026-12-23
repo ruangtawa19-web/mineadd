@@ -241,6 +241,28 @@ if __name__ == "__main__":
 	save("gravestone_front", face)
 	block("gravestone", {"parent": "minecraft:block/block", "textures": {"stone": tex("gravestone"), "front": tex("gravestone_front"), "particle": tex("gravestone")}, "elements": [
 		part([1, 0, 4], [15, 2, 13], "stone"), {**part([2, 2, 7], [14, 13, 11], "stone", "south east west"), }, part([2, 2, 7], [14, 13, 7.01], "front", "north"), part([3.5, 13, 7], [12.5, 15, 11], "stone"), part([5.5, 15, 7], [10.5, 16, 11], "stone")]}, turned("gravestone"))
+	# Peti harta: kayu gelap, sabuk emas, dan permata jiwa. Tutupnya terangkat saat dibuka
+	wood = hexes("1c1113 32201c 4b3026 664434 835a43 a57a59")
+	plank = Tile(61, wood[0])
+	for y in (0, 5, 10, 15):
+		plank.slab(0, y, 16, 5, wood, 3)
+	save("chest_wood", plank)
+	save("chest_inside", Tile(63, (12, 9, 12, 255)))
+	save("chest_gold", Tile(65, GOLD[0]).slab(0, 0, 16, 16, GOLD, 3))
+	textures = {"wood": tex("chest_wood"), "gold": tex("chest_gold"), "gem": tex("lantern_glow"), "inside": tex("chest_inside"), "particle": tex("chest_wood")}
+	base = [part([1, 0, 2], [15, 9, 14], "wood"), part([.6, 0, 1.6], [3, 2, 14.4], "gold"), part([13, 0, 1.6], [15.4, 2, 14.4], "gold"),
+		*[part([x, 0, 1.7], [x + 2, 9.1, 14.3], "gold") for x in (3, 11)], part([1.5, 9, 2.5], [14.5, 9.05, 13.5], "inside", "up")]
+
+	def lid(open_):
+		out = [part([1, 9, 2], [15, 13, 14], "wood"), part([2, 13, 3], [14, 14.5, 13], "wood"), part([.7, 9, 1.7], [15.3, 10, 14.3], "gold"),
+			*[part([x, 9.5, 1.6], [x + 2, 13.2, 14.4], "gold") for x in (3, 11)], *[part([x, 13, 2.8], [x + 2, 14.8, 13.2], "gold") for x in (3, 11)],
+			part([6.5, 7.5, 1], [9.5, 11.5, 2], "gold"), part([7.25, 8.5, .6], [8.75, 10.5, 1.2], "gem", shade=False)]
+		return [{**e, "rotation": {"angle": -45, "axis": "x", "origin": [8, 9, 14]}} for e in out] if open_ else out
+
+	write(ASSETS / "models/block/treasure_chest_open.json", {"parent": "minecraft:block/block", "textures": textures, "elements": base + lid(True)})
+	turns = {"north": 0, "east": 90, "south": 180, "west": 270, "up": 0, "down": 0}
+	block("treasure_chest", {"parent": "minecraft:block/block", "textures": textures, "elements": base + lid(False)},
+		{f"facing={d},open={o}": {"model": tex("treasure_chest" + ("_open" if o == "true" else "")), "y": y} for d, y in turns.items() for o in ("false", "true")})
 	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in NAMES]})
 	sheet = Image.new("RGB", (8 * 136, 4 * 136), (60, 60, 66))
 	for i, p in enumerate(sorted((ASSETS / "textures/block").glob("*.png"))):

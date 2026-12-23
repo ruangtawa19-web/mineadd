@@ -3,6 +3,7 @@ package com.mineadd.studio;
 import com.mineadd.studio.skill.SkillGoal;
 import com.mineadd.studio.skill.StudioSkill;
 import net.minecraft.network.chat.Component;
+import com.mineadd.entity.BossBars;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
@@ -43,7 +44,7 @@ public class StudioMob extends Monster implements GeoEntity {
 		xpReward = def().xp();
 		if (def().boss()) {
 			setPersistenceRequired();
-			bar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+			bar = new ServerBossEvent(BossBars.name(getDisplayName()), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
 		} else {
 			bar = null;
 		}
@@ -114,7 +115,7 @@ public class StudioMob extends Monster implements GeoEntity {
 	public void setCustomName(Component name) {
 		super.setCustomName(name);
 		if (bar != null) {
-			bar.setName(getDisplayName());
+			bar.setName(BossBars.name(getDisplayName()));
 		}
 	}
 

@@ -110,7 +110,7 @@ function ago(time) {
 	return new Date(time).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 }
 
-const count = p => `${p.items} item, ${p.mobs} mob`;
+const count = p => [`${p.items} item`, `${p.mobs} mob`, p.skills && `${p.skills} skill`, p.world && `${p.world} isi dunia`].filter(Boolean).join(", ");
 const icon = path => {
 	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 	svg.setAttribute("viewBox", "0 0 16 16");
@@ -394,17 +394,32 @@ function render(force = false) {
 	drawQueue();
 }
 
+/** Shader dari halaman Buat. Iris (dan Sodium) dipasang atau dinyalakan sekalian kalau belum. */
+async function installShader({ name, file }, zip) {
+	if (!state.installed) return toast("Pasang Mineadd dulu di Beranda.", true);
+	const iris = ["sodium", "iris"].map(id => state.entries.find(e => e.id === id));
+	const ready = iris[1] && iris.every(e => !e || e.enabled);
+	if (!ready && state.playing) return toast("Shader butuh Iris, yang baru bisa dipasang setelah Minecraft ditutup. Tutup dulu, lalu klik lagi.", true);
+	const playing = state.playing;
+	if (!await act("make-shader", { file, zip }, chosen => !playing ? `Shader "${name}" terpasang dan dinyalakan.`
+		: chosen ? `Shader "${name}" diperbarui. Tekan R di dalam game untuk melihatnya.`
+		: `Shader "${name}" terpasang. Di dalam game tekan O, lalu pilih ${file}.`)) return;
+	for (const entry of iris) if (entry && !entry.enabled) await act("entry-on", { kind: "mod", file: entry.file });
+	if (!iris[1]) await installProject({ project: IRIS, title: "Iris", kind: "mod" });
+}
+
 // ---------- mulai ----------
 
 for (const b of document.querySelectorAll("nav [data-page]")) b.onclick = () => go(b.dataset.page);
 
 addEventListener("message", async event => {
-	if (event.source !== $("maker").contentWindow || event.origin !== location.origin || event.data.mineadd !== "pasang") return;
+	if (event.source !== $("maker").contentWindow || event.origin !== location.origin || !["pasang", "pasang-shader"].includes(event.data.mineadd)) return;
 	const data = await new Promise(resolve => {
 		const reader = new FileReader();
 		reader.onload = () => resolve(reader.result.split(",")[1]);
 		reader.readAsDataURL(new Blob([event.data.zip]));
 	});
+	if (event.data.mineadd === "pasang-shader") return installShader(event.data, data);
 	act("make", data, packs => added(packs) + (state.playing && !packs[0].waiting ? " Buka ulang Minecraft supaya isinya muncul." : ""));
 });
 

@@ -19,6 +19,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	private static final ResourceLocation CIRCLE = Mineadd.id("textures/entity/magic_circle.png");
 	private static final ResourceLocation STAR = Mineadd.id("textures/entity/star.png");
 	private static final ResourceLocation FIRE_CIRCLE = Mineadd.id("textures/entity/magic_circle_fire.png");
+	private static final ResourceLocation SOUL_CIRCLE = Mineadd.id("textures/entity/magic_circle_soul.png");
 	private static final ResourceLocation ROCK = Mineadd.id("textures/entity/fx_rock.png");
 	private static final ResourceLocation DOME = Mineadd.id("textures/entity/fx_dome.png");
 	private static final ResourceLocation SLASH = Mineadd.id("textures/entity/fx_slash.png");
@@ -34,6 +35,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		return switch (entity.kind()) {
 			case CIRCLE -> CIRCLE;
 			case FIRE_CIRCLE -> FIRE_CIRCLE;
+			case SOUL_CIRCLE -> SOUL_CIRCLE;
 			case STAR, BLAST -> STAR;
 			case FIRE_BLAST, SUN -> SUN;
 			case SPIKE -> ROCK;
@@ -49,7 +51,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 				? RenderType.entityCutoutNoCull(getTextureLocation(fx)) : RenderType.entityTranslucentEmissive(getTextureLocation(fx)));
 		pose.pushPose();
 		switch (fx.kind()) {
-			case CIRCLE, FIRE_CIRCLE -> circle(fx, age, pose, out);
+			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE -> circle(fx, age, pose, out);
 			case STAR -> star(fx, age, pose, out);
 			case BLAST, FIRE_BLAST -> blast(fx, age, pose, out);
 			case SPIKE -> spike(fx, age, pose, out);

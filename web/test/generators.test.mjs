@@ -910,3 +910,31 @@ test("Ekspor mod Java 1.21.1: resep, loot, bahasa, item, model mob, content.json
   assert.ok(j.notes.some((n) => /mineadd-studio/.test(n)));
   assert.ok(!j.notes.some((n) => /ditolak/.test(n)));
 });
+
+test("Shader: semua gaya menghasilkan paket lengkap, include ketemu, pilihan dalam game memuat nilainya", async () => {
+  const S = await import("../js/gen/shader.js");
+  for (const key of Object.keys(S.SHADER_PRESETS)) {
+    const e = { ...S.SHADER_DEFAULTS, id: "uji", name: "Uji", fog: 9 };
+    S.applyShaderPreset(e, key);
+    assert.equal(e.name, "Uji");
+    const res = S.generateShader(e);
+    assert.deepEqual(res.errors, []);
+    const files = Object.fromEntries(S.shaderFiles(e).map((f) => [f.path.replace("shaders/", ""), f.content]));
+    for (const [path, text] of Object.entries(files)) if (/\.[vf]sh$/.test(path)) assert.ok(!S.resolveIncludes(text, files).includes("#include"), path);
+    assert.equal("world0/shadow.fsh" in files, e.shadows);
+    assert.ok(!("world1/shadow.fsh" in files), "Nether tidak punya matahari");
+    for (const [, name, now, list] of files["lib/settings.glsl"].matchAll(/^#define (\w+) (\S+) \/\/\[(.*)\]$/gm)) assert.ok(list.split(" ").includes(now), `${name} ${now}`);
+    // Setiap pilihan di menu dalam game harus benar-benar ada di settings.glsl.
+    for (const [, names] of files["shaders.properties"].matchAll(/^screen\.\w+=(.*)$/gm)) for (const n of names.split(" ")) assert.match(files["lib/settings.glsl"], new RegExp(`\\b${n}\\b`));
+  }
+  assert.match(S.generateShader({ id: "A b", name: "" }).errors.join(" "), /Nama.*ID/);
+  assert.ok(S.settingsGlsl({ fog: 99, warmth: "rusak", skyTop: "x" }).includes("#define FOG 5.0 "));
+});
+
+test("Shader ikut disimpan bersama proyek dan tidak masuk paket Bedrock", () => {
+  const p = normalizeProject({ shaders: [{ id: "uji", name: "Uji" }] });
+  assert.equal(p.shaders.length, 1);
+  assert.deepEqual(normalizeProject({}).shaders, []);
+  const res = generateAll(p);
+  assert.ok(res.files.filter((f) => f.path.startsWith("shaderpacks/")).every((f) => f.root));
+});

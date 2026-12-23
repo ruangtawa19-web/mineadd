@@ -6,6 +6,7 @@ import { NPC_DEFAULTS } from "./gen/npc.js";
 import { SFX_CATEGORIES, SFX_DEFAULTS, SFX_PRESETS, WAVES, applySfxPreset } from "./gen/sfx.js";
 import { BLOCK_TEXTURES, VANILLA_PARTICLES, VFX_DEFAULTS, VFX_DIRS, VFX_MODES, VFX_PIXELS, VFX_PRESETS, VFX_SHAPES, applyVfxPreset } from "./gen/vfx.js";
 import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
+import { SHADER_DEFAULTS, SHADER_NUMBERS, SHADER_PRESETS, SHADOW_DISTANCES, SHADOW_SIZES, applyShaderPreset } from "./gen/shader.js";
 import { ICON_SHAPES } from "./gen/icon.js";
 import { applyAnatomyDrops } from "./gen/anatomy.js";
 import { EFFECTS, SKILL_DEFAULTS, SKILL_KINDS, SKILL_PRESETS, applySkillPreset, uses } from "./gen/skill.js";
@@ -79,8 +80,72 @@ const biomeOptions = (project) => [
   ...HOSTS.map(([id, name]) => [`minecraft:${id}`, `Hanya ${name}`]),
 ];
 const skillOptions = (project) => (project?.skills ?? []).filter((s) => s.id).map((s) => [s.id, s.name || s.id]);
+/** Penggeser untuk angka shader; batas dan labelnya sama dengan menu di dalam game. */
+const shaderNumber = (key, extra = {}) => {
+  const [, , min, max, step, label] = SHADER_NUMBERS.find((n) => n[0] === key);
+  return { key, label, type: "range", min, max, step, ...extra };
+};
+const shadowOn = { show: (e) => e.shadows };
 
 export const SCHEMAS = {
+  shaders: {
+    defaults: SHADER_DEFAULTS,
+    title: (e) => e.name || e.id || "Shader baru",
+    sections: [
+      {
+        title: "Shader",
+        fields: [
+          { key: "name", label: "Nama", type: "text", placeholder: "Senja Mineadd", autoId: true },
+          { key: "id", label: "ID", type: "text", help: "Jadi nama file di folder shaderpacks. ID yang sama menimpa versi sebelumnya." },
+          { key: "preset", label: "Mulai dari gaya", type: "template", options: Object.entries(SHADER_PRESETS).map(([k, p]) => [k, p.label]), apply: applyShaderPreset, confirm: "Ganti gaya? Semua pengaturan shader ini akan ditimpa." },
+        ],
+      },
+      {
+        title: "Langit dan matahari",
+        fields: [
+          { key: "skyTop", label: "Langit atas", type: "color" },
+          { key: "skyHorizon", label: "Langit dekat cakrawala", type: "color" },
+          { key: "sunColor", label: "Cahaya siang", type: "color" },
+          { key: "duskColor", label: "Senja dan fajar", type: "color" },
+          { key: "nightColor", label: "Malam", type: "color" },
+          shaderNumber("sunPower"), shaderNumber("nightPower"), shaderNumber("ambient"), shaderNumber("stars"), shaderNumber("fog"), shaderNumber("rays"),
+        ],
+      },
+      {
+        title: "Bayangan",
+        fields: [
+          { key: "shadows", label: "Bayangan matahari", type: "checkbox", help: "Bagian paling berat. Matikan untuk PC tanpa kartu grafis khusus." },
+          { key: "shadowPixels", label: "Tepi bayangan kotak-kotak, mengikuti piksel blok", type: "checkbox", ...shadowOn },
+          shaderNumber("shadowSoft", shadowOn), shaderNumber("shadowStrength", shadowOn),
+          { key: "shadowDistance", label: "Jarak bayangan", type: "select", options: SHADOW_DISTANCES.map((d) => [d, `${d} blok`]), ...shadowOn },
+          { key: "shadowRes", label: "Ketajaman bayangan", type: "select", options: SHADOW_SIZES.map((d) => [d, `${d} px`]), ...shadowOn },
+          shaderNumber("lightSteps", { help: "2 atau 3 memberi kesan kartun." }),
+        ],
+      },
+      {
+        title: "Obor, gua, dan blok menyala",
+        fields: [
+          { key: "torchColor", label: "Warna cahaya obor", type: "color" },
+          shaderNumber("torchPower"), shaderNumber("glow"),
+          shaderNumber("caveLight", { help: "Berlaku juga di dungeon Mineadd. Nol berarti gelap gulita tanpa obor." }),
+          { key: "handLight", label: "Obor di tangan menerangi sekitar", type: "checkbox" },
+        ],
+      },
+      {
+        title: "Air dan angin",
+        fields: [
+          { key: "waterColor", label: "Warna air", type: "color" },
+          shaderNumber("waterAlpha"), shaderNumber("waterWave"),
+          { key: "waterReflect", label: "Pantulan", type: "select", options: [[0, "Mati"], [1, "Langit saja (ringan)"], [2, "Langit dan benda (berat)"]] },
+          shaderNumber("wind"),
+        ],
+      },
+      {
+        title: "Warna akhir",
+        fields: [shaderNumber("exposure"), shaderNumber("contrast"), shaderNumber("saturation"), shaderNumber("warmth"), shaderNumber("bloom"), shaderNumber("vignette"), shaderNumber("outline")],
+      },
+    ],
+  },
   sfx: {
     defaults: SFX_DEFAULTS,
     title: (e) => e.name || e.id || "SFX baru",

@@ -4,25 +4,28 @@ import com.mineadd.Balance;
 import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
+import com.mineadd.net.BannerPayload;
+import com.mineadd.net.HudPayload;
+import com.mineadd.net.TalkPayload;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.Fx;
+import com.mineadd.showcase.GravewardenArrival;
 import com.mineadd.showcase.Showcase;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
-import net.minecraft.ChatFormatting;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -104,6 +107,9 @@ public final class DungeonRun {
 			phase = Phase.EXPLORE;
 		}
 		tickParty(level, players);
+		if (level.getGameTime() % 10 == 0) {
+			sendHud(level, players);
+		}
 		if (phase == Phase.TREASURE) {
 			return;
 		}
@@ -118,12 +124,17 @@ public final class DungeonRun {
 		} else if (phase == Phase.BOSS) {
 			tickBoss(level, players);
 		}
-		if (level.getGameTime() % 20 == 0) {
-			int seconds = Math.max(0, waveTimer) / 20;
-			Component hud = Component.translatable("mineadd.hud",
-					String.format("%d:%02d", seconds / 60, seconds % 60), countWaveMobs(level), Balance.MAX_ALIVE);
-			players.forEach(p -> p.displayClientMessage(hud, true));
-		}
+	}
+
+	private void sendHud(ServerLevel level, List<ServerPlayer> players) {
+		List<HudPayload.Member> party = PARTY.stream().map(m -> {
+			CompanionEntity c = companion(level, m.type);
+			return new HudPayload.Member(m.id(), m.type.getDescription(), c == null ? 0 : c.getHealth() / c.getMaxHealth(),
+					c == null ? Mth.positiveCeilDiv(returning.getOrDefault(m.id(), 20), 20) : 0);
+		}).toList();
+		HudPayload hud = new HudPayload(phase.name().toLowerCase(Locale.ROOT), phase == Phase.TREASURE ? -1 : Math.max(0, waveTimer) / 20,
+				countWaveMobs(level), Balance.MAX_ALIVE, party);
+		players.forEach(p -> ServerPlayNetworking.send(p, hud));
 	}
 
 	private void tickParty(ServerLevel level, List<ServerPlayer> players) {
@@ -134,9 +145,9 @@ public final class DungeonRun {
 			}
 			Integer left = returning.putIfAbsent(m.id(), Balance.COMPANION_RESPAWN);
 			if (left == null) {
-				players.forEach(p -> p.sendSystemMessage(Component.translatable("mineadd.companion.down",
-						m.type.getDescription(), Balance.COMPANION_RESPAWN / 20).withStyle(ChatFormatting.GRAY)));
-			} else if (left > 1) {
+				continue;
+			}
+			if (left > 1) {
 				returning.put(m.id(), left - 1);
 			} else {
 				spawn(level, m.type, players.isEmpty() ? DungeonLayout.at(origin, m.start) : players.getFirst().position());
@@ -153,10 +164,12 @@ public final class DungeonRun {
 			Fx.arcane(level, door, 60, 0.8, 0.1);
 			Fx.sound(level, door, SoundEvents.IRON_DOOR_OPEN, 2, 0.7f);
 			Fx.sound(level, door, SoundEvents.PLAYER_LEVELUP, 1, 1);
-			title(players, Component.translatable("mineadd.title.boss_dead").withStyle(ChatFormatting.GOLD),
-					Component.translatable("mineadd.title.boss_dead.sub").withStyle(ChatFormatting.YELLOW));
+			title(players, Component.translatable("mineadd.title.boss_dead"), Component.translatable("mineadd.title.boss_dead.sub"), 0xF7DC84);
 			talk(players, ModEntities.ARIA, "mineadd.talk.treasure");
 			return;
+		}
+		if (boss.isNoAi()) {
+			GravewardenArrival.wake(level, boss.position());
 		}
 		float health = boss.getHealth() / boss.getMaxHealth();
 		// Yang sedang tumbang dilewati dulu; gilirannya datang lagi setelah dia kembali.
@@ -173,13 +186,20 @@ public final class DungeonRun {
 	}
 
 	private void spawnBoss(ServerLevel level, List<ServerPlayer> players) {
-		if (spawn(level, ModEntities.GRAVEWARDEN, DungeonLayout.at(origin, DungeonLayout.BOSS_SPAWN)) == null) {
+		Vec3 at = DungeonLayout.at(origin, DungeonLayout.BOSS_SPAWN);
+		if (players.isEmpty()) {
+			raiseBoss(level, at);
 			return;
 		}
-		phase = Phase.BOSS;
-		Fx.sound(level, DungeonLayout.at(origin, DungeonLayout.BOSS_SPAWN), SoundEvents.WITHER_SPAWN, 2, 0.8f);
-		title(players, ModEntities.GRAVEWARDEN.getDescription().copy().withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),
-				Component.translatable("mineadd.title.boss.sub").withStyle(ChatFormatting.RED));
+		GravewardenArrival.start(level, at, new Vec3(-1, 0, 0), () -> raiseBoss(level, at));
+	}
+
+	private GravewardenEntity raiseBoss(ServerLevel level, Vec3 at) {
+		GravewardenEntity boss = spawn(level, ModEntities.GRAVEWARDEN, at);
+		if (boss != null) {
+			phase = Phase.BOSS;
+		}
+		return boss;
 	}
 
 	/** Untuk tes: langsung ke fase bos tanpa menunggu pemain masuk arena. */
@@ -264,21 +284,16 @@ public final class DungeonRun {
 	}
 
 	private static void talk(List<ServerPlayer> players, EntityType<? extends CompanionEntity> speaker, String key) {
-		Component line = Component.translatable("mineadd.talk", speaker.getDescription(), Component.translatable(key));
-		players.forEach(p -> p.sendSystemMessage(line));
+		TalkPayload line = new TalkPayload(EntityType.getKey(speaker).getPath(), speaker.getDescription(), Component.translatable(key));
+		players.forEach(p -> ServerPlayNetworking.send(p, line));
 	}
 
-	static void title(List<ServerPlayer> players, Component title, Component subtitle) {
-		for (ServerPlayer p : players) {
-			p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
-			p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
-			p.connection.send(new ClientboundSetTitleTextPacket(title));
-		}
+	private static void title(List<ServerPlayer> players, Component title, Component subtitle, int rgb) {
+		players.forEach(p -> ServerPlayNetworking.send(p, new BannerPayload(title, subtitle, rgb)));
 	}
 
 	void welcome(ServerPlayer player) {
-		title(List.of(player), Component.translatable("mineadd.title.prologue").withStyle(ChatFormatting.BOLD),
-				Component.translatable("mineadd.title.prologue.sub").withStyle(ChatFormatting.GRAY));
+		title(List.of(player), Component.translatable("mineadd.title.prologue"), Component.translatable("mineadd.title.prologue.sub"), 0xD9FFF8);
 		talk(List.of(player), ModEntities.ARIA, "mineadd.talk.start");
 	}
 

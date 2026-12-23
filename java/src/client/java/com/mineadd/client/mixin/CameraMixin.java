@@ -2,6 +2,7 @@ package com.mineadd.client.mixin;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
+import com.mineadd.client.cutscene.ShoulderCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
@@ -29,7 +30,7 @@ abstract class CameraMixin {
 
 	@Inject(method = "setup", at = @At("TAIL"))
 	private void mineadd$cutscene(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partial, CallbackInfo ci) {
-		CutsceneCamera.Pose pose = CutsceneCamera.pose(partial);
+		CutsceneCamera.Pose pose = CutsceneCamera.isActive() ? CutsceneCamera.pose(partial) : ShoulderCamera.pose(level, entity, partial);
 		if (pose != null) {
 			this.detached = true; // supaya badan pemain ikut terlihat
 			setPosition(pose.pos());

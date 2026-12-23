@@ -64,9 +64,16 @@ public class StudioScreen extends Screen {
 	}
 
 	@Override
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+		super.renderBackground(graphics, mouseX, mouseY, partial);
+		int panelWidth = Math.min(width - 16, 368);
+		graphics.blitSprite(Mineadd.id("panel"), (width - panelWidth) / 2, 8, panelWidth, height - 42);
+	}
+
+	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
 		super.render(graphics, mouseX, mouseY, partial);
-		graphics.drawCenteredString(font, title, width / 2, 16, 0xffffff);
+		graphics.drawCenteredString(font, title, width / 2, 18, 0xE9C46A);
 	}
 
 	@Override

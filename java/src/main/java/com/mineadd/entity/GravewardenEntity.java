@@ -37,14 +37,14 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Minibos lantai pertama. Mengayun palu di depannya, lalu menghantam tanah tiap 8 detik. Modelnya dari java/models. */
 public class GravewardenEntity extends Monster implements GeoEntity {
-	private static final String ATTACK = "attack", SWING = "attack_swing", SLAM = "attack_slam";
+	private static final String ATTACK = "attack", SWING = "attack_swing", SLAM = "attack_slam", ARRIVE = "emerge";
 	/** Saat palu lewat di depan badan dan panjang gerakan ayunannya, dalam tick. */
 	private static final int SWING_HIT = 11, SWING_LENGTH = 24;
 	private static final double SWING_REACH = 4.2;
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	private final ServerBossEvent bar =
-			new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+			new ServerBossEvent(BossBars.name(getDisplayName()), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
 	private int slamTimer = Balance.SLAM_INTERVAL;
 
 	public GravewardenEntity(EntityType<? extends GravewardenEntity> type, Level level) {
@@ -121,6 +121,11 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		}
 	}
 
+	/** Bangkit dari tanah, lihat GravewardenArrival. */
+	public void playArrival() {
+		triggerAnim(ATTACK, ARRIVE);
+	}
+
 	/** Ayunan mengenai semua yang ada di depan, bukan hanya sasarannya. */
 	private void swingHit() {
 		playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.4f, 0.5f);
@@ -142,6 +147,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				state.setAndContinue(isDeadOrDying() ? death : state.getLimbSwingAmount() > 0.05f ? walk : idle)));
 		controllers.add(new AnimationController<>(this, ATTACK, 3, state -> PlayState.STOP)
 				.triggerableAnim(SWING, RawAnimation.begin().thenPlay(SWING))
+				.triggerableAnim(ARRIVE, RawAnimation.begin().thenPlay(ARRIVE))
 				.triggerableAnim(SLAM, RawAnimation.begin().thenPlay(SLAM)));
 	}
 
@@ -171,7 +177,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	@Override
 	public void setCustomName(Component name) {
 		super.setCustomName(name);
-		bar.setName(getDisplayName());
+		bar.setName(BossBars.name(getDisplayName()));
 	}
 
 	@Override

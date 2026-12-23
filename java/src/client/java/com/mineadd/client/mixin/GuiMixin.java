@@ -1,12 +1,15 @@
 package com.mineadd.client.mixin;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
+import com.mineadd.client.cutscene.ShoulderCamera;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Selama adegan, seluruh HUD diganti bar hitam, judul, dan fade. */
@@ -18,5 +21,11 @@ abstract class GuiMixin {
 			CutsceneCamera.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			ci.cancel();
 		}
+	}
+
+	/** Minecraft hanya menggambar bidikan di sudut pandang mata; kamera bahu juga membutuhkannya. */
+	@Redirect(method = "renderCrosshair", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
+	private boolean mineadd$shoulderCrosshair(CameraType type) {
+		return type.isFirstPerson() || ShoulderCamera.isActive();
 	}
 }

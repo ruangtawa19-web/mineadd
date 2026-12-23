@@ -2,6 +2,7 @@ package com.mineadd.client;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
+import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.ArcaneParticle;
 import com.mineadd.client.render.CompanionRenderer;
@@ -11,8 +12,13 @@ import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
+import com.mineadd.net.HitPayload;
+import com.mineadd.net.HudPayload;
 import com.mineadd.net.ShakePayload;
+import com.mineadd.net.TalkPayload;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModParticles;
@@ -22,10 +28,12 @@ import com.mineadd.studio.StudioMobDef;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
 
@@ -49,9 +57,16 @@ public final class MineaddClient implements ClientModInitializer {
 
 		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.TYPE, (payload, context) -> CutsceneCamera.play(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ShakePayload.TYPE, (payload, context) -> ScreenShake.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(HudPayload.TYPE, (payload, context) -> DungeonHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
+		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
+		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.cast()));
+		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
+		HudRenderCallback.EVENT.register((graphics, delta) -> DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true)));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			CutsceneCamera.stop();
 			ScreenShake.clear();
+			DungeonHud.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.isPaused()) {
@@ -62,6 +77,8 @@ public final class MineaddClient implements ClientModInitializer {
 			}
 			CutsceneCamera.tick();
 			ScreenShake.tick();
+			DungeonHud.tick();
+			ShoulderCamera.tick(client);
 		});
 	}
 

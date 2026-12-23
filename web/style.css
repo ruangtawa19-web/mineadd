@@ -263,3 +263,10 @@ body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
 .heights .hdeep { fill: #2f2f38; opacity: .55; }
 .heights .hline { stroke: var(--muted); stroke-dasharray: 3 3; }
 .blockpick { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ---------- penggeser dan pratinjau shader ---------- */
+.range { display: flex; align-items: center; gap: 10px; }
+.range input { flex: 1; min-width: 90px; padding: 0; accent-color: var(--accent); }
+.range output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.animbar > .range { flex: 1 1 100%; }
+.animbar button.active { border-color: var(--accent); }
+.stage canvas.shader { width: 100%; cursor: grab; }
