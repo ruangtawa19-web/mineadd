@@ -6,6 +6,8 @@ import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.ArcaneParticle;
 import com.mineadd.client.render.CompanionRenderer;
 import com.mineadd.client.render.GravewardenRenderer;
+import com.mineadd.client.render.SkillFxRenderer;
+import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
@@ -36,10 +38,12 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.TOREN, context -> new CompanionRenderer<>(context, "toren"));
 		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOUL_BRAZIER, RenderType.cutout());
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		ParticleFactoryRegistry.getInstance().register(ModParticles.ARCANE, ArcaneParticle.Provider::new);
+		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.TYPE, (payload, context) -> CutsceneCamera.play(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ShakePayload.TYPE, (payload, context) -> ScreenShake.add(payload));

@@ -6,6 +6,7 @@ import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.GarranEntity;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.KaelEntity;
+import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.entity.TorenEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -29,6 +30,10 @@ public final class ModEntities {
 	public static final EntityType<ArcaneFxEntity> ARCANE_FX = register("arcane_fx",
 			EntityType.Builder.of(ArcaneFxEntity::new, MobCategory.MISC).sized(0.1f, 0.1f).noSave().noSummon()
 					.fireImmune().clientTrackingRange(10).updateInterval(20));
+
+	public static final EntityType<SkillFxEntity> SKILL_FX = register("skill_fx",
+			EntityType.Builder.of(SkillFxEntity::new, MobCategory.MISC).sized(0.1f, 0.1f).noSave().noSummon()
+					.fireImmune().clientTrackingRange(10).updateInterval(1));
 
 	private ModEntities() {}
 

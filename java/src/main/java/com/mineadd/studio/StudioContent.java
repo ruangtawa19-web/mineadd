@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mineadd.Mineadd;
 import com.mineadd.mixin.RangedAttributeAccessor;
+import com.mineadd.studio.skill.SkillWandItem;
+import com.mineadd.studio.skill.StudioSkill;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -51,6 +54,7 @@ public final class StudioContent {
 
 	private static final List<StudioPack> PACKS = new ArrayList<>();
 	private static final Map<EntityType<?>, StudioMobDef> MOBS = new LinkedHashMap<>();
+	private static final Map<ResourceLocation, StudioSkill> SKILLS = new LinkedHashMap<>();
 	private static final List<Item> TAB_ITEMS = new ArrayList<>();
 	private static final List<String> LOADED = new ArrayList<>();
 	private static final List<String> PROBLEMS = new ArrayList<>();
@@ -63,6 +67,11 @@ public final class StudioContent {
 
 	public static Map<EntityType<?>, StudioMobDef> mobs() {
 		return Collections.unmodifiableMap(MOBS);
+	}
+
+	/** null kalau tidak ada. */
+	public static StudioSkill skill(ResourceLocation id) {
+		return SKILLS.get(id);
 	}
 
 	public static Path folder() {
@@ -134,14 +143,19 @@ public final class StudioContent {
 		PACKS.add(pack);
 		int items = 0;
 		int mobs = 0;
+		int skills = 0;
+		// Skill lebih dulu, karena tongkat dan mob merujuk ke sana.
+		for (JsonElement e : GsonHelper.getAsJsonArray(content, "skills", new JsonArray())) {
+			skills += entry(name, pack, e, (id, o, p) -> SKILLS.put(id, StudioSkill.parse(id, o)));
+		}
 		for (JsonElement e : GsonHelper.getAsJsonArray(content, "items", new JsonArray())) {
-			items += entry(name, pack, e, StudioContent::item);
+			items += entry(name, pack, e, (id, o, p) -> item(name, id, o));
 		}
 		for (JsonElement e : GsonHelper.getAsJsonArray(content, "mobs", new JsonArray())) {
 			mobs += entry(name, pack, e, (id, o, p) -> mob(name, id, o, p));
 		}
-		LOADED.add(name + ": " + items + " item, " + mobs + " mob");
-		Mineadd.LOG.info("Paket Studio \"{}\": {} item, {} mob", name, items, mobs);
+		LOADED.add(name + ": " + items + " item, " + mobs + " mob, " + skills + " skill");
+		Mineadd.LOG.info("Paket Studio {}", LOADED.get(LOADED.size() - 1));
 	}
 
 	private interface Loader {
@@ -162,21 +176,33 @@ public final class StudioContent {
 		}
 	}
 
-	private static void item(ResourceLocation id, JsonObject o, StudioPack pack) {
+	private static void item(String name, ResourceLocation id, JsonObject o) {
 		requireFree(BuiltInRegistries.ITEM, id);
-		Item.Properties props = new Item.Properties().stacksTo((int) StudioMobDef.number(o, "stack", 64, 1, 99));
+		Item.Properties props = new Item.Properties().stacksTo((int) StudioJson.number(o, "stack", 64, 1, 99));
 		if (GsonHelper.getAsBoolean(o, "glint", false)) {
 			props.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		}
 		if (o.get("food") instanceof JsonObject f) {
-			int nutrition = (int) StudioMobDef.number(f, "nutrition", 4, 0, 20);
-			float saturation = FoodConstants.saturationByModifier(nutrition, (float) StudioMobDef.number(f, "saturation", 0.6, 0, 20));
+			int nutrition = (int) StudioJson.number(f, "nutrition", 4, 0, 20);
+			float saturation = FoodConstants.saturationByModifier(nutrition, (float) StudioJson.number(f, "saturation", 0.6, 0, 20));
 			props.food(new FoodProperties(nutrition, saturation, GsonHelper.getAsBoolean(f, "alwaysEdible", false),
-					(float) StudioMobDef.number(f, "eatSeconds", 1.6, 0.1, 10), Optional.empty(), List.of()));
+					(float) StudioJson.number(f, "eatSeconds", 1.6, 0.1, 10), Optional.empty(), List.of()));
 		}
 		String tab = GsonHelper.getAsString(o, "tab", "items");
+		ResourceLocation skill = o.has("skill") && !o.get("skill").isJsonNull()
+				? id.withPath(GsonHelper.getAsString(o, "skill")) : null;
+		if (skill != null) {
+			props.stacksTo(1);
+			if (skill(skill) == null) {
+				problem(name, id.getPath() + ": skill \"" + skill.getPath() + "\" tidak ada, tongkatnya jadi item biasa");
+				skill = null;
+			} else if (skill(skill).kind() == StudioSkill.Kind.SUMMON) {
+				problem(name, id.getPath() + ": skill pemanggil hanya untuk mob, tongkatnya jadi item biasa");
+				skill = null;
+			}
+		}
 		// Item yang sudah dibuat wajib langsung terdaftar, jadi semua yang bisa gagal ada di atas baris ini.
-		Item item = Registry.register(BuiltInRegistries.ITEM, id, new Item(props));
+		Item item = Registry.register(BuiltInRegistries.ITEM, id, skill == null ? new Item(props) : new SkillWandItem(props, skill));
 		if (tab.equals("none")) {
 			return;
 		}
@@ -195,6 +221,9 @@ public final class StudioContent {
 		requireFree(BuiltInRegistries.ENTITY_TYPE, id);
 		requireFree(BuiltInRegistries.ITEM, eggId);
 		StudioMobDef def = StudioMobDef.parse(id, o, pack, text -> problem(name, text));
+		Stream.concat(def.skills().always().stream(), def.skills().phases().stream().flatMap(p -> p.skills().stream()))
+				.distinct().filter(skill -> skill(skill) == null)
+				.forEach(skill -> problem(name, id.getPath() + ": skill \"" + skill.getPath() + "\" tidak ada"));
 
 		EntityType.Builder<StudioMob> builder = EntityType.Builder.of(StudioMob::new, MobCategory.MONSTER)
 				.sized(def.shape().width(), def.shape().height()).clientTrackingRange(10);

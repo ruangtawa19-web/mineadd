@@ -1,7 +1,14 @@
 package com.mineadd.studio;
 
+import static com.mineadd.studio.StudioJson.color;
+import static com.mineadd.studio.StudioJson.number;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -9,7 +16,8 @@ import net.minecraft.util.GsonHelper;
 /** Satu mob dari content.json, semua angka sudah dibatasi ke rentang yang aman. */
 public record StudioMobDef(ResourceLocation id, boolean boss, double health, double attack, double speed,
 		double knockbackResistance, double followRange, float scale, boolean fireImmune, boolean burnsInDaylight,
-		int xp, int eggBase, int eggOverlay, Spawn spawn, Model model, StudioShape shape, StudioAnimations animations) {
+		int xp, int eggBase, int eggOverlay, Spawn spawn, Model model, StudioShape shape, StudioAnimations animations,
+		Skills skills) {
 
 	public static final double MAX_HEALTH = 100_000;
 
@@ -17,6 +25,16 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 	public record Model(ResourceLocation geo, ResourceLocation texture, ResourceLocation animations) {}
 
 	public record Spawn(String biome, int weight, int min, int max, int maxLight, boolean surface, boolean underground) {}
+
+	/** @param interval jeda antar skill dalam tick */
+	public record Skills(List<ResourceLocation> always, List<Phase> phases, int interval) {
+		public boolean isEmpty() {
+			return always.isEmpty() && phases.isEmpty();
+		}
+	}
+
+	/** Skill tambahan saat nyawa di bawah sekian bagian (0 sampai 1). */
+	public record Phase(double health, List<ResourceLocation> skills) {}
 
 	static StudioMobDef parse(ResourceLocation id, JsonObject o, StudioPack pack, Consumer<String> problem) {
 		String rank = GsonHelper.getAsString(o, "rank", "biasa");
@@ -60,12 +78,21 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 				number(o, "armor", 0, 0, 1), number(o, "followRange", 24, 4, 128), scale,
 				GsonHelper.getAsBoolean(o, "fireImmune", false), GsonHelper.getAsBoolean(o, "burnsInDaylight", false),
 				(int) number(o, "xp", 5, 0, 100_000), color(egg, "base", 0x3a3a4a), color(egg, "overlay", 0xc0392b),
-				spawn, model, shape, animations);
+				spawn, model, shape, animations, skills(id, o));
 	}
 
-	static double number(JsonObject o, String key, double fallback, double min, double max) {
-		double value = o.has(key) && !o.get(key).isJsonNull() ? GsonHelper.getAsDouble(o, key) : fallback;
-		return Double.isFinite(value) ? Math.clamp(value, min, max) : fallback;
+	private static Skills skills(ResourceLocation mob, JsonObject o) {
+		List<Phase> phases = new ArrayList<>();
+		for (JsonElement e : GsonHelper.getAsJsonArray(o, "phases", new JsonArray())) {
+			JsonObject phase = e.getAsJsonObject();
+			phases.add(new Phase(number(phase, "hp", 50, 1, 100) / 100, skillIds(mob, phase)));
+		}
+		return new Skills(skillIds(mob, o), List.copyOf(phases), (int) number(o, "skillInterval", 100, 10, 12_000));
+	}
+
+	private static List<ResourceLocation> skillIds(ResourceLocation mob, JsonObject o) {
+		return StudioJson.strings(o, "skills").stream()
+				.map(name -> ResourceLocation.fromNamespaceAndPath(mob.getNamespace(), name)).toList();
 	}
 
 	private static ResourceLocation asset(JsonObject o, String key, String folder, StudioPack pack) throws IOException {
@@ -78,10 +105,5 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 
 	private static String assetPath(ResourceLocation id) {
 		return "assets/" + id.getNamespace() + "/" + id.getPath();
-	}
-
-	private static int color(JsonObject o, String key, int fallback) {
-		String hex = GsonHelper.getAsString(o, key, "");
-		return hex.matches("#[0-9a-fA-F]{6}") ? Integer.parseInt(hex.substring(1), 16) : fallback;
 	}
 }

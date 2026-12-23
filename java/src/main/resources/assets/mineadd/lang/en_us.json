@@ -1,4 +1,8 @@
 {
+	"mineadd.studio.wand.skill": "Right-click: %s",
+	"mineadd.studio.wand.damage": "%s damage, %ss cooldown",
+	"mineadd.studio.wand.heal": "Heals %s, %ss cooldown",
+	"entity.mineadd.skill_fx": "Skill Effect",
 	"mineadd.studio.title": "Mineadd Studio",
 	"mineadd.studio.hint": "Drag a .zip from Mineadd Studio onto this window to install it.",
 	"mineadd.studio.empty": "No packs installed yet.",
