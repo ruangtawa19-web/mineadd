@@ -63,6 +63,22 @@ namespace Mineadd {
 				Check(Refused(() => core.Add(Path.Combine(downloads, "bukan.zip"))), "file rusak ditolak");
 				core.Remove(core.Installed()[0]);
 				Check(core.Installed().Count == 0 && Directory.GetFiles(Path.Combine(core.Game, "mineadd-studio", ".lama")).Length == 2, "paket dihapus masih ada di .lama");
+
+				for (int i = 0; i < 20; i++) {
+					core.Add(args[0]);
+					core.Remove(core.Installed()[0]);
+				}
+				Check(core.Installed().Count == 0 && Directory.GetFiles(Path.Combine(core.Game, "mineadd-studio", ".lama")).Length == 22, "pasang dan hapus beruntun tidak bertabrakan");
+
+				core.Add(args[0]);
+				Pack used = core.Installed()[0];
+				using (File.Open(used.File, FileMode.Open, FileAccess.Read, FileShare.Read)) { // seperti Minecraft yang sedang terbuka
+					if (Environment.OSVersion.Platform == PlatformID.Win32NT) { // Linux tidak mengunci file
+						Check(Refused(() => core.Remove(used)), "paket yang sedang dipakai tidak bisa dihapus");
+						Check(core.Add(args[0]) && core.Installed().Count == 1 && core.Installed()[0].Waiting, "paket yang sedang dipakai diganti nanti");
+					}
+				}
+				Check(!core.Add(args[0]) && core.Installed().Count == 1 && !core.Installed()[0].Waiting, "setelah Minecraft ditutup langsung terpasang");
 			} finally {
 				Directory.Delete(root, true);
 			}

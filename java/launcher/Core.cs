@@ -13,7 +13,7 @@ using System.Web.Script.Serialization;
 namespace Mineadd {
 	/// <summary>Kesalahan yang pesannya ditampilkan ke pemain apa adanya.</summary>
 	public class UserException : Exception {
-		public UserException(string message) : base(message) {}
+		public UserException(string message, Exception cause = null) : base(message, cause) {}
 	}
 
 	public class Pack {
@@ -279,8 +279,8 @@ namespace Mineadd {
 				foreach (Pack p in Scan(Waiting).Concat(Scan(Packs)).Where(p => p.Namespace == pack.Namespace).ToList()) {
 					Retire(p.File);
 				}
-			} catch (IOException) {
-				throw new UserException("Paket sedang dipakai. Tutup Minecraft dulu, lalu coba lagi.");
+			} catch (IOException e) {
+				throw new UserException("Paket sedang dipakai. Tutup Minecraft dulu, lalu coba lagi.", e);
 			}
 		}
 
@@ -288,7 +288,13 @@ namespace Mineadd {
 		void Retire(string file) {
 			string folder = Path.Combine(Packs, ".lama");
 			Directory.CreateDirectory(folder);
-			File.Move(file, Path.Combine(folder, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + "-" + Path.GetFileName(file)));
+			// Jam Windows hanya maju tiap ~15 ms, jadi waktu saja tidak cukup untuk nama yang unik.
+			string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
+			string target = Path.Combine(folder, stamp + "-" + Path.GetFileName(file));
+			for (int i = 2; File.Exists(target); i++) {
+				target = Path.Combine(folder, stamp + "-" + i + "-" + Path.GetFileName(file));
+			}
+			File.Move(file, target);
 		}
 
 		// ---------- launcher ----------
