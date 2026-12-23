@@ -10,6 +10,7 @@ from blok import CRYPT, GOLD, SKULL, SOUL, hexes
 OUT = pathlib.Path(__file__).resolve().parent.parent / "src/main/resources/assets/mineadd/textures/gui/sprites"
 NIGHT = hexes("0b0c12 14161f 1c1f2b 262a39 343a4d 4a526a")
 BLOOD = hexes("2a0a10 5a121c 96202a d23a3a f4715c ffc2a0")
+ARCANE = hexes("241040 47208a 7a3fd1 a86bf0 cf9dff f3e2ff")
 EMBER = hexes("3a1c10 7a3d1a b8692a e59a45 f8c97a fff0c4")
 
 
@@ -153,6 +154,27 @@ def icons():
 	save("hud/armor_half", merged)
 
 
+GEM = ["...X...", "..XhX..", ".XhmmX.", "XhmmmdX", ".XmmdX.", "..XdX..", "...X..."]
+STAR = ["....X....", "...XhX...", "...XhX...", ".XXXmXXX.", "XhhmmmddX", ".XXXmXXX.", "...XdX...", "...XdX...", "....X...."]
+
+
+def wand():
+	"""Penanda di bawah bidikan: permata pukulan beruntun, bintang skill, dan bar pengisian."""
+	void = {"X": NIGHT[0], "h": NIGHT[4], "m": NIGHT[3], "d": NIGHT[2]}
+	on = {"X": NIGHT[0], "h": ARCANE[5], "m": ARCANE[3], "d": ARCANE[2]}
+	full = {"X": ARCANE[4], "h": ARCANE[5], "m": ARCANE[5], "d": ARCANE[4]}
+	save("combo_off", art(GEM, void))
+	save("combo_on", art(GEM, on))
+	save("combo_full", art(GEM, full))
+	save("lance_off", art(STAR, void))
+	save("lance_on", art(STAR, {"X": NIGHT[0], "h": GOLD[5], "m": GOLD[4], "d": GOLD[3]}))
+	frame = new(38, 5, NIGHT[0])
+	box(frame, 1, 1, 36, 3, NIGHT[3])
+	save("charge_bar", frame)
+	save("charge_fill", bar(36, 3, ARCANE))
+	save("charge_full", bar(36, 3, GOLD))
+
+
 def slots(n):
 	"""Bar tombol: n kotak 20x20 di papan setinggi 22."""
 	w = n * 20 + 2
@@ -210,6 +232,7 @@ if __name__ == "__main__":
 	save("bar_health", bar(64, 5, BLOOD))
 	save("bar_monster", bar(64, 5, SOUL + [SOUL[4]]))
 	icons()
+	wand()
 	save("hud/hotbar", slots(9))
 	pick = new(24, 23)
 	box(pick, 0, 0, 24, 23, NIGHT[0])

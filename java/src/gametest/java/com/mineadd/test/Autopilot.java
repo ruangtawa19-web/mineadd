@@ -67,7 +67,7 @@ public class Autopilot implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * 240) {
+		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 260)) {
 			finish(mc, "waktu habis di langkah " + step);
 			return;
 		}
@@ -157,8 +157,30 @@ public class Autopilot implements ClientModInitializer {
 					wait = 10;
 					return;
 				}
-				// Gelombang pertama sudah muncul. Tembak lewat tombol "use" yang asli.
-				mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+				// Tiga pukulan beruntun, lalu Tombak Bintang, lewat tombol "use" yang asli
+				int t = frame++;
+				if (t == 0) {
+					server(mc, p -> {
+						for (int i = 0; i < 3; i++) {
+							Mob husk = EntityType.HUSK.create(p.serverLevel());
+							husk.moveTo(p.position().add(6 + i * 2, 0, i % 2 * 1.2 - 0.3));
+							husk.setNoAi(true);
+							p.serverLevel().addFreshEntity(husk);
+						}
+						p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), -90, 4);
+					});
+				}
+				boolean charging = t >= 90 && t < 125;
+				mc.options.keyUse.setDown(t == 10 || t == 27 || t == 44 || charging);
+				for (int at : new int[] {12, 15, 29, 32, 46, 49, 52, 105, 123, 127, 130, 134}) {
+					if (t == at) {
+						shot(mc, "02-tongkat-%03d".formatted(at));
+					}
+				}
+				if (t < 140) {
+					return;
+				}
+				frame = 0;
 				next(3);
 			}
 			case 4 -> {

@@ -56,10 +56,16 @@ public final class Fx {
 	}
 
 	public static void line(ServerLevel level, Vec3 from, Vec3 to) {
+		arc(level, from, to, Vec3.ZERO);
+	}
+
+	/** Seperti {@link #line}, tapi melengkung sejauh bend di tengah jalan. */
+	public static void arc(ServerLevel level, Vec3 from, Vec3 to, Vec3 bend) {
 		Vec3 delta = to.subtract(from);
 		int steps = Math.max(1, (int) (delta.length() / 0.35));
 		for (int i = 0; i <= steps; i++) {
-			Vec3 p = from.add(delta.scale((double) i / steps));
+			double t = (double) i / steps;
+			Vec3 p = from.add(delta.scale(t)).add(bend.scale(Math.sin(Math.PI * t)));
 			level.sendParticles(i % 5 == 2 ? ModParticles.RUNE : ModParticles.ARCANE, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
 		}
 	}

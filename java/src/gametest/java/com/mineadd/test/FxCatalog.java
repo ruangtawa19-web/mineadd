@@ -23,6 +23,7 @@ final class FxCatalog {
 	private static final int[] MOMENTS = {24, 60, 70, 80, 90, 98, 102, 106, 109, 112, 115, 120, 124, 128};
 
 	private static int index, age = -1, shots;
+	private static boolean arrived;
 
 	private FxCatalog() {}
 
@@ -55,6 +56,18 @@ final class FxCatalog {
 			}
 			if (shots >= 13 || age > 160) {
 				next();
+			}
+			return false;
+		}
+		if (!arrived) {
+			// Masuk arena pertama kali memicu kemunculan bos; tunggu adegannya lewat
+			if (age == 0) {
+				CutsceneCamera.stop();
+				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 31.5, 64, 7.5, -140, 0));
+			}
+			if (age > 60 && !CutsceneCamera.isActive()) {
+				arrived = true;
+				age = -1;
 			}
 			return false;
 		}

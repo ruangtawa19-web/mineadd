@@ -13,7 +13,19 @@ public final class Balance {
 	// Tongkat Pemula
 	public static final int WAND_COOLDOWN = 15;
 	public static final double WAND_RANGE = 24;
-	public static final float WAND_DAMAGE = 6;
+	/** Damage pukulan pertama, kedua, dan penutup. */
+	public static final float[] COMBO_DAMAGE = {6, 6, 9};
+	/** Rapalan berikutnya dalam waktu ini melanjutkan rantai; lewat dari ini kembali ke pukulan pertama. */
+	public static final int COMBO_WINDOW = 35;
+	/** Jeda sesudah penutup, lebih lama dari WAND_COOLDOWN. */
+	public static final int COMBO_END_COOLDOWN = 24;
+	public static final double COMBO_SPLASH_RADIUS = 3;
+	public static final float COMBO_SPLASH_DAMAGE = 5;
+	/** Tahan klik kanan selama ini untuk Tombak Bintang. */
+	public static final int LANCE_CHARGE = 24;
+	public static final int LANCE_COOLDOWN = 160;
+	public static final double LANCE_WIDTH = 1.2;
+	public static final float LANCE_DAMAGE = 18;
 	/** Bantuan bidik: target diperbesar segini blok. Penting untuk layar sentuh. */
 	public static final double WAND_AIM_ASSIST = 0.6;
 

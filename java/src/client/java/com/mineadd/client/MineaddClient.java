@@ -14,6 +14,7 @@ import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.WandHud;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.HitPayload;
@@ -69,13 +70,20 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(HudPayload.TYPE, (payload, context) -> DungeonHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
-		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.cast()));
+		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> {
+			ShoulderCamera.punch(payload.kind());
+			WandHud.cast(payload.kind());
+		});
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
-		HudRenderCallback.EVENT.register((graphics, delta) -> DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true)));
+		HudRenderCallback.EVENT.register((graphics, delta) -> {
+			WandHud.render(graphics);
+			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			CutsceneCamera.stop();
 			ScreenShake.clear();
 			DungeonHud.clear();
+			WandHud.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.isPaused()) {
@@ -87,6 +95,7 @@ public final class MineaddClient implements ClientModInitializer {
 			CutsceneCamera.tick();
 			ScreenShake.tick();
 			DungeonHud.tick();
+			WandHud.tick();
 			ShoulderCamera.tick(client);
 		});
 	}

@@ -7,6 +7,7 @@ import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.GuardianEntity;
 import com.mineadd.entity.LioShadowEntity;
+import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.AriaStarfall;
 import com.mineadd.showcase.EldwynGuardianGate;
@@ -26,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -344,5 +346,43 @@ public class DungeonTests implements FabricGameTest {
 				helper.succeed();
 			});
 		});
+	}
+
+	/** Pukulan ketiga lebih sakit dan ikut melukai tetangganya; Tombak Bintang menembus keduanya lalu menunggu jedanya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "wand")
+	public void wandComboAndLance(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Vec3 at = helper.absoluteVec(new Vec3(0, 40, 0));
+		player.moveTo(at.x, at.y, at.z, -90, 0);
+		Husk[] husks = new Husk[2];
+		for (int i = 0; i < 2; i++) {
+			husks[i] = EntityType.HUSK.create(level);
+			husks[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+			husks[i].setHealth(200);
+			husks[i].getAttribute(Attributes.ARMOR).setBaseValue(0);
+			husks[i].setNoAi(true);
+			husks[i].setNoGravity(true);
+			husks[i].moveTo(at.add(5 + i * 2, 0, 0));
+			level.addFreshEntity(husks[i]);
+		}
+		int steps = 0;
+		for (int i = 0; i < 3; i++) {
+			husks[0].invulnerableTime = 0;
+			steps = steps * 10 + BeginnerWandItem.strike(level, player);
+		}
+		float combo = 200 - husks[0].getHealth(), splash = 200 - husks[1].getHealth();
+		husks[0].invulnerableTime = husks[1].invulnerableTime = 0;
+		int pierced = BeginnerWandItem.lance(level, player), again = BeginnerWandItem.lance(level, player);
+		float lance = 200 - husks[1].getHealth() - splash;
+		for (Husk husk : husks) {
+			husk.discard();
+		}
+		player.discard();
+		float[] want = Balance.COMBO_DAMAGE;
+		helper.assertTrue(steps == 123 && Math.abs(combo - want[0] - want[1] - want[2]) < 0.1f && Math.abs(splash - Balance.COMBO_SPLASH_DAMAGE) < 0.1f,
+				"urutan " + steps + ", damage " + combo + ", ledakan " + splash);
+		helper.assertTrue(pierced == 2 && again == -1 && Math.abs(lance - Balance.LANCE_DAMAGE) < 0.1f, "tombak kena " + pierced + ", ulang " + again + ", damage " + lance);
+		helper.succeed();
 	}
 }
