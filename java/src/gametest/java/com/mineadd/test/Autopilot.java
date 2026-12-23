@@ -205,7 +205,7 @@ public class Autopilot implements ClientModInitializer {
 				next(0);
 			}
 			case 6 -> {
-				// Empat ultimate berurutan: Garran, Kael, Toren, Aria.
+				// Lima ultimate berurutan: satu tamu, Garran, Kael, Toren, Aria.
 				int t = CutsceneCamera.currentTick();
 				// Di mesin lambat adegan berikutnya bisa mulai sebelum yang lama selesai di client, jadi waktu yang mundur juga berarti ganti adegan
 				if (lastShot > 0 && (!CutsceneCamera.isActive() || t < lastShot)) {
@@ -219,7 +219,7 @@ public class Autopilot implements ClientModInitializer {
 						break;
 					}
 				}
-				if (ultimates == 4) {
+				if (ultimates == 5) {
 					next(20);
 				}
 			}

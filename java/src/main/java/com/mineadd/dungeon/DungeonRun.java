@@ -11,6 +11,7 @@ import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.GravewardenArrival;
 import com.mineadd.showcase.Showcase;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -44,19 +45,34 @@ public final class DungeonRun {
 	private static final List<EntityType<? extends Mob>> MOBS =
 			List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.HUSK);
 
-	/** Satu pendamping di prolog: di mana dia mulai, dan HP bos saat ultimate-nya keluar. */
-	private record Member(EntityType<? extends CompanionEntity> type, Vec3 start, float ultimateAt) {
+	/**
+	 * Satu pendamping di prolog: di mana dia mulai, dan HP bos saat ultimate-nya keluar.
+	 * guest: ikut bertarung terus, tapi hanya satu tamu per permainan yang menampilkan ultimate, supaya bos tidak jadi film panjang.
+	 */
+	private record Member(EntityType<? extends CompanionEntity> type, Vec3 start, float ultimateAt, boolean guest) {
+		Member(EntityType<? extends CompanionEntity> type, Vec3 start, float ultimateAt) {
+			this(type, start, ultimateAt, false);
+		}
+
+		static Member guest(EntityType<? extends CompanionEntity> type, Vec3 start) {
+			return new Member(type, start, Balance.GUEST_ULTIMATE_AT, true);
+		}
+
 		String id() {
 			return EntityType.getKey(type).getPath();
 		}
 	}
 
-	/** Urutan ultimate mengikuti docs/desain-prolog.md: Garran, Kael, Toren, lalu Aria sebagai penutup. */
+	/** Urutan ultimate mengikuti docs/desain-prolog.md: satu tamu, Garran, Kael, Toren, lalu Aria sebagai penutup. */
 	private static final List<Member> PARTY = List.of(
 			new Member(ModEntities.GARRAN, new Vec3(5.5, 0, 0.5), Balance.GARRAN_ULTIMATE_AT),
 			new Member(ModEntities.KAEL, new Vec3(4.5, 0, -2.5), Balance.KAEL_ULTIMATE_AT),
 			new Member(ModEntities.TOREN, new Vec3(2.5, 0, -1.5), Balance.TOREN_ULTIMATE_AT),
-			new Member(ModEntities.ARIA, new Vec3(3.5, 0, 2.5), Balance.ARIA_ULTIMATE_AT));
+			new Member(ModEntities.ARIA, new Vec3(3.5, 0, 2.5), Balance.ARIA_ULTIMATE_AT),
+			Member.guest(ModEntities.SELIN, new Vec3(1.5, 0, 1.5)),
+			Member.guest(ModEntities.MIRA, new Vec3(7.5, 0, 2.5)),
+			Member.guest(ModEntities.NESHA, new Vec3(7.5, 0, -1.5)));
+	private static final List<String> GUESTS = PARTY.stream().filter(Member::guest).map(Member::id).toList();
 
 	private final BlockPos origin;
 	private Phase phase = Phase.IDLE;
@@ -64,6 +80,8 @@ public final class DungeonRun {
 	private int warnTimer = -1;
 	/** Pendamping yang tumbang, dan tick sampai dia kembali. */
 	private final Map<String, Integer> returning = new HashMap<>();
+	/** Tamu yang menampilkan ultimate di permainan ini. Bergiliran, jadi tiap mengulang yang muncul berbeda. */
+	private String guest = GUESTS.getFirst();
 	private final Set<String> ultimatesDone = new HashSet<>();
 
 	public DungeonRun(BlockPos origin) {
@@ -87,6 +105,7 @@ public final class DungeonRun {
 		returning.clear();
 		warnTimer = -1;
 		ultimatesDone.clear();
+		guest = GUESTS.get((GUESTS.indexOf(guest) + 1) % GUESTS.size());
 	}
 
 	public void stop(ServerLevel level) {
@@ -173,8 +192,8 @@ public final class DungeonRun {
 		}
 		float health = boss.getHealth() / boss.getMaxHealth();
 		// Yang sedang tumbang dilewati dulu; gilirannya datang lagi setelah dia kembali.
-		Member next = PARTY.stream().filter(m -> !ultimatesDone.contains(m.id()) && health <= m.ultimateAt && companion(level, m.type) != null)
-				.findFirst().orElse(null);
+		Member next = PARTY.stream().filter(m -> !ultimatesDone.contains(m.id()) && (!m.guest || m.id().equals(guest)) && health <= m.ultimateAt && companion(level, m.type) != null)
+				.max(Comparator.comparingDouble(Member::ultimateAt)).orElse(null);
 		if (next == null) {
 			warnTimer = -1;
 		} else if (warnTimer < 0) {
@@ -303,6 +322,7 @@ public final class DungeonRun {
 		CompoundTag down = new CompoundTag();
 		returning.forEach(down::putInt);
 		tag.put("returning", down);
+		tag.putString("guest", guest);
 		tag.putString("ultimates", String.join(",", ultimatesDone));
 	}
 
@@ -313,6 +333,9 @@ public final class DungeonRun {
 			phase = Phase.IDLE;
 		}
 		waveTimer = tag.getInt("wave");
+		if (GUESTS.contains(tag.getString("guest"))) {
+			guest = tag.getString("guest");
+		}
 		CompoundTag down = tag.getCompound("returning");
 		down.getAllKeys().forEach(id -> returning.put(id, down.getInt(id)));
 		Stream.of(tag.getString("ultimates").split(",")).filter(id -> !id.isEmpty()).forEach(ultimatesDone::add);

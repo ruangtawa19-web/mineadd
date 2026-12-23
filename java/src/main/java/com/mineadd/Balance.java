@@ -84,10 +84,13 @@ public final class Balance {
 	public static final float WINTER_DAMAGE = 55;
 	public static final int WINTER_SLOW = 100;
 
+	/** Tamu yang gilirannya tampil membuka deretan ultimate, sebelum Garran. */
+	public static final float GUEST_ULTIMATE_AT = 0.92f;
+
 	public static final int COMPANION_RESPAWN = 600;
 
 	// Gravewarden
-	public static final double BOSS_HEALTH = 500;
+	public static final double BOSS_HEALTH = 750; // tujuh pendamping
 	public static final double BOSS_DAMAGE = 9;
 	public static final int SLAM_INTERVAL = 160;
 	public static final int SLAM_WINDUP = 20;
