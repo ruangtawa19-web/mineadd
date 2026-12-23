@@ -195,10 +195,13 @@ export function buildJava(project, result) {
   const content = { format: JAVA_TARGET.format, minecraft: JAVA_TARGET.minecraft, namespace: ns, items, mobs };
   files.push({ path: `data/${ns}/mineadd/content.json`, content: json(content) });
 
-  if (ns === "mineadd" || ns === "minecraft") notes.unshift(`Namespace "${ns}" akan ditolak mod (bisa menimpa isi mod/game). Ganti namespace proyek, mis. "zero_naga", sebelum mengunduh paket Java.`);
+  if (ns === "minecraft") notes.unshift('Namespace "minecraft" ditolak mod. Ganti namespace proyek sebelum mengunduh paket Java.');
+  if (ns === "mineadd") notes.push("Namespace \"mineadd\" boleh, tapi id aria, gravewarden, arcane_fx, wand_beginner dilewati mod karena sudah dipakai mod.");
   if ((project.sfx ?? []).length) notes.push("Suara belum ikut: Java hanya menerima .ogg, Studio masih membuat .wav.");
   if ((project.vfx ?? []).length || (project.mobs ?? []).some((m) => m.autoBreath && m.autoBreath !== "none")) notes.push("Partikel Bedrock (VFX, semburan) tidak berlaku di Java dan belum ikut.");
   if ((project.npcs ?? []).length) notes.push("NPC companion belum ikut ke paket Java.");
-  if (mobs.length || items.length) notes.push("Item & mob baru muncul di game setelah mod Mineadd bisa membaca content.json (belum ada di mod tahap 1).");
+  if (mobs.length || items.length) notes.push("Cara pakai: taruh .zip ini di folder mineadd-studio di folder game (butuh mod Mineadd 0.2.0+, Fabric API, GeckoLib), lalu buka ulang game.");
+  if ((project.spells ?? []).length || (project.recipes ?? []).some((r) => r.type === "grid")) notes.push("Belum dibaca mod: sihir, resep grid 5x5/7x7, efek tongkat.");
+  notes.push("Tag bioma spawn yang tidak dikenal dilaporkan di chat game; \"minecraft:nama_bioma\" juga bisa.");
   return { files, notes, content };
 }

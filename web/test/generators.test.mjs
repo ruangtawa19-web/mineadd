@@ -907,5 +907,6 @@ test("Ekspor mod Java 1.21.1: resep, loot, bahasa, item, model mob, content.json
   assert.equal(content.mobs[0].model.geo, "mineadd:geo/naga.geo.json");
   assert.equal(javaRecipe({ id: "x", type: "shapeless", ingredients: "minecraft:stick x10", resultItem: "minecraft:arrow" }, "mineadd").errors.length, 1);
   assert.equal(javaLoot("minecraft:bone 2").pools[0].entries[0].functions[0].count, 2);
-  assert.match(j.notes[0], /Namespace "mineadd" akan ditolak/);
+  assert.ok(j.notes.some((n) => /mineadd-studio/.test(n)));
+  assert.ok(!j.notes.some((n) => /ditolak/.test(n)));
 });
