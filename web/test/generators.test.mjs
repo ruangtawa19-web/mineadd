@@ -869,3 +869,42 @@ test("Variasi bentuk untuk semua template (bukan hanya naga) + tanpa sisi sebida
     assert.equal(coplanar(buildModel(autoModelSpec(m)).geo), 0, `sebidang pada ${m.id} ${m.autoTemplate}`);
   }
 });
+
+test("Ekspor mod Java 1.21.1: resep, loot, bahasa, item, model mob, content.json", async () => {
+  const { buildJava, javaLoot, javaRecipe } = await import("../js/java.js");
+  const p = emptyProject();
+  p.items.push({ id: "sisik", name: "Sisik", kind: "material", iconShape: "sisik", iconColor: "#8fd3f4", iconColor2: "#2c2f6b" });
+  p.items.push({ id: "daging", name: "Daging", kind: "food", nutrition: 6, saturation: 1.2, iconShape: "daging", iconColor: "#b5473a", iconColor2: "#e8a090" });
+  p.recipes.push({ id: "r1", type: "shaped", grid: [["", "mineadd:sisik", ""], ["", "minecraft:stick", ""]], resultItem: "minecraft:diamond_sword", resultCount: 1 });
+  p.recipes.push({ id: "r2", type: "furnace", input: "mineadd:daging", furnaceTags: ["furnace", "smoker", "campfire"], resultItem: "minecraft:cooked_beef" });
+  p.recipes.push({ id: "r3", type: "shapeless", ingredients: "minecraft:stick x2\nmineadd:sisik", resultItem: "minecraft:arrow", resultCount: 4 });
+  p.mobs.push({ id: "naga", name: "Naga", model: "auto", autoTemplate: "naga", eggBase: "#8b2a1a", eggOverlay: "#f0a020", drops: "minecraft:bone 1-3\nmineadd:sisik 1 50%" });
+  const r = generateAll(p);
+  const j = buildJava(p, r);
+  const get = (path) => { const f = j.files.find((x) => x.path === path); assert.ok(f, `ada ${path}`); return f.content; };
+  const shaped = JSON.parse(get("data/mineadd/recipe/r1.json"));
+  assert.equal(shaped.type, "minecraft:crafting_shaped");
+  assert.deepEqual(shaped.result, { id: "minecraft:diamond_sword", count: 1 });
+  assert.deepEqual(shaped.pattern, ["A", "B"]);
+  assert.equal(JSON.parse(get("data/mineadd/recipe/r2_smelting.json")).cookingtime, 200);
+  assert.equal(JSON.parse(get("data/mineadd/recipe/r2_smoking.json")).type, "minecraft:smoking");
+  assert.equal(JSON.parse(get("data/mineadd/recipe/r2_campfire_cooking.json")).type, "minecraft:campfire_cooking");
+  assert.equal(JSON.parse(get("data/mineadd/recipe/r3.json")).ingredients.length, 3);
+  const loot = JSON.parse(get("data/mineadd/loot_table/entities/naga.json"));
+  assert.equal(loot.type, "minecraft:entity");
+  assert.equal(loot.pools[1].conditions[0].condition, "minecraft:random_chance_with_enchanted_bonus");
+  const lang = JSON.parse(get("assets/mineadd/lang/id_id.json"));
+  assert.equal(lang["item.mineadd.sisik"], "Sisik");
+  assert.equal(lang["entity.mineadd.naga"], "Naga");
+  assert.equal(JSON.parse(get("assets/mineadd/models/item/sisik.json")).parent, "minecraft:item/generated");
+  get("assets/mineadd/textures/item/sisik.png");
+  assert.ok(JSON.parse(get("assets/mineadd/geo/naga.geo.json"))["minecraft:geometry"]);
+  get("assets/mineadd/textures/entity/naga.png");
+  get("assets/mineadd/animations/naga.animation.json");
+  const content = JSON.parse(get("data/mineadd/mineadd/content.json"));
+  assert.equal(content.items.length, 2);
+  assert.equal(content.items[1].food.nutrition, 6);
+  assert.equal(content.mobs[0].model.geo, "mineadd:geo/naga.geo.json");
+  assert.equal(javaRecipe({ id: "x", type: "shapeless", ingredients: "minecraft:stick x10", resultItem: "minecraft:arrow" }, "mineadd").errors.length, 1);
+  assert.equal(javaLoot("minecraft:bone 2").pools[0].entries[0].functions[0].count, 2);
+});

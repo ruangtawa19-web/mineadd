@@ -16,6 +16,7 @@ import { breathLayers } from "./gen/visual.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 import { buildPacks, mcaddonBytes, mcpackBytes } from "./pack.js";
+import { JAVA_TARGET, buildJava } from "./java.js";
 
 const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
 
@@ -898,6 +899,14 @@ function renderExport(main) {
     ),
     ...(!off && !packs ? [el("p", { class: "muted" }, "Belum ada mob, NPC, item, model, VFX, atau SFX untuk dipaket.")] : []),
     ...(packs ? packs.notes.map((n) => el("p", { class: "warn" }, "! ", n)) : []),
+    el("h3", {}, `Mod Java (${JAVA_TARGET.loader} ${JAVA_TARGET.minecraft})`),
+    el("button", { id: "download-java", disabled: off, onclick: () => downloadJava() }, "Unduh paket Java (.zip)"),
+    el(
+      "p",
+      { class: "muted" },
+      "Isi: resep, loot, bahasa, ikon & model item, model/tekstur/animasi mob (format GeckoLib), dan content.json berisi daftar item & mob untuk dibaca mod Mineadd.",
+    ),
+    ...(off ? [] : buildJava(state.project, result).notes.map((n) => el("p", { class: "warn" }, "! ", n))),
     el("h3", {}, "Untuk repo (developer)"),
     el("button", { id: "download-zip", disabled: off, onclick: () => downloadZip(files) }, "Unduh .zip"),
     el(
@@ -970,6 +979,12 @@ function packRenameHelp(name, alt) {
   );
   const host = document.querySelector(".export-buttons")?.parentElement ?? document.body;
   host.insertBefore(box, document.querySelector(".export-buttons")?.nextSibling ?? null);
+}
+
+function downloadJava() {
+  const result = generateAll(state.project);
+  const { files } = buildJava(state.project, result);
+  downloadBlob(new Blob([makeZip(files)], { type: "application/zip" }), `${state.project.namespace}-java.zip`);
 }
 
 function downloadZip(files) {
