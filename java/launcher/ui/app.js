@@ -256,7 +256,7 @@ function home() {
 	const updates = state.entries.filter(updateOf);
 	return [
 		el("section", { className: "hero" }, el("h1", {}, "Mineadd"),
-			el("p", {}, "Bertahan dari gelombang monster di dungeon, lawan Gravewarden, dan saksikan ultimate Aria."),
+			el("p", {}, "Masuk dungeon bersama sepuluh pendamping, lawan Gravewarden, dan saksikan ultimate mereka."),
 			el("div", { className: "launch" }, play, el("dl", { className: "facts" }, facts.map(([name, value]) => el("div", {}, el("dt", {}, name), el("dd", {}, value)))))),
 		el("div", { className: "home" },
 			!state.minecraft && notice("bad", "Minecraft Java belum ditemukan", "Pasang Minecraft Launcher, masuk dengan akunmu, buka sekali, lalu kembali ke sini."),
