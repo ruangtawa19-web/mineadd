@@ -251,3 +251,11 @@ body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
   [data-app] .sidebar { width: 190px; max-height: none; border-right: 1px solid var(--line); border-bottom: 0; }
   [data-app] .editor { overflow: auto; }
 }
+
+/* ---------- penggeser dan pratinjau shader ---------- */
+.range { display: flex; align-items: center; gap: 10px; }
+.range input { flex: 1; min-width: 90px; padding: 0; accent-color: var(--accent); }
+.range output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.animbar > .range { flex: 1 1 100%; }
+.animbar button.active { border-color: var(--accent); }
+.stage canvas.shader { width: 100%; cursor: grab; }

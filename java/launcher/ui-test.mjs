@@ -131,6 +131,18 @@ try {
 	await page.waitForTimeout(6000);
 	await shot("6-mod");
 
+	// Shader buatan sendiri: Iris sudah ada dari langkah di atas, jadi langsung dinyalakan.
+	await page.locator("[data-page=make]").click();
+	await maker.locator("[data-tab=shaders]").click();
+	await maker.getByText("+ Tambah Shader").click();
+	await maker.getByPlaceholder("Senja Mineadd").fill("Senja Uji");
+	await page.waitForTimeout(4000);
+	await shot("6b-buat-shader");
+	await maker.locator("#install-java").click();
+	await says('Shader "Senja Uji" terpasang');
+	assert.ok(fs.existsSync(path.join(game, "shaderpacks", "senja_uji.zip")), "shader buatan tidak terpasang");
+	assert.match(fs.readFileSync(path.join(game, "config", "iris.properties"), "utf8"), /shaderPack=senja_uji\.zip\r?\nenableShaders=true/);
+
 	await page.locator("[data-page=settings]").click();
 	await page.locator(".button", { hasText: "Catatan game" }).click();
 	await says("Belum ada catatan");

@@ -190,6 +190,45 @@ namespace Mineadd {
 			}
 		}
 
+		/// <summary>Shader dari halaman Buat. Boleh saat Minecraft terbuka: Iris membacanya lagi waktu pemain menekan R.</summary>
+		/// <returns>false kalau pemain masih harus memilihnya sendiri di dalam game</returns>
+		public bool AddShader(string name, byte[] zip) {
+			if (!Regex.IsMatch(name, @"^[a-z0-9_]{1,64}\.zip$")) {
+				throw new UserException("ID shader hanya boleh huruf kecil, angka, dan _.");
+			}
+			string folder = FolderOf("shader"), target = Path.Combine(folder, name), fresh = target + ".baru", old = target + ".lama";
+			Directory.CreateDirectory(folder);
+			try {
+				File.WriteAllBytes(fresh, zip);
+				using (ZipArchive content = ZipFile.OpenRead(fresh)) {
+					if (!content.Entries.Any(e => e.FullName.StartsWith("shaders/", StringComparison.Ordinal))) {
+						throw new UserException("File ini bukan shader.");
+					}
+				}
+				// Iris masih memegang file lama. Windows membolehkannya diganti nama, tapi tidak ditimpa.
+				File.Delete(old);
+				if (File.Exists(target)) {
+					File.Move(target, old);
+				}
+				File.Move(fresh, target);
+				File.Delete(old);
+			} catch (InvalidDataException e) {
+				throw new UserException("File shader ini rusak.", e);
+			} catch (IOException e) {
+				if (!File.Exists(target) && File.Exists(old)) {
+					File.Move(old, target);
+				}
+				throw new UserException("Shader lama sedang dipakai. Tutup Minecraft dulu, lalu coba lagi.", e);
+			} finally {
+				File.Delete(fresh);
+			}
+			if (Playing) {
+				return ActiveShader() == name; // setelan Iris ditulis ulang oleh game yang sedang jalan
+			}
+			SetEnabled("shader", name, true);
+			return true;
+		}
+
 		public void Delete(string kind, string file) {
 			Entry entry = Pick(kind, file);
 			if (entry.Required) {

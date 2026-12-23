@@ -7,6 +7,7 @@ import { generateVfx, vfxIndex } from "./gen/vfx.js";
 import { spellFxFiles, spellSfxFiles } from "./gen/spellfx.js";
 import { entitySoundsJson, generateSfx, soundDefinitions } from "./gen/sfx.js";
 import { buildSpells, defaultSpellConfig, generateSpellFiles, syncCombos } from "./gen/spell.js";
+import { generateShader } from "./gen/shader.js";
 import { ID_RE, json } from "./util.js";
 import { glowControllerFile, glowControllerId } from "./gen/visual.js";
 
@@ -16,7 +17,7 @@ export const CHAT_MAX = 1500;
 export const MEMORY_MAX = 60;
 
 export function emptyProject() {
-  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], sfx: [], npcs: [], mobs: [], items: [], recipes: [], spells: defaultSpellConfig(), chat: [], memory: [] };
+  return { version: PROJECT_VERSION, namespace: "mineadd", models: [], vfx: [], sfx: [], npcs: [], mobs: [], items: [], recipes: [], shaders: [], spells: defaultSpellConfig(), chat: [], memory: [] };
 }
 
 /** Rapikan proyek hasil import supaya field yang hilang tidak bikin crash. */
@@ -33,6 +34,7 @@ export function normalizeProject(p) {
     models: Array.isArray(p.models) ? p.models : [],
     vfx: Array.isArray(p.vfx) ? p.vfx : [],
     sfx: Array.isArray(p.sfx) ? p.sfx : [],
+    shaders: Array.isArray(p.shaders) ? p.shaders : [],
     spells: normalizeSpells(p.spells),
     chat: Array.isArray(p.chat) ? p.chat.filter((m) => m && typeof m.text === "string").slice(-CHAT_MAX) : [],
     memory: Array.isArray(p.memory) ? p.memory.filter((m) => typeof m === "string").slice(0, MEMORY_MAX) : [],
@@ -61,6 +63,7 @@ export const KINDS = {
   mobs: { label: "Mob", gen: generateMob },
   items: { label: "Item", gen: generateItem },
   recipes: { label: "Resep", gen: generateRecipe },
+  shaders: { label: "Shader", gen: generateShader },
 };
 
 /** Jalankan semua generator, kumpulkan file, snippet, error per entri. */
@@ -76,7 +79,7 @@ export function generateAll(project) {
   const models = modelMap(project);
   for (const [kind, { label, gen }] of Object.entries(KINDS)) {
     const seen = new Set();
-    for (const entry of project[kind]) {
+    for (const entry of project[kind] ?? []) {
       const res = gen(entry, project, { spellIds, models });
       const errors = [...res.errors];
       if (entry.id && seen.has(entry.id)) errors.push(`ID "${entry.id}" dipakai lebih dari sekali.`);

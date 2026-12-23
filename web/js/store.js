@@ -9,10 +9,10 @@
 //   proj/spell_overrides      { overrides: { "<id sihir>": {...} } }
 //   proj/chat                 { messages: [{ role: "user"|"claude", text, t, tab }] }  riwayat chat Claude di web
 //   proj/memory               { notes: ["..."] }  hal yang diminta diingat (gaya, aturan, preferensi Zero)
-//   npcs/<_uid>, mobs/<_uid>, items/<_uid>, recipes/<_uid>, models/<_uid>   satu entri per dokumen
+//   npcs/<_uid>, mobs/<_uid>, items/<_uid>, recipes/<_uid>, models/<_uid>, shaders/<_uid>   satu entri per dokumen
 
 export const PROJ_DOCS = ["proj/meta", "proj/spells", "proj/spell_overrides", "proj/chat", "proj/memory"];
-export const KIND_KEYS = ["npcs", "mobs", "items", "recipes", "models", "vfx", "sfx"];
+export const KIND_KEYS = ["npcs", "mobs", "items", "recipes", "models", "vfx", "sfx", "shaders"];
 
 // ---------------- IndexedDB ----------------
 const IDB = "mineadd-generator";
