@@ -208,6 +208,26 @@ act("attack_slam", 2, [
 	(2, "linear", {}),
 ])
 
+# Raungan ganti fase: menunduk mengumpulkan tenaga, lalu dada terbuka dan rahang menganga (2 detik, GravewardenEntity.ROAR)
+act("attack_roar", 2, [
+	(0, "ease_out", {}),
+	(.45, "ease_in", {"hips.position": (0, -3, 0), "waist": (24, 0, 0), "chest": (28, 0, 0), "head": (20, 0, 0), "r_arm": (-30, -10, 4), "r_elbow": (-50, 0, 0), "l_arm": (-40, 24, 8), "l_elbow": (-80, 0, 0), "coffin": (-4, 0, 0)}),
+	(.7, "ease_out", {"waist": (-14, 0, 0), "chest": (-26, 0, 0), "head": (-22, 0, 0), "jaw": (46, 0, 0), "r_arm": (4, -10, 64), "r_elbow": (-24, 0, 0), "maul": (30, 0, 0), "l_arm": (4, 10, -70), "l_elbow": (-34, 0, 0), "coffin": (9, 0, 0), "front_cloth": (-16, 0, 0), "back_cloth": (20, 0, 0)}),
+	(1.0, "linear", {"waist": (-14, 0, 0), "chest": (-24, 7, 0), "head": (-22, -9, 0), "jaw": (40, 0, 0), "r_arm": (4, -10, 60), "r_elbow": (-24, 0, 0), "maul": (30, 0, 0), "l_arm": (4, 10, -66), "l_elbow": (-34, 0, 0), "coffin": (6, 0, 3)}),
+	(1.3, "linear", {"waist": (-14, 0, 0), "chest": (-26, -7, 0), "head": (-22, 9, 0), "jaw": (46, 0, 0), "r_arm": (4, -10, 64), "r_elbow": (-24, 0, 0), "maul": (30, 0, 0), "l_arm": (4, 10, -70), "l_elbow": (-34, 0, 0), "coffin": (9, 0, -3)}),
+	(1.55, "ease_in_out", {"waist": (-12, 0, 0), "chest": (-22, 0, 0), "head": (-20, 0, 0), "jaw": (36, 0, 0), "r_arm": (2, -10, 54), "r_elbow": (-24, 0, 0), "l_arm": (2, 10, -56), "l_elbow": (-34, 0, 0)}),
+	(2, "linear", {}),
+])
+
+# Memanggil tangan kubur: tangan kiri terangkat dengan telapak ke atas, lalu mencengkeram (1,6 detik)
+act("attack_call", 1.6, [
+	(0, "ease_out", {}),
+	(.5, "ease_in_out", {"waist": (4, 0, 0), "chest": (2, 16, 0), "head": (-14, -14, 0), "jaw": (18, 0, 0), "l_arm": (-96, 16, -24), "l_elbow": (-30, 0, 0), "coffin": (3, 0, 0)}),
+	(1.0, "ease_in", {"waist": (0, 0, 0), "chest": (-6, 18, 0), "head": (-16, -16, 0), "jaw": (30, 0, 0), "l_arm": (-128, 16, -30), "l_elbow": (-22, 0, 0), "coffin": (5, 0, 0)}),
+	(1.2, "ease_out", {"waist": (12, 0, 0), "chest": (16, 8, 0), "head": (-26, -8, 0), "jaw": (10, 0, 0), "l_arm": (-70, 16, -6), "l_elbow": (-84, 0, 0), "coffin": (-3, 0, 0)}),
+	(1.6, "linear", {}),
+])
+
 # Bangkit dari tanah: palu menembus lantai lebih dulu, lalu badannya naik, menatap, dan menghantam lantai di detik 5 (GravewardenArrival)
 LEAN = {"waist": (24, 0, 0), "chest": (24, 0, 0), "head": (26, 0, 0), "r_arm": (-80, -14, 0), "r_elbow": (-10, 0, 0), "maul": (44, 0, 0), "l_arm": (-40, 20, -16), "l_elbow": (-50, 0, 0)}
 KNEEL = {"r_leg": (-60, -8, 0), "r_knee": (80, 0, 0), "r_foot": (-16, 0, 0), "l_leg": (-20, 8, 0), "l_knee": (84, 0, 0), "l_foot": (20, 0, 0)}

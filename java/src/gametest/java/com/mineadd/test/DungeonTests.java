@@ -179,7 +179,7 @@ public class DungeonTests implements FabricGameTest {
 			ServerLevel level = helper.getLevel();
 			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(CompanionEntity::discard);
 			GuardianEntity guardian = ModEntities.GUARDIAN.create(level);
-			guardian.moveTo(DungeonLayout.at(run.origin(), new Vec3(30.5, 0, 0.5)));
+			guardian.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
 			level.addFreshEntity(guardian);
 			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
 			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
@@ -274,14 +274,14 @@ public class DungeonTests implements FabricGameTest {
 		if (member == null) {
 			member = type.create(level);
 			member.addTag(DungeonRun.TAG);
-			member.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));
+			member.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
 			level.addFreshEntity(member);
 		}
 		return member;
 	}
 
 	private static AABB arena(DungeonRun run) {
-		return AABB.ofSize(DungeonLayout.at(run.origin(), new Vec3(29, 0, 0)), 80, 30, 50);
+		return AABB.ofSize(DungeonLayout.at(run.origin(), new Vec3(40, 0, 0)), 100, 40, 60);
 	}
 
 	private static void ultimateHurtsBoss(GameTestHelper helper, int slot, EntityType<? extends CompanionEntity> type, int length, float full) {
@@ -294,7 +294,7 @@ public class DungeonTests implements FabricGameTest {
 			CompanionEntity caster = companion(run, level, type);
 			// Supaya hanya ultimate yang memberi damage.
 			level.getEntitiesOfClass(CompanionEntity.class, caster.getBoundingBox().inflate(20)).forEach(c -> c.setNoAi(true));
-			caster.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));
+			caster.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
 
 			helper.assertTrue(caster.castUltimate(level, boss), "ultimate harus mulai");
 			helper.assertFalse(caster.castUltimate(level, boss), "tidak boleh ada dua ultimate bersamaan");
@@ -348,8 +348,75 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
+	/** Tiap ganti fase bos meraung: kebal selama itu, memanggil anak buah, dan jumlahnya tetap di bawah batas. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "boss_phases", timeoutTicks = CHUNK_WAIT)
+	public void bossRoarsAndSummonsPerPhase(GameTestHelper helper) {
+		withRun(helper, 20, run -> {
+			ServerLevel level = helper.getLevel();
+			run.debugSpawnBoss(level);
+			GravewardenEntity boss = run.boss(level);
+			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(c -> c.setNoAi(true));
+			helper.runAfterDelay(5, () -> {
+				int first = boss.phase();
+				boss.setHealth(boss.getMaxHealth() * (Balance.BOSS_PHASE_AT[0] - 0.01f));
+				helper.runAfterDelay(20, () -> {
+					boolean roaring = boss.isRoaring();
+					float before = boss.getHealth();
+					boss.hurt(boss.damageSources().magic(), 50);
+					boolean immune = boss.getHealth() == before;
+					run.tick(level, List.of());
+					int called = run.countWaveMobs(level), second = boss.phase();
+					helper.runAfterDelay(30, () -> {
+						boolean over = !boss.isRoaring();
+						boss.setHealth(boss.getMaxHealth() * 0.3f);
+						helper.runAfterDelay(5, () -> {
+							int third = boss.phase();
+							run.stop(level);
+							helper.assertTrue(first == 1 && second == 2 && third == 3, "fase " + first + second + third);
+							helper.assertTrue(roaring && immune && over, "raungan " + roaring + ", kebal " + immune + ", selesai " + over);
+							helper.assertTrue(called > 0 && called <= Balance.MAX_ALIVE, "anak buah " + called);
+							helper.succeed();
+						});
+					});
+				});
+			});
+		});
+	}
+
+	/** Ketiga jurus benar-benar melukai pendamping yang diam di depannya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "boss_specials", timeoutTicks = CHUNK_WAIT)
+	public void bossSpecialsHurt(GameTestHelper helper) {
+		withRun(helper, 21, run -> {
+			ServerLevel level = helper.getLevel();
+			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(CompanionEntity::discard);
+			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
+			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
+			boss.setYRot(90);
+			level.addFreshEntity(boss);
+			CompanionEntity victim = ModEntities.GARRAN.create(level);
+			victim.moveTo(boss.position().add(-3.5, 0, 0));
+			victim.setNoAi(true);
+			level.addFreshEntity(victim);
+			boss.setTarget(victim);
+			specials(helper, run, boss, victim, 0, "");
+		});
+	}
+
+	private static void specials(GameTestHelper helper, DungeonRun run, GravewardenEntity boss, CompanionEntity victim, int index, String missed) {
+		GravewardenEntity.Special[] all = GravewardenEntity.Special.values();
+		if (index == all.length) {
+			finish(helper, run, missed.isEmpty(), "tidak melukai:" + missed, boss, victim);
+			return;
+		}
+		victim.setHealth(victim.getMaxHealth());
+		victim.moveTo(boss.position().add(-3.5, 0, 0));
+		boss.startSpecial(all[index]);
+		helper.runAfterDelay(Balance.SLAM_WINDUP + 16, () -> specials(helper, run, boss, victim, index + 1,
+				victim.getHealth() < victim.getMaxHealth() ? missed : missed + " " + all[index]));
+	}
+
 	/** Pukulan ketiga lebih sakit dan ikut melukai tetangganya; Tombak Bintang menembus keduanya lalu menunggu jedanya. */
-	/** Pemain yang menentukan pertarungan: serangan biasa pendamping ke bos hanya setengah, serangan pemain utuh. */
+	/** Pemain yang menentukan pertarungan: serangan biasa pendamping ke bos hanya sebagian, serangan pemain utuh. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "boss_share")
 	public void companionsHitBossSofter(GameTestHelper helper) {
 		GravewardenEntity boss = helper.spawn(ModEntities.GRAVEWARDEN, 1, 2, 1);
@@ -364,7 +431,7 @@ public class DungeonTests implements FabricGameTest {
 		boss.discard();
 		kael.discard();
 		player.discard();
-		helper.assertTrue(Math.abs(fromKael - 5) < 0.01 && Math.abs(fromPlayer - 10) < 0.01, "pendamping " + fromKael + ", pemain " + fromPlayer);
+		helper.assertTrue(Math.abs(fromKael - 10 * Balance.BOSS_FROM_COMPANION) < 0.01 && Math.abs(fromPlayer - 10) < 0.01, "pendamping " + fromKael + ", pemain " + fromPlayer);
 		helper.succeed();
 	}
 

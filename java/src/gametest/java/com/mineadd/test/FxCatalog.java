@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 final class FxCatalog {
 	private static final List<EntityType<? extends CompanionEntity>> CAST = List.of(ModEntities.ARIA, ModEntities.GARRAN, ModEntities.KAEL,
 			ModEntities.TOREN, ModEntities.SELIN, ModEntities.MIRA, ModEntities.NESHA, ModEntities.RHODAN, ModEntities.LIO, ModEntities.ELDWYN);
-	private static final Vec3 HALL = new Vec3(9.5, 64, 0.5), ARENA = new Vec3(38.5, 64, 0.5);
+	private static final Vec3 HALL = new Vec3(9.5, 64, 0.5), ARENA = new Vec3(50.5, 64, 0.5);
 	private static final int[] MOMENTS = {24, 60, 70, 80, 90, 98, 102, 106, 109, 112, 115, 120, 124, 128};
 
 	private static int index, age = -1, shots;
@@ -63,7 +63,7 @@ final class FxCatalog {
 			// Masuk arena pertama kali memicu kemunculan bos; tunggu adegannya lewat
 			if (age == 0) {
 				CutsceneCamera.stop();
-				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 31.5, 64, 7.5, -140, 0));
+				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 43.5, 64, 7.5, -140, 0));
 			}
 			if (age > 60 && !CutsceneCamera.isActive()) {
 				arrived = true;
@@ -77,7 +77,7 @@ final class FxCatalog {
 				clear(p);
 				Mob boss = put(p, ModEntities.GRAVEWARDEN, ARENA, 90);
 				boss.setNoAi(true);
-				p.teleportTo((ServerLevel) p.level(), 31.5, 64, 7.5, -140, 0);
+				p.teleportTo((ServerLevel) p.level(), 43.5, 64, 7.5, -140, 0);
 				put(p, type, ARENA.add(-6, 0, 0), -90);
 			});
 		}
