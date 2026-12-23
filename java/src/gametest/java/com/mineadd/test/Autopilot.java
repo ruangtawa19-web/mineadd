@@ -41,6 +41,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Memainkan prolog sendiri di client asli dan mengambil screenshot. Aktif hanya dengan
@@ -50,6 +51,7 @@ public class Autopilot implements ClientModInitializer {
 	private int step;
 	private int wait = 40;
 	private int total;
+	private int bossShots;
 	private int lastShot = -1;
 	private int frame;
 
@@ -139,7 +141,22 @@ public class Autopilot implements ClientModInitializer {
 				next(45);
 			}
 			case 5 -> {
-				shot(mc, "03-gravewarden");
+				// Beberapa saat dari pertarungannya, supaya ayunan dan hantamannya ikut terlihat.
+				shot(mc, "03-gravewarden-" + ++bossShots);
+				if (bossShots < 12) {
+					server(mc, p -> {
+						ServerLevel level = (ServerLevel) p.level();
+						DungeonRun run = Prologue.get(p.server).run();
+						if (bossShots == 1) {
+							run.aria(level).teleportTo(37.5, 64, 2.5);
+						}
+						Vec3 boss = run.boss(level).position().add(0, 1.8, 0), look = boss.subtract(33.5, 65.6, -5.5);
+						p.teleportTo(level, 33.5, 64, -5.5, (float) Math.toDegrees(Math.atan2(-look.x, look.z)),
+								(float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
+					});
+					wait = 13;
+					return;
+				}
 				server(mc, p -> {
 					GravewardenEntity boss = Prologue.get(p.server).run().boss((ServerLevel) p.level());
 					boss.setHealth(boss.getMaxHealth() * 0.49f);

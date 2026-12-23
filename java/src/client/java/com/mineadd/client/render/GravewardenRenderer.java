@@ -2,29 +2,39 @@ package com.mineadd.client.render;
 
 import com.mineadd.Mineadd;
 import com.mineadd.entity.GravewardenEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-/** Sementara memakai model pemain yang diperbesar. Model khusus menyusul. */
-public class GravewardenRenderer extends HumanoidMobRenderer<GravewardenEntity, PlayerModel<GravewardenEntity>> {
-	private static final ResourceLocation TEXTURE = Mineadd.id("textures/entity/gravewarden.png");
-	private static final float SCALE = 1.8f;
-
+public class GravewardenRenderer extends GeoEntityRenderer<GravewardenEntity> {
 	public GravewardenRenderer(EntityRendererProvider.Context context) {
-		super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.9f);
+		super(context, new Model());
+		shadowRadius = 1.1f;
+		addRenderLayer(new AutoGlowingGeoLayer<>(this));
 	}
 
+	/** Robohnya sudah digerakkan animasi, jadi badan tidak ikut dimiringkan seperti mob biasa. */
 	@Override
-	protected void scale(GravewardenEntity entity, PoseStack pose, float partial) {
-		pose.scale(SCALE, SCALE, SCALE);
+	protected float getDeathMaxRotation(GravewardenEntity entity) {
+		return 0;
 	}
 
-	@Override
-	public ResourceLocation getTextureLocation(GravewardenEntity entity) {
-		return TEXTURE;
+	private static final class Model extends GeoModel<GravewardenEntity> {
+		@Override
+		public ResourceLocation getModelResource(GravewardenEntity entity) {
+			return Mineadd.id("geo/gravewarden.geo.json");
+		}
+
+		@Override
+		public ResourceLocation getTextureResource(GravewardenEntity entity) {
+			return Mineadd.id("textures/entity/gravewarden.png");
+		}
+
+		@Override
+		public ResourceLocation getAnimationResource(GravewardenEntity entity) {
+			return Mineadd.id("animations/gravewarden.animation.json");
+		}
 	}
 }
