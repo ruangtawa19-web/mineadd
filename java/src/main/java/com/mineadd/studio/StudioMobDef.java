@@ -55,7 +55,7 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 					JsonObject original = pack.json(path);
 					animations = StudioAnimations.scan(original);
 					String adapted = StudioAnimations.adapt(original).toString();
-					pack.put(path, () -> adapted);
+					pack.put(path, adapted);
 				}
 				model = new Model(geo, texture, anim);
 			} catch (IOException | RuntimeException e) {

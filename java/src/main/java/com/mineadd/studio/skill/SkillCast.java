@@ -483,7 +483,7 @@ public final class SkillCast {
 
 	private void buff() {
 		List<LivingEntity> friends = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class,
-				caster.getBoundingBox().inflate(skill.radius()), this::isFriend));
+				caster.getBoundingBox().inflate(skill.radius()), e -> e != caster && isFriend(e)));
 		friends.add(caster);
 		for (LivingEntity e : friends) {
 			if (skill.heal() > 0) {

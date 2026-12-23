@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.mineadd.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"mixins": ["PackRepositoryMixin", "RangedAttributeAccessor"],
+	"mixins": ["BiomeParametersMixin", "PackRepositoryMixin", "RangedAttributeAccessor", "SurfaceRuleMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}
