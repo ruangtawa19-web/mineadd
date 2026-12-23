@@ -361,7 +361,7 @@ public final class DungeonRun {
 	void welcome(ServerPlayer player) {
 		title(List.of(player), Component.translatable("mineadd.title.prologue"), Component.translatable("mineadd.title.prologue.sub"), 0xD9FFF8);
 		talk(List.of(player), ModEntities.ARIA, Component.translatable("mineadd.talk.start",
-				Component.keybind("key.mineadd.chain"), Component.keybind("key.mineadd.nova"), Component.keybind("key.mineadd.dodge")));
+				Component.keybind("key.mineadd.star_chain"), Component.keybind("key.mineadd.nova"), Component.keybind("key.mineadd.dodge")));
 	}
 
 	void save(CompoundTag tag) {

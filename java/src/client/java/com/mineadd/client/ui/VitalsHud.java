@@ -30,7 +30,7 @@ public final class VitalsHud {
 	 * Tombol bawaan harus yang belum dipakai Minecraft (C dan X sudah), karena satu tombol hanya sampai ke satu perintah.
 	 */
 	private static final KeyMapping[] KEYS = {null,
-			new KeyMapping("key.mineadd.chain", GLFW.GLFW_KEY_R, CATEGORY),
+			new KeyMapping("key.mineadd.star_chain", GLFW.GLFW_KEY_Z, CATEGORY), // bukan R: Iris memakainya untuk memuat ulang shader
 			new KeyMapping("key.mineadd.nova", GLFW.GLFW_KEY_G, CATEGORY),
 			new KeyMapping("key.mineadd.dodge", GLFW.GLFW_KEY_LEFT_ALT, CATEGORY)};
 	private static final ResourceLocation FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
