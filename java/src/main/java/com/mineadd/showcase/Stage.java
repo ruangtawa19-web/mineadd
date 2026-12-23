@@ -79,7 +79,7 @@ final class Stage {
 		return Showcase.start(level, ground, new Showcase.Script(new CutscenePayload(length, caster.getDisplayName(),
 				Component.translatable("mineadd.ultimate." + name),
 				new CutscenePayload.Caption(10, false), List.of(new Shot(6, 0, closeUp, chest), new Shot(7, 34, pushIn, chest), new Shot(CUT, 0, low, look), new Shot(CUT + 1, 50, wide, look.add(0, -0.6, 0))),
-				List.of(new Fade(0, 0x000000, 5, 2, 6), new Fade(finale, flash, 2, 2, 14), new Fade(length - 7, 0x000000, 5, 2, 6))), steps));
+				List.of(new Fade(0, 0x000000, 5, 2, 6), new Fade(finale, flash, 1, 1, 7), new Fade(length - 7, 0x000000, 5, 2, 6))), steps));
 	}
 
 	/** Sudut di depan tokoh yang tidak terhalang badan sasaran maupun dinding. */
