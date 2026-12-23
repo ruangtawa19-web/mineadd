@@ -134,7 +134,9 @@ namespace Mineadd {
 			var message = (Dictionary<string, object>) new JavaScriptSerializer().DeserializeObject(e.WebMessageAsJson);
 			object value;
 			message.TryGetValue("value", out value);
-			List<string> dropped = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path).ToList();
+			// null kalau pesannya tanpa file.
+			var objects = e.AdditionalObjects;
+			List<string> dropped = objects == null ? new List<string>() : objects.OfType<CoreWebView2File>().Select(f => f.Path).ToList();
 			var reply = new Dictionary<string, object> { { "id", message["id"] } };
 			try {
 				string action = (string) message["action"];
@@ -156,7 +158,14 @@ namespace Mineadd {
 			} catch (Exception error) {
 				reply["error"] = "Ada yang gagal. Kirim tulisan ini ke Claude:\n" + error;
 			}
-			reply["state"] = await Task.Run(() => State());
+			try {
+				reply["state"] = await Task.Run(() => State());
+			} catch (Exception error) {
+				Program.Log(error);
+				if (!reply.ContainsKey("error")) {
+					reply["error"] = "Isi folder Mineadd tidak terbaca: " + error.Message;
+				}
+			}
 			Post(reply);
 		}
 
