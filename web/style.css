@@ -243,4 +243,11 @@ body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
   --ui: "Segoe UI Variable Text", "Segoe UI", sans-serif; --pixel: "Segoe UI Variable Display", "Segoe UI", sans-serif;
 }
 [data-app] .brand, [data-app] .tabs .grp:not(:empty), [data-app] :is([data-tab="vfx"], [data-tab="sfx"], [data-tab="npcs"], [data-tab="spells"], [data-tab="export"]) { display: none; }
+[data-app] #preview :is(h3, .filetabs, .path, .code) { display: none; }
 [data-app] .tabs button.active { color: #cf9dff; }
+/* Jendela aplikasi lebih sempit dari peramban: tiga kolom tetap dipakai, daftarnya saja yang mengecil. */
+@media (min-width: 761px) {
+  [data-app] main { flex-direction: row; overflow: hidden; }
+  [data-app] .sidebar { width: 190px; max-height: none; border-right: 1px solid var(--line); border-bottom: 0; }
+  [data-app] .editor { overflow: auto; }
+}

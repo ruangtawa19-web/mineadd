@@ -81,6 +81,18 @@ try {
 	assert.ok(fs.existsSync(path.join(packs, "studio-tesstudio.zip")), "seret file gagal");
 	await page.evaluate(() => document.getElementById("tes").remove());
 
+	// Halaman Buat: merancang mob lalu memasangnya tanpa keluar dari aplikasi.
+	await page.locator("[data-page=make]").click();
+	const maker = page.frameLocator("#maker");
+	await maker.getByText("+ Tambah Mob").click();
+	await maker.getByPlaceholder("Goblin Gua").fill("Penjaga Uji");
+	await maker.locator(".stage canvas").waitFor();
+	await page.waitForTimeout(2000);
+	await maker.locator("#install-java").click();
+	await says('Paket "mineadd" terpasang');
+	assert.ok(fs.existsSync(path.join(packs, "studio-mineadd.zip")), "mob buatan tidak terpasang");
+	await shot("3b-buat");
+
 	// Katalog, dengan Modrinth yang sesungguhnya.
 	const mods = () => fs.readdirSync(path.join(game, "mods")).join(" ");
 	await page.locator("[data-page=browse]").click();

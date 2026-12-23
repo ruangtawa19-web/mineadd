@@ -81,6 +81,22 @@ export async function showModel(box, m) {
     }
   }
   viewer.positionCamera(1.6);
+  // positionCamera mengukur jarak dari lantai, jadi kepala model tinggi terpotong. Diukur ulang dari titik tengahnya.
+  const { camera, controls } = viewer, target = controls.target;
+  let radius = 0;
+  viewer.model.getGroup().traverse((o) => {
+    const at = o.geometry?.attributes?.position;
+    if (!at) return;
+    o.updateWorldMatrix(true, false);
+    const p = target.clone();
+    for (let i = 0; i < at.count; i++) {
+      p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld);
+      radius = Math.max(radius, p.distanceTo(target));
+    }
+  });
+  const away = (radius / Math.sin((camera.fov * Math.min(1, camera.aspect) * Math.PI) / 360)) * 1.02;
+  camera.position.set(0.62, 0.35, 0.9).normalize().multiplyScalar(away).add(target);
+  controls.update();
   if (location.hostname === "localhost") /** @type {any} */ (window).__mv = viewer; // untuk tes otomatis
   viewer.requestRendering();
   let current = "";
