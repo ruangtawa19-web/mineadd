@@ -112,6 +112,8 @@ public class Autopilot implements ClientModInitializer {
 			case 1 -> {
 				if (mc.player != null && mc.screen == null) {
 					server(mc, p -> {
+						// Komputer tes yang lambat bisa kalah sebelum sempat bergerak.
+						p.getAbilities().invulnerable = true;
 						p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 						Prologue.get(p.server).toggle(p);
 					});
@@ -132,7 +134,6 @@ public class Autopilot implements ClientModInitializer {
 			case 4 -> {
 				shot(mc, "02-gelombang-dan-sihir");
 				server(mc, p -> {
-					p.getAbilities().invulnerable = true;
 					p.teleportTo((ServerLevel) p.level(), 30.5, 64, 0.5, -90, 0);
 				});
 				next(45);
