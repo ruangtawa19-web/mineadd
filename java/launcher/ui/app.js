@@ -25,7 +25,14 @@ function ask(action, value = null, files = []) {
 		const id = ++lastId;
 		waiting.set(id, { resolve, reject });
 		const message = { id, action, value };
-		files.length ? host.postMessageWithAdditionalObjects(message, files) : host.postMessage(message);
+		if (!files.length) return host.postMessage(message);
+		try {
+			host.postMessageWithAdditionalObjects(message, files);
+		} catch {
+			// Misalnya diseret langsung dari dalam browser atau dari dalam .zip lain.
+			waiting.delete(id);
+			reject(new Error("File itu belum tersimpan di komputer. Simpan dulu, lalu seret lagi."));
+		}
 	});
 }
 

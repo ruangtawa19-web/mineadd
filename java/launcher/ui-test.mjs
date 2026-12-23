@@ -72,8 +72,11 @@ try {
 	assert.ok(!fs.existsSync(path.join(packs, "studio-tesstudio.zip")));
 
 	// Seperti menyeret file ke jendela: halaman menerima File, aplikasi mencari letak aslinya.
-	const input = await page.evaluateHandle(() => document.body.appendChild(Object.assign(document.createElement("input"), { type: "file", id: "tes" })));
-	await input.asElement().setInputFiles(pack);
+	await page.evaluate(() => { document.body.append(Object.assign(document.createElement("input"), { type: "file", id: "tes" })); });
+	const devtools = await page.context().newCDPSession(page); // setInputFiles mengirim salinan, bukan file di disk
+	const { root } = await devtools.send("DOM.getDocument");
+	const { nodeId } = await devtools.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#tes" });
+	await devtools.send("DOM.setFileInputFiles", { nodeId, files: [pack] });
 	await page.evaluate(() => act("add", null, added, [...document.getElementById("tes").files]));
 	assert.ok(fs.existsSync(path.join(packs, "studio-tesstudio.zip")), "seret file gagal");
 	await page.evaluate(() => document.getElementById("tes").remove());
