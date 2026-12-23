@@ -26,6 +26,8 @@ jobs:
           java-version: 25
           distribution: microsoft
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
       - name: Build jar
         run: ./gradlew build --stacktrace
       - uses: actions/upload-artifact@v4
@@ -56,6 +58,8 @@ jobs:
           java-version: 25
           distribution: microsoft
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
       - name: Tes logika di server
         run: |
           mkdir -p build/gametest && echo "eula=true" > build/gametest/eula.txt
@@ -122,6 +126,8 @@ jobs:
           java-version: 25
           distribution: microsoft
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
       - uses: actions/download-artifact@v4
         with:
           name: terpasang
@@ -153,6 +159,8 @@ jobs:
           java-version: 25
           distribution: microsoft
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false # simpan juga dari cabang; tanpa ini tiap job mengunduh ulang dan Maven Central menolak (429)
       - name: Siapkan Iris, Sodium, dan shader
         run: |
           mkdir -p build/mod-lain build/autopilot/config
