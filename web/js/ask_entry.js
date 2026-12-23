@@ -77,10 +77,11 @@ export function applyEntryAnswer(schema, entry, text, project) {
   for (const [key, v] of Object.entries(flat)) {
     const f = allowed.get(key);
     let val = v;
-    if (f.type === "number") val = Number(v);
+    const numeric = f.type === "number" || f.type === "range";
+    if (numeric) val = Number(v);
     if (f.type === "checkbox") val = Boolean(v);
     if (f.type === "select" && !fieldOptions(f, project).some((o) => o[0] === v)) continue;
-    if (f.type === "number" && !Number.isFinite(val)) continue;
+    if (numeric && !Number.isFinite(val)) continue;
     if (f.type === "parts") {
       // array bagian harus tetap array (dulu diubah jadi teks "[object Object]" -> perubahan bentuk tubuh hilang)
       const parts = cleanParts(v);

@@ -261,6 +261,9 @@ namespace Mineadd {
 					} finally {
 						File.Delete(made);
 					}
+				case "make-shader":
+					var shader = (Dictionary<string, object>) value;
+					return library.AddShader((string) shader["file"], Convert.FromBase64String((string) shader["zip"]));
 				case "link":
 					var link = new Uri((string) value);
 					if (link.Scheme != "https" && link.Scheme != "http") {

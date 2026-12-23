@@ -17,6 +17,7 @@ import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 import { buildPacks, mcaddonBytes, mcpackBytes } from "./pack.js";
 import { JAVA_TARGET, buildJava } from "./java.js";
+import { shaderCost, shaderFiles } from "./gen/shader.js";
 
 /** Dibuka di dalam aplikasi Mineadd (Windows). Hanya yang sudah dibaca mod Java yang ditampilkan. */
 const IN_APP = window.parent !== window && new URLSearchParams(location.search).has("app");
@@ -26,9 +27,9 @@ const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pe
 
 const state = {
   project: emptyProject(),
-  search: { models: "", vfx: "", sfx: "", npcs: "", mobs: "", items: "", recipes: "" },
+  search: { models: "", vfx: "", sfx: "", npcs: "", mobs: "", items: "", recipes: "", shaders: "" },
   tab: IN_APP ? "mobs" : "npcs",
-  selected: { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 },
+  selected: { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0, shaders: 0 },
   previewFile: 0,
 };
 
@@ -112,6 +113,8 @@ function render() {
   viewer3d?.dispose();
   viewer3d = undefined;
   for (const b of document.querySelectorAll("[data-tab]")) b.classList.toggle("active", b.dataset.tab === state.tab);
+  $("#install-java").hidden = !IN_APP && state.tab !== "shaders";
+  $("#install-java").textContent = state.tab !== "shaders" ? "Pasang ke Minecraft" : IN_APP ? "Pasang shader" : "Unduh shader (.zip)";
   $("#namespace").value = state.project.namespace;
   const main = $("#main");
   main.replaceChildren();
@@ -129,7 +132,7 @@ function render() {
       sample: claudeCapability("sample"),
     });
   }
-  const has3d = ["models", "vfx", "sfx", "mobs", "npcs"].includes(state.tab);
+  const has3d = ["models", "vfx", "sfx", "mobs", "npcs", "shaders"].includes(state.tab);
   // HP: satu panel sekaligus (Daftar / Edit / Pratinjau). Di layar lebar tombol ini disembunyikan CSS.
   if (!state.project[state.tab].length && !BUNDLE_KINDS.includes(state.tab)) state.pane = "list";
   state.pane ??= "edit";
@@ -336,6 +339,7 @@ function renderAskBox(entry) {
 function onEdit(rerenderForm = false) {
   save();
   if (["models", "vfx", "sfx", "mobs", "npcs"].includes(state.tab)) schedule3d();
+  if (state.tab === "shaders") schedule3d(rerenderForm ? 600 : 40);
   if (rerenderForm) render();
   else {
     renderPreview();
@@ -389,6 +393,16 @@ function renderField(entry, f) {
         } }, "Pilih…"));
       }
       break;
+    case "range": {
+      const out = el("output", { for: id }, String(value));
+      input = el(
+        "div",
+        { class: "range" },
+        el("input", { id, type: "range", min: f.min, max: f.max, step: f.step, value, oninput: (ev) => ((out.textContent = ev.target.value), setPath(entry, f.key, Number(ev.target.value)), onEdit()) }),
+        out,
+      );
+      break;
+    }
     case "textarea":
       input = el("textarea", { id, rows: 5, oninput: (ev) => (setPath(entry, f.key, ev.target.value), onEdit()) });
       input.value = value ?? "";
@@ -396,7 +410,7 @@ function renderField(entry, f) {
     case "select":
       input = el(
         "select",
-        { id, onchange: (ev) => (setPath(entry, f.key, ev.target.value), onEdit(true)) },
+        { id, onchange: (ev) => (setPath(entry, f.key, typeof value === "number" ? Number(ev.target.value) : ev.target.value), onEdit(true)) },
         (typeof f.options === "function" ? f.options(state.project) : f.options).map(([v, label]) => el("option", { value: v, selected: v === value }, label)),
       );
       break;
@@ -653,6 +667,43 @@ async function updateVfx3d(box) {
   }
 }
 
+// ---------------- pratinjau shader ----------------
+async function updateShaderPanel(box) {
+  const entry = currentEntry();
+  // Selama entrinya sama cukup nilainya yang diganti, supaya penggeser terasa langsung.
+  if (viewer3d?.kind === "shader" && viewer3d.canvas.isConnected) {
+    try {
+      viewer3d.update(entry);
+      $("#shader-cost").textContent = shaderCost(entry);
+    } catch (e) {
+      setStatus(String(e?.message ?? e), true);
+    }
+    return;
+  }
+  const stage = el("div", { class: "stage" }), bar = el("div", { class: "animbar" });
+  box.replaceChildren(el("h3", {}, "Pratinjau shader"), stage, bar);
+  if (!entry) return stage.append(el("p", { class: "muted" }, "Pilih atau tambah shader."));
+  stage.append(el("p", { class: "muted" }, "Memuat pratinjau…"));
+  try {
+    const { createShaderPreview } = await import("./shader_preview.js");
+    if (state.tab !== "shaders" || !stage.isConnected || currentEntry() !== entry) return;
+    viewer3d = createShaderPreview(stage, entry);
+    const { view } = viewer3d;
+    const clock = (h) => `${String(Math.floor(h)).padStart(2, "0")}.${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+    const time = el("output", {}, clock(view.hour));
+    const slider = el("input", { type: "range", min: 0, max: 23.75, step: 0.25, value: view.hour, "aria-label": "Jam", oninput: (ev) => ((view.hour = Number(ev.target.value)), (time.textContent = clock(view.hour))) });
+    const jump = (label, hour) => el("button", { type: "button", onclick: () => ((slider.value = view.hour = hour), (time.textContent = clock(hour))) }, label);
+    const cave = el("button", { type: "button", class: view.cave ? "active" : "", onclick: () => ((view.cave = !view.cave), cave.classList.toggle("active", view.cave)) }, "Dalam gua");
+    bar.replaceChildren(
+      el("label", { class: "range" }, "Jam", slider, time),
+      jump("Pagi", 7), jump("Siang", 11), jump("Senja", 17.5), jump("Malam", 23), cave,
+      el("span", { class: "muted" }, " Perkiraan beban: ", el("b", { id: "shader-cost" }, shaderCost(entry)), ". Geser untuk memutar, roda untuk mendekat. Rumus cahayanya sama dengan di game; dunia dan teksturnya hanya contoh."),
+    );
+  } catch (e) {
+    stage.replaceChildren(el("p", { class: "err" }, String(e?.message ?? e)));
+  }
+}
+
 // ---------------- pratinjau 3D ----------------
 let viewer3d;
 let timer3d;
@@ -695,6 +746,7 @@ function previewSource(entry) {
 async function update3d() {
   const box = $("#view3d");
   if (!box) return;
+  if (state.tab === "shaders") return updateShaderPanel(box);
   viewer3d?.dispose();
   viewer3d = undefined;
   if (state.tab === "vfx") return updateVfx3d(box);
@@ -822,19 +874,21 @@ function renderPreview() {
   for (const w of res.warnings) msgs.append(el("p", { class: "warn" }, "! ", w));
   box.append(el("h3", {}, "Hasil"), msgs);
   if (res.errors.length || !res.files.length) return;
-  if (state.previewFile >= res.files.length) state.previewFile = 0;
+  // Pintu masuk tiap program shader hanya berisi satu #include, jadi tidak perlu ditampilkan.
+  const files = res.files.filter((f) => !/^shaderpacks\/.+\/world\d\//.test(f.path));
+  if (state.previewFile >= files.length) state.previewFile = 0;
   const tabs = el(
     "div",
     { class: "filetabs" },
-    res.files.map((f, i) =>
+    files.map((f, i) =>
       el("button", { type: "button", class: i === state.previewFile ? "active" : "", onclick: () => ((state.previewFile = i), renderPreview()) }, f.path.split("/").pop()),
     ),
   );
-  const f = res.files[state.previewFile];
+  const f = files[state.previewFile];
   const content = typeof f.content === "string" ? f.content : `(file biner, ${f.content.length} byte)`;
   box.append(
     tabs,
-    el("div", { class: "path" }, `bedrock/${f.path}`, " ", typeof f.content === "string" ? el("button", { type: "button", onclick: () => copy(content) }, "Salin") : null),
+    el("div", { class: "path" }, f.root ? f.path : `bedrock/${f.path}`, " ", typeof f.content === "string" ? el("button", { type: "button", onclick: () => copy(content) }, "Salin") : null),
     el("pre", { class: "code" }, content),
   );
   for (const s of res.snippets) {
@@ -985,8 +1039,20 @@ function packRenameHelp(name, alt) {
   host.insertBefore(box, document.querySelector(".export-buttons")?.nextSibling ?? null);
 }
 
+/** Shader yang sedang dibuka: dipasang lewat aplikasi, atau diunduh kalau dibuka di peramban. */
+function installShader() {
+  const entry = currentEntry();
+  if (!entry) return setStatus("Belum ada shader. Buat satu dulu.", true);
+  const { errors } = KINDS.shaders.gen(entry);
+  if (errors.length) return setStatus(errors[0], true);
+  const zip = makeZip(shaderFiles(entry)), file = `${entry.id}.zip`;
+  if (IN_APP) window.parent.postMessage({ mineadd: "pasang-shader", name: entry.name, file, zip }, location.origin);
+  else downloadBlob(new Blob([zip], { type: "application/zip" }), file);
+}
+
 /** Menyerahkan paket Java ke aplikasi Mineadd, yang memasangnya ke folder game. */
 function installJava() {
+  if (state.tab === "shaders") return installShader();
   const result = generateAll(state.project);
   const { files, content } = buildJava(state.project, result);
   if (result.projectErrors.length) return setStatus(result.projectErrors[0], true);
@@ -1040,7 +1106,7 @@ function init() {
     if (!file) return;
     try {
       state.project = stampEntries(normalizeProject(JSON.parse(await file.text())));
-      state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
+      state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0, shaders: 0 };
       save();
       render();
       setStatus(`Proyek ${file.name} dibuka.`);
@@ -1052,7 +1118,7 @@ function init() {
   $("#reset").addEventListener("click", async () => {
     if (!(await confirmDialog("Hapus semua isi proyek? Simpan proyek dulu kalau masih perlu.", "Ya, reset"))) return;
     state.project = stampEntries(emptyProject());
-    state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0 };
+    state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0, shaders: 0 };
     save();
     render();
   });
