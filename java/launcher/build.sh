@@ -18,6 +18,12 @@ curl -fsS "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$webvie
 echo "ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b  $out/webview.zip" | sha256sum -c --quiet
 unzip -qoj "$out/webview.zip" 'lib/net462/Microsoft.Web.WebView2.Core.dll' 'lib/net462/Microsoft.Web.WebView2.WinForms.dll' LICENSE.txt -d "$out"
 for cpu in x64 x86; do unzip -p "$out/webview.zip" "runtimes/win-$cpu/native/WebView2Loader.dll" > "$out/WebView2Loader.$cpu.dll"; done
+# Pustaka acuan .NET Framework asli. Pustaka mono punya method tambahan yang tidak ada di Windows,
+# jadi tanpa ini programnya bisa berhasil dibuat tapi gagal dijalankan.
+net=1.0.3
+curl -fsS "https://api.nuget.org/v3-flatcontainer/microsoft.netframework.referenceassemblies.net48/$net/microsoft.netframework.referenceassemblies.net48.$net.nupkg" -o "$out/net48.zip"
+echo "8a7e348538e7eb91351696911689f49e3d4f63f8bab517432bbe159b8b1104a2  $out/net48.zip" | sha256sum -c --quiet
+unzip -qoj "$out/net48.zip" 'build/.NETFramework/v4.8/*.dll' -x '*/Facades/*' -d "$out/net48"
 cp launcher/ui/* "$out/"
 python3 - "$out" <<'PY'
 import sys
@@ -28,7 +34,7 @@ icon.resize((256, 256), Image.NEAREST).save(sys.argv[1] + "/icon.ico", sizes=[(1
 PY
 
 cd "$out"
-args=(-langversion:5 -optimize -r:System.Web.Extensions,System.IO.Compression,System.IO.Compression.FileSystem,Microsoft.CSharp)
+args=(-langversion:5 -optimize -nostdlib -lib:net48 -r:mscorlib,System,System.Core,System.Web.Extensions,System.IO.Compression,System.IO.Compression.FileSystem,Microsoft.CSharp)
 for f in "$mod" "fabric-api-$api.jar" fabric.json icon.png; do args+=("-resource:$f,$f"); done
 mcs "${args[@]}" -out:Tests.exe ../../launcher/Core.cs ../../launcher/Tests.cs
 mono Tests.exe ../../src/gametest/studio/tes-studio.zip
