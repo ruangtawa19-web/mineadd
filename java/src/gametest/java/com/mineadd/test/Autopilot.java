@@ -12,6 +12,7 @@ import com.mineadd.studio.StudioMob;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
@@ -267,7 +268,10 @@ public class Autopilot implements ClientModInitializer {
 	/** Meniru file yang diseret dari Explorer, lewat jalur yang sama dengan milik Minecraft. */
 	private static void drop(Minecraft mc, Path file) {
 		try {
-			Method onDrop = MouseHandler.class.getDeclaredMethod("onDrop", long.class, List.class, int.class);
+			// Dicari dari bentuknya, karena nama aslinya diacak di jar jadi.
+			Method onDrop = Arrays.stream(MouseHandler.class.getDeclaredMethods())
+					.filter(m -> !m.isSynthetic() && Arrays.equals(m.getParameterTypes(), new Class<?>[] {long.class, List.class, int.class}))
+					.findFirst().orElseThrow();
 			onDrop.setAccessible(true);
 			onDrop.invoke(mc.mouseHandler, mc.getWindow().getWindow(), List.of(file), 0);
 		} catch (ReflectiveOperationException e) {

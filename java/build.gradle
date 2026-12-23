@@ -70,13 +70,9 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Ikut dibungkus di dalam jar (lisensi MIT), jadi pemain tidak perlu memasangnya sendiri.
 	include modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
-}
-
-// -PmodLain=<folder>: menjalankan tes bersama mod orang lain, misalnya Sodium dan Iris.
-if (project.hasProperty("modLain")) {
-	dependencies.modLocalRuntime fileTree(project.property("modLain")) { include "*.jar" }
 }
 
 // Source set tes memakai ulang classpath main + client.
@@ -92,6 +88,33 @@ sourceSets.gametest {
 		into layout.buildDirectory.dir("${run}/mineadd-studio")
 	}
 	tasks.matching { it.name == "run${run.capitalize()}" }.configureEach { dependsOn copy }
+}
+
+// Main otomatis memakai jar jadi, persis seperti di komputer pemain: ./gradlew prodAutopilot
+// -PmodLain=<folder>: ikut memuat mod orang lain, misalnya Sodium dan Iris. Tidak bisa lewat
+// runAutopilot, karena penerjemah nama di mode pengembangan gagal membaca mixin Iris.
+def gametestJar = tasks.register("gametestJar", Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = "gametest-dev"
+	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
+}
+def remapGametestJar = tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	classpath.from sourceSets.gametest.compileClasspath
+	addNestedDependencies = false
+	archiveClassifier = "gametest"
+	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
+}
+tasks.register("prodAutopilot", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	dependsOn "copyStudioPacksForAutopilot"
+	mods.from remapGametestJar
+	if (project.hasProperty("modLain")) {
+		mods.from fileTree(project.property("modLain")) { include "*.jar" }
+	}
+	runDir = layout.buildDirectory.dir("autopilot")
+	jvmArgs.add "-Dmineadd.autopilot=true"
+	programArgs.addAll "--width", "1280", "--height", "720"
+	useXVFB = false
 }
 
 processResources {

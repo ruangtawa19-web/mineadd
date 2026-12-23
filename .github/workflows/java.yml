@@ -132,7 +132,7 @@ jobs:
             [ "$kind" = mod ] || printf 'shaderPack=%s\nenableShaders=true\n' "$name" > build/autopilot/config/iris.properties
           done
           printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\n' > build/autopilot/options.txt
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 ./gradlew runAutopilot -PmodLain=build/mod-lain --args="--width 1280 --height 720"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 ./gradlew prodAutopilot -PmodLain=build/mod-lain
       - name: Gambar kecil di log
         if: always()
         run: |
