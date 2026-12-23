@@ -45,6 +45,7 @@ Butuh **Minecraft Bedrock 1.21.90 atau lebih baru**.
 | `/scriptevent mineadd:start` | Mulai prolog di posisi kamu |
 | `/scriptevent mineadd:wave` | Spawn gelombang sekarang |
 | `/scriptevent mineadd:ultimate` | Paksa ultimate Aria (butuh Aria dan Gravewarden hidup) |
+| `/scriptevent mineadd:craft` | Buka menu crafting resep custom |
 | `/scriptevent mineadd:reset` | Hapus semua mob prolog dan reset state (bangunan tidak dihapus) |
 
 Semua angka (damage, batas monster, interval spawn) ada di `behavior_pack/scripts/config.js`.
@@ -63,6 +64,15 @@ Aku tidak bisa menjalankan Minecraft, jadi bagian ini belum pernah dites di game
 - [ ] Performa di HP kamu (ada lag atau tidak saat ultimate).
 
 Kalau ada error, kirim screenshot Content Log-nya.
+
+## Konten dari Mineadd Generator (web/)
+
+- Ekstrak zip dari tab Ekspor, salin isi folder `bedrock/` ke folder ini, lalu tempel isi `TEMPEL_MANUAL.md`.
+- **NPC**: skill kecilnya dijalankan `companions_generic.js` (Aria tetap lewat `companion.js`).
+  Jinakkan NPC dengan item yang diatur di generator (default diamond).
+- **Resep 5x5 / 7x7 / masak 3x3**: buka lewat menu tongkat (jongkok + klik kanan) lalu **Crafting**,
+  atau `/scriptevent mineadd:craft`. Form UI cuma mengecek **jumlah** bahan di inventory, posisi di pola tidak dipakai.
+- Resep yang datanya rusak dilewati dan muncul peringatan di Content Log.
 
 ## Batasan yang sudah diketahui
 

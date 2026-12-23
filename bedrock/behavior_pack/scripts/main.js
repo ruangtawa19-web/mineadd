@@ -1,6 +1,8 @@
 import { system, world } from "@minecraft/server";
 import { startBossLoop } from "./boss.js";
 import { startCompanionLoop } from "./companion.js";
+import { startGenericCompanions } from "./companions_generic.js";
+import { openCraftingMenu } from "./crafting.js";
 import { resetPrologue, startPrologue, startPrologueLoop } from "./prologue.js";
 import { spawnWave } from "./dungeon.js";
 import { triggerAriaUltimate } from "./boss.js";
@@ -16,6 +18,7 @@ function init() {
   started = true;
   startWand();
   startCompanionLoop();
+  startGenericCompanions();
   startBossLoop();
   startPrologueLoop();
   console.log("[mineadd] Prolog Dungeon siap.");
@@ -35,6 +38,9 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
       break;
     case "mineadd:ultimate":
       triggerAriaUltimate(true);
+      break;
+    case "mineadd:craft":
+      if (player) openCraftingMenu(/** @type {import("@minecraft/server").Player} */ (player));
       break;
     case "mineadd:reset":
       resetPrologue();

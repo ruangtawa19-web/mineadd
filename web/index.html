@@ -3,25 +3,45 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mineadd Generator</title>
+    <title>Mineadd Studio</title>
+    <meta name="claude:search" content="Studio pembuat konten add-on Minecraft Bedrock: model kotak-kotak, efek partikel, suara 8-bit, NPC, mob, item, resep, dan ribuan sihir. Pilih entri, isi form, lihat pratinjau 3D dan suara, lalu ekspor zip. Ada katalog semua item, blok, mob, partikel, dan suara Minecraft, serta tombol buat lengkap satu permintaan. Tampilan editor rapi bertema blok tanah-rumput, terang atau gelap, nyaman di HP. Mirip editor mod atau pembuat aset game." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@500;700&amp;display=swap" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <header>
-      <h1>Mineadd Generator</h1>
-      <label class="ns">Namespace <input id="namespace" spellcheck="false" /></label>
-      <nav>
-        <button data-tab="npcs">NPC</button>
-        <button data-tab="items">Item</button>
-        <button data-tab="recipes">Resep</button>
-        <button data-tab="export">Ekspor</button>
-      </nav>
-      <div class="actions">
+    <header class="top">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 8 8" aria-hidden="true" shape-rendering="crispEdges">
+          <rect width="8" height="8" fill="var(--logo-dirt)" /><rect width="8" height="3" fill="var(--logo-grass)" />
+          <rect x="1" y="3" width="1" height="1" fill="var(--logo-grass)" /><rect x="4" y="3" width="1" height="2" fill="var(--logo-grass)" /><rect x="6" y="3" width="1" height="1" fill="var(--logo-grass)" />
+          <rect x="2" y="5" width="1" height="1" fill="var(--logo-dark)" /><rect x="5" y="6" width="1" height="1" fill="var(--logo-dark)" /><rect x="1" y="7" width="1" height="1" fill="var(--logo-dark)" />
+        </svg>
+        <span class="name">Mineadd <b>Studio</b></span>
+      </div>
+      <label class="ns" title="Awalan semua id, contoh mineadd:aria">Namespace <input id="namespace" spellcheck="false" autocomplete="off" /></label>
+      <button id="menu-toggle" type="button" class="menu-toggle" aria-expanded="false" aria-controls="actions">Proyek ▾</button>
+      <div class="actions" id="actions">
         <button id="save-project" type="button">Simpan proyek</button>
         <label class="button">Buka proyek <input id="open-project" type="file" accept=".json,application/json" hidden /></label>
         <button id="reset" type="button" class="danger">Reset</button>
       </div>
     </header>
+    <nav class="tabs" aria-label="Generator">
+      <span class="grp">Aset</span>
+      <button data-tab="models">Model</button>
+      <button data-tab="vfx">VFX</button>
+      <button data-tab="sfx">SFX</button>
+      <span class="grp">Konten</span>
+      <button data-tab="npcs">NPC</button>
+      <button data-tab="mobs">Mob</button>
+      <button data-tab="spells">Sihir</button>
+      <button data-tab="items">Item</button>
+      <button data-tab="recipes">Resep</button>
+      <span class="grp"></span>
+      <button data-tab="catalog">Minecraft</button>
+      <button data-tab="export" class="export-tab">Ekspor</button>
+    </nav>
     <main id="main"></main>
     <footer><span id="status">Memuat…</span></footer>
     <datalist id="item-ids"></datalist>

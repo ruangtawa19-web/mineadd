@@ -173,9 +173,11 @@ export function generateRecipe(input, project) {
         format_version: "1.20.10",
         "minecraft:recipe_furnace": {
           description: { identifier: fullId },
+          // Format resmi (bedrock-samples furnace_beef.json): output = string id, ada unlock.
+          unlock: [{ item: input }],
           tags,
           input,
-          output: resultObj,
+          output: result,
         },
       }),
     });
