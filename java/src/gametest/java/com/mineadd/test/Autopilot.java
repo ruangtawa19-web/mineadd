@@ -65,6 +65,12 @@ public class Autopilot implements ClientModInitializer {
 			finish(mc, "waktu habis di langkah " + step);
 			return;
 		}
+		if (total % 200 == 0) {
+			Mineadd.LOG.info("[autopilot] langkah {}: {} fps, layar {}, dimensi {}, posisi {}, nyawa {}", step, mc.getFps(),
+					mc.screen == null ? "-" : mc.screen.getTitle().getString() + " " + mc.screen.getClass().getName(),
+					mc.level == null ? "-" : mc.level.dimension().location(),
+					mc.player == null ? "-" : mc.player.blockPosition().toShortString(), mc.player == null ? "-" : mc.player.getHealth());
+		}
 		if (wait-- > 0) {
 			return;
 		}
