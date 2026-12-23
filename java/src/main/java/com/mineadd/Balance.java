@@ -35,7 +35,7 @@ public final class Balance {
 	public static final double ARIA_SKILL_RANGE = 12;
 	public static final float ARIA_SKILL_DAMAGE = 7;
 	/** HP bos (0 sampai 1) saat ultimate-nya keluar. Berurutan, supaya pemain tetap sempat bertarung di antaranya. */
-	public static final float ARIA_ULTIMATE_AT = 0.35f;
+	public static final float ARIA_ULTIMATE_AT = 0.2f;
 
 	// Garran
 	public static final double GARRAN_HEALTH = 260;
@@ -50,7 +50,7 @@ public final class Balance {
 	public static final double KAEL_HEALTH = 160;
 	public static final int KAEL_SKILL_INTERVAL = 50;
 	public static final float KAEL_SKILL_DAMAGE = 4;
-	public static final float KAEL_ULTIMATE_AT = 0.65f;
+	public static final float KAEL_ULTIMATE_AT = 0.6f;
 	public static final int CUT_COUNT = 11;
 	public static final double CUT_RADIUS = 6;
 	public static final float CUT_DAMAGE = 5;
@@ -131,14 +131,26 @@ public final class Balance {
 	public static final int COMPANION_RESPAWN = 600;
 
 	// Gravewarden
-	public static final double BOSS_HEALTH = 1000; // sepuluh pendamping
-	public static final double BOSS_DAMAGE = 9;
+	public static final double BOSS_HEALTH = 2400; // sepuluh pendamping
+	public static final double BOSS_DAMAGE = 11;
 	/** Serangan biasa pendamping ke bos dikali ini, supaya pemain yang menentukan. Ultimate tetap penuh. */
-	public static final float BOSS_FROM_COMPANION = 0.5f;
-	public static final int SLAM_INTERVAL = 160;
+	public static final float BOSS_FROM_COMPANION = 0.4f;
+	/** Sisa HP (0 sampai 1) saat fase 2 dan fase 3 mulai. */
+	public static final float[] BOSS_PHASE_AT = {0.7f, 0.4f};
+	/** Per fase: jeda antar jurus dalam tick, dan kecepatan jalan. */
+	public static final int[] BOSS_REST = {110, 80, 55};
+	public static final double[] BOSS_SPEED = {0.26, 0.29, 0.32};
+	public static final double ROAR_RADIUS = 9;
 	public static final int SLAM_WINDUP = 20;
 	public static final double SLAM_RADIUS = 5;
-	public static final float SLAM_DAMAGE = 6;
+	public static final float SLAM_DAMAGE = 9;
+	public static final int AFTERSHOCK_DELAY = 14;
+	public static final double AFTERSHOCK_RADIUS = 9;
+	public static final int SPIKE_COUNT = 14;
+	public static final float SPIKE_DAMAGE = 8;
+	public static final int GRAVE_COUNT = 5;
+	public static final double GRAVE_RADIUS = 2.2;
+	public static final float GRAVE_DAMAGE = 8;
 
 	// Ultimate Aria
 	public static final int STAR_COUNT = 7;

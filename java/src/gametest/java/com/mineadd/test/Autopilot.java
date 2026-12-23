@@ -207,7 +207,7 @@ public class Autopilot implements ClientModInitializer {
 			case 4 -> {
 				shot(mc, "02-gelombang-dan-sihir");
 				server(mc, p -> {
-					p.teleportTo((ServerLevel) p.level(), 30.5, 64, 0.5, -90, 0);
+					p.teleportTo((ServerLevel) p.level(), 43.5, 64, 0.5, -90, 0);
 				});
 				lastShot = 0;
 				next(1);
@@ -232,10 +232,10 @@ public class Autopilot implements ClientModInitializer {
 						ServerLevel level = (ServerLevel) p.level();
 						DungeonRun run = Prologue.get(p.server).run();
 						if (bossShots == 1) {
-							run.aria(level).teleportTo(37.5, 64, 2.5);
+							run.aria(level).teleportTo(49.5, 64, 2.5);
 						}
-						Vec3 boss = run.boss(level).position().add(0, 1.8, 0), look = boss.subtract(33.5, 65.6, -5.5);
-						p.teleportTo(level, 33.5, 64, -5.5, (float) Math.toDegrees(Math.atan2(-look.x, look.z)),
+						Vec3 boss = run.boss(level).position().add(0, 1.8, 0), look = boss.subtract(44.5, 65.6, -6.5);
+						p.teleportTo(level, 44.5, 64, -6.5, (float) Math.toDegrees(Math.atan2(-look.x, look.z)),
 								(float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
 					});
 					wait = 13;
@@ -282,7 +282,7 @@ public class Autopilot implements ClientModInitializer {
 					finish(mc, "fase harta tidak terbuka");
 					return;
 				}
-				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 45.5, 64, 0.5, -90, 0));
+				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 69.5, 64, 0.5, -90, 0));
 				next(100);
 			}
 			case 9 -> {
@@ -295,7 +295,7 @@ public class Autopilot implements ClientModInitializer {
 				}
 				if (System.getenv("MINEADD_PANORAMA") != null) {
 					// Latar menu utama: enam arah dari tengah arena. Hasilnya di build/autopilot/screenshots.
-					mc.player.moveTo(31.5, 65.2, 0.5, -90, 0);
+					mc.player.moveTo(43.5, 65.2, 0.5, -90, 0);
 					for (var entity : mc.level.entitiesForRendering()) {
 						if (entity instanceof Mob) {
 							entity.setPosRaw(entity.getX(), -40, entity.getZ());

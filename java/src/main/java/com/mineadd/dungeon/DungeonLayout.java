@@ -25,24 +25,30 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Denah dungeon, relatif terhadap origin. Lantai yang diinjak ada di y = 0, +X = makin dalam.
- * AULA (0..24) lalu ARENA (24..48) lalu pintu besi lalu RUANG HARTA (48..58).
+ * AULA (0..24) lalu ARENA (24..72) lalu pintu besi lalu RUANG HARTA (72..82).
  */
 public final class DungeonLayout {
 	public static final BoundingBox HALL = new BoundingBox(0, -1, -9, 24, 7, 9);
-	public static final BoundingBox ARENA = new BoundingBox(24, -1, -13, 48, 13, 13);
-	public static final BoundingBox TREASURE = new BoundingBox(48, -1, -5, 58, 5, 5);
+	public static final BoundingBox ARENA = new BoundingBox(24, -1, -24, 72, 25, 24);
+	public static final BoundingBox TREASURE = new BoundingBox(72, -1, -5, 82, 5, 5);
 	private static final BoundingBox ARENA_GATE = new BoundingBox(24, 0, -2, 24, 4, 2);
-	private static final BoundingBox TREASURE_DOOR = new BoundingBox(48, 0, -1, 48, 2, 1);
+	private static final BoundingBox TREASURE_DOOR = new BoundingBox(72, 0, -1, 72, 2, 1);
 
 	public static final Vec3 PLAYER_START = new Vec3(3.5, 0, 0.5);
-	public static final Vec3 BOSS_SPAWN = new Vec3(38.5, 0, 0.5);
+	public static final Vec3 BOSS_SPAWN = new Vec3(50.5, 0, 0.5);
+	/** Tempat pemain berhadapan dengan bos, dan titik tengah pintu harta. */
+	public static final Vec3 ARENA_FRONT = BOSS_SPAWN.add(-7, 0, 0), DOOR = new Vec3(72.5, 1.5, 0.5);
 	/** Bos muncul begitu pemain melewati x ini. */
-	public static final int BOSS_TRIGGER_X = 27;
-	private static final BlockPos CHEST = new BlockPos(56, 0, 0);
+	public static final int BOSS_TRIGGER_X = 31;
+	private static final BlockPos CHEST = new BlockPos(80, 0, 0);
 
 	public static final List<Vec3> MOB_SPAWNS = List.of(
 			new Vec3(10.5, 0, -6.5), new Vec3(10.5, 0, 6.5), new Vec3(16.5, 0, 0.5),
 			new Vec3(21.5, 0, -5.5), new Vec3(21.5, 0, 5.5));
+	/** Makam di tepi arena, tempat anak buah bangkit saat Gravewarden meraung. */
+	public static final List<Vec3> GRAVES = List.of(
+			new Vec3(40.5, 0, -19.5), new Vec3(56.5, 0, -19.5), new Vec3(40.5, 0, 19.5), new Vec3(56.5, 0, 19.5),
+			new Vec3(66.5, 0, -11.5), new Vec3(66.5, 0, 11.5));
 
 	private static final ResourceKey<LootTable> LOOT =
 			ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id("chests/prologue_treasure"));
@@ -66,11 +72,7 @@ public final class DungeonLayout {
 				pillar(level, origin, x, z, hallTop, ModBlocks.CRYPT_PILLAR, ModBlocks.CHISELED_CRYPT, ModBlocks.CRYPT_RUNE);
 			}
 		}
-		for (int x : new int[] {29, 43}) {
-			for (int z : new int[] {-9, 9}) {
-				pillar(level, origin, x, z, arenaTop, ModBlocks.WARDEN_PILLAR, ModBlocks.CHISELED_WARDEN, ModBlocks.WARDEN_RUNE);
-			}
-		}
+		arena(level, origin, arenaTop);
 		// Bingkai gerbang arena
 		for (int z : new int[] {-3, 3}) {
 			pillar(level, origin, 24, z, 5, ModBlocks.WARDEN_PILLAR, ModBlocks.CHISELED_WARDEN, ModBlocks.WARDEN_RUNE);
@@ -83,31 +85,8 @@ public final class DungeonLayout {
 		for (int z : new int[] {-3, 3}) {
 			set(level, origin.offset(22, 0, z), ModBlocks.SOUL_BRAZIER.defaultBlockState());
 		}
-		// Lingkaran rune menyala di lantai arena: penerang utama sekaligus penanda tempat bos
-		for (int x = ARENA.minX() + 1; x < ARENA.maxX(); x++) {
-			for (int z = ARENA.minZ() + 1; z < ARENA.maxZ(); z++) {
-				double r = Math.hypot(x - 36, z);
-				if (r >= 7.5 && r < 8.5) {
-					boolean lit = Math.floorMod(Math.round(Math.toDegrees(Math.atan2(z, x - 36)) / 7.5), 3) == 0;
-					set(level, origin.offset(x, -1, z), (lit ? ModBlocks.WARDEN_RUNE : ModBlocks.WARDEN_BRICKS).defaultBlockState());
-				}
-			}
-		}
-		for (int x : new int[] {27, 36, 45}) {
-			for (int z : new int[] {-12, 12}) {
-				set(level, origin.offset(x, 0, z), ModBlocks.CHISELED_WARDEN.defaultBlockState());
-				set(level, origin.offset(x, 1, z), ModBlocks.SOUL_BRAZIER.defaultBlockState());
-			}
-		}
-		// Digantung tinggi supaya tidak menghalangi kamera ultimate
-		for (int x : new int[] {33, 39}) {
-			for (int z : new int[] {-4, 4}) {
-				set(level, origin.offset(x, arenaTop, z), ModBlocks.CRYPT_CHAIN.defaultBlockState());
-				set(level, origin.offset(x, arenaTop - 1, z), ModBlocks.CRYPT_LANTERN.defaultBlockState());
-			}
-		}
 		for (int z : new int[] {-3, 3}) {
-			set(level, origin.offset(53, TREASURE.maxY() - 1, z), ModBlocks.CRYPT_LANTERN.defaultBlockState());
+			set(level, origin.offset(77, TREASURE.maxY() - 1, z), ModBlocks.CRYPT_LANTERN.defaultBlockState());
 		}
 		for (int x : new int[] {3, 12, 21}) {
 			set(level, origin.offset(x, hallTop, 0), ModBlocks.CRYPT_LANTERN.defaultBlockState());
@@ -121,12 +100,71 @@ public final class DungeonLayout {
 		}
 	}
 
+	/** Aula makam raja: delapan tiang besar, tembok bersekat, kandil gantung, dan dua lingkaran rune mengelilingi tempat bos. */
+	private static void arena(ServerLevel level, BlockPos origin, int top) {
+		BlockState carved = ModBlocks.CHISELED_WARDEN.defaultBlockState(), brick = ModBlocks.WARDEN_BRICKS.defaultBlockState();
+		int middle = (int) BOSS_SPAWN.x;
+		// Penerang utama sekaligus penanda: lingkaran dalam di tempat bos, lingkaran luar batas aman dari hantamannya
+		for (int x = ARENA.minX() + 1; x < ARENA.maxX(); x++) {
+			for (int z = ARENA.minZ() + 1; z < ARENA.maxZ(); z++) {
+				double r = Math.hypot(x - middle, z);
+				boolean inner = r >= 7.5 && r < 8.5, outer = r >= 15.5 && r < 16.5;
+				if (inner || outer) {
+					boolean lit = Math.floorMod(Math.round(Math.toDegrees(Math.atan2(z, x - middle)) / (inner ? 7.5 : 3.75)), inner ? 3 : 4) == 0;
+					set(level, origin.offset(x, -1, z), lit ? ModBlocks.WARDEN_RUNE.defaultBlockState() : brick);
+				}
+			}
+		}
+		for (int x : new int[] {33, 44, 57, 68}) {
+			for (int z : new int[] {-15, 15}) {
+				pillar(level, origin, x, z, top, ModBlocks.WARDEN_PILLAR, ModBlocks.CHISELED_WARDEN, ModBlocks.WARDEN_RUNE);
+				for (Direction side : Direction.Plane.HORIZONTAL) {
+					BlockPos beside = origin.offset(x, 0, z).relative(side);
+					set(level, beside, brick);
+					set(level, beside.above(), carved);
+					set(level, beside.above(top - 1), brick);
+					set(level, beside.above(top), brick);
+				}
+			}
+		}
+		// Sekat tembok tiap 8 blok, dengan nisan di antaranya
+		for (int x = 28; x <= 68; x += 8) {
+			for (int z : new int[] {-23, 23}) {
+				pillar(level, origin, x, z, top, ModBlocks.WARDEN_PILLAR, ModBlocks.CHISELED_WARDEN, ModBlocks.WARDEN_RUNE);
+				if (x < 68) {
+					set(level, origin.offset(x + 4, 0, z), ModBlocks.GRAVESTONE.defaultBlockState().setValue(FacingBlock.FACING, z < 0 ? Direction.SOUTH : Direction.NORTH));
+				}
+			}
+		}
+		for (int z : new int[] {-20, -12, -4, 4, 12, 20}) {
+			pillar(level, origin, 71, z, top, ModBlocks.WARDEN_PILLAR, ModBlocks.CHISELED_WARDEN, ModBlocks.WARDEN_RUNE);
+			if (Math.abs(z) > 4) {
+				pillar(level, origin, 25, z, top, ModBlocks.WARDEN_PILLAR, ModBlocks.CHISELED_WARDEN, ModBlocks.WARDEN_RUNE);
+			}
+		}
+		for (int x : new int[] {28, 38, 50, 63}) {
+			for (int z : new int[] {-20, 20}) {
+				set(level, origin.offset(x, 0, z), carved);
+				set(level, origin.offset(x, 1, z), ModBlocks.SOUL_BRAZIER.defaultBlockState());
+			}
+		}
+		// Kandil: rantai dari langit-langit, cukup tinggi supaya tidak menghalangi kamera ultimate
+		for (int x : new int[] {39, 50, 62}) {
+			for (int z : new int[] {-8, 0, 8}) {
+				for (int y = top; y > 14; y--) {
+					set(level, origin.offset(x, y, z), ModBlocks.CRYPT_CHAIN.defaultBlockState());
+				}
+				set(level, origin.offset(x, 14, z), ModBlocks.CRYPT_LANTERN.defaultBlockState());
+			}
+		}
+	}
+
 	public static void openTreasureDoor(ServerLevel level, BlockPos origin) {
 		fill(level, origin, TREASURE_DOOR, Blocks.AIR.defaultBlockState());
 	}
 
 	public static boolean isTreasureOpen(ServerLevel level, BlockPos origin) {
-		return level.getBlockState(origin.offset(48, 1, 0)).isAir();
+		return level.getBlockState(origin.offset(72, 1, 0)).isAir();
 	}
 
 	public static boolean contains(BlockPos origin, Vec3 pos) {

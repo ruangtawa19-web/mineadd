@@ -184,7 +184,7 @@ public final class DungeonRun {
 		if (boss == null) {
 			phase = Phase.TREASURE;
 			DungeonLayout.openTreasureDoor(level, origin);
-			Vec3 door = DungeonLayout.at(origin, new Vec3(48.5, 1.5, 0.5));
+			Vec3 door = DungeonLayout.at(origin, DungeonLayout.DOOR);
 			Fx.arcane(level, door, 60, 0.8, 0.1);
 			Fx.sound(level, door, SoundEvents.IRON_DOOR_OPEN, 2, 0.7f);
 			Fx.sound(level, door, SoundEvents.PLAYER_LEVELUP, 1, 1);
@@ -194,6 +194,12 @@ public final class DungeonRun {
 		}
 		if (boss.isNoAi()) {
 			GravewardenArrival.wake(level, boss.position());
+		}
+		if (boss.takeSummons()) {
+			spawnWave(level, DungeonLayout.GRAVES);
+		}
+		if (boss.isRoaring()) {
+			return; // kebal selama meraung, ultimate-nya akan sia-sia
 		}
 		float health = boss.getHealth() / boss.getMaxHealth();
 		// Yang sedang tumbang dilewati dulu; gilirannya datang lagi setelah dia kembali.
@@ -233,12 +239,15 @@ public final class DungeonRun {
 
 	/** Munculkan satu gelombang tanpa pernah melewati batas monster hidup. */
 	public int spawnWave(ServerLevel level) {
+		return spawnWave(level, DungeonLayout.MOB_SPAWNS);
+	}
+
+	private int spawnWave(ServerLevel level, List<Vec3> spots) {
 		int count = Math.min(Balance.WAVE_SIZE, Balance.MAX_ALIVE - countWaveMobs(level));
 		int spawned = 0;
 		for (int i = 0; i < count; i++) {
 			EntityType<? extends Mob> type = MOBS.get(level.getRandom().nextInt(MOBS.size()));
-			Vec3 at = DungeonLayout.at(origin,
-					DungeonLayout.MOB_SPAWNS.get(level.getRandom().nextInt(DungeonLayout.MOB_SPAWNS.size())));
+			Vec3 at = DungeonLayout.at(origin, spots.get(level.getRandom().nextInt(spots.size())));
 			Mob mob = spawn(level, type, at);
 			if (mob != null) {
 				mob.addTag(TAG_WAVE);
@@ -300,11 +309,11 @@ public final class DungeonRun {
 	}
 
 	private Stream<ChunkPos> chunks() {
-		return ChunkPos.rangeClosed(new ChunkPos(origin.offset(-4, 0, -20)), new ChunkPos(origin.offset(64, 0, 20)));
+		return ChunkPos.rangeClosed(new ChunkPos(origin.offset(-4, 0, -25)), new ChunkPos(origin.offset(84, 0, 25)));
 	}
 
 	private AABB bounds() {
-		return new AABB(Vec3.atLowerCornerOf(origin.offset(-4, -8, -20)), Vec3.atLowerCornerOf(origin.offset(64, 24, 20)));
+		return new AABB(Vec3.atLowerCornerOf(origin.offset(-4, -8, -25)), Vec3.atLowerCornerOf(origin.offset(84, 28, 25)));
 	}
 
 	private static void talk(List<ServerPlayer> players, EntityType<? extends CompanionEntity> speaker, String key) {

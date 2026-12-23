@@ -101,6 +101,132 @@ def boss_frame():
 	return im
 
 
+BONE = hexes("3a3028 8c7c5c b3a47e d3c8a2 efe6c6")
+WOOD = hexes("1c1014 38201f 54302a 74443a 96604c")
+RUNE_ART = ["GGGGGGG", "Ggggggg", "GgoooGg", "GgoooGg", "GgggggG", "..Gg...", "..Gg...", "..Ggg..", "..Gg...", "..Gggg.", "..Gg...", "..Gg..."]
+
+
+def bust():
+	"""Gravewarden dari depan, 48x50, digambar mengikuti kubus modelnya: mahkota, tengkorak berpelindung hidung, bahu bernisan, rusuk menyala."""
+	im = new(48, 50)
+
+	def plate(x, y, w, h, pal, mid=3):
+		box(im, x, y, w, h, NIGHT[0])
+		box(im, x + 1, y + 1, w - 2, h - 2, pal[mid])
+		box(im, x + 1, y + 1, w - 2, 1, pal[min(mid + 1, len(pal) - 1)])
+		box(im, x + 1, y + h - 2, w - 2, 1, pal[mid - 1])
+
+	plate(9, 32, 30, 18, CRYPT, 2)
+	# Rusuk dengan cahaya jiwa di sela-selanya
+	box(im, 16, 34, 16, 16, NIGHT[0])
+	box(im, 17, 35, 14, 15, SOUL[2])
+	for y in (35, 39, 43, 47):
+		box(im, 17, y, 14, 2, BONE[3])
+		box(im, 17, y + 1, 14, 1, BONE[2])
+		box(im, 17, y + 2, 14, 1, SOUL[3])
+	box(im, 22, 34, 4, 16, BONE[3])
+	box(im, 25, 34, 1, 16, BONE[1])
+	for x, flip in ((0, 0), (33, 1)):
+		# Nisan di atas bahu, kulit merah bata, lalu pelat bahu
+		plate(x + 3, 22, 9, 9, CRYPT, 4)
+		plate(x + 1, 29, 13, 4, WOOD, 3)
+		plate(x, 31, 15, 11, CRYPT, 2)
+		box(im, x + 2, 35, 4, 2, CRYPT[1])
+		box(im, x + 8, 37, 4, 1, CRYPT[3])
+		plate(x + (0 if flip else 3), 41, 12, 9, CRYPT, 1)
+	# Tengkorak
+	box(im, 12, 15, 24, 20, NIGHT[0])
+	box(im, 13, 16, 22, 5, CRYPT[2])
+	box(im, 13, 16, 22, 1, CRYPT[4])
+	box(im, 13, 20, 3, 9, CRYPT[2])
+	box(im, 32, 20, 3, 9, CRYPT[1])
+	box(im, 16, 21, 16, 9, BONE[3])
+	box(im, 16, 21, 2, 9, BONE[4])
+	box(im, 30, 21, 2, 9, BONE[2])
+	for x in (16, 25):
+		box(im, x, 22, 7, 5, NIGHT[0])
+		box(im, x + 1, 23, 5, 3, SOUL[3])
+		box(im, x + 1, 23, 5, 1, SOUL[4])
+	box(im, 23, 17, 2, 11, WOOD[3])
+	box(im, 24, 17, 1, 11, WOOD[1])
+	box(im, 23, 28, 2, 1, NIGHT[0])
+	box(im, 16, 30, 16, 1, NIGHT[0])
+	box(im, 16, 31, 16, 3, BONE[2])
+	box(im, 16, 33, 16, 1, BONE[1])
+	for x in range(17, 32, 3):
+		box(im, x, 29, 1, 3, NIGHT[0])
+	# Mahkota: lingkar emas dan lima ujung yang tidak rata
+	for x, top in ((11, 6), (16, 9), (22, 1), (28, 8), (33, 5)):
+		box(im, x, top, 5, 14 - top, NIGHT[0])
+		box(im, x + 1, top + 1, 3, 13 - top, GOLD[2])
+		box(im, x + 1, top + 1, 1, 13 - top, GOLD[4])
+		box(im, x + 1, top + 1, 3, 1, GOLD[5])
+	box(im, 10, 11, 28, 6, NIGHT[0])
+	box(im, 11, 12, 26, 4, GOLD[3])
+	box(im, 11, 12, 26, 1, GOLD[5])
+	box(im, 11, 15, 26, 1, GOLD[1])
+	for x in (14, 23, 32):
+		box(im, x, 13, 2, 2, SOUL[3])
+	return im
+
+
+def warden_frame():
+	"""256x52: Gravewarden di relung makam, gagang palunya jadi bar (rongga 172x10 di (50, 26)), nisan palunya di ujung kanan."""
+	im = new(256, 52)
+	# Relung makam di belakang badannya
+	for y in range(8, 52):
+		cut = max(0, 6 - (y - 8))
+		box(im, 1 + cut, y, 46 - 2 * cut, 1, NIGHT[0])
+		if 9 <= y < 51:
+			box(im, 2 + cut, y, 44 - 2 * cut, 1, GOLD[4] if y == 9 else GOLD[2])
+		if 11 <= y < 49:
+			box(im, 4 + cut, y, 40 - 2 * cut, 1, SOUL[0] if y > 40 else NIGHT[2] if (y // 5) % 2 else NIGHT[1])
+	# Gagang palu: kayu, dengan gelang emas di pangkal dan ujung
+	box(im, 44, 21, 184, 20, NIGHT[0])
+	box(im, 45, 22, 182, 18, WOOD[2])
+	box(im, 45, 22, 182, 1, WOOD[4])
+	box(im, 45, 23, 182, 1, WOOD[3])
+	box(im, 45, 38, 182, 2, WOOD[1])
+	for x in range(52, 220, 9):
+		box(im, x, 23, 4, 1, WOOD[2])
+		box(im, x + 5, 38, 3, 1, WOOD[2])
+	box(im, 49, 25, 174, 12, NIGHT[0])
+	box(im, 50, 26, 172, 10, NIGHT[2])
+	box(im, 50, 26, 172, 2, NIGHT[1])
+	for x in (44, 221):
+		box(im, x, 19, 7, 24, NIGHT[0])
+		box(im, x + 1, 20, 5, 22, GOLD[2])
+		box(im, x + 1, 20, 5, 1, GOLD[5])
+		box(im, x + 1, 21, 1, 20, GOLD[4])
+		box(im, x + 5, 21, 1, 20, GOLD[1])
+		box(im, x + 2, 29, 3, 4, GOLD[4])
+		box(im, x + 3, 30, 1, 2, NIGHT[0])
+	# Kepala palu: batu nisan dengan rune jiwa
+	for x, y, w, h in ((229, 5, 26, 45), (226, 4, 30, 8), (226, 42, 30, 9)):
+		box(im, x, y, w, h, NIGHT[0])
+	box(im, 230, 11, 24, 32, CRYPT[2])
+	for x, y, w, h in ((227, 5, 28, 6), (227, 43, 28, 7)):
+		box(im, x, y, w, h, CRYPT[4])
+		box(im, x, y, w, 1, CRYPT[5])
+		box(im, x, y + h - 2, w, 2, CRYPT[2])
+		for i in range(3, w, 8):
+			box(im, x + i, y + 2, 3, 1, CRYPT[3])
+	box(im, 230, 12, 1, 30, CRYPT[4])
+	box(im, 252, 12, 2, 30, CRYPT[1])
+	for x, y, w, c in ((233, 13, 6, 3), (244, 15, 5, 1), (232, 24, 3, 1), (247, 28, 4, 3), (233, 38, 5, 3), (243, 39, 7, 1), (248, 21, 3, 1), (232, 31, 3, 3)):
+		box(im, x, y, w, 2, CRYPT[c])
+	for x, y in ((246, 12), (247, 13), (247, 14), (248, 15), (249, 16), (249, 17), (250, 18)):
+		im.putpixel((x, y), NIGHT[0])
+	box(im, 237, 19, 11, 16, CRYPT[0])
+	im.alpha_composite(art(RUNE_ART, {"G": SOUL[4], "g": SOUL[3], "o": SOUL[1]}), (239, 21))
+	# Badannya terpotong tepi bawah relung, mahkota dan bahu keluar dari bingkai
+	im.alpha_composite(bust(), (0, 0))
+	for y in (49, 50):
+		box(im, 1, y, 46, 1, GOLD[2 if y == 50 else 4])
+	box(im, 1, 51, 46, 1, NIGHT[0])
+	return im
+
+
 def ornament():
 	"""Garis emas yang menipis ke tepi dengan permata jiwa di tengah."""
 	im = new(200, 9)
@@ -290,6 +416,10 @@ if __name__ == "__main__":
 	save("panel_down", panel(16, (20, 22, 31, 225), grey, False), 4)
 	save("boss_frame", boss_frame())
 	save("boss_fill", bar(200, 8, BLOOD))
+	save("boss/gravewarden", warden_frame())
+	save("boss/gravewarden_fill", bar(172, 10, BLOOD))
+	save("boss/phase_on", art(GEM, {"X": NIGHT[0], "h": SOUL[4], "m": SOUL[3], "d": SOUL[1]}))
+	save("boss/phase_off", art(GEM, {"X": NIGHT[0], "h": CRYPT[2], "m": NIGHT[3], "d": NIGHT[1]}))
 	save("ornament", ornament())
 	save("bar_health", bar(64, 5, BLOOD))
 	save("bar_monster", bar(64, 5, SOUL + [SOUL[4]]))
