@@ -16,13 +16,17 @@ import net.minecraft.world.phys.Vec3;
  * semua animasi dihitung di client dari tickCount.
  */
 public class ArcaneFxEntity extends Entity {
-	public enum Kind { CIRCLE, FIRE_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN }
+	public enum Kind { CIRCLE, FIRE_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN,
+		CRACK, SHADOW_POOL, SHADOW_SLASH, SHADOW_BLAST, SPIRIT_CIRCLE, SPIRIT_BLAST, GATE }
 
 	/** Lama bintang jatuh dari langit sampai menyentuh tanah. */
 	public static final int STAR_FALL_TICKS = 8;
 	/** Matahari melayang setinggi ini, lalu jatuh di akhir umurnya. */
 	public static final float SUN_HEIGHT = 7;
 	public static final int SUN_FALL_TICKS = 9;
+
+	/** Gerbang naik dari lantai, lalu daunnya terbuka mulai tick ini. */
+	public static final int GATE_RISE_TICKS = 14, GATE_OPEN_TICK = 18;
 
 	private static final EntityDataAccessor<Integer> KIND =
 			SynchedEntityData.defineId(ArcaneFxEntity.class, EntityDataSerializers.INT);
@@ -39,11 +43,16 @@ public class ArcaneFxEntity extends Entity {
 	}
 
 	public static ArcaneFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, float size, int life) {
+		return spawn(level, kind, pos, size, life, 0);
+	}
+
+	public static ArcaneFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, float size, int life, float yaw) {
 		ArcaneFxEntity fx = new ArcaneFxEntity(ModEntities.ARCANE_FX, level);
 		fx.entityData.set(KIND, kind.ordinal());
 		fx.entityData.set(LIFE, life);
 		fx.entityData.set(SIZE, size);
 		fx.setPos(pos);
+		fx.setYRot(yaw);
 		level.addFreshEntity(fx);
 		return fx;
 	}

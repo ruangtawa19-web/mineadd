@@ -5,10 +5,15 @@ import com.mineadd.dungeon.DungeonLayout;
 import com.mineadd.dungeon.DungeonRun;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
+import com.mineadd.entity.GuardianEntity;
+import com.mineadd.entity.LioShadowEntity;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.AriaStarfall;
+import com.mineadd.showcase.EldwynGuardianGate;
 import com.mineadd.showcase.GarranFortress;
 import com.mineadd.showcase.KaelThousandCuts;
+import com.mineadd.showcase.LioShadowDance;
+import com.mineadd.showcase.RhodanRampage;
 import com.mineadd.showcase.Showcase;
 import com.mineadd.showcase.TorenSecondSun;
 import java.util.List;
@@ -20,6 +25,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Tiap tes memakai dungeon sendiri, jauh di atas area tes lain. */
@@ -74,6 +80,97 @@ public class DungeonTests implements FabricGameTest {
 		ultimateHurtsBoss(helper, 7, ModEntities.TOREN, TorenSecondSun.LENGTH, Balance.SUN_DAMAGE);
 	}
 
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_rhodan", timeoutTicks = CHUNK_WAIT)
+	public void rampageHurtsBossThreeTimes(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 8, ModEntities.RHODAN, RhodanRampage.LENGTH, 2 * Balance.RAMPAGE_DAMAGE + Balance.RAMPAGE_FINAL_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_lio", timeoutTicks = CHUNK_WAIT)
+	public void shadowDanceHurtsBoss(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 9, ModEntities.LIO, LioShadowDance.LENGTH, Balance.DANCE_SHADOWS * Balance.DANCE_DAMAGE + Balance.DANCE_FINAL_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_eldwyn", timeoutTicks = CHUNK_WAIT)
+	public void guardianGateHurtsBossOnce(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 10, ModEntities.ELDWYN, EldwynGuardianGate.LENGTH, Balance.GATE_DAMAGE);
+	}
+
+	/** Golem harus tetap bertarung setelah adegannya, lalu pergi sendiri. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "guardian", timeoutTicks = CHUNK_WAIT)
+	public void guardianFightsThenLeaves(GameTestHelper helper) {
+		withRun(helper, 11, run -> {
+			ServerLevel level = helper.getLevel();
+			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(CompanionEntity::discard);
+			GuardianEntity guardian = ModEntities.GUARDIAN.create(level);
+			guardian.moveTo(DungeonLayout.at(run.origin(), new Vec3(30.5, 0, 0.5)));
+			level.addFreshEntity(guardian);
+			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
+			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
+			boss.setNoAi(true);
+			level.addFreshEntity(boss);
+			helper.runAfterDelay(Balance.GUARDIAN_LIFE + 10, () -> {
+				float lost = boss.getMaxHealth() - boss.getHealth();
+				boss.discard();
+				run.stop(level);
+				helper.assertTrue(guardian.isRemoved(), "golem harus pergi setelah waktunya habis");
+				helper.assertTrue(lost >= 3 * Balance.GUARDIAN_SKILL_DAMAGE * 0.5f, "golem hampir tidak menyerang, damage " + lost);
+				helper.succeed();
+			});
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_rhodan", timeoutTicks = CHUNK_WAIT)
+	public void rhodanSkillHurts(GameTestHelper helper) {
+		skillHurts(helper, 12, ModEntities.RHODAN);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_lio", timeoutTicks = CHUNK_WAIT)
+	public void lioSkillHurts(GameTestHelper helper) {
+		skillHurts(helper, 13, ModEntities.LIO);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_eldwyn", timeoutTicks = CHUNK_WAIT)
+	public void eldwynSkillHurts(GameTestHelper helper) {
+		skillHurts(helper, 14, ModEntities.ELDWYN);
+	}
+
+	/** Sendirian melawan satu husk, supaya jelas skill siapa yang mengenai. */
+	private static void skillHurts(GameTestHelper helper, int slot, EntityType<? extends CompanionEntity> type) {
+		withRun(helper, slot, run -> {
+			ServerLevel level = helper.getLevel();
+			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(CompanionEntity::discard);
+			CompanionEntity fighter = companion(run, level, type);
+			Husk husk = EntityType.HUSK.create(level);
+			husk.moveTo(fighter.position().add(4, 0, 0));
+			husk.setNoAi(true);
+			level.addFreshEntity(husk);
+			helper.runAfterDelay(120, () -> {
+				boolean hit = husk.getHealth() < husk.getMaxHealth();
+				husk.discard();
+				fighter.discard();
+				run.stop(level);
+				helper.assertTrue(hit, type.getDescriptionId() + " tidak melukai husk di dekatnya");
+				helper.succeed();
+			});
+		});
+	}
+
+	/** Pendamping dari rombongan prolog, atau baru kalau dia belum ikut di sana. */
+	private static CompanionEntity companion(DungeonRun run, ServerLevel level, EntityType<? extends CompanionEntity> type) {
+		CompanionEntity member = run.companion(level, type);
+		if (member == null) {
+			member = type.create(level);
+			member.addTag(DungeonRun.TAG);
+			member.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));
+			level.addFreshEntity(member);
+		}
+		return member;
+	}
+
+	private static AABB arena(DungeonRun run) {
+		return AABB.ofSize(DungeonLayout.at(run.origin(), new Vec3(29, 0, 0)), 80, 30, 50);
+	}
+
 	private static void ultimateHurtsBoss(GameTestHelper helper, int slot, EntityType<? extends CompanionEntity> type, int length, float full) {
 		withRun(helper, slot, run -> {
 			ServerLevel level = helper.getLevel();
@@ -81,7 +178,7 @@ public class DungeonTests implements FabricGameTest {
 			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
 			boss.setNoAi(true);
 			level.addFreshEntity(boss);
-			CompanionEntity caster = run.companion(level, type);
+			CompanionEntity caster = companion(run, level, type);
 			// Supaya hanya ultimate yang memberi damage.
 			level.getEntitiesOfClass(CompanionEntity.class, caster.getBoundingBox().inflate(20)).forEach(c -> c.setNoAi(true));
 			caster.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));
@@ -91,8 +188,12 @@ public class DungeonTests implements FabricGameTest {
 			helper.runAfterDelay(length + 5, () -> {
 				float lost = boss.getMaxHealth() - boss.getHealth();
 				boolean running = Showcase.isRunning(level);
+				float scale = caster.getScale();
 				run.stop(level);
 				boss.discard();
+				caster.discard();
+				helper.assertTrue(scale == 1, "ukuran badan harus kembali, sekarang " + scale);
+				helper.assertTrue(level.getEntitiesOfClass(LioShadowEntity.class, AABB.ofSize(caster.position(), 60, 30, 60)).isEmpty(), "klon harus lenyap");
 				helper.assertFalse(running, "ultimate harus selesai");
 				helper.assertTrue(Math.abs(lost - full) < 1, "damage ke bos " + lost + ", harusnya " + full);
 				helper.succeed();

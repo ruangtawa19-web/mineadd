@@ -52,6 +52,35 @@ public final class Balance {
 	public static final double SUN_RADIUS = 8;
 	public static final float SUN_DAMAGE = 60;
 
+	// Rhodan
+	public static final double RHODAN_HEALTH = 220;
+	public static final int RHODAN_SKILL_INTERVAL = 70;
+	public static final float RHODAN_SKILL_DAMAGE = 9;
+	public static final double RAMPAGE_RADIUS = 8;
+	public static final float RAMPAGE_DAMAGE = 18;
+	public static final float RAMPAGE_FINAL_DAMAGE = 30;
+
+	// Lio
+	public static final double LIO_HEALTH = 110;
+	public static final int LIO_SKILL_INTERVAL = 55;
+	public static final float LIO_SKILL_DAMAGE = 9;
+	public static final int DANCE_SHADOWS = 5;
+	public static final double DANCE_RADIUS = 6;
+	public static final float DANCE_DAMAGE = 7;
+	public static final float DANCE_FINAL_DAMAGE = 30;
+
+	// Eldwyn
+	public static final double ELDWYN_HEALTH = 110;
+	public static final int ELDWYN_SKILL_INTERVAL = 90;
+	public static final double ELDWYN_SKILL_RANGE = 12;
+	public static final float ELDWYN_SKILL_DAMAGE = 3; // tiga peluru
+	public static final double GATE_RADIUS = 7;
+	public static final float GATE_DAMAGE = 35; // sisanya dari golem yang tetap bertarung
+	public static final double GUARDIAN_HEALTH = 300;
+	public static final int GUARDIAN_LIFE = 400;
+	public static final int GUARDIAN_SKILL_INTERVAL = 60;
+	public static final float GUARDIAN_SKILL_DAMAGE = 8;
+
 	public static final int COMPANION_RESPAWN = 600;
 
 	// Gravewarden

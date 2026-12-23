@@ -19,3 +19,4 @@
 - Harus ada minimal satu bagian yang menyala. Glowmask kosong membuat seluruh tokoh hitam di dalam game.
 - Ayunan naik turun saat jalan ditaruh di `root.position`; idle 4 detik, walk 0,9 detik (gerbang mutu Ashfox).
 - Tanpa pendar bulat atau mulus: semua efek kotak-kotak ala Minecraft.
+- Arah putaran z berbeda antara animasi dan kubus. Animasi lengan kanan (`r_arm`): negatif = keluar dari badan, positif = ke dalam. Kubus di sisi kanan (+x): positif = ujung atasnya condong keluar.
