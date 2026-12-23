@@ -3,6 +3,7 @@ package com.mineadd.item;
 import com.mineadd.Balance;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.CompanionEntity;
+import com.mineadd.net.HitPayload;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.List;
@@ -67,6 +68,8 @@ public class BeginnerWandItem extends Item {
 			Fx.arcane(level, to, 12, 0.25, 0.12);
 			Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 1.2f);
 		}
+		// Dikirim sesudah damage supaya sentakan mundur menggantikan sentakan kena
+		HitPayload.send(player, true);
 	}
 
 	@Override

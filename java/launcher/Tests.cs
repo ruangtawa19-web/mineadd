@@ -141,6 +141,20 @@ namespace Mineadd {
 			library.SetEnabled("shader", "Senja é.zip", true);
 			Check(library.Entries("shader").Single().Enabled && File.ReadAllText(Path.Combine(game, "config", "iris.properties")).Contains(@"shaderPack=Senja \u00e9.zip"), "shader dinyalakan");
 
+			string made = Path.Combine(game, "contoh.zip"), installed = Path.Combine(game, "shaderpacks", "buatan.zip");
+			Zip(made, "shaders/final.fsh", "satu");
+			Check(library.AddShader("buatan.zip", File.ReadAllBytes(made)) && library.Entries("shader").Single(e => e.Enabled).File == "buatan.zip", "shader buatan sendiri dipasang dan dinyalakan");
+			File.Delete(made);
+			Zip(made, "shaders/final.fsh", "versi kedua");
+			byte[] second = File.ReadAllBytes(made);
+			using (File.Open(installed, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { // begitu Java membuka shader yang sedang dipakai
+				Check(library.AddShader("buatan.zip", second) && File.ReadAllBytes(installed).SequenceEqual(second), "shader yang sedang dipakai bisa diganti");
+			}
+			Zip(Path.Combine(game, "salah.zip"), "pack.mcmeta", "{}");
+			Check(Refused(() => library.AddShader("../jahat.zip", second)) && Refused(() => library.AddShader("a.zip", new byte[] { 1, 2 })) && Refused(() => library.AddShader("buatan.zip", File.ReadAllBytes(Path.Combine(game, "salah.zip"))))
+				&& File.ReadAllBytes(installed).SequenceEqual(second) && Directory.GetFiles(Path.Combine(game, "shaderpacks")).Length == 2, "shader yang salah ditolak tanpa merusak yang lama");
+			library.SetEnabled("shader", "Senja é.zip", true); // dipakai lagi di bawah
+
 			string world = Path.Combine(library.Saves, "Dunia Baru");
 			Directory.CreateDirectory(Path.Combine(world, "stats"));
 			File.WriteAllText(Path.Combine(world, "stats", "a.json"), "{\"stats\":{\"minecraft:custom\":{\"minecraft:play_time\":72000}}}");

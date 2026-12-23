@@ -6,13 +6,17 @@ import com.mineadd.registry.ModBlocks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -84,7 +88,7 @@ public final class DungeonLayout {
 			for (int z = ARENA.minZ() + 1; z < ARENA.maxZ(); z++) {
 				double r = Math.hypot(x - 36, z);
 				if (r >= 7.5 && r < 8.5) {
-					boolean lit = Math.floorMod(Math.round(Math.toDegrees(Math.atan2(z, x - 36)) / 7.5), 4) == 0;
+					boolean lit = Math.floorMod(Math.round(Math.toDegrees(Math.atan2(z, x - 36)) / 7.5), 3) == 0;
 					set(level, origin.offset(x, -1, z), (lit ? ModBlocks.WARDEN_RUNE : ModBlocks.WARDEN_BRICKS).defaultBlockState());
 				}
 			}
@@ -110,8 +114,9 @@ public final class DungeonLayout {
 		}
 
 		BlockPos chest = origin.offset(CHEST);
-		level.setBlock(chest, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
+		level.setBlock(chest, ModBlocks.TREASURE_CHEST.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
 		if (level.getBlockEntity(chest) instanceof RandomizableContainerBlockEntity box) {
+			box.applyComponents(DataComponentMap.builder().set(DataComponents.CUSTOM_NAME, Component.translatable("block.mineadd.treasure_chest")).build(), DataComponentPatch.EMPTY);
 			box.setLootTable(LOOT, level.getRandom().nextLong());
 		}
 	}

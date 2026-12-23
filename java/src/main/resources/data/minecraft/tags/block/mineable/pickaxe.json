@@ -19,6 +19,7 @@
 		"mineadd:crypt_lantern",
 		"mineadd:crypt_chain",
 		"mineadd:crypt_gate",
-		"mineadd:gravestone"
+		"mineadd:gravestone",
+		"mineadd:treasure_chest"
 	]
 }

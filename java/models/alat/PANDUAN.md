@@ -12,10 +12,16 @@
 3. `alat/model.sh <nama> /tmp/a.jpg "idle@0@30@10,walk@0.2@30@10,cast@0.4@30@10,ultimate@1@30@10" 4`, lalu lihat gambarnya.
 4. Entity: turunan `CompanionEntity` (contoh `KaelEntity`), daftar di `ModEntities` dan `MineaddClient`, nama dan dialog di `lang/id_id.json` dan `en_us.json`.
 5. Ultimate: kelas di `showcase/` memakai `Stage` (contoh `TorenSecondSun`). Tekstur efek dari `efek.py`, jenis efek di `ArcaneFxEntity.Kind`.
-6. Tes di `DungeonTests`, `./gradlew build runGametest`, lalu `alat/autopilot.sh` dan LIHAT fotonya.
+6. Potret untuk panel tim: `alat/potret.py <nama> <naik> <putar> <zoom>` (hasilnya `gui/sprites/portrait/<nama>.png`).
+7. Tes di `DungeonTests`, `./gradlew build runGametest`, lalu `alat/autopilot.sh` dan LIHAT fotonya.
 
 ## Pelajaran
 - Satu bentuk dominan per tokoh (perisai, pedang panjang, topi). Zirah: tengah terang, tepi gelap. Senjata sekitar 1,5 kali badan.
 - Harus ada minimal satu bagian yang menyala. Glowmask kosong membuat seluruh tokoh hitam di dalam game.
 - Ayunan naik turun saat jalan ditaruh di `root.position`; idle 4 detik, walk 0,9 detik (gerbang mutu Ashfox).
 - Tanpa pendar bulat atau mulus: semua efek kotak-kotak ala Minecraft.
+- Arah putaran sendi (dicek dengan angka dan render, bukan dari dokumentasi Ashfox): z dihitung dulu, lalu y, lalu x.
+  x negatif = ke depan; y negatif = menoleh ke kanan tokoh; z negatif = lengan kanan membuka keluar, z positif = lengan kiri membuka keluar.
+  `rotate` pada KUBUS berlawanan tanda dengan sendi untuk x dan z. Kalau satu bagian miring ke arah yang salah, cek ini dulu.
+- Tangan yang harus menempel ke benda (tali busur, gagang dua tangan) dihitung, jangan dikira-kira: lihat `archer` dan `shoot` di `mira.py`.
+- Bagian yang berputar terus saat idle (kepingan salju Nesha) harus berputar 360 derajat penuh, supaya awal dan akhir idle sama.

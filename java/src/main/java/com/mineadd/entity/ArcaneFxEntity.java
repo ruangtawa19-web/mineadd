@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  * semua animasi dihitung di client dari tickCount.
  */
 public class ArcaneFxEntity extends Entity {
-	public enum Kind { CIRCLE, FIRE_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN,
+	public enum Kind { CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN,
 		HOLY_CIRCLE, LOTUS, LIGHT_PILLAR,
 		STORM_CIRCLE, STORM_CLOUD, STORM_BLAST, ARROW_RAIN, LIGHTNING, BOLT_ARROW,
 		ICE_CIRCLE, ICE_SHARD, FROST_FLOOR, ICE_SPIKE, ICE_BLOCK, ICE_BURST, ICE_BLAST }

@@ -13,8 +13,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -44,6 +46,9 @@ public final class ModBlocks {
 	public static final Block CRYPT_GATE = add("crypt_gate", metal(0), p -> new FacingBlock(p, 16, 16, 3));
 	public static final Block GRAVESTONE = add("gravestone", props(MapColor.DEEPSLATE, 0).noOcclusion(), p -> new FacingBlock(p, 14, 16, 8));
 
+	/** Isi dan cara membukanya memakai barrel bawaan, karena blok itu punya keadaan "terbuka" tanpa perlu gambar khusus. */
+	public static final Block TREASURE_CHEST = add("treasure_chest", metal(6).sound(SoundType.WOOD), BarrelBlock::new);
+
 	private ModBlocks() {}
 
 	private static BlockBehaviour.Properties props(MapColor color, int light) {
@@ -71,6 +76,7 @@ public final class ModBlocks {
 	}
 
 	public static void register() {
+		BlockEntityType.BARREL.addSupportedBlock(TREASURE_CHEST);
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Mineadd.id("blocks"), FabricItemGroup.builder()
 				.title(Component.translatable("itemGroup.mineadd.blocks")).icon(() -> new ItemStack(CHISELED_WARDEN))
 				.displayItems((params, out) -> ALL.forEach(out::accept)).build());
