@@ -1,18 +1,24 @@
 package com.mineadd.dungeon;
 
 import com.mineadd.Balance;
+import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
+import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Bentuk gua dan monster yang lahir dari dinding. Server tes tidak punya dimensi dungeon, jadi dibangun dari dasar Overworld, jauh dari tes lain. */
@@ -31,6 +37,16 @@ public class CaveTests implements FabricGameTest {
 				FloorPlan plan = all.get(i);
 				helper.assertTrue(i == DungeonFloors.SAFE || plan.routeLength() > 100, "lantai " + (i + 1) + " terlalu pendek: " + plan.routeLength());
 				helper.assertTrue(i == DungeonFloors.SAFE == plan.nests.isEmpty(), "sarang di lantai " + (i + 1) + ": " + plan.nests.size());
+				for (BlockPos p : BlockPos.betweenClosed(0, FloorPlan.BOTTOM, 0, FloorPlan.SIZE - 1, FloorPlan.BOTTOM + plan.height - 1, FloorPlan.SIZE - 1)) {
+					if (!plan.blockAt(p.getX(), p.getY(), p.getZ()).is(Blocks.WATER)) {
+						continue;
+					}
+					for (Direction d : Direction.values()) {
+						BlockPos q = p.relative(d);
+						BlockState side = plan.blockAt(q.getX(), q.getY(), q.getZ());
+						helper.assertTrue(d == Direction.UP || side.is(Blocks.WATER) || side.isSolidRender(helper.getLevel(), BlockPos.ZERO), "air bocor di lantai " + (i + 1) + ", " + p.toShortString() + " ke " + d);
+					}
+				}
 				if (i > 0) {
 					FloorPlan.Path slope = all.get(i - 1).exit;
 					helper.assertTrue(plan.start.getX() == (int) slope.x()[slope.last()] && plan.start.getZ() == (int) slope.z()[slope.last()], "lereng ke lantai " + (i + 1) + " meleset");
@@ -41,13 +57,14 @@ public class CaveTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	/** Bangun semuanya, lahirkan monster dari dinding, dan pastikan dindingnya menutup lagi. */
+	/** Bangun semuanya, lahirkan monster dari dinding sampai dindingnya menutup lagi, lalu lewati batu pulang, simpan-buka, aula, dan arena. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_births", timeoutTicks = 40000)
-	public void wallsGiveBirthThenHeal(GameTestHelper helper) {
+	public void wholeDescentWorks(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		DungeonRun run = new DungeonRun(ORIGIN);
 		run.beginFromTop(level);
 		List<Mob> born = new ArrayList<>();
+		ServerPlayer[] walker = {null};
 		long[] slowest = {0, 0, 0};
 		helper.startSequence()
 				.thenWaitUntil(() -> {
@@ -62,6 +79,17 @@ public class CaveTests implements FabricGameTest {
 					DungeonFloors floors = run.floors();
 					helper.assertTrue(level.getBlockState(ORIGIN.offset(0, 1, 0)).isAir(), "dinding aula harus terbuka ke gua");
 					helper.assertTrue(run.companion(level, ModEntities.ARIA) != null, "Aria harus menunggu di pintu masuk");
+					int wrong = 0;
+					for (int i = 0; i < DungeonFloors.COUNT; i++) {
+						FloorPlan plan = floors.await().get(i);
+						for (BlockPos p : BlockPos.betweenClosed(0, FloorPlan.BOTTOM, 0, FloorPlan.SIZE / 2 - 1, FloorPlan.BOTTOM + plan.height - 1, FloorPlan.SIZE / 2 - 1)) {
+							int x = p.getX() * 2 + (p.getY() & 1), z = p.getZ() * 2 + (p.getY() >> 1 & 1);
+							if (level.getBlockState(floors.world(i, new BlockPos(x, p.getY(), z))).getBlock() != plan.blockAt(x, p.getY(), z).getBlock()) {
+								wrong++;
+							}
+						}
+					}
+					helper.assertTrue(wrong == 0, wrong + " blok gua tidak sesuai denah");
 					int chests = 0;
 					for (int i = 0; i < DungeonFloors.COUNT; i++) {
 						for (BlockPos chest : floors.await().get(i).chests) {
@@ -104,7 +132,53 @@ public class CaveTests implements FabricGameTest {
 					run.floors().tick(level, List.of(), 0, (type, at) -> null);
 					helper.assertTrue(run.floors().cracking() == 0, "lubang belum menutup");
 				})
-				.thenExecute(() -> run.stop(level))
+				// Batu pulang baru menyala sesudah lantai aman dicapai
+				.thenExecute(() -> {
+					ServerPlayer p = helper.makeMockServerPlayerInLevel();
+					walker[0] = p;
+					put(p, run.floors().start(0));
+					run.useWaystone(p);
+					helper.assertTrue(run.floors().floorAt(p.position()) == 0, "batu pulang harus padam sebelum lantai 5 dicapai");
+					put(p, run.floors().start(DungeonFloors.SAFE));
+				})
+				.thenExecuteFor(25, () -> run.tick(level, List.of(walker[0])))
+				.thenWaitUntil(() -> {
+					run.tick(level, List.of(walker[0]));
+					helper.assertTrue(run.companion(level, ModEntities.ARIA) != null, "Aria belum kembali");
+				})
+				.thenExecute(() -> {
+					ServerPlayer p = walker[0];
+					run.useWaystone(p);
+					helper.assertTrue(run.floors().floorAt(p.position()) == 0, "batu pulang di lantai 5 harus ke pintu masuk");
+					run.useWaystone(p);
+					helper.assertTrue(run.floors().floorAt(p.position()) == DungeonFloors.SAFE, "batu pulang di pintu masuk harus ke lantai 5");
+					CompoundTag tag = new CompoundTag();
+					run.save(tag);
+					DungeonRun again = new DungeonRun(ORIGIN);
+					again.load(tag);
+					helper.assertTrue(again.phase() == DungeonRun.Phase.EXPLORE && again.floors().built() == DungeonFloors.COUNT, "gua harus tetap jadi sesudah dunia dibuka lagi");
+					for (int i = 0; i < DungeonFloors.COUNT; i++) {
+						helper.assertTrue(again.floors().await().get(i).start.equals(run.floors().await().get(i).start), "bentuk lantai " + (i + 1) + " berubah sesudah dunia dibuka lagi");
+					}
+					put(p, DungeonLayout.at(ORIGIN, DungeonLayout.PLAYER_START));
+				})
+				.thenExecuteFor(25, () -> run.tick(level, List.of(walker[0])))
+				.thenExecute(() -> {
+					ServerPlayer p = walker[0];
+					AriaEntity aria = run.companion(level, ModEntities.ARIA);
+					helper.assertTrue(aria != null && aria.distanceTo(p) < 24, "Aria harus menyusul ke aula");
+					put(p, DungeonLayout.at(ORIGIN, new Vec3(DungeonLayout.BOSS_TRIGGER_X + 2, 0, 0.5)));
+					run.tick(level, List.of(p));
+					helper.assertTrue(run.phase() != DungeonRun.Phase.EXPLORE || Showcase.isRunning(level), "bos harus muncul sesudah pemain keluar dari gua dan masuk arena");
+				})
+				.thenExecute(() -> {
+					walker[0].discard();
+					run.stop(level);
+				})
 				.thenSucceed();
+	}
+
+	private static void put(ServerPlayer player, Vec3 at) {
+		player.moveTo(at.x, at.y, at.z, 0, 0);
 	}
 }

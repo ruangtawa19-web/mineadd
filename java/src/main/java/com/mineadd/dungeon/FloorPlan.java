@@ -468,13 +468,25 @@ final class FloorPlan {
 		}
 	}
 
+	/** Di atas atau di tepi lereng keluar. Air di sini akan jatuh sampai ke lantai bawah. */
+	private boolean aboveSlope(int x, int z) {
+		for (int dx = -2; dx <= 2; dx++) {
+			for (int dz = -2; dz <= 2; dz++) {
+				if (isOpen(x + dx, -1, z + dz)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	private void growCavern() {
 		int c = SIZE / 2;
 		// Air mengisi cekungan sampai ketinggian yang sama
 		for (int x = 1; x < SIZE - 1; x++) {
 			for (int z = 1; z < SIZE - 1; z++) {
 				boolean dry = nodes.get(0).distance(x, z) < 11 || nodes.get(1).distance(x, z) < 11 || waystone != null && Math.hypot(x - waystone.getX(), z - waystone.getZ()) < 5;
-				if (!dry && isOpen(x, 0, z) && isOpen(x, 6, z)) {
+				if (!dry && isOpen(x, 0, z) && isOpen(x, 6, z) && !aboveSlope(x, z)) {
 					props.put(index(x, 0, z), Blocks.WATER.defaultBlockState());
 				}
 			}
