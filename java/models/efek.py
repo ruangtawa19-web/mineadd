@@ -33,3 +33,30 @@ def fire(x, y):
 	_, l, _ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
 	return (255, int(70 + 180 * l), int(20 + 150 * max(0, l - .4)), a)
 draw("magic_circle_fire.png", *circle.size, fire)
+
+# Selin: cahaya suci dan kelopak. Mira: awan, petir. Nesha: es dan lantai beku.
+def tint(name, light, dark):
+	"""Lingkaran sihir dengan warna lain: light di tengah, bergeser ke dark di tepi luar."""
+	def pixel(x, y):
+		half = circle.width / 2
+		k = min(1, max(abs(x + .5 - half), abs(y + .5 - half)) / half) // .125 * .125
+		return (*(int(c + (d - c) * k) for c, d in zip(light, dark)), circle.getpixel((x, y))[3])
+	draw(name, *circle.size, pixel)
+
+
+tint("magic_circle_holy.png", (255, 244, 190), (244, 120, 156))
+tint("magic_circle_storm.png", (255, 250, 170), (240, 170, 30))
+tint("magic_circle_ice.png", (230, 250, 255), (50, 140, 235))
+speck = lambda x, y: noise[x % 16][y % 16]
+glow = [(255, 214, 110, 210), (255, 230, 150, 225), (255, 242, 190, 240), (255, 252, 228, 255)]
+draw("fx_light.png", 16, 16, lambda x, y: ramp(glow, speck(x // 2, 3) * .6 + speck(x, y // 4) * .4))
+petal = [(196, 74, 112, 255), (226, 112, 144, 255), (243, 158, 178, 255), (250, 200, 208, 255), (255, 232, 226, 255)]
+draw("fx_petal.png", 16, 16, lambda x, y: ramp(petal, (1 - y / 15) * .7 + speck(x // 2, y // 3) * .25 + (0 if x % 5 else -.12)))
+cloud = [(26, 29, 42, 255), (35, 39, 56, 255), (46, 52, 73, 255), (60, 68, 92, 255)]
+draw("fx_cloud.png", 16, 16, lambda x, y: ramp(cloud, speck(x // 5, y // 4) * .6 + speck(y // 2, x // 2) * .15 + (1 - y / 15) * .25))
+bolt = [(255, 206, 40, 255), (255, 232, 90, 255), (255, 248, 170, 255), (255, 255, 236, 255)]
+draw("fx_bolt.png", 16, 16, lambda x, y: ramp(bolt, speck(x // 2, y // 2) * .6 + speck(y, x) * .3 + .1))
+ice = [(70, 150, 226, 225), (112, 190, 244, 215), (160, 222, 252, 210), (208, 243, 255, 225), (246, 254, 255, 245)]
+draw("fx_ice_block.png", 16, 16, lambda x, y: ramp(ice, .95 if x in (0, 15) or y in (0, 15) or (x + y) % 11 == 0 and speck(x // 4, y // 4) > .4 else speck(x // 3, y // 3) * .7 + speck(x, y) * .1))
+draw("fx_ice.png", 16, 16, lambda x, y: ramp(ice, (1 - y / 15) * .55 + speck(x // 4, y // 5) * .35 + (.3 if (x + y // 2) % 9 == 0 else 0)))
+draw("fx_frost.png", 16, 16, lambda x, y: ramp(ice, .92 if x == 0 or y == 0 or abs(x - y) == 0 and x < 7 or x + y == 19 and x > 7 else .25 + speck(x // 2, y // 2) * .45))

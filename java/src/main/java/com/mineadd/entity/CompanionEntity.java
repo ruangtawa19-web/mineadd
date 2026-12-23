@@ -89,13 +89,18 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		if (castTarget != null && level() instanceof ServerLevel server) {
 			tickCast(server);
 		} else if (--cooldown <= 0) {
-			castTarget = nearestEnemy(skill.range);
+			castTarget = chooseTarget(skill.range);
 			cooldown = castTarget == null ? 10 : skill.interval; // belum ada target, cek lagi setengah detik kemudian
 			castTick = 0;
 			if (castTarget != null) {
 				triggerAnim(ACTION, CAST);
 			}
 		}
+	}
+
+	/** Sasaran skill dasar; null = belum ada. Penyembuh memilih teman. */
+	protected LivingEntity chooseTarget(double range) {
+		return nearestEnemy(range);
 	}
 
 	private LivingEntity nearestEnemy(double range) {

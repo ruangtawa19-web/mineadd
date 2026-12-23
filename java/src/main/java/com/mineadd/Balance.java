@@ -52,6 +52,38 @@ public final class Balance {
 	public static final double SUN_RADIUS = 8;
 	public static final float SUN_DAMAGE = 60;
 
+	// Selin
+	public static final double SELIN_HEALTH = 130;
+	public static final int SELIN_SKILL_INTERVAL = 90;
+	public static final double SELIN_SKILL_RANGE = 12;
+	public static final float SELIN_HEAL = 8;
+	/** Teman dengan HP di bawah ini (0 sampai 1) disembuhkan dulu sebelum dia menyerang. */
+	public static final float SELIN_HEAL_BELOW = 0.85f;
+	public static final float SELIN_SKILL_DAMAGE = 3; // dua kali lipat ke mayat hidup
+	public static final double BLOOM_RADIUS = 8;
+	public static final float BLOOM_DAMAGE = 50; // separuhnya ke yang bukan mayat hidup
+
+	// Mira
+	public static final double MIRA_HEALTH = 130;
+	public static final int MIRA_SKILL_INTERVAL = 60;
+	public static final double MIRA_SKILL_RANGE = 15;
+	public static final double MIRA_PIERCE_LENGTH = 20;
+	public static final float MIRA_SKILL_DAMAGE = 6;
+	public static final int RAIN_WAVES = 9;
+	public static final double RAIN_RADIUS = 6.5;
+	public static final float RAIN_DAMAGE = 4;
+	public static final float THUNDER_DAMAGE = 24;
+
+	// Nesha
+	public static final double NESHA_HEALTH = 130;
+	public static final int NESHA_SKILL_INTERVAL = 90;
+	public static final double NESHA_SKILL_RANGE = 12;
+	public static final float NESHA_SKILL_DAMAGE = 2; // tiga serpihan
+	public static final int NESHA_SLOW = 60;
+	public static final double WINTER_RADIUS = 8;
+	public static final float WINTER_DAMAGE = 55;
+	public static final int WINTER_SLOW = 100;
+
 	public static final int COMPANION_RESPAWN = 600;
 
 	// Gravewarden

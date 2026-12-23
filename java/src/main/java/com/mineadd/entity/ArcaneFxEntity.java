@@ -16,13 +16,19 @@ import net.minecraft.world.phys.Vec3;
  * semua animasi dihitung di client dari tickCount.
  */
 public class ArcaneFxEntity extends Entity {
-	public enum Kind { CIRCLE, FIRE_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN }
+	public enum Kind { CIRCLE, FIRE_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN,
+		HOLY_CIRCLE, LOTUS, LIGHT_PILLAR,
+		STORM_CIRCLE, STORM_CLOUD, STORM_BLAST, ARROW_RAIN, LIGHTNING, BOLT_ARROW,
+		ICE_CIRCLE, ICE_SHARD, FROST_FLOOR, ICE_SPIKE, ICE_BLOCK, ICE_BURST, ICE_BLAST }
 
 	/** Lama bintang jatuh dari langit sampai menyentuh tanah. */
 	public static final int STAR_FALL_TICKS = 8;
 	/** Matahari melayang setinggi ini, lalu jatuh di akhir umurnya. */
 	public static final float SUN_HEIGHT = 7;
 	public static final int SUN_FALL_TICKS = 9;
+
+	/** Awan badai melayang setinggi ini di atas sasaran. */
+	public static final float STORM_HEIGHT = 7.5f;
 
 	private static final EntityDataAccessor<Integer> KIND =
 			SynchedEntityData.defineId(ArcaneFxEntity.class, EntityDataSerializers.INT);
@@ -39,11 +45,22 @@ public class ArcaneFxEntity extends Entity {
 	}
 
 	public static ArcaneFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, float size, int life) {
+		return spawn(level, kind, pos, size, life, 0, 0);
+	}
+
+	/** Efek yang membentang dari satu titik ke titik lain; size = panjangnya. */
+	public static ArcaneFxEntity beam(ServerLevel level, Kind kind, Vec3 from, Vec3 to, int life) {
+		Vec3 path = to.subtract(from);
+		return spawn(level, kind, from, (float) path.length(), life, (float) Math.toDegrees(Math.atan2(-path.x, path.z)),
+				(float) -Math.toDegrees(Math.atan2(path.y, path.horizontalDistance())));
+	}
+
+	private static ArcaneFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, float size, int life, float yaw, float pitch) {
 		ArcaneFxEntity fx = new ArcaneFxEntity(ModEntities.ARCANE_FX, level);
 		fx.entityData.set(KIND, kind.ordinal());
 		fx.entityData.set(LIFE, life);
 		fx.entityData.set(SIZE, size);
-		fx.setPos(pos);
+		fx.moveTo(pos.x, pos.y, pos.z, yaw, pitch);
 		level.addFreshEntity(fx);
 		return fx;
 	}
