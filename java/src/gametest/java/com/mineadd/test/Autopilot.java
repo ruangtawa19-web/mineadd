@@ -6,6 +6,8 @@ import com.mineadd.dungeon.DungeonRun;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
+import com.mineadd.magic.Skill;
+import com.mineadd.magic.Vitals;
 import com.mineadd.registry.ModItems;
 import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.studio.StudioContent;
@@ -54,6 +56,8 @@ import net.minecraft.world.phys.Vec3;
  * -Dmineadd.autopilot=true. Kalau ada langkah yang gagal, game keluar dengan kode 1.
  */
 public class Autopilot implements ClientModInitializer {
+	private static final String[] SKILL_KEYS = {"key.keyboard.r", "key.keyboard.g", "key.keyboard.left.alt"};
+	private volatile String failure;
 	private int step;
 	private int wait = 40;
 	private int total;
@@ -70,7 +74,7 @@ public class Autopilot implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 260)) {
+		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 300)) {
 			finish(mc, "waktu habis di langkah " + step);
 			return;
 		}
@@ -79,6 +83,10 @@ public class Autopilot implements ClientModInitializer {
 					mc.screen == null ? "-" : mc.screen.getTitle().getString() + " " + mc.screen.getClass().getName(),
 					mc.level == null ? "-" : mc.level.dimension().location(),
 					mc.player == null ? "-" : mc.player.blockPosition().toShortString(), mc.player == null ? "-" : mc.player.getHealth());
+		}
+		if (failure != null) {
+			finish(mc, failure);
+			return;
 		}
 		if (wait-- > 0) {
 			return;
@@ -198,7 +206,37 @@ public class Autopilot implements ClientModInitializer {
 						shot(mc, "02-tongkat-%03d".formatted(at));
 					}
 				}
-				if (t < 140) {
+				if (t == 148) {
+					server(mc, p -> {
+						for (int i = 0; i < 4; i++) {
+							Mob husk = EntityType.HUSK.create(p.serverLevel());
+							husk.moveTo(p.position().add(5 + i * 2.5, 0, i % 2 * 3 - 1.5));
+							husk.setNoAi(true);
+							p.serverLevel().addFreshEntity(husk);
+						}
+					});
+				}
+				// Skill lewat tombolnya masing-masing, sesudah kombo selesai
+				for (int i = 0; i < SKILL_KEYS.length; i++) {
+					int press = 150 + i * 32;
+					if (t == press) {
+						KeyMapping.click(InputConstants.getKey(SKILL_KEYS[i]));
+					}
+					if (t == press + 10) {
+						Skill skill = Skill.values()[i + 1];
+						server(mc, p -> {
+							if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0) {
+								failure = "tombol " + skill + " tidak bekerja";
+							}
+						});
+					}
+					for (int after : new int[] {4, 7, 12}) {
+						if (t == press + after) {
+							shot(mc, "021-skill-%d-%02d".formatted(i + 1, after));
+						}
+					}
+				}
+				if (t < 250) {
 					return;
 				}
 				frame = 0;
@@ -237,13 +275,21 @@ public class Autopilot implements ClientModInitializer {
 						Vec3 boss = run.boss(level).position().add(0, 1.8, 0), look = boss.subtract(44.5, 65.6, -6.5);
 						p.teleportTo(level, 44.5, 64, -6.5, (float) Math.toDegrees(Math.atan2(-look.x, look.z)),
 								(float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
+						GravewardenEntity warden = run.boss(level);
+						switch (bossShots) {
+							case 2 -> warden.startSpecial(GravewardenEntity.Special.SPIKES);
+							case 5 -> warden.startSpecial(GravewardenEntity.Special.GRAVES);
+							case 8 -> warden.startSpecial(GravewardenEntity.Special.SLAM);
+							case 10 -> warden.roar();
+							default -> { }
+						}
 					});
 					wait = 13;
 					return;
 				}
 				server(mc, p -> {
 					GravewardenEntity boss = Prologue.get(p.server).run().boss((ServerLevel) p.level());
-					boss.setHealth(boss.getMaxHealth() * 0.49f);
+					boss.setHealth(boss.getMaxHealth() * 0.19f);
 				});
 				next(0);
 			}
@@ -271,6 +317,15 @@ public class Autopilot implements ClientModInitializer {
 				server(mc, p -> {
 					GravewardenEntity boss = Prologue.get(p.server).run().boss((ServerLevel) p.level());
 					if (boss != null) {
+						// Tumbang di dungeon: bangkit di pintu masuk dengan nyawa penuh dan barang utuh, bosnya memulihkan diri
+						float before = boss.getHealth();
+						p.getAbilities().invulnerable = false;
+						p.invulnerableTime = 0;
+						p.hurt(boss.damageSources().mobAttack(boss), 1000);
+						p.getAbilities().invulnerable = true;
+						if (!p.isAlive() || p.getHealth() < p.getMaxHealth() || p.getX() > 10 || p.getMainHandItem().isEmpty() || boss.getHealth() <= before) {
+							failure = "tumbang di dungeon: nyawa " + p.getHealth() + ", x " + p.getX() + ", bos " + before + " ke " + boss.getHealth();
+						}
 						boss.kill();
 					}
 				});

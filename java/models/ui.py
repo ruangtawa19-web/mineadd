@@ -281,24 +281,70 @@ def icons():
 
 
 GEM = ["...X...", "..XhX..", ".XhmmX.", "XhmmmdX", ".XmmdX.", "..XdX..", "...X..."]
-STAR = ["....X....", "...XhX...", "...XhX...", ".XXXmXXX.", "XhhmmmddX", ".XXXmXXX.", "...XdX...", "...XdX...", "....X...."]
 
 
 def wand():
-	"""Penanda di bawah bidikan: permata pukulan beruntun, bintang skill, dan bar pengisian."""
+	"""Penanda di bawah bidikan: permata pukulan beruntun dan bar pengisian."""
 	void = {"X": NIGHT[0], "h": NIGHT[4], "m": NIGHT[3], "d": NIGHT[2]}
 	on = {"X": NIGHT[0], "h": ARCANE[5], "m": ARCANE[3], "d": ARCANE[2]}
 	full = {"X": ARCANE[4], "h": ARCANE[5], "m": ARCANE[5], "d": ARCANE[4]}
 	save("combo_off", art(GEM, void))
 	save("combo_on", art(GEM, on))
 	save("combo_full", art(GEM, full))
-	save("lance_off", art(STAR, void))
-	save("lance_on", art(STAR, {"X": NIGHT[0], "h": GOLD[5], "m": GOLD[4], "d": GOLD[3]}))
 	frame = new(38, 5, NIGHT[0])
 	box(frame, 1, 1, 36, 3, NIGHT[3])
 	save("charge_bar", frame)
 	save("charge_fill", bar(36, 3, ARCANE))
 	save("charge_full", bar(36, 3, GOLD))
+
+
+DROP = ["...X...", "..XhX..", "..XhX..", ".XhmmX.", "XhmmmdX", "XmmmddX", ".XXXXX."]
+BOLT = ["...XXX.", "..XhmX.", ".XhmX..", "XhmmmX.", ".XXmdX.", ".XmdX..", ".XXX..."]
+# Ikon skill 16x16. Tiap huruf satu nada dari palet: 5 paling terang, 1 paling gelap
+ICONS = {
+	"lance": ("ARCANE", [
+		"............55..", "...........5445.", "..........54345.", ".........54345..", "...4....54345...", "...44..54345....",
+		"....4354345.....", ".....34345......", "....4543433.....", "...54345.344....", "..14345...44....", ".114.4..........",
+		"1.1.............", "11..............", "................", "................"]),
+	"chain": ("ARCANE", [
+		"..4.............", ".454............", "45554...........", ".454............", "..4.33..........", "......3...4.....",
+		".......3.454....", "........45554...", ".........454....", ".......3..4.....", "......3.........", "..4..3..........",
+		".4543......4....", "45554.33334543..", ".454......45554.", "..4........454.."]),
+	"nova": ("ARCANE", [
+		".......4........", "...3...5...3....", "....3..4..3.....", ".....3...3......", ".3...........3..", "..3...444...3...",
+		".....45554......", ".45..45554..54..", ".....45554......", "..3...444...3...", ".3...........3..", ".....3...3......",
+		"....3..4..3.....", "...3...5...3....", ".......4........", "................"]),
+	"dodge": ("SOUL", [
+		"................", ".........4444...", "........444444..", "..33....444444..", "........444444..", "3333.....4444...",
+		".......333333...", ".333..3333333...", ".....33333333...", "3333..3333.33...", ".......3333.....", "..33...22222....",
+		"......222.222...", "333..222...222..", "....222.....22..", "................"]),
+}
+
+
+def vitals():
+	"""Mana dan energi pemain, dan kotak skill di kanan bar tombol. Isi bar 71x5, ikonnya di luar."""
+	palettes = {"ARCANE": ARCANE, "SOUL": [*SOUL, SOUL[4]]}
+	blue = hexes("0c1440 1c2f86 2f56c8 4f86f0 8fbcff dcecff")
+	amber = hexes("3a2408 7a5210 c08a1c ecbc34 ffe07a fff6c8")
+	for name, pal, rows in (("mana", blue, DROP), ("energy", amber, BOLT)):
+		save(f"vital/{name}", bar(71, 5, pal))
+		save(f"vital/{name}_icon", art(rows, {"X": NIGHT[0], "h": pal[5], "m": pal[3], "d": pal[2]}))
+		save(f"vital/{name}_small", bar(31, 2, pal))
+	frame = new(73, 7, NIGHT[0])
+	box(frame, 1, 1, 71, 5, NIGHT[2])
+	box(frame, 1, 1, 71, 1, NIGHT[1])
+	for x in (18, 36, 54):
+		box(frame, x, 1, 1, 5, NIGHT[1])
+	save("vital/frame", frame)
+	for name, (pal, rows) in ICONS.items():
+		save(f"skill/{name}", art(rows, {str(i): c for i, c in enumerate(palettes[pal])}, 16))
+	save("skill/slot", slots(1).crop((0, 0, 22, 22)))
+	ready = slots(1)
+	for x, y, w, h in ((0, 0, 22, 1), (0, 21, 22, 1), (0, 0, 1, 22), (21, 0, 1, 22)):
+		box(ready, x, y, w, h, SOUL[2])
+	save("skill/slot_ready", ready)
+	mouse = art([".XXXXX.", "XhhXrrX", "XhhXrrX", "XhhXrrX", "XXXXXXX", "XhhhhhX", "XhhhhhX", "XhhhhhX", ".XXXXX."], {"X": NIGHT[0], "h": CRYPT[4], "r": GOLD[4]})
+	save("skill/mouse", mouse)
 
 
 def slots(n):
@@ -425,6 +471,7 @@ if __name__ == "__main__":
 	save("bar_monster", bar(64, 5, SOUL + [SOUL[4]]))
 	icons()
 	wand()
+	vitals()
 	save("hud/hotbar", slots(9))
 	pick = new(24, 23)
 	box(pick, 0, 0, 24, 23, NIGHT[0])

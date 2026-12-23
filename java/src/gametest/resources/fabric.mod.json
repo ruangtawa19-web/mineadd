@@ -6,7 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": ["com.mineadd.test.DungeonTests", "com.mineadd.test.StudioTests", "com.mineadd.test.StudioWorldTests", "com.mineadd.dungeon.CaveTests"],
-		"client": ["com.mineadd.test.Autopilot", "com.mineadd.test.ShaderTour", "com.mineadd.test.WorldAutopilot", "com.mineadd.dungeon.CaveTour"]
+		"client": ["com.mineadd.test.Autopilot", "com.mineadd.test.ShaderTour", "com.mineadd.test.WorldAutopilot", "com.mineadd.test.HeightAutopilot", "com.mineadd.dungeon.CaveTour"]
 	},
 	"depends": { "mineadd": "*" }
 }

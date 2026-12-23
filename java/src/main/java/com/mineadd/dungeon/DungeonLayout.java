@@ -17,6 +17,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -146,6 +147,12 @@ public final class DungeonLayout {
 			for (int z : new int[] {-20, 20}) {
 				set(level, origin.offset(x, 0, z), carved);
 				set(level, origin.offset(x, 1, z), ModBlocks.SOUL_BRAZIER.defaultBlockState());
+			}
+		}
+		// Cahaya redup merata: rune dan kandil saja membuat badan bos tenggelam di lantai yang gelap
+		for (int x = 32; x <= 68; x += 9) {
+			for (int z = -18; z <= 18; z += 9) {
+				set(level, origin.offset(x, 5, z), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 12));
 			}
 		}
 		// Kandil: rantai dari langit-langit, cukup tinggi supaya tidak menghalangi kamera ultimate

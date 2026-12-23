@@ -8,9 +8,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Gerak kamera penyerang: tersentak maju saat pukulannya kena, mundur saat merapal. kind: {@link #HIT}, 1 sampai 3 = pukulan beruntun ke berapa, atau {@link #LANCE}. */
+/** Gerak kamera penyerang: tersentak maju saat pukulannya kena, mundur saat merapal. kind: {@link #HIT}, 1 sampai 3 = pukulan beruntun ke berapa, {@link #LANCE}, atau {@link #SKILL} = skill lewat tombol. */
 public record HitPayload(int kind) implements CustomPacketPayload {
-	public static final int HIT = 0, FINISHER = 3, LANCE = 4;
+	public static final int HIT = 0, FINISHER = 3, LANCE = 4, SKILL = 5;
 	public static final Type<HitPayload> TYPE = new Type<>(Mineadd.id("hit"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, HitPayload> CODEC =
 			StreamCodec.composite(ByteBufCodecs.VAR_INT, HitPayload::kind, HitPayload::new);

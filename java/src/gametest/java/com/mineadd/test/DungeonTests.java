@@ -8,7 +8,11 @@ import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.GuardianEntity;
 import com.mineadd.entity.LioShadowEntity;
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Skill;
+import com.mineadd.magic.Skills;
+import com.mineadd.magic.Vitals;
 import com.mineadd.registry.ModEntities;
+import com.mineadd.registry.ModItems;
 import com.mineadd.showcase.AriaStarfall;
 import com.mineadd.showcase.EldwynGuardianGate;
 import com.mineadd.showcase.GarranFortress;
@@ -28,11 +32,14 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -441,6 +448,7 @@ public class DungeonTests implements FabricGameTest {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, 40, 0));
 		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.getAbilities().instabuild = false;
 		Husk[] husks = new Husk[2];
 		for (int i = 0; i < 2; i++) {
 			husks[i] = EntityType.HUSK.create(level);
@@ -459,8 +467,9 @@ public class DungeonTests implements FabricGameTest {
 		}
 		float combo = 200 - husks[0].getHealth(), splash = 200 - husks[1].getHealth();
 		husks[0].invulnerableTime = husks[1].invulnerableTime = 0;
+		float mana = Vitals.of(player).mana();
 		int pierced = BeginnerWandItem.lance(level, player), again = BeginnerWandItem.lance(level, player);
-		float lance = 200 - husks[1].getHealth() - splash;
+		float lance = 200 - husks[1].getHealth() - splash, paid = mana - Vitals.of(player).mana();
 		for (Husk husk : husks) {
 			husk.discard();
 		}
@@ -468,7 +477,88 @@ public class DungeonTests implements FabricGameTest {
 		float[] want = Balance.COMBO_DAMAGE;
 		helper.assertTrue(steps == 123 && Math.abs(combo - want[0] - want[1] - want[2]) < 0.1f && Math.abs(splash - Balance.COMBO_SPLASH_DAMAGE) < 0.1f,
 				"urutan " + steps + ", damage " + combo + ", ledakan " + splash);
+		helper.assertTrue(paid == Balance.LANCE_MANA, "Tombak Bintang memotong mana " + paid);
 		helper.assertTrue(pierced == 2 && again == -1 && Math.abs(lance - Balance.LANCE_DAMAGE) < 0.1f, "tombak kena " + pierced + ", ulang " + again + ", damage " + lance);
+		helper.succeed();
+	}
+
+	/** Rantai melompat ke semua sasaran dengan damage menurun; ledakan mengenai yang dekat saja; keduanya memotong mana dan menunggu jeda. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skills")
+	public void chainAndNova(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Vec3 at = helper.absoluteVec(new Vec3(0, 60, 0));
+		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.getAbilities().instabuild = false;
+		boolean bare = Skills.use(player, Skill.NOVA, Vec3.ZERO);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
+		Husk[] husks = new Husk[3];
+		for (int i = 0; i < husks.length; i++) {
+			husks[i] = EntityType.HUSK.create(level);
+			husks[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+			husks[i].getAttribute(Attributes.ARMOR).setBaseValue(0);
+			husks[i].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+			husks[i].setHealth(200);
+			husks[i].setNoAi(true);
+			husks[i].setNoGravity(true);
+			husks[i].moveTo(at.add(4 + i * 5, 0, 0));
+			level.addFreshEntity(husks[i]);
+		}
+		boolean chained = Skills.use(player, Skill.CHAIN, Vec3.ZERO), again = Skills.use(player, Skill.CHAIN, Vec3.ZERO);
+		float[] chain = {200 - husks[0].getHealth(), 200 - husks[1].getHealth(), 200 - husks[2].getHealth()};
+		boolean burst = Skills.use(player, Skill.NOVA, Vec3.ZERO);
+		float near = 200 - husks[0].getHealth() - chain[0], far = 200 - husks[2].getHealth() - chain[2];
+		float mana = Vitals.of(player).mana();
+		for (Husk husk : husks) {
+			husk.discard();
+		}
+		player.discard();
+		float[] want = Balance.CHAIN_DAMAGE;
+		helper.assertFalse(bare, "sihir tanpa tongkat harus ditolak");
+		helper.assertTrue(chained && !again && Math.abs(chain[0] - want[0]) < 0.1f && Math.abs(chain[1] - want[1]) < 0.1f && Math.abs(chain[2] - want[2]) < 0.1f,
+				"rantai " + chained + again + " " + chain[0] + ", " + chain[1] + ", " + chain[2]);
+		helper.assertTrue(burst && Math.abs(near - Balance.NOVA_DAMAGE) < 0.1f && far == 0, "ledakan dekat " + near + ", jauh " + far);
+		helper.assertTrue(mana == 100 - Balance.CHAIN_MANA - Balance.NOVA_MANA, "sisa mana " + mana);
+		helper.succeed();
+	}
+
+	/** Menghindar mendorong ke arah yang diminta, memakai energi, dan membuat kebal sebentar. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "dodge")
+	public void dodgeGivesShortImmunity(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getAbilities().instabuild = false;
+		player.getAbilities().invulnerable = false;
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
+		boolean dodged = Skills.use(player, Skill.DODGE, new Vec3(0, 0, 5)), again = Skills.use(player, Skill.DODGE, new Vec3(0, 0, 5));
+		Vec3 speed = player.getDeltaMovement();
+		player.hurt(player.damageSources().generic(), 4);
+		float safe = player.getHealth(), energy = Vitals.of(player).energy();
+		player.discard();
+		helper.assertTrue(dodged && !again && speed.z > 0.9 && Math.abs(speed.x) < 0.01, "menghindar " + dodged + again + " " + speed);
+		helper.assertTrue(safe == 20 && energy == 100 - Balance.DODGE_ENERGY, "nyawa " + safe + ", energi " + energy);
+		helper.succeed();
+	}
+
+	/** Pendamping membayar skill dan melambat saat tenaganya habis, bukan berhenti selamanya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "companion_mana", timeoutTicks = CHUNK_WAIT)
+	public void companionsSpendMana(GameTestHelper helper) {
+		alone(helper, 22, ModEntities.NESHA, (run, nesha, near, far) -> {
+			near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+			near.setHealth(1000);
+			helper.runAfterDelay(Balance.NESHA_SKILL_INTERVAL, () -> {
+				float mana = nesha.mana(), energy = nesha.energy();
+				finish(helper, run, mana < 0.95f && energy > mana, "mana " + mana + ", energi " + energy, nesha, near, far);
+			});
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "height")
+	public void overworldBuildsToThousand(GameTestHelper helper) {
+		ServerLevel overworld = helper.getLevel().getServer().overworld();
+		BlockPos top = new BlockPos(helper.absolutePos(BlockPos.ZERO).getX(), 1000, helper.absolutePos(BlockPos.ZERO).getZ());
+		boolean placed = overworld.setBlockAndUpdate(top, Blocks.STONE.defaultBlockState()) && overworld.getBlockState(top).is(Blocks.STONE);
+		overworld.removeBlock(top, false);
+		helper.assertTrue(placed && overworld.getMinBuildHeight() == -64, "batas " + overworld.getMinBuildHeight() + " sampai " + overworld.getMaxBuildHeight());
 		helper.succeed();
 	}
 }

@@ -2,8 +2,10 @@ package com.mineadd.client.mixin;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ShoulderCamera;
+import com.mineadd.client.ui.VitalsHud;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +23,19 @@ abstract class GuiMixin {
 			CutsceneCamera.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			ci.cancel();
 		}
+	}
+
+	/** Chat naik sebaris supaya tidak menimpa bar mana. Saat kotak chat dibuka tetap di tempatnya, supaya kliknya tidak meleset. */
+	@Inject(method = "renderChat", at = @At("HEAD"))
+	private void mineadd$raiseChat(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+		Minecraft mc = Minecraft.getInstance();
+		graphics.pose().pushPose();
+		graphics.pose().translate(0, mc.gui.getChat().isChatFocused() ? 0 : -VitalsHud.chatLift(mc), 0);
+	}
+
+	@Inject(method = "renderChat", at = @At("RETURN"))
+	private void mineadd$restoreChat(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+		graphics.pose().popPose();
 	}
 
 	/** Minecraft hanya menggambar bidikan di sudut pandang mata; kamera bahu juga membutuhkannya. */

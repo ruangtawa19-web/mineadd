@@ -21,10 +21,10 @@ public final class DungeonHud {
 	private static final ResourceLocation PANEL_DOWN = Mineadd.id("panel_down");
 	private static final ResourceLocation HEALTH = Mineadd.id("bar_health");
 	private static final ResourceLocation MONSTER = Mineadd.id("bar_monster");
-	private static final int GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8;
-	private static final int ROW = 24, BAR = 64, COLUMN = 98;
+	private static final int GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, MANA = 0xFF4F86F0, ENERGY = 0xFFECBC34;
+	private static final int ROW = 27, BAR = 64, COLUMN = 98;
 	/** Tanpa nama, potret dengan bar nyawa di bawahnya, untuk layar yang tidak muat. */
-	private static final int SMALL_ROW = 30, SMALL_COLUMN = 26;
+	private static final int SMALL_ROW = 30, SMALL_COLUMN = 32;
 	/** Huruf per tick, dan lama kalimat bertahan setelah selesai ditulis. */
 	private static final float TYPING = 1.6f;
 	private static final int TALK_HOLD = 70;
@@ -101,6 +101,23 @@ public final class DungeonHud {
 		}
 	}
 
+	/** Bar tipis di bawah nyawa: kiri mana, kanan energi. */
+	private static void thin(GuiGraphics g, String fill, int x, int y, float amount) {
+		g.fill(x - 1, y - 1, x + 32, y + 3, 0xFF0B0C12);
+		g.fill(x, y, x + 31, y + 2, 0xFF262A39);
+		int width = Mth.ceil(31 * Mth.clamp(amount, 0, 1));
+		if (width > 0) {
+			g.blitSprite(Mineadd.id(fill), 31, 2, 0, 0, x, y, width, 2);
+		}
+	}
+
+	/** Versi berdiri untuk layar kecil, di samping potret. */
+	private static void tube(GuiGraphics g, int rgb, int x, int y, float amount) {
+		g.fill(x - 1, y - 1, x + 3, y + 26, 0xFF0B0C12);
+		g.fill(x, y, x + 2, y + 25, 0xFF262A39);
+		g.fill(x, y + 25 - Mth.ceil(25 * Mth.clamp(amount, 0, 1)), x + 2, y + 25, rgb);
+	}
+
 	private static void renderParty(GuiGraphics g, Font font) {
 		int size = hud.party().size(), perColumn = Math.max(1, (g.guiHeight() - 90) / ROW);
 		// Bar bos ada di tengah atas, jadi daftar tim tidak boleh sampai ke sana
@@ -121,10 +138,14 @@ public final class DungeonHud {
 			}
 			if (small) {
 				bar(g, HEALTH, x + 1, y + 22, 20, m.health());
+				tube(g, MANA, x + 23, y + 1, m.mana());
+				tube(g, ENERGY, x + 27, y + 1, m.energy());
 				continue;
 			}
 			Fonts.outlined(g, font, Fonts.name(m.name()), x + 26, y + 11, down ? DIM : TEXT);
 			bar(g, HEALTH, x + 27, y + 15, BAR, m.health());
+			thin(g, "vital/mana_small", x + 27, y + 22, m.mana());
+			thin(g, "vital/energy_small", x + 60, y + 22, m.energy());
 		}
 	}
 
@@ -154,7 +175,7 @@ public final class DungeonHud {
 		List<FormattedCharSequence> lines = font.split(talk.text(), width - 62);
 		int height = Math.max(46, 28 + lines.size() * 10);
 		float open = Mth.clamp(age / 5, 0, 1);
-		int y = g.guiHeight() - 52 - height + Math.round((1 - open) * 10);
+		int y = g.guiHeight() - VitalsHud.height(Minecraft.getInstance()) - height + Math.round((1 - open) * 10);
 		g.blitSprite(PANEL, x, y, width, height);
 		g.blitSprite(PANEL_SMALL, x + 7, y + 4, 38, 38);
 		g.blitSprite(Mineadd.id("portrait/" + talk.speaker()), x + 10, y + 7, 32, 32);

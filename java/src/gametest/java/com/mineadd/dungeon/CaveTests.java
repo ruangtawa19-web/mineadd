@@ -78,6 +78,10 @@ public class CaveTests implements FabricGameTest {
 						helper.assertTrue(floors.floorAt(at) == floor, "lantai " + floor + " terbaca " + floors.floorAt(at));
 						helper.assertTrue(floors.crack(level, player, floor, Balance.NEST_GROUP) == Balance.NEST_GROUP, "dinding untuk lahir tidak ketemu di lantai " + (floor + 1));
 					}
+					Vec3 deep = Vec3.atBottomCenterOf(floors.world(3, floors.await().get(3).chests.getFirst()));
+					player.moveTo(deep.x, deep.y, deep.z, 0, 0);
+					run.fall(level, player);
+					helper.assertTrue(player.position().distanceTo(floors.start(3)) < 1, "yang tumbang di lantai 4 harus bangkit di awal lantai 4, bukan di " + player.position());
 					player.discard();
 					level.getEntitiesOfClass(CompanionEntity.class, net.minecraft.world.phys.AABB.ofSize(floors.start(0), 80, 60, 80)).forEach(CompanionEntity::discard);
 				})

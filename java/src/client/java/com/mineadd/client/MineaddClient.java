@@ -14,6 +14,7 @@ import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
@@ -21,6 +22,7 @@ import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.TalkPayload;
+import com.mineadd.net.VitalsPayload;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModParticles;
@@ -70,13 +72,16 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(HudPayload.TYPE, (payload, context) -> DungeonHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
+		ClientPlayNetworking.registerGlobalReceiver(VitalsPayload.TYPE, (payload, context) -> VitalsHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> {
 			ShoulderCamera.punch(payload.kind());
 			WandHud.cast(payload.kind());
 		});
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
+		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
 		HudRenderCallback.EVENT.register((graphics, delta) -> {
 			WandHud.render(graphics);
+			VitalsHud.render(graphics);
 			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
@@ -84,6 +89,7 @@ public final class MineaddClient implements ClientModInitializer {
 			ScreenShake.clear();
 			DungeonHud.clear();
 			WandHud.clear();
+			VitalsHud.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.isPaused()) {
@@ -96,6 +102,7 @@ public final class MineaddClient implements ClientModInitializer {
 			ScreenShake.tick();
 			DungeonHud.tick();
 			WandHud.tick();
+			VitalsHud.tick(client);
 			ShoulderCamera.tick(client);
 		});
 	}

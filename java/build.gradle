@@ -58,6 +58,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=gua"
 			runDir "build/autopilot-gua"
 		}
+		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
+		autopilotTinggi {
+			client()
+			name "Autopilot Tinggi"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=tinggi"
+			runDir "build/autopilot-tinggi"
+		}
 	}
 }
 

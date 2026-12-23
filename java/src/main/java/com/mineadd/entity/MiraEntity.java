@@ -27,6 +27,12 @@ public class MiraEntity extends CompanionEntity {
 		return attributes(Balance.MIRA_HEALTH, 0.33);
 	}
 
+	/** Pemanah: busurnya ditarik dengan tenaga, bukan mana. */
+	@Override
+	protected boolean physical() {
+		return true;
+	}
+
 	@Override
 	protected void strike(ServerLevel level, LivingEntity target, int hit) {
 		Vec3 at = target.getBoundingBox().getCenter();
