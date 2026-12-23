@@ -1,0 +1,166 @@
+package com.mineadd.client.ui;
+
+import com.mineadd.Mineadd;
+import com.mineadd.client.cutscene.CutsceneCamera;
+import com.mineadd.net.BannerPayload;
+import com.mineadd.net.HudPayload;
+import com.mineadd.net.TalkPayload;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+
+/** Tampilan selama di dungeon: panel tim, panel tujuan, kotak dialog, dan judul besar. */
+public final class DungeonHud {
+	private static final ResourceLocation PANEL = Mineadd.id("panel");
+	private static final ResourceLocation PANEL_SMALL = Mineadd.id("panel_small");
+	private static final ResourceLocation PANEL_DOWN = Mineadd.id("panel_down");
+	private static final ResourceLocation HEALTH = Mineadd.id("bar_health");
+	private static final ResourceLocation MONSTER = Mineadd.id("bar_monster");
+	private static final int GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8;
+	private static final int ROW = 24, BAR = 64;
+	/** Huruf per tick, dan lama kalimat bertahan setelah selesai ditulis. */
+	private static final float TYPING = 1.6f;
+	private static final int TALK_HOLD = 70;
+
+	private static HudPayload hud;
+	private static BannerPayload banner;
+	private static int bannerAge;
+	private static TalkPayload talk;
+	private static int talkAge;
+
+	private DungeonHud() {}
+
+	public static void update(HudPayload payload) {
+		hud = payload;
+	}
+
+	public static void show(BannerPayload payload) {
+		banner = payload;
+		bannerAge = 0;
+	}
+
+	public static void talk(TalkPayload payload) {
+		talk = payload; // kalimat lama dibuang, supaya tidak ada yang bicara terlambat
+		talkAge = 0;
+	}
+
+	public static void clear() {
+		hud = null;
+		banner = null;
+		talk = null;
+	}
+
+	public static void tick() {
+		if (CutsceneCamera.isActive()) {
+			return;
+		}
+		if (!Skin.inDungeon()) {
+			hud = null;
+		}
+		if (banner != null && ++bannerAge > Banner.TICKS) {
+			banner = null;
+		}
+		if (talk != null && ++talkAge > talk.text().getString().length() / TYPING + TALK_HOLD) {
+			talk = null;
+		}
+	}
+
+	public static void render(GuiGraphics g, float partial) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.options.hideGui) {
+			return;
+		}
+		if (hud != null && !mc.getDebugOverlay().showDebugScreen()) {
+			renderParty(g, mc.font);
+			renderObjective(g, mc.font);
+		}
+		if (banner != null) {
+			Banner.render(g, mc.font, banner.title(), banner.subtitle(), banner.rgb(), bannerAge + partial, g.guiHeight() * 0.36f);
+		}
+		if (talk != null) {
+			g.pose().pushPose();
+			g.pose().translate(0, 0, 3500); // di atas tulisan chat
+			renderTalk(g, mc.font, talkAge + partial);
+			g.pose().popPose();
+		}
+	}
+
+	private static void bar(GuiGraphics g, ResourceLocation fill, int x, int y, float amount) {
+		g.fill(x - 1, y - 1, x + BAR + 1, y + 6, 0xFF0B0C12);
+		g.fill(x, y, x + BAR, y + 5, 0xFF262A39);
+		int width = Mth.ceil(BAR * Mth.clamp(amount, 0, 1));
+		if (width > 0) {
+			g.blitSprite(fill, BAR, 5, 0, 0, x, y, width, 5);
+		}
+	}
+
+	private static void renderParty(GuiGraphics g, Font font) {
+		int perColumn = Math.max(1, (g.guiHeight() - 90) / ROW);
+		for (int i = 0; i < hud.party().size(); i++) {
+			HudPayload.Member m = hud.party().get(i);
+			boolean down = m.back() > 0;
+			int x = 5 + i / perColumn * 98;
+			int y = 5 + i % perColumn * ROW;
+			g.blitSprite(down ? PANEL_DOWN : PANEL_SMALL, x, y, 22, 22);
+			g.blitSprite(Mineadd.id("portrait/" + m.id()), x + 3, y + 3, 16, 16);
+			if (down) {
+				g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
+				g.drawCenteredString(font, String.valueOf(m.back()), x + 11, y + 7, 0xFFFFFFFF);
+			}
+			Fonts.outlined(g, font, Fonts.name(m.name()), x + 26, y + 11, down ? DIM : TEXT);
+			bar(g, HEALTH, x + 27, y + 15, m.health());
+		}
+	}
+
+	private static void renderObjective(GuiGraphics g, Font font) {
+		Component goal = Fonts.name(Component.translatable("mineadd.objective." + hud.objective()));
+		boolean waves = hud.nextWave() >= 0;
+		int width = Math.max(font.width(goal) + 20, 118);
+		int x = g.guiWidth() - width - 5;
+		g.blitSprite(PANEL, x, 5, width, waves ? 46 : 22);
+		Fonts.outlined(g, font, goal, x + 10, 20, GOLD);
+		if (!waves) {
+			return;
+		}
+		int right = x + width - 9;
+		String time = String.format("%d:%02d", hud.nextWave() / 60, hud.nextWave() % 60);
+		g.drawString(font, Component.translatable("mineadd.hud.wave"), x + 10, 24, DIM, true);
+		g.drawString(font, time, right - font.width(time), 24, hud.nextWave() <= 10 ? 0xFFF4715C : TEXT, true);
+		bar(g, MONSTER, x + 11, 37, hud.monsters() / (float) hud.maxMonsters());
+		String count = hud.monsters() + "/" + hud.maxMonsters();
+		g.drawString(font, count, right - font.width(count), 36, TEXT, true);
+	}
+
+	private static void renderTalk(GuiGraphics g, Font font, float age) {
+		int width = Math.min(270, g.guiWidth() - 24);
+		int x = (g.guiWidth() - width) / 2;
+		List<FormattedCharSequence> lines = font.split(talk.text(), width - 62);
+		int height = Math.max(46, 28 + lines.size() * 10);
+		float open = Mth.clamp(age / 5, 0, 1);
+		int y = g.guiHeight() - 64 - height + Math.round((1 - open) * 10);
+		g.blitSprite(PANEL, x, y, width, height);
+		g.blitSprite(PANEL_SMALL, x + 7, y + 4, 38, 38);
+		g.blitSprite(Mineadd.id("portrait/" + talk.speaker()), x + 10, y + 7, 32, 32);
+		Fonts.outlined(g, font, Fonts.name(talk.name()), x + 51, y + 16, GOLD);
+		int left = (int) (age * TYPING);
+		for (int i = 0; i < lines.size() && left > 0; i++) {
+			left -= typed(g, font, lines.get(i), x + 51, y + 22 + i * 10, left);
+		}
+	}
+
+	/** Gambar paling banyak limit huruf dari satu baris. @return jumlah huruf di baris itu */
+	private static int typed(GuiGraphics g, Font font, FormattedCharSequence line, int x, int y, int limit) {
+		StringBuilder text = new StringBuilder();
+		line.accept((index, style, code) -> {
+			text.appendCodePoint(code);
+			return true;
+		});
+		g.drawString(font, text.substring(0, Math.min(limit, text.length())), x, y, TEXT, true);
+		return text.length();
+	}
+}

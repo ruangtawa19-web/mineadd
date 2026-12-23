@@ -86,3 +86,9 @@ def swirl(x, y):
 	r, a = math.hypot(x - 15.5, y - 15.5), math.atan2(y - 15.5, x - 15.5)
 	return ramp([(16, 34, 20, 255), (34, 70, 28, 255), (84, 148, 44, 255), (160, 228, 78, 255), (232, 255, 176, 255)], .5 + .42 * math.sin(a * 3 + r * .55) - r / 48 + noise[x // 2][y // 2] * .12)
 draw("fx_portal.png", 32, 32, swirl)
+
+def soul(x, y):
+	r, g, b, a = circle.getpixel((x, y))
+	_, l, _ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+	return (int(20 + 200 * max(0, l - .35)), int(110 + 145 * l), int(130 + 120 * l), a)
+draw("magic_circle_soul.png", *circle.size, soul)

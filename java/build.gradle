@@ -112,8 +112,9 @@ tasks.register("prodAutopilot", net.fabricmc.loom.task.prod.ClientProductionRunT
 		mods.from fileTree(project.property("modLain")) { include "*.jar" }
 	}
 	runDir = layout.buildDirectory.dir("autopilot")
-	jvmArgs.add "-Dmineadd.autopilot=true"
-	programArgs.addAll "--width", "1280", "--height", "720"
+	// -Ptur: keliling dengan tiap shader di folder shaderpacks, bukan memainkan prolog.
+	jvmArgs.add project.hasProperty("tur") ? "-Dmineadd.shadertour=true" : "-Dmineadd.autopilot=true"
+	programArgs.addAll project.hasProperty("tur") ? ["--width", "960", "--height", "540"] : ["--width", "1280", "--height", "720"]
 	useXVFB = false
 }
 

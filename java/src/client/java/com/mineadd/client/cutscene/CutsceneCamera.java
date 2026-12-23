@@ -4,9 +4,12 @@ import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.CutscenePayload.Fade;
 import com.mineadd.net.CutscenePayload.Shot;
 import java.util.List;
+import com.mineadd.client.ui.Banner;
+import com.mineadd.client.ui.Fonts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -95,23 +98,27 @@ public final class CutsceneCamera {
 	}
 
 	private static void renderTitle(GuiGraphics g, float now, int w, int h) {
-		float alpha = Math.min(Mth.clamp((now - 10) / 6, 0, 1), Mth.clamp((62 - now) / 8, 0, 1));
-		int a = Math.round(alpha * 255);
+		float age = now - active.caption().tick();
+		Font font = Minecraft.getInstance().font;
+		if (active.caption().grand()) {
+			Banner.render(g, font, active.title(), active.subtitle(), 0x86F2E6, age, h * 0.72f);
+			return;
+		}
+		int a = Math.round(255 * Math.min(Mth.clamp(age / 6, 0, 1), Mth.clamp((52 - age) / 8, 0, 1)));
 		if (a < 8) {
 			return; // font Minecraft menganggap alpha sangat kecil sebagai penuh
 		}
-		Font font = Minecraft.getInstance().font;
-		int x = Math.round(w * 0.07f);
-		int y = Math.round(h * 0.62f);
-		g.pose().pushPose();
-		g.pose().translate(x - (1 - Mth.clamp((now - 10) / 8, 0, 1)) * 24, y, 0);
-		g.fill(-6, -2, -3, 38, (a << 24) | 0xC886FF);
-		g.pose().pushPose();
-		g.pose().scale(2.5f, 2.5f, 1);
-		g.drawString(font, active.title(), 0, 0, (a << 24) | 0xFFFFFF, true);
-		g.pose().popPose();
-		g.drawString(font, active.subtitle(), 1, 26, (a << 24) | 0xD9A6FF, true);
-		g.pose().popPose();
+		float slide = 1 - Mth.clamp(age / 8, 0, 1);
+		float x = w * 0.06f - slide * slide * 40;
+		int base = Math.round(h * 0.78f);
+		Component name = Fonts.title(active.title()), skill = Fonts.name(active.subtitle());
+		int line = Math.round((Math.max(font.width(name), font.width(skill)) + 30) * (1 - slide));
+		int left = Math.round(x);
+		g.fillGradient(0, base - 44, left + line + 30, base + 26, 0, a * 5 / 8 << 24);
+		Fonts.outlined(g, font, name, left, base, a << 24 | 0xF7DC84);
+		g.fill(left, base + 5, left + line, base + 6, a << 24 | 0xE0B04E);
+		g.fill(left, base + 6, left + line * 2 / 3, base + 7, a << 24 | 0x8A5A2B);
+		Fonts.outlined(g, font, skill, left + 1, base + 20, a << 24 | 0xE6E8F0);
 	}
 
 	private static float fadeAlpha(Fade f, float now) {
