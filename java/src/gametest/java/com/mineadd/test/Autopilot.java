@@ -56,7 +56,7 @@ import net.minecraft.world.phys.Vec3;
  * -Dmineadd.autopilot=true. Kalau ada langkah yang gagal, game keluar dengan kode 1.
  */
 public class Autopilot implements ClientModInitializer {
-	private static final String[] SKILL_KEYS = {"key.keyboard.r", "key.keyboard.g", "key.keyboard.left.alt"};
+	private static final String[] SKILL_KEYS = {"key.keyboard.z", "key.keyboard.g", "key.keyboard.left.alt"};
 	private volatile String failure;
 	private int step;
 	private int wait = 40;
@@ -341,9 +341,14 @@ public class Autopilot implements ClientModInitializer {
 				next(100);
 			}
 			case 9 -> {
-				shot(mc, "06-ruang-harta");
 				long blocking = mc.level.getEntitiesOfClass(CompanionEntity.class, mc.player.getBoundingBox().inflate(12), c -> c.blocksView(mc.player)).size();
-				Mineadd.LOG.info("[autopilot] {} pendamping menutupi pandangan", blocking);
+				// Pemain baru dipindah jauh, jadi pendamping boleh masih lewat di depannya, tapi harus menyingkir dalam 5 detik
+				if (blocking > 2 && frame++ < 100) {
+					return;
+				}
+				Mineadd.LOG.info("[autopilot] {} pendamping menutupi pandangan, menyingkir dalam {} tick", blocking, frame);
+				frame = 0;
+				shot(mc, "06-ruang-harta");
 				if (blocking > 2) {
 					finish(mc, blocking + " pendamping menutupi pandangan");
 					return;
