@@ -203,3 +203,5 @@ dialog.report { width: min(860px, 90vw); max-width: none; }
 dialog.report pre { background: #100e15; padding: 12px; height: 46vh; overflow: auto; max-width: none; user-select: text; margin: 0 0 18px; }
 .busy { cursor: progress; }
 @media (max-width: 1060px) { .columns { grid-template-columns: 1fr; } }
+
+#maker { width: 100%; height: 100%; border: 0; }

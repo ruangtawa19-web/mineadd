@@ -233,8 +233,8 @@ function downloadCard(pack) {
 }
 
 const emptyPacks = () => el("div", { className: "empty" }, el("h2", {}, "Belum ada paket"),
-	el("p", { className: "muted" }, "Buat item atau mob di Mineadd Studio, lalu klik \"Unduh paket Java\". Paketnya muncul di sini sendiri."),
-	button("Buka Mineadd Studio", () => act("studio"), "main"));
+	el("p", { className: "muted" }, "Buat mob atau item sendiri di halaman Buat, lalu klik \"Pasang ke Minecraft\"."),
+	button("Buat sekarang", () => go("make"), "main"));
 
 const notice = (kind, title, text, ...actions) => el("div", { className: "notice " + kind }, el("div", {}, el("b", {}, title), el("p", { className: "muted" }, text)), actions);
 const section = (title, more, ...content) => el("section", {}, el("div", { className: "bar" }, el("h2", {}, title), more && el("button", { className: "link", onclick: more }, "Lihat semua")), content);
@@ -371,11 +371,16 @@ function render(force = false) {
 	const now = JSON.stringify(state);
 	if (!force && now === drawn) return;
 	drawn = now;
+	// Halaman Buat tidak pernah digambar ulang, supaya isian yang belum selesai tidak hilang.
+	const making = page === "make", maker = $("maker");
+	if (making && !maker.src) maker.src = "studio/index.html?app";
+	maker.hidden = !making;
+	$("main").hidden = making;
 	const typing = document.activeElement && document.activeElement.id === "search" && document.activeElement.selectionStart;
 	const main = $("main"), scroll = main.scrollTop;
 	spinning = [];
 	const pack = page === "packs" && state.packs.find(p => p.key === detail);
-	main.replaceChildren(...[pack ? packDetail(pack) : { home, packs, shots, settings, browse: browsePage, project: projectPage, worlds: worldsPage, mods: libraryPage, textures: libraryPage, shaders: libraryPage }[page]()].flat().filter(Boolean));
+	main.replaceChildren(...[making ? [] : pack ? packDetail(pack) : { home, packs, shots, settings, browse: browsePage, project: projectPage, worlds: worldsPage, mods: libraryPage, textures: libraryPage, shaders: libraryPage }[page]()].flat().filter(Boolean));
 	main.scrollTop = scroll;
 	if (typeof typing === "number") { $("search").focus(); $("search").setSelectionRange(typing, typing); }
 	for (const b of document.querySelectorAll("nav [data-page]")) {
@@ -392,7 +397,16 @@ function render(force = false) {
 // ---------- mulai ----------
 
 for (const b of document.querySelectorAll("nav [data-page]")) b.onclick = () => go(b.dataset.page);
-$("studio").onclick = () => act("studio");
+
+addEventListener("message", async event => {
+	if (event.source !== $("maker").contentWindow || event.origin !== location.origin || event.data.mineadd !== "pasang") return;
+	const data = await new Promise(resolve => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(reader.result.split(",")[1]);
+		reader.readAsDataURL(new Blob([event.data.zip]));
+	});
+	act("make", data, packs => added(packs) + (state.playing && !packs[0].waiting ? " Buka ulang Minecraft supaya isinya muncul." : ""));
+});
 
 let depth = 0;
 const files = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");

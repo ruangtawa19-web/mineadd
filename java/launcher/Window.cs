@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -15,7 +16,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Mineadd")]
 [assembly: AssemblyProduct("Mineadd")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Mineadd {
@@ -25,7 +26,6 @@ namespace Mineadd {
 	/// </summary>
 	public class Window : Form {
 		const string Host = "https://app.mineadd.example/";
-		const string StudioUrl = "https://claude.ai/artifact/Fq2Diuq6bPJpWzHGYYUDXY";
 		static readonly Color Back = Color.FromArgb(16, 14, 21);
 
 		const string UpdateFeed = "https://api.github.com/repos/ruangtawa19-web/mineadd/releases/latest";
@@ -35,6 +35,7 @@ namespace Mineadd {
 		Net.Release update;
 		readonly WebView2 view = new WebView2();
 		readonly object working = new object();
+		readonly ZipArchive studio = new ZipArchive(new MemoryStream(Core.Resource("studio.zip")));
 		/// <summary>Paket yang sedang ditampilkan, supaya halaman hanya bisa meminta file dari daftar ini.</summary>
 		volatile Dictionary<string, Pack> shown = new Dictionary<string, Pack>();
 
@@ -129,6 +130,10 @@ namespace Mineadd {
 			if (parts[0] == "dunia" && parts.Length == 2) {
 				return library.WorldIcon(parts[1]);
 			}
+			if (parts[0] == "studio") {
+				ZipArchiveEntry entry = studio.GetEntry(path.Substring("studio/".Length));
+				return entry == null ? null : Core.ReadAll(entry);
+			}
 			return Core.Resource(path);
 		}
 
@@ -143,7 +148,7 @@ namespace Mineadd {
 			if (!e.Source.StartsWith(Host, StringComparison.Ordinal)) {
 				return;
 			}
-			var message = (Dictionary<string, object>) new JavaScriptSerializer().DeserializeObject(e.WebMessageAsJson);
+			var message = (Dictionary<string, object>) new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(e.WebMessageAsJson);
 			object value;
 			message.TryGetValue("value", out value);
 			// null kalau pesannya tanpa file.
@@ -247,9 +252,15 @@ namespace Mineadd {
 				case "shortcut":
 					Program.CreateShortcut();
 					return null;
-				case "studio":
-					Process.Start(StudioUrl);
-					return null;
+				case "make":
+					// Paket dari halaman Buat, dikirim sebagai isi .zip.
+					string made = Path.GetTempFileName();
+					try {
+						File.WriteAllBytes(made, Convert.FromBase64String((string) value));
+						return new[] { new { ns = Core.Inspect(made).Namespace, waiting = core.Add(made) } };
+					} finally {
+						File.Delete(made);
+					}
 				case "link":
 					var link = new Uri((string) value);
 					if (link.Scheme != "https" && link.Scheme != "http") {

@@ -1,0 +1,17 @@
+<!doctype html><html><body style="margin:0;background:#15131c">
+<div id="grid" style="display:grid;grid-template-columns:repeat(4,320px);gap:4px"></div>
+<script type="module">
+import { showModel } from "../js/preview3d.js";
+import { MODEL_DEFAULTS, TEMPLATES, applyTemplate, buildModel } from "../js/gen/model.js";
+const det = new URLSearchParams(location.search).get("d") || "biasa";
+const anim = new URLSearchParams(location.search).get("a") || "";
+window.done = 0; window.errs = [];
+for (const t of Object.keys(TEMPLATES)) {
+  const s = { ...structuredClone(MODEL_DEFAULTS), id: "t_" + t, detail: det, pattern: "sisik" };
+  applyTemplate(s, t);
+  const r = buildModel(s);
+  const box = document.createElement("div"); box.style.width = "320px"; grid.append(box);
+  showModel(box, { geo: r.geo, png: r.png, anim: r.anim, play: anim ? `animation.t_${t}.${anim}` : "" })
+    .then(() => window.done++).catch((e) => (window.errs.push(t + ": " + e.message), window.done++));
+}
+</script></body></html>

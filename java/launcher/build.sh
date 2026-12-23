@@ -25,6 +25,8 @@ curl -fsS "https://api.nuget.org/v3-flatcontainer/microsoft.netframework.referen
 echo "8a7e348538e7eb91351696911689f49e3d4f63f8bab517432bbe159b8b1104a2  $out/net48.zip" | sha256sum -c --quiet
 unzip -qoj "$out/net48.zip" 'build/.NETFramework/v4.8/*.dll' -x '*/Facades/*' -d "$out/net48"
 cp launcher/ui/* "$out/"
+# Halaman Buat adalah Mineadd Studio (folder web di repo ini).
+(cd ../web && zip -qr "$OLDPWD/$out/studio.zip" index.html style.css js vendor)
 python3 - "$out" <<'PY'
 import sys
 from PIL import Image
@@ -39,6 +41,6 @@ for f in "$mod" "fabric-api-$api.jar" fabric.json icon.png; do args+=("-resource
 mcs "${args[@]}" -out:Tests.exe ../../launcher/{Core,Library,Net,Tests}.cs
 mono Tests.exe ../../src/gametest/studio/tes-studio.zip
 cp LICENSE.txt lisensi-webview2.txt
-for f in lisensi-webview2.txt index.html style.css app.js browse.js library.js model.js notes.json hero.jpg Microsoft.Web.WebView2.{Core,WinForms}.dll WebView2Loader.{x64,x86}.dll; do args+=("-resource:$f,$f"); done
+for f in lisensi-webview2.txt index.html style.css app.js browse.js library.js model.js notes.json hero.jpg studio.zip Microsoft.Web.WebView2.{Core,WinForms}.dll WebView2Loader.{x64,x86}.dll; do args+=("-resource:$f,$f"); done
 mcs "${args[@]}" -target:winexe -win32icon:icon.ico -r:System.Drawing,System.Windows.Forms,Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.WinForms.dll -out:Mineadd.exe ../../launcher/{Core,Library,Net,Window}.cs
 ls -l Mineadd.exe

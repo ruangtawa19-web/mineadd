@@ -437,11 +437,15 @@ namespace Mineadd {
 				if (entry == null || entry.Length > MaxContent) {
 					return null;
 				}
-				using (Stream s = entry.Open())
-				using (var m = new MemoryStream()) {
-					s.CopyTo(m);
-					return m.ToArray();
-				}
+				return ReadAll(entry);
+			}
+		}
+
+		public static byte[] ReadAll(ZipArchiveEntry entry) {
+			using (Stream s = entry.Open())
+			using (var m = new MemoryStream()) {
+				s.CopyTo(m);
+				return m.ToArray();
 			}
 		}
 
