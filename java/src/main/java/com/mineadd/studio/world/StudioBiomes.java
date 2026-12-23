@@ -225,7 +225,13 @@ public final class StudioBiomes {
 			int radius = (int) number(o, "radius", 2, 1, 4);
 			String placement = """
 					{"type":"minecraft:surface_water_depth_filter","max_water_depth":0},\
-					{"type":"minecraft:heightmap","heightmap":"OCEAN_FLOOR"}""";
+					{"type":"minecraft:heightmap","heightmap":"OCEAN_FLOOR"},\
+					{"type":"minecraft:block_predicate_filter","predicate":{"type":"minecraft:not","predicate":\
+					{"type":"minecraft:any_of","predicates":[\
+					{"type":"minecraft:matching_block_tag","offset":[0,-1,0],"tag":"minecraft:leaves"},\
+					{"type":"minecraft:matching_block_tag","offset":[0,-1,0],"tag":"minecraft:logs"},\
+					{"type":"minecraft:matching_blocks","offset":[0,-1,0],"blocks":["%s","%s"]}]}}}""".formatted(block(o, "trunk", "minecraft:oak_log"),
+					block(o, "leaves", "minecraft:oak_leaves")); // jangan tumbuh di atas pohon lain
 			double count = number(o, "count", 3, 0.01, 60);
 			if (shape.equals("jamur")) {
 				add("{\"type\":\"minecraft:huge_red_mushroom\",\"config\":{\"foliage_radius\":" + radius + ",\"cap_provider\":" + leaves
@@ -251,6 +257,10 @@ public final class StudioBiomes {
 			add("{\"type\":\"minecraft:tree\",\"config\":{\"decorators\":[],\"force_dirt\":false,\"ignore_vines\":true,\"dirt_provider\":"
 					+ WorldNames.provider(soil) + ",\"trunk_provider\":" + trunk + ",\"foliage_provider\":"
 					+ (shape.equals("mati") ? WorldNames.provider("minecraft:air") : leaves) + "," + parts + "}}", count, placement);
+		}
+
+		private static ResourceLocation block(JsonObject o, String key, String fallback) {
+			return ResourceLocation.parse(GsonHelper.getAsString(o, key, fallback).replaceFirst("\\[.*", ""));
 		}
 
 		private static String trunk(String type, int height, int a, int b) {

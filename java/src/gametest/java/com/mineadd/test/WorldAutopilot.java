@@ -202,7 +202,8 @@ public class WorldAutopilot implements ClientModInitializer {
 						same += level.getNoiseBiome((at.getX() + a) >> 2, 70 >> 2, (at.getZ() + b) >> 2).is(id) ? 1 : 0;
 					}
 				}
-				if (same >= 20 && level.getChunk(at).getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) <= level.getSeaLevel()) {
+				if (same >= 20 && level.getChunkSource().getGenerator().getBaseHeight(at.getX(), at.getZ(),
+						Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()) <= level.getSeaLevel() + 1) {
 					same = 0; // kolam: tidak memperlihatkan apa-apa
 				}
 				if (same > most) {
