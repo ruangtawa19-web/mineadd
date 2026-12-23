@@ -24,8 +24,10 @@ try {
 	for (let i = 0; !page; i++) {
 		assert.ok(i < 40, "jendela tidak pernah siap");
 		await new Promise(resolve => setTimeout(resolve, 1000));
-		browser = browser || await chromium.connectOverCDP("http://127.0.0.1:9222").catch(() => null);
+		// Sambungan yang dibuat sebelum halamannya ada tidak pernah melihat halaman itu, jadi disambung ulang.
+		browser = await chromium.connectOverCDP("http://127.0.0.1:9222").catch(() => null);
 		page = browser && browser.contexts().flatMap(c => c.pages()).find(p => p.url().endsWith("/index.html"));
+		if (browser && !page) await browser.close();
 	}
 	page.setDefaultTimeout(15000);
 	const problems = [];
@@ -93,6 +95,8 @@ try {
 } catch (error) {
 	console.log("Gagal:", error);
 	desktop("gagal-desktop");
+	console.log(await fetch("http://127.0.0.1:9222/json/list").then(r => r.text()).catch(String));
+	console.log(execFileSync("powershell", ["-NoProfile", "-Command", "Get-Process Mineadd,msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, MainWindowTitle | Out-String"]).toString());
 	if (page) {
 		await page.screenshot({ path: "layar/gagal.png" });
 		console.log(await page.locator("body").innerText());
@@ -100,5 +104,11 @@ try {
 	throw error;
 } finally {
 	app.kill();
+	// Gambar kecil di log, supaya hasilnya bisa dilihat tanpa mengunduh artifact.
+	for (const file of fs.readdirSync("layar")) {
+		console.log(`GAMBAR ${file} ` + execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Drawing
+			$in = [Drawing.Image]::FromFile("$pwd\\layar\\${file}"); $out = New-Object Drawing.Bitmap $in, 1000, ([int] (1000 * $in.Height / $in.Width))
+			$memory = New-Object IO.MemoryStream; $out.Save($memory, [Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($memory.ToArray())`]).toString().trim());
+	}
 }
 process.exit(0);
