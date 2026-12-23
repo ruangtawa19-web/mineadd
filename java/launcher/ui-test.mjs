@@ -16,13 +16,17 @@ fs.writeFileSync(profiles, '{"profiles":{},"settings":{},"version":3}');
 fs.copyFileSync(pack, path.join(downloads, "mineadd-java.zip"));
 
 const app = spawn(path.resolve("Mineadd.exe"), { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" } });
-let browser;
+let browser, page;
+const desktop = name => execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+	$area = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $image = New-Object Drawing.Bitmap $area.Width, $area.Height
+	[Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size); $image.Save("$pwd\\layar\\${name}.png")`]);
 try {
-	for (let i = 0; !browser; i++) {
+	for (let i = 0; !page; i++) {
+		assert.ok(i < 40, "jendela tidak pernah siap");
 		await new Promise(resolve => setTimeout(resolve, 1000));
-		browser = await chromium.connectOverCDP("http://127.0.0.1:9222").catch(error => { if (i > 30) throw error; });
+		browser = browser || await chromium.connectOverCDP("http://127.0.0.1:9222").catch(() => null);
+		page = browser && browser.contexts().flatMap(c => c.pages()).find(p => p.url().endsWith("/index.html"));
 	}
-	const page = browser.contexts()[0].pages()[0];
 	page.setDefaultTimeout(15000);
 	const problems = [];
 	page.on("pageerror", error => problems.push(error.message));
@@ -83,14 +87,13 @@ try {
 	await shot("4-pengaturan");
 	await page.locator("[data-page=home]").click();
 	await page.waitForTimeout(1000);
-	execFileSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-		$area = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $image = New-Object Drawing.Bitmap $area.Width, $area.Height
-		[Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size); $image.Save("$pwd\\layar\\5-desktop.png")`]);
+	desktop("5-desktop");
 	assert.deepEqual(problems, []);
 	console.log("lulus: semua langkah di jendela asli");
 } catch (error) {
-	if (browser) {
-		const page = browser.contexts()[0].pages()[0];
+	console.log("Gagal:", error);
+	desktop("gagal-desktop");
+	if (page) {
 		await page.screenshot({ path: "layar/gagal.png" });
 		console.log(await page.locator("body").innerText());
 	}
