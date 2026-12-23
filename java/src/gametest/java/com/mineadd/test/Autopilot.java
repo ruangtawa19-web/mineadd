@@ -148,7 +148,7 @@ public class Autopilot implements ClientModInitializer {
 						// Komputer tes yang lambat bisa kalah sebelum sempat bergerak.
 						p.getAbilities().invulnerable = true;
 						p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
-						Prologue.get(p.server).toggle(p);
+						Prologue.get(p.server).enter(p, false); // langsung ke aula; guanya dikelilingi CaveTour
 					});
 					next(100);
 				}

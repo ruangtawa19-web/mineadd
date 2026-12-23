@@ -9,47 +9,42 @@ import net.minecraft.world.level.block.Block;
 /** Suasana satu kelompok lantai: batu, cahaya, hiasan, dan monster yang lahir di sana. */
 enum FloorTheme {
 	/** Lorong biru: sempit dan terang, tempat belajar. */
-	AZURE(0x9CC3D6, ModBlocks.AZURE_ROCK, ModBlocks.AZURE_CRACKED, ModBlocks.AZURE_FLOOR, ModBlocks.AZURE_GLOW,
-			ModBlocks.AZURE_SPIKE, ModBlocks.AZURE_SPIKE, 3, 9, 8,
-			List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER)),
-	/** Gua berlumut: ruangan lebih besar, sulur menggantung. */
-	VERDANT(0xA8E08A, ModBlocks.VERDANT_ROCK, ModBlocks.VERDANT_MOSSY, ModBlocks.VERDANT_FLOOR, ModBlocks.VERDANT_GLOW,
-			ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, 5, 11, 10,
-			List.of(EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.ZOMBIE, EntityType.BOGGED)),
+	AZURE(0x9CC3D6, new CaveMood(0x1C3A56, 14, 95), ModBlocks.AZURE_ROCK, ModBlocks.AZURE_CRACKED, ModBlocks.AZURE_FLOOR, ModBlocks.AZURE_GLOW, ModBlocks.AZURE_SPIKE,
+			10, 16, 11, true, List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER)),
+	/** Gua berlumut: ruangan lebih besar, sulur menggantung, kolam. */
+	VERDANT(0xA8E08A, new CaveMood(0x2C4A3A, 8, 68), ModBlocks.VERDANT_ROCK, ModBlocks.VERDANT_MOSSY, ModBlocks.VERDANT_FLOOR, ModBlocks.VERDANT_GLOW, ModBlocks.VERDANT_SPIKE,
+			13, 21, 10, true, List.of(EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.ZOMBIE, EntityType.BOGGED)),
 	/** Padang kristal: satu gua raksasa tanpa monster. */
-	CRYSTAL(0xB4E6FF, ModBlocks.CRYSTAL_ROCK, ModBlocks.CRYSTAL_ROCK, ModBlocks.MEADOW, ModBlocks.CRYSTAL_BLOCK,
-			ModBlocks.GLOW_FERN, ModBlocks.CRYSTAL_BLOCK, 0, 0, 0, List.of()),
+	CRYSTAL(0xB4E6FF, new CaveMood(0x5F86B8, 40, 230), ModBlocks.CRYSTAL_ROCK, ModBlocks.CRYSTAL_ROCK, ModBlocks.MEADOW, ModBlocks.CRYSTAL_BLOCK, ModBlocks.AZURE_SPIKE,
+			0, 0, 0, true, List.of()),
 	/** Labirin gua: gelap, berbelit, monster paling rapat. */
-	EMBER(0xFFB45A, ModBlocks.EMBER_ROCK, ModBlocks.EMBER_CRACKED, ModBlocks.EMBER_FLOOR, ModBlocks.EMBER_GLOW,
-			ModBlocks.EMBER_SPIKE, ModBlocks.EMBER_SPIKE, 3, 8, 9,
-			List.of(EntityType.HUSK, EntityType.STRAY, EntityType.CAVE_SPIDER, EntityType.HUSK)),
-	/** Makam penjaga: dibangun, bukan gua. Berakhir di aula sebelum arena. */
-	CRYPT(0xD9FFF8, ModBlocks.CRYPT_BRICKS, ModBlocks.CRACKED_CRYPT_BRICKS, ModBlocks.CRYPT_TILES, ModBlocks.CRYPT_RUNE,
-			ModBlocks.GRAVESTONE, ModBlocks.CRYPT_CHAIN, 4, 10, 9,
-			List.of(EntityType.WITHER_SKELETON, EntityType.STRAY, EntityType.HUSK, EntityType.SKELETON));
+	EMBER(0xFFB45A, new CaveMood(0x2A120C, 10, 70), ModBlocks.EMBER_ROCK, ModBlocks.EMBER_CRACKED, ModBlocks.EMBER_FLOOR, ModBlocks.EMBER_GLOW, ModBlocks.EMBER_SPIKE,
+			10, 17, 9, false, List.of(EntityType.HUSK, EntityType.STRAY, EntityType.CAVE_SPIDER, EntityType.HUSK)),
+	/** Gua terdalam, berakhir di pintu aula sebelum arena. */
+	UMBRA(0xD9FFF8, new CaveMood(0x140F22, 10, 78), ModBlocks.UMBRA_ROCK, ModBlocks.UMBRA_CRACKED, ModBlocks.UMBRA_FLOOR, ModBlocks.UMBRA_GLOW, ModBlocks.UMBRA_SPIKE,
+			14, 23, 8, true, List.of(EntityType.WITHER_SKELETON, EntityType.STRAY, EntityType.HUSK, EntityType.SKELETON));
 
 	final int color;
-	final Block rock, variant, floor, glow, ground, hanging;
-	/** Sisi ruangan terbesar dalam sel, banyaknya ruangan, dan tingginya. */
-	final int roomSize, rooms, roomHeight;
+	final CaveMood mood;
+	final Block rock, variant, floor, glow, spike;
+	/** Jari-jari ruangan terkecil dan terbesar dalam blok, dan banyaknya ruangan. */
+	final int minRoom, maxRoom, rooms;
+	final boolean pools;
 	final List<EntityType<? extends Mob>> monsters;
 
-	FloorTheme(int color, Block rock, Block variant, Block floor, Block glow, Block ground, Block hanging,
-			int roomSize, int rooms, int roomHeight, List<EntityType<? extends Mob>> monsters) {
+	FloorTheme(int color, CaveMood mood, Block rock, Block variant, Block floor, Block glow, Block spike,
+			int minRoom, int maxRoom, int rooms, boolean pools, List<EntityType<? extends Mob>> monsters) {
 		this.color = color;
+		this.mood = mood;
 		this.rock = rock;
 		this.variant = variant;
 		this.floor = floor;
 		this.glow = glow;
-		this.ground = ground;
-		this.hanging = hanging;
-		this.roomSize = roomSize;
+		this.spike = spike;
+		this.minRoom = minRoom;
+		this.maxRoom = maxRoom;
 		this.rooms = rooms;
-		this.roomHeight = roomHeight;
+		this.pools = pools;
 		this.monsters = monsters;
-	}
-
-	boolean natural() {
-		return this != CRYPT;
 	}
 }

@@ -22,16 +22,22 @@ import java.util.Set;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -87,6 +93,11 @@ public final class DungeonRun {
 	/** Tamu yang menampilkan ultimate di permainan ini. Bergiliran, jadi tiap mengulang yang muncul berbeda. */
 	private String guest = GUESTS.getFirst();
 	private final Set<String> ultimatesDone = new HashSet<>();
+	/** Lantai gua sebelum aula. null = permainan langsung dimulai di aula. */
+	private DungeonFloors floors;
+	private int deepest;
+	/** Lantai aman pernah dicapai, jadi batu pulang di pintu masuk menyala. Tetap ada di permainan berikutnya. */
+	private boolean checkpoint;
 
 	public DungeonRun(BlockPos origin) {
 		this.origin = origin;
@@ -100,10 +111,25 @@ public final class DungeonRun {
 		return origin;
 	}
 
+	/** Mulai langsung di aula sebelum arena, tanpa lantai gua. */
 	public void begin(ServerLevel level) {
+		begin(level, false);
+	}
+
+	/** Permainan penuh: delapan lantai gua dengan bentuk baru, lalu aula dan arena. */
+	public void beginFromTop(ServerLevel level) {
+		begin(level, true);
+	}
+
+	private void begin(ServerLevel level, boolean fromTop) {
 		Showcase.cancel(level);
+		floors = fromTop ? new DungeonFloors(origin, level.getRandom().nextLong(), 0) : null;
+		deepest = 0;
 		forceChunks(level, true);
 		DungeonLayout.build(level, origin);
+		if (floors != null) {
+			floors.buildEntrance(level);
+		}
 		phase = Phase.STARTING;
 		waveTimer = Balance.FIRST_WAVE_DELAY;
 		returning.clear();
@@ -114,6 +140,9 @@ public final class DungeonRun {
 
 	public void stop(ServerLevel level) {
 		Showcase.cancel(level);
+		if (floors != null) {
+			floors.healAll(level);
+		}
 		clearMobs(level);
 		forceChunks(level, false);
 		phase = Phase.IDLE;
@@ -121,12 +150,18 @@ public final class DungeonRun {
 
 	/** Dipanggil tiap tick, hanya selama ada pemain di dalam. */
 	public void tick(ServerLevel level, List<ServerPlayer> players) {
-		if (phase == Phase.IDLE || Showcase.isRunning(level) || !entitiesLoaded(level)) {
+		if (phase == Phase.IDLE) {
+			return;
+		}
+		if (floors != null) {
+			floors.build(level, Balance.BUILD_MILLIS);
+		}
+		if (Showcase.isRunning(level) || !entitiesLoaded(level)) {
 			return;
 		}
 		if (phase == Phase.STARTING) {
 			clearMobs(level); // sisa permainan sebelumnya
-			PARTY.forEach(m -> spawn(level, m.type, DungeonLayout.at(origin, m.start)));
+			PARTY.forEach(m -> spawn(level, m.type, startOf(m)));
 			phase = Phase.EXPLORE;
 		}
 		tickParty(level, players);
@@ -137,7 +172,11 @@ public final class DungeonRun {
 			return;
 		}
 
-		if (--waveTimer <= 0) {
+		if (floors != null && phase == Phase.EXPLORE) {
+			tickFloors(level, players);
+		}
+		boolean inHall = floors == null || players.stream().anyMatch(p -> floors.floorAt(p.position()) < 0);
+		if (inHall && --waveTimer <= 0) {
 			waveTimer = Balance.WAVE_INTERVAL;
 			spawnWave(level);
 		}
@@ -149,15 +188,121 @@ public final class DungeonRun {
 		}
 	}
 
+	private void tickFloors(ServerLevel level, List<ServerPlayer> players) {
+		ServerPlayer disturbed = floors.tick(level, players, Balance.MAX_ALIVE - countWaveMobs(level), (type, at) -> spawnCaveMob(level, type, at));
+		if (disturbed != null) {
+			talk(players, ModEntities.KAEL, "mineadd.talk.nest");
+		}
+		if (level.getGameTime() % 20 != 0) {
+			return;
+		}
+		for (ServerPlayer p : players) {
+			int floor = floors.floorAt(p.position());
+			if (floor > deepest) {
+				deepest = floor;
+				title(players, Component.translatable("mineadd.floor.title", floor + 1), Component.translatable("mineadd.floor." + DungeonFloors.THEMES[floor].name().toLowerCase(Locale.ROOT)),
+						DungeonFloors.THEMES[floor].color);
+				if (floor == DungeonFloors.SAFE) {
+					checkpoint = true;
+					talk(players, ModEntities.SELIN, "mineadd.talk.safe_floor");
+				} else if (floor == DungeonFloors.COUNT - 1) {
+					talk(players, ModEntities.GARRAN, "mineadd.talk.last_floor");
+				}
+			}
+			if (floor == DungeonFloors.SAFE) {
+				p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
+			}
+		}
+		gather(level, players);
+		// Yang tertinggal jauh kembali menjadi batu, supaya jatah monster hidup ada di dekat pemain
+		level.getEntitiesOfClass(Mob.class, bounds(), m -> m.getTags().contains(TAG_WAVE)
+				&& players.stream().noneMatch(p -> Math.abs(p.getY() - m.getY()) < 24 && p.distanceToSqr(m) < 56 * 56)).forEach(Entity::discard);
+	}
+
+	/** Pendamping yang tertinggal di belokan gua atau di lantai lain muncul lagi di dekat pemain. */
+	private void gather(ServerLevel level, List<ServerPlayer> players) {
+		for (Member m : PARTY) {
+			CompanionEntity c = companion(level, m.type);
+			ServerPlayer near = c == null ? null : players.stream().min(Comparator.comparingDouble(c::distanceToSqr)).orElse(null);
+			if (near == null || Math.abs(near.getY() - c.getY()) < 9 && near.distanceToSqr(c) < 24 * 24) {
+				continue;
+			}
+			int floor = floors.floorAt(near.position());
+			Vec3 behind = near.position().subtract(Vec3.directionFromRotation(0, near.getYRot()).scale(3))
+					.add(level.getRandom().nextInt(5) - 2, 0, level.getRandom().nextInt(5) - 2);
+			Vec3 at = floor < 0 ? near.position() : floors.standNear(floor, behind, 5);
+			if (at != null) {
+				c.getNavigation().stop();
+				c.teleportTo(at.x, at.y, at.z);
+			}
+		}
+	}
+
+	private Mob spawnCaveMob(ServerLevel level, EntityType<? extends Mob> type, Vec3 at) {
+		Mob mob = spawn(level, type, at);
+		if (mob != null) {
+			mob.addTag(TAG_WAVE);
+			double power = 1 + Math.max(0, floors.floorAt(at)) * Balance.FLOOR_POWER;
+			for (Holder<Attribute> attribute : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
+				AttributeInstance value = mob.getAttribute(attribute);
+				if (value != null) {
+					value.setBaseValue(value.getBaseValue() * power);
+				}
+			}
+			mob.setHealth(mob.getMaxHealth());
+		}
+		return mob;
+	}
+
+	/** Tempat pemain muncul saat masuk. */
+	Vec3 playerStart() {
+		return floors == null ? DungeonLayout.at(origin, DungeonLayout.PLAYER_START) : floors.start(0);
+	}
+
+	private Vec3 startOf(Member m) {
+		if (floors == null) {
+			return DungeonLayout.at(origin, m.start);
+		}
+		Vec3 at = floors.standNear(0, floors.start(0).add(m.start.subtract(DungeonLayout.PLAYER_START)), 6);
+		return at == null ? floors.start(0) : at;
+	}
+
+	/** Dari pintu masuk ke lantai aman yang sudah pernah dicapai, atau sebaliknya. */
+	public void useWaystone(ServerPlayer player) {
+		int floor = floors == null ? -1 : floors.floorAt(player.position());
+		if (floor != 0 && floor != DungeonFloors.SAFE) {
+			return;
+		}
+		String refused = floor != 0 ? null : !checkpoint ? "mineadd.waystone.locked" : floors.built() <= DungeonFloors.SAFE ? "mineadd.waystone.forming" : null;
+		if (refused != null) {
+			player.displayClientMessage(Component.translatable(refused), true);
+			return;
+		}
+		Vec3 to = floors.start(floor == 0 ? DungeonFloors.SAFE : 0);
+		ServerLevel level = player.serverLevel();
+		Fx.arcane(level, player.position().add(0, 1, 0), 30, 0.5, 0.1);
+		player.teleportTo(level, to.x, to.y, to.z, player.getYRot(), 0);
+		Fx.arcane(level, to.add(0, 1, 0), 30, 0.5, 0.1);
+		Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_CHIME, 2, 0.8f);
+	}
+
+	DungeonFloors floors() {
+		return floors;
+	}
+
 	private void sendHud(ServerLevel level, List<ServerPlayer> players) {
 		List<HudPayload.Member> party = PARTY.stream().map(m -> {
 			CompanionEntity c = companion(level, m.type);
 			return new HudPayload.Member(m.id(), m.type.getDescription(), c == null ? 0 : c.getHealth() / c.getMaxHealth(),
 					c == null ? Mth.positiveCeilDiv(returning.getOrDefault(m.id(), 20), 20) : 0);
 		}).toList();
-		HudPayload hud = new HudPayload(phase.name().toLowerCase(Locale.ROOT), phase == Phase.TREASURE ? -1 : Math.max(0, waveTimer) / 20,
-				countWaveMobs(level), Balance.MAX_ALIVE, party);
-		players.forEach(p -> ServerPlayNetworking.send(p, hud));
+		int monsters = countWaveMobs(level);
+		for (ServerPlayer p : players) {
+			int floor = floors == null || phase != Phase.EXPLORE ? -1 : floors.floorAt(p.position());
+			String goal = floor < 0 ? phase.name().toLowerCase(Locale.ROOT) : "floor_" + (floor + 1);
+			int next = phase == Phase.TREASURE || floor == DungeonFloors.SAFE ? -1 : floor < 0 ? Math.max(0, waveTimer) / 20 : floors.nextBirth();
+			ServerPlayNetworking.send(p, new HudPayload(goal, next, monsters, Balance.MAX_ALIVE, party));
+		}
 	}
 
 	private void tickParty(ServerLevel level, List<ServerPlayer> players) {
@@ -174,7 +319,7 @@ public final class DungeonRun {
 			if (left > 1) {
 				returning.put(m.id(), left - 1);
 			} else {
-				spawn(level, m.type, players.isEmpty() ? DungeonLayout.at(origin, m.start) : players.getFirst().position());
+				spawn(level, m.type, players.isEmpty() ? startOf(m) : players.getFirst().position());
 			}
 		}
 	}
@@ -309,11 +454,19 @@ public final class DungeonRun {
 	}
 
 	private Stream<ChunkPos> chunks() {
-		return ChunkPos.rangeClosed(new ChunkPos(origin.offset(-4, 0, -25)), new ChunkPos(origin.offset(84, 0, 25)));
+		return ChunkPos.rangeClosed(new ChunkPos(origin.offset(west(), 0, -side())), new ChunkPos(origin.offset(84, 0, side())));
 	}
 
 	private AABB bounds() {
-		return new AABB(Vec3.atLowerCornerOf(origin.offset(-4, -8, -25)), Vec3.atLowerCornerOf(origin.offset(84, 28, 25)));
+		return new AABB(Vec3.atLowerCornerOf(origin.offset(west(), -8, -side())), Vec3.atLowerCornerOf(origin.offset(84, floors == null ? 28 : DungeonFloors.TOTAL, side())));
+	}
+
+	private int west() {
+		return floors == null ? -4 : -DungeonFloors.WIDTH;
+	}
+
+	private int side() {
+		return floors == null ? 25 : DungeonFloors.WIDTH / 2;
 	}
 
 	private static void talk(List<ServerPlayer> players, EntityType<? extends CompanionEntity> speaker, String key) {
@@ -338,6 +491,12 @@ public final class DungeonRun {
 		tag.put("returning", down);
 		tag.putString("guest", guest);
 		tag.putString("ultimates", String.join(",", ultimatesDone));
+		tag.putBoolean("checkpoint", checkpoint);
+		if (floors != null) {
+			tag.putLong("seed", floors.seed());
+			tag.putInt("built", floors.built());
+			tag.putInt("deepest", deepest);
+		}
 	}
 
 	void load(CompoundTag tag) {
@@ -347,6 +506,11 @@ public final class DungeonRun {
 			phase = Phase.IDLE;
 		}
 		waveTimer = tag.getInt("wave");
+		checkpoint = tag.getBoolean("checkpoint");
+		if (phase != Phase.IDLE && tag.contains("seed")) {
+			floors = new DungeonFloors(origin, tag.getLong("seed"), tag.getInt("built"));
+			deepest = tag.getInt("deepest");
+		}
 		if (GUESTS.contains(tag.getString("guest"))) {
 			guest = tag.getString("guest");
 		}

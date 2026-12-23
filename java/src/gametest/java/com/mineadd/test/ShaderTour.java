@@ -105,7 +105,7 @@ public class ShaderTour implements ClientModInitializer {
 				add(300, () -> commands(mc, "execute in minecraft:the_end run tp @s 30 72 30 135 15"));
 				shot(mc, name + "-7-end");
 				add(20, () -> commands(mc, "execute in minecraft:overworld run tp @s -3 -56 0 0 0", "gamemode creative"));
-				add(120, () -> server(mc, p -> Prologue.get(p.server).toggle(p)));
+				add(120, () -> server(mc, p -> Prologue.get(p.server).enter(p, false)));
 				shot(mc, name + "-8-dungeon");
 				add(60, () -> server(mc, p -> Prologue.get(p.server).leave(p)));
 				add(20, () -> commands(mc, "gamemode spectator"));

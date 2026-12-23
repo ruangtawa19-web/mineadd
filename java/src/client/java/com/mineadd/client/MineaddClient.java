@@ -57,7 +57,7 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
-		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS);
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.LUMA_LEAVES);
 		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
 		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
 		StudioScreen.addTitleButton();

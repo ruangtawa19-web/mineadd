@@ -18,7 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -71,9 +70,16 @@ public final class ModBlocks {
 	public static final Block CRYSTAL_CLUSTER = add("crystal_cluster", plant(12).sound(SoundType.AMETHYST_CLUSTER), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 14, 14), false));
 	public static final Block GLOW_FERN = add("glow_fern", plant(8).sound(SoundType.GRASS), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 12, 14), false));
 	public static final Block HANGING_MOSS = add("hanging_moss", plant(0).sound(SoundType.VINE), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 16, 14), false));
-	public static final Block AZURE_SPIKE = add("azure_spike", props(MapColor.COLOR_LIGHT_BLUE, 0).noOcclusion(), SpikeBlock::new);
-	public static final Block EMBER_SPIKE = add("ember_spike", props(MapColor.TERRACOTTA_BROWN, 0).noOcclusion(), SpikeBlock::new);
-	public static final Block CRYPT_STAIRS = add("crypt_stairs", props(MapColor.DEEPSLATE, 0), p -> new StairBlock(CRYPT_BRICKS.defaultBlockState(), p));
+	public static final Block UMBRA_ROCK = stone("umbra_rock", MapColor.COLOR_PURPLE, 0);
+	public static final Block UMBRA_CRACKED = stone("umbra_cracked", MapColor.COLOR_PURPLE, 0);
+	public static final Block UMBRA_FLOOR = stone("umbra_floor", MapColor.COLOR_PURPLE, 0);
+	public static final Block UMBRA_GLOW = stone("umbra_glow", MapColor.COLOR_PURPLE, 13);
+	public static final Block LUMA_LOG = add("luma_log", props(MapColor.COLOR_BLUE, 0).sound(SoundType.WOOD), Block::new);
+	public static final Block LUMA_LEAVES = add("luma_leaves", props(MapColor.PLANT, 7).sound(SoundType.AZALEA_LEAVES).noOcclusion(), Block::new);
+	public static final Block AZURE_SPIKE = spike("azure_spike", MapColor.COLOR_LIGHT_BLUE);
+	public static final Block VERDANT_SPIKE = spike("verdant_spike", MapColor.COLOR_GREEN);
+	public static final Block EMBER_SPIKE = spike("ember_spike", MapColor.TERRACOTTA_BROWN);
+	public static final Block UMBRA_SPIKE = spike("umbra_spike", MapColor.COLOR_PURPLE);
 	public static final Block WAYSTONE = add("waystone", metal(15).sound(SoundType.AMETHYST), WaystoneBlock::new);
 
 	private ModBlocks() {}
@@ -89,6 +95,10 @@ public final class ModBlocks {
 
 	private static BlockBehaviour.Properties metal(int light) {
 		return props(MapColor.METAL, light).sound(SoundType.CHAIN).noOcclusion();
+	}
+
+	private static Block spike(String id, MapColor color) {
+		return add(id, props(color, 0).noOcclusion(), SpikeBlock::new);
 	}
 
 	private static Block stone(String id, MapColor color, int light) {

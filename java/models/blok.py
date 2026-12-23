@@ -21,6 +21,7 @@ AZURE = hexes("1b2b40 27405c 38597a 4f7899 6f9bb8 9cc3d6")
 VERDANT = hexes("1c2b25 2b4035 3f5b47 58785a 799871 a3bd92")
 EMBER = hexes("21130f 38201a 543126 704635 926050 b98468")
 CRYSTAL = hexes("23264a 34396b 4c5491 6f7dba 9db0e0 d3e2ff")
+UMBRA = hexes("120f1c 1f1a30 302947 433a60 5b5080 8176ab")
 MEADOW = hexes("1e3a34 2b5445 3b7156 539069 78b184 a9d6a4")
 SKY = hexes("2f5fa8 4b8fd8 7cc0f2 b4e6ff f0fdff")
 LIME = hexes("2f6b3a 58a848 95dc62 d2f78f f8ffd8")
@@ -103,7 +104,7 @@ def framed(seed, pal, trim=None):
 	return t
 
 
-def rock(seed, pal, count=7, tones=(2, 2, 3, 3, 4)):
+def rock(seed, pal, count=5, tones=(2, 2, 3, 3)):
 	"""Batu gua: pecahan bersudut berbeda ukuran, sisi atas terang dan celah gelap. Bersambung mulus antar blok."""
 	t = Tile(seed, pal[0])
 	seeds = [(t.rng.randrange(16), t.rng.randrange(16), t.rng.choice(tones)) for _ in range(count)]
@@ -111,9 +112,19 @@ def rock(seed, pal, count=7, tones=(2, 2, 3, 3, 4)):
 	owner = {(x, y): min(range(count), key=lambda i: gap(x, seeds[i][0]) + gap(y, seeds[i][1]) * 1.5) for x, y in t.px}
 	for (x, y), o in owner.items():
 		up, down, left = (owner[(x + dx) % 16, (y + dy) % 16] != o for dx, dy in ((0, -1), (0, 1), (-1, 0)))
-		tone = seeds[o][2] + (1 if up else -2 if down else 0) + (left and not down) * (t.rng.random() < .5) - (t.rng.random() < .12)
-		t.put(x, y, pal[max(0, min(5, tone))])
+		tone = seeds[o][2] + (up and t.rng.random() < .7) - down - (t.rng.random() < .1)
+		t.put(x, y, pal[max(1, min(4, tone))])
+		if down and left:
+			t.put(x, y, pal[0])
 	return t
+
+
+def rocks(seed, pal, amount=3):
+	"""Beberapa variasi batu yang sama. Dipilih yang barisnya paling rata, karena garis gelap mendatar terlihat seperti papan kayu saat diulang."""
+	def bands(t):
+		rows = [sum(sum(t.px[x, y]) for x in range(16)) / 16 for y in range(16)]
+		return max(rows) - min(rows)
+	return sorted((rock(seed * 100 + i, pal) for i in range(80)), key=bands)[:amount]
 
 
 def vein(t, glow, seed, count=3):
@@ -132,7 +143,12 @@ def vein(t, glow, seed, count=3):
 
 def ground(seed, pal, specks, count):
 	"""Tanah lantai: tenang di tengah supaya monster mudah dilihat, dengan butiran warna lain."""
-	t = rock(seed, pal, 5, (2, 3, 3))
+	t = Tile(seed, pal[2])
+	for _ in range(16):
+		cx, cy, c = t.rng.randrange(16), t.rng.randrange(16), t.rng.choice((1, 3, 3))
+		for dx, dy in ((0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (-1, 1)):
+			if t.rng.random() < .8:
+				t.put((cx + dx) % 16, (cy + dy) % 16, pal[c])
 	for _ in range(count):
 		x, y = t.rng.randrange(16), t.rng.randrange(16)
 		t.put(x, y, t.rng.choice(specks))
@@ -152,26 +168,6 @@ def crystal_side(seed, pal):
 def cross(tile_name):
 	"""Dua bidang menyilang seperti tanaman."""
 	return {"parent": "minecraft:block/cross", "textures": {"cross": tex(tile_name), "particle": tex(tile_name)}}
-
-
-def stairs(name, side, top):
-	textures = {"side": tex(side), "top": tex(top), "bottom": tex(top)}
-	for kind, parent in (("", "stairs"), ("_inner", "inner_stairs"), ("_outer", "outer_stairs")):
-		write(ASSETS / f"models/block/{name}{kind}.json", {"parent": f"minecraft:block/{parent}", "textures": textures})
-	variants = {}
-	for facing, y in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
-		for half in ("bottom", "top"):
-			for shape in ("straight", "inner_left", "inner_right", "outer_left", "outer_right"):
-				turn = (y + (0 if shape == "straight" else -90 * shape.endswith("left") if half == "bottom" else 90 * shape.endswith("right"))) % 360
-				v = {"model": tex(name + ("" if shape == "straight" else "_" + shape.split("_")[0]))}
-				if half == "top":
-					v["x"] = 180
-				if turn:
-					v["y"] = turn
-				if len(v) > 1:
-					v["uvlock"] = True
-				variants[f"facing={facing},half={half},shape={shape}"] = v
-	block(name, json.loads((ASSETS / f"models/block/{name}.json").read_text()), variants)
 
 
 def spike(name, texture):
@@ -238,8 +234,14 @@ def block(name, model, variants=None):
 
 
 def cube(name, tile, turn=False):
-	save(name, tile)
-	block(name, {"parent": "minecraft:block/cube_all", "textures": {"all": tex(name)}}, {"": [{"model": tex(name), "y": y} for y in (0, 90, 180, 270)]} if turn else None)
+	"""tile boleh daftar: tiap blok memakai salah satunya secara acak."""
+	tiles = tile if isinstance(tile, list) else [tile]
+	names = [name if i == 0 else f"{name}_{i + 1}" for i in range(len(tiles))]
+	models = [{"parent": "minecraft:block/cube_all", "textures": {"all": tex(n)}} for n in names]
+	for n, t, m in zip(names, tiles, models):
+		save(n, t)
+		write(ASSETS / f"models/block/{n}.json", m)
+	block(name, models[0], {"": [{"model": tex(n), "y": y} for n in names for y in (0, 90, 180, 270)]} if turn else None)
 
 
 def part(a, b, t, faces="north south east west up down", rot=None, shade=True, uv=None):
@@ -353,22 +355,22 @@ if __name__ == "__main__":
 	block("treasure_chest", {"parent": "minecraft:block/block", "textures": textures, "elements": base + lid(False)},
 		{f"facing={d},open={o}": {"model": tex("treasure_chest" + ("_open" if o == "true" else "")), "y": y} for d, y in turns.items() for o in ("false", "true")})
 	# Lantai 1-2: lorong biru
-	cube("azure_rock", rock(101, AZURE), True)
+	cube("azure_rock", rocks(101, AZURE), True)
 	cube("azure_cracked", rock(102, AZURE, 10).crack(AZURE, (4, 0), 10).crack(AZURE, (12, 6), 8), True)
 	cube("azure_floor", ground(103, AZURE, AZURE[3:5], 5), True)
 	cube("azure_glow", vein(rock(104, AZURE), SKY, 1))
 	# Lantai 3-4: gua berlumut
-	cube("verdant_rock", rock(111, VERDANT), True)
+	cube("verdant_rock", rocks(111, VERDANT), True)
 	cube("verdant_mossy", rock(112, VERDANT).moss([(4, 4, 4), (12, 11, 4), (2, 13, 3)]), True)
 	cube("verdant_floor", ground(113, VERDANT, MOSS[1:], 26), True)
 	cube("verdant_glow", vein(rock(114, VERDANT), LIME, 5))
 	# Lantai 6-7: labirin gua
-	cube("ember_rock", rock(121, EMBER), True)
+	cube("ember_rock", rocks(121, EMBER), True)
 	cube("ember_cracked", rock(122, EMBER, 10).crack(EMBER, (2, 1), 11).crack(EMBER, (10, 5), 9), True)
 	cube("ember_floor", ground(123, EMBER, EMBER[1:3], 8), True)
 	cube("ember_glow", vein(rock(124, EMBER), LAVA, 9))
 	# Lantai 5: padang kristal
-	cube("crystal_rock", rock(131, CRYSTAL), True)
+	cube("crystal_rock", rocks(131, CRYSTAL), True)
 	cube("crystal_block", crystal_side(132, [SKY[0], SKY[0], SKY[1], SKY[2], SKY[3], SKY[4]]))
 	cube("meadow", ground(133, MEADOW, MEADOW[3:], 34), True)
 	cluster = Tile(134)
@@ -400,15 +402,35 @@ if __name__ == "__main__":
 		vine.put(x + ((h - 1) // 4) % 2, h - 1, LIME[3])
 	save("hanging_moss", vine)
 	block("hanging_moss", cross("hanging_moss"))
-	for name in ("azure", "ember"):
+	# Lantai 8: gua terdalam, batu ungu gelap berurat api jiwa
+	cube("umbra_rock", rocks(141, UMBRA), True)
+	cube("umbra_cracked", rock(142, UMBRA, 10).crack(UMBRA, (3, 0), 11).crack(UMBRA, (11, 5), 9), True)
+	cube("umbra_floor", ground(143, UMBRA, UMBRA[1:3], 8), True)
+	cube("umbra_glow", vein(rock(144, UMBRA), SOUL, 7))
+	# Pohon bercahaya di padang kristal
+	bark = hexes("1b1f33 2a3150 3d4770 566394 7a89ba a9b8e2")
+	save("luma_log", pillar_side(151, bark, bark))
+	rings = Tile(152, bark[1])
+	for x in range(16):
+		for y in range(16):
+			rings.put(x, y, bark[1 if max(abs(x - 7.5), abs(y - 7.5)) > 6.5 else 4 if int(max(abs(x - 7.5), abs(y - 7.5))) % 3 else 3])
+	save("luma_log_top", rings)
+	block("luma_log", {"parent": "minecraft:block/cube_column", "textures": {"side": tex("luma_log"), "end": tex("luma_log_top")}})
+	leaves = rock(153, MEADOW, 12, (2, 3, 4))
+	for k in list(leaves.px):
+		if leaves.rng.random() < .2 and leaves.px[k] == MEADOW[0] or leaves.px[k] == MEADOW[0] and sum(k) % 2:
+			leaves.px[k] = VOID
+		elif leaves.rng.random() < .05:
+			leaves.px[k] = SKY[3]
+	cube("luma_leaves", leaves)
+	for name in ("azure", "verdant", "ember", "umbra"):
 		spike(f"{name}_spike", f"{name}_rock")
-	stairs("crypt_stairs", "crypt_bricks", "crypt_tiles")
 	# Batu pulang: tugu pendek dengan kristal melayang di antara empat cakar emas
 	block("waystone", {"parent": "minecraft:block/block", "textures": {"stone": tex("crypt_pillar_top"), "gold": tex("lantern_gold"), "glow": tex("crystal_block"), "particle": tex("crypt_pillar_top")}, "elements": [
 		part([1, 0, 1], [15, 3, 15], "stone"), part([3, 3, 3], [13, 5, 13], "gold"), *[part([x, 5, z], [x + 2, 10, z + 2], "gold") for x, z in ((2, 2), (12, 2), (2, 12), (12, 12))],
 		part([5, 7, 5], [11, 16, 11], "glow", rot=(45, "y", [8, 8, 8], False), shade=False)]})
 	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in NAMES]})
-	sheet = Image.new("RGB", (8 * 136, 6 * 136), (60, 60, 66))
+	sheet = Image.new("RGB", (8 * 136, 7 * 136), (60, 60, 66))
 	for i, p in enumerate(sorted((ASSETS / "textures/block").glob("*.png"))):
 		im = Image.open(p).convert("RGBA").crop((0, 0, 16, 16))
 		big = Image.new("RGBA", (32, 32))

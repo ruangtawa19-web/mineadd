@@ -39,9 +39,16 @@
 		"mineadd:crystal_cluster",
 		"mineadd:glow_fern",
 		"mineadd:hanging_moss",
+		"mineadd:umbra_rock",
+		"mineadd:umbra_cracked",
+		"mineadd:umbra_floor",
+		"mineadd:umbra_glow",
+		"mineadd:luma_log",
+		"mineadd:luma_leaves",
 		"mineadd:azure_spike",
+		"mineadd:verdant_spike",
 		"mineadd:ember_spike",
-		"mineadd:crypt_stairs",
+		"mineadd:umbra_spike",
 		"mineadd:waystone"
 	]
 }
