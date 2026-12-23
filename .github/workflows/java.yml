@@ -124,7 +124,7 @@ jobs:
           path: java/build
       - name: Main otomatis dengan Sodium, Iris, dan shader
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0
+          sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0
           mkdir -p build/mod-lain build/autopilot/{shaderpacks,config}
           jq -r '.[] | [.kind, .url, .name] | @tsv' build/terpasang.json | while IFS=$'\t' read -r kind url name; do
             [ "$kind" = mod ] && dir=build/mod-lain || dir=build/autopilot/shaderpacks
