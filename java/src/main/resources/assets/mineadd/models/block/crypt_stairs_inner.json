@@ -1,0 +1,8 @@
+{
+	"parent": "minecraft:block/inner_stairs",
+	"textures": {
+		"side": "mineadd:block/crypt_bricks",
+		"top": "mineadd:block/crypt_tiles",
+		"bottom": "mineadd:block/crypt_tiles"
+	}
+}

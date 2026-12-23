@@ -3,6 +3,8 @@ package com.mineadd.registry;
 import com.mineadd.Mineadd;
 import com.mineadd.block.FacingBlock;
 import com.mineadd.block.PropBlock;
+import com.mineadd.block.SpikeBlock;
+import com.mineadd.block.WaystoneBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -16,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -49,7 +52,35 @@ public final class ModBlocks {
 	/** Isi dan cara membukanya memakai barrel bawaan, karena blok itu punya keadaan "terbuka" tanpa perlu gambar khusus. */
 	public static final Block TREASURE_CHEST = add("treasure_chest", metal(6).sound(SoundType.WOOD), BarrelBlock::new);
 
+	// Lantai labirin
+	public static final Block AZURE_ROCK = stone("azure_rock", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block AZURE_CRACKED = stone("azure_cracked", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block AZURE_FLOOR = stone("azure_floor", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block AZURE_GLOW = stone("azure_glow", MapColor.COLOR_LIGHT_BLUE, 13);
+	public static final Block VERDANT_ROCK = stone("verdant_rock", MapColor.COLOR_GREEN, 0);
+	public static final Block VERDANT_MOSSY = stone("verdant_mossy", MapColor.COLOR_GREEN, 0);
+	public static final Block VERDANT_FLOOR = stone("verdant_floor", MapColor.COLOR_GREEN, 0);
+	public static final Block VERDANT_GLOW = stone("verdant_glow", MapColor.COLOR_GREEN, 13);
+	public static final Block EMBER_ROCK = stone("ember_rock", MapColor.TERRACOTTA_BROWN, 0);
+	public static final Block EMBER_CRACKED = stone("ember_cracked", MapColor.TERRACOTTA_BROWN, 0);
+	public static final Block EMBER_FLOOR = stone("ember_floor", MapColor.TERRACOTTA_BROWN, 0);
+	public static final Block EMBER_GLOW = stone("ember_glow", MapColor.TERRACOTTA_BROWN, 13);
+	public static final Block CRYSTAL_ROCK = stone("crystal_rock", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block CRYSTAL_BLOCK = add("crystal_block", props(MapColor.DIAMOND, 15).sound(SoundType.AMETHYST), Block::new);
+	public static final Block MEADOW = add("meadow", props(MapColor.GRASS, 0).sound(SoundType.MOSS), Block::new);
+	public static final Block CRYSTAL_CLUSTER = add("crystal_cluster", plant(12).sound(SoundType.AMETHYST_CLUSTER), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 14, 14), false));
+	public static final Block GLOW_FERN = add("glow_fern", plant(8).sound(SoundType.GRASS), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 12, 14), false));
+	public static final Block HANGING_MOSS = add("hanging_moss", plant(0).sound(SoundType.VINE), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 16, 14), false));
+	public static final Block AZURE_SPIKE = add("azure_spike", props(MapColor.COLOR_LIGHT_BLUE, 0).noOcclusion(), SpikeBlock::new);
+	public static final Block EMBER_SPIKE = add("ember_spike", props(MapColor.TERRACOTTA_BROWN, 0).noOcclusion(), SpikeBlock::new);
+	public static final Block CRYPT_STAIRS = add("crypt_stairs", props(MapColor.DEEPSLATE, 0), p -> new StairBlock(CRYPT_BRICKS.defaultBlockState(), p));
+	public static final Block WAYSTONE = add("waystone", metal(15).sound(SoundType.AMETHYST), WaystoneBlock::new);
+
 	private ModBlocks() {}
+
+	private static BlockBehaviour.Properties plant(int light) {
+		return props(MapColor.PLANT, light).noOcclusion().noCollission().instabreak();
+	}
 
 	private static BlockBehaviour.Properties props(MapColor color, int light) {
 		return BlockBehaviour.Properties.of().mapColor(color).strength(2.5f, 8).requiresCorrectToolForDrops()
