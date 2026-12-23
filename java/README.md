@@ -8,7 +8,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Gravewarden** (minibos): saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.
 
-Model Aria dan Gravewarden masih sementara (model pemain).
+Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
 
 ## Paket dari Mineadd Studio
 
