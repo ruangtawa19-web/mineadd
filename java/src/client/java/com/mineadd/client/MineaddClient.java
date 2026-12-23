@@ -2,6 +2,7 @@ package com.mineadd.client;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
+import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.ArcaneParticle;
 import com.mineadd.client.render.CompanionRenderer;
@@ -12,6 +13,7 @@ import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
+import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.TalkPayload;
@@ -51,6 +53,7 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(HudPayload.TYPE, (payload, context) -> DungeonHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
+		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.cast()));
 		HudRenderCallback.EVENT.register((graphics, delta) -> DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true)));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			CutsceneCamera.stop();
@@ -67,6 +70,7 @@ public final class MineaddClient implements ClientModInitializer {
 			CutsceneCamera.tick();
 			ScreenShake.tick();
 			DungeonHud.tick();
+			ShoulderCamera.tick(client);
 		});
 	}
 

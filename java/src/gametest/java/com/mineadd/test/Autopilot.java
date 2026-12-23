@@ -139,6 +139,9 @@ public class Autopilot implements ClientModInitializer {
 				}
 			}
 			case 3 -> {
+				if (System.getenv("MINEADD_KATALOG") != null && !CameraCatalog.done(mc)) {
+					return;
+				}
 				// Gelombang pertama sudah muncul. Tembak lewat tombol "use" yang asli.
 				mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
 				next(3);
