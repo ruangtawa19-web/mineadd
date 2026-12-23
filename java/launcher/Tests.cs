@@ -153,6 +153,7 @@ namespace Mineadd {
 			Zip(Path.Combine(game, "salah.zip"), "pack.mcmeta", "{}");
 			Check(Refused(() => library.AddShader("../jahat.zip", second)) && Refused(() => library.AddShader("a.zip", new byte[] { 1, 2 })) && Refused(() => library.AddShader("buatan.zip", File.ReadAllBytes(Path.Combine(game, "salah.zip"))))
 				&& File.ReadAllBytes(installed).SequenceEqual(second) && Directory.GetFiles(Path.Combine(game, "shaderpacks")).Length == 2, "shader yang salah ditolak tanpa merusak yang lama");
+			library.SetEnabled("shader", "Senja é.zip", true); // dipakai lagi di bawah
 
 			string world = Path.Combine(library.Saves, "Dunia Baru");
 			Directory.CreateDirectory(Path.Combine(world, "stats"));

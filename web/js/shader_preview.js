@@ -166,7 +166,7 @@ export function createShaderPreview(stage, first, { animate = true } = {}) {
     canvas.height = h;
     const bw = w >> 2, bh = h >> 2;
     size = { w, h, bw, bh, a: hdr(w, h), b: hdr(w, h), mask: texture(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, w, h, gl.NEAREST), depth0: depthMap(w, h), depth1: depthMap(w, h), glow1: hdr(bw, bh), glow2: hdr(bw, bh) };
-    Object.assign(size, { opaque: target([size.a], size.depth1), sky: target([size.b]), water: target([size.b, size.mask], size.depth0), finish: target([size.a]), bloom1: target([size.glow1]), bloom2: target([size.glow2]) });
+    Object.assign(size, { opaque: target([size.a, size.mask], size.depth1), sky: target([size.b]), water: target([size.b, size.mask], size.depth0), finish: target([size.a]), bloom1: target([size.glow1]), bloom2: target([size.glow2]) });
   }
   const nearest = (list, v) => list.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
   function resizeShadow() {
@@ -225,8 +225,11 @@ export function createShaderPreview(stage, first, { animate = true } = {}) {
     }
     gl.viewport(0, 0, size.w, size.h);
     gl.bindFramebuffer(gl.FRAMEBUFFER, size.opaque);
-    gl.clearColor(0, 0, 0, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1]);
+    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
     // Matahari, bulan, dan bintang dulu, tanpa mengisi kedalaman.
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -235,6 +238,7 @@ export function createShaderPreview(stage, first, { animate = true } = {}) {
     for (const [name, d] of [["sun", sun], ["moon", sun.map((v) => -v)]]) run("gbuffers_skytextured", name, { ...set, renderStage: STAGES[name.toUpperCase()], u_modelView: mul(modelView, mul(invert(look(d)), move(0, 0, -100))) });
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     run("gbuffers_terrain", "solid", set);
 
     const screen = (name, to, extra, w = size.w, h = size.h) => {
@@ -247,8 +251,6 @@ export function createShaderPreview(stage, first, { animate = true } = {}) {
 
     copyDepth(size.opaque, size.water, size.w, size.h);
     gl.enable(gl.DEPTH_TEST);
-    gl.drawBuffers([gl.NONE, gl.COLOR_ATTACHMENT1]);
-    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
     // Warna dan tanda air digambar terpisah: di game keduanya sekaligus, tapi WebGL tidak bisa mencampur satu buffer saja.
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
     gl.enable(gl.BLEND);

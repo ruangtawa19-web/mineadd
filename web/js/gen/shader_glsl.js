@@ -5,7 +5,7 @@
 // tidak ada angka bulat yang dicampur pecahan (tulis 2.0, bukan 2).
 //
 // Semua warna dihitung di ruang linear, lalu diubah ke sRGB di final.
-// colortex0 = gambar, colortex3 = normal air + tanda air, colortex4 = cahaya berpendar (seperempat ukuran).
+// colortex0 = gambar, colortex3 = normal air + tanda air dan tanaman, colortex4 = cahaya berpendar (seperempat ukuran).
 
 export const LIB = {
   "lib/look.glsl": `// Langit, cahaya, dan kabut.
@@ -198,10 +198,10 @@ in vec3 pos;
 in vec3 normal;
 flat in float block;
 
-#ifdef WATER
+#ifdef TERRAIN
 /* RENDERTARGETS: 0,3 */
 layout(location = 0) out vec4 outColor;
-layout(location = 1) out vec4 outWater;
+layout(location = 1) out vec4 outMark; // normal air; alpha di atas 0.5 = air, 0.25 = tanaman
 #else
 /* RENDERTARGETS: 0 */
 layout(location = 0) out vec4 outColor;
@@ -297,13 +297,16 @@ void main() {
 		float shine = pow(saturate(dot(reflect(dir, ripple), s.light)), 260.0) * 2.5;
 		color.rgb = albedo * total + direct * shine;
 		color.a = saturate(mix(WATER_ALPHA, 1.0, grazing * 0.6) + shine);
-		outWater = vec4(ripple * 0.5 + 0.5, isEyeInWater == 1 ? 0.0 : 0.5 + 0.5 * light.y);
+		outMark = vec4(ripple * 0.5 + 0.5, isEyeInWater == 1 ? 0.0 : 0.5 + 0.5 * light.y);
 	} else {
 		color.rgb = albedo * (total + glow);
-		outWater = vec4(0.0);
+		outMark = vec4(0.0);
 	}
 #else
 	color.rgb = albedo * (total + glow);
+#ifdef TERRAIN
+	outMark = vec4(0.0, 0.0, 0.0, plant ? 0.25 : 0.0);
+#endif
 #endif
 #endif
 
@@ -559,8 +562,9 @@ void main() {
 #endif
 
 #ifdef OUTLINE
-	// Tangan (kedalaman di bawah 0.56) dilewati, karena skala kedalamannya berbeda.
-	if (depth < 1.0 && depth > 0.56) {
+	// Tangan (kedalaman di bawah 0.56) dilewati karena skalanya berbeda, tanaman karena helainya jadi hitam semua.
+	float mark = texture(colortex3, uv).a;
+	if (depth < 1.0 && depth > 0.56 && (mark < 0.1 || mark > 0.4)) {
 		vec2 px = max(1.0, floor(viewHeight / 700.0)) / vec2(viewWidth, viewHeight);
 		float sum = toView(uv + vec2(px.x, 0.0), texture(depthtex0, uv + vec2(px.x, 0.0)).r).z + toView(uv - vec2(px.x, 0.0), texture(depthtex0, uv - vec2(px.x, 0.0)).r).z
 			+ toView(uv + vec2(0.0, px.y), texture(depthtex0, uv + vec2(0.0, px.y)).r).z + toView(uv - vec2(0.0, px.y), texture(depthtex0, uv - vec2(0.0, px.y)).r).z;

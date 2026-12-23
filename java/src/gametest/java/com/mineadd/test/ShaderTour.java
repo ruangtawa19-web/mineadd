@@ -99,9 +99,10 @@ public class ShaderTour implements ClientModInitializer {
 			look(mc, name + "-4-ruang", 6000, "-38 -58 -28 -40 8");
 			if (name.equals("cerah") || name.equals("horor")) {
 				look(mc, name + "-5-bawah-air", 4000, "6 -62.6 8 -40 0");
-				add(100, () -> commands(mc, "execute in minecraft:the_nether run tp @s 0 70 0 0 10"));
+				add(200, () -> commands(mc, "execute in minecraft:the_nether run tp @s 0 66 -8 0 10"));
+				add(60, () -> commands(mc, "fill -9 60 -9 9 74 14 air", "fill -9 60 -9 9 60 14 netherrack", "fill -4 60 4 0 60 9 lava", "setblock 4 61 6 glowstone", "setblock 6 61 9 shroomlight"));
 				shot(mc, name + "-6-nether");
-				add(100, () -> commands(mc, "execute in minecraft:the_end run tp @s 30 68 30 135 10"));
+				add(300, () -> commands(mc, "execute in minecraft:the_end run tp @s 30 72 30 135 15"));
 				shot(mc, name + "-7-end");
 				add(20, () -> commands(mc, "execute in minecraft:overworld run tp @s -3 -56 0 0 0", "gamemode creative"));
 				add(120, () -> server(mc, p -> Prologue.get(p.server).toggle(p)));
@@ -110,10 +111,9 @@ public class ShaderTour implements ClientModInitializer {
 				add(20, () -> commands(mc, "gamemode spectator"));
 			}
 		}
-		add(0, () -> {
+		add(Integer.MAX_VALUE, () -> {
 			Mineadd.LOG.info("[tur] SEMUA SHADER LULUS");
 			mc.stop();
-			wait = Integer.MAX_VALUE;
 		});
 	}
 
