@@ -60,12 +60,24 @@ namespace Mineadd {
 				web.Settings.IsStatusBarEnabled = false;
 				web.Settings.IsZoomControlEnabled = false;
 				web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
-				web.WebResourceRequested += (s, e) => Serve(environment, e);
+				web.WebResourceRequested += (s, e) => {
+					try {
+						Serve(environment, e);
+					} catch (Exception error) {
+						Program.Log(error);
+					}
+				};
+				web.NavigationCompleted += (s, e) => {
+					if (!e.IsSuccess) {
+						Program.Log("Halaman gagal dibuka: " + e.WebErrorStatus);
+					}
+				};
 				web.NavigationStarting += (s, e) => e.Cancel = !e.Uri.StartsWith(Host, StringComparison.Ordinal);
 				web.NewWindowRequested += (s, e) => e.Handled = true;
 				web.WebMessageReceived += (s, e) => Receive(e);
 				web.Navigate(Host + "index.html");
 			} catch (Exception e) {
+				Program.Log(e);
 				MessageBox.Show(this, "Tampilan Mineadd gagal dibuka. Kirim tulisan ini ke Claude:\n\n" + e, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
 				Close();
 			}
@@ -90,7 +102,7 @@ namespace Mineadd {
 				: path.EndsWith(".txt") ? "text/plain; charset=utf-8" : path.EndsWith(".jpg") ? "image/jpeg" : "image/png";
 			e.Response = body == null
 				? environment.CreateWebResourceResponse(null, 404, "Not Found", "")
-				: environment.CreateWebResourceResponse(new MemoryStream(body), 200, "OK", "Content-Type: " + type + "\r\nX-Content-Type-Options: nosniff\r\nCache-Control: max-age=3600");
+				: environment.CreateWebResourceResponse(new MemoryStream(body), 200, "OK", "Content-Type: " + type + "\nX-Content-Type-Options: nosniff\nCache-Control: max-age=3600");
 		}
 
 		byte[] Find(string path) {
@@ -275,11 +287,26 @@ namespace Mineadd {
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(false);
 			// Semua pustaka ada di dalam .exe, supaya pemain hanya menerima satu file.
+			var loaded = new Dictionary<string, Assembly>();
 			AppDomain.CurrentDomain.AssemblyResolve += (s, e) => {
 				string name = new AssemblyName(e.Name).Name + ".dll";
-				return Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains(name) ? Assembly.Load(Core.Resource(name)) : null;
+				Assembly library;
+				if (!loaded.TryGetValue(name, out library) && Assembly.GetExecutingAssembly().GetManifestResourceNames().Contains(name)) {
+					// Disimpan: memuat byte yang sama dua kali menghasilkan tipe yang berbeda.
+					loaded[name] = library = Assembly.Load(Core.Resource(name));
+				}
+				return library;
 			};
 			Open();
+		}
+
+		public static void Log(object what) {
+			try {
+				Directory.CreateDirectory(Data);
+				File.AppendAllText(Path.Combine(Data, "error.log"), DateTime.Now.ToString("s") + " " + what + "\r\n");
+			} catch (IOException) {
+				// Catatan hanya membantu mencari masalah, tidak boleh menambah masalah.
+			}
 		}
 
 		// Terpisah dari Main: tipe WebView2 baru dicari setelah AssemblyResolve terpasang.

@@ -95,6 +95,8 @@ try {
 } catch (error) {
 	console.log("Gagal:", error);
 	desktop("gagal-desktop");
+	const log = path.join(process.env.LOCALAPPDATA, "Mineadd", "error.log");
+	console.log(fs.existsSync(log) ? fs.readFileSync(log, "utf8") : "error.log tidak ada");
 	console.log(await fetch("http://127.0.0.1:9222/json/list").then(r => r.text()).catch(String));
 	console.log(execFileSync("powershell", ["-NoProfile", "-Command", "Get-Process Mineadd,msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, MainWindowTitle | Out-String"]).toString());
 	if (page) {
