@@ -23,11 +23,9 @@
 	"mineadd.title.boss_dead": "Minibos Dikalahkan",
 	"mineadd.title.boss_dead.sub": "Pintu ruang harta terbuka",
 	"mineadd.ultimate.starfall": "Hujan Bintang Arkana",
-	"mineadd.talk": "<%s> %s",
 	"mineadd.talk.start": "Ayo masuk. Coba sihir dasarmu dulu, klik kanan pakai tongkat.",
 	"mineadd.talk.treasure": "Kita istirahat dulu di ruang harta.",
 	"mineadd.exit.confirm": "Jongkok + klik kanan sekali lagi untuk keluar dari dungeon.",
-	"mineadd.hud": "Gelombang berikutnya %s   Monster %s/%s",
 	"mineadd.error.no_dimension": "Dimensi dungeon tidak termuat. Coba buat world baru.",
 	"entity.mineadd.garran": "Garran",
 	"entity.mineadd.kael": "Kael",
@@ -39,7 +37,6 @@
 	"mineadd.talk.ultimate.kael": "Cukup. Aku selesaikan dalam satu tarikan napas.",
 	"mineadd.talk.ultimate.toren": "Hahaha! Mau lihat matahari dari dekat?",
 	"mineadd.talk.ultimate.aria": "Mundur! Biar bintang-bintangku yang menutup ini!",
-	"mineadd.companion.down": "%s tumbang. Dia kembali dalam %s detik.",
 	"itemGroup.mineadd.blocks": "Blok Mineadd",
 	"block.mineadd.crypt_bricks": "Bata Makam",
 	"block.mineadd.cracked_crypt_bricks": "Bata Makam Retak",
@@ -60,5 +57,10 @@
 	"block.mineadd.crypt_lantern": "Lentera Makam",
 	"block.mineadd.crypt_chain": "Rantai Makam",
 	"block.mineadd.crypt_gate": "Gerbang Jeruji Makam",
-	"block.mineadd.gravestone": "Batu Nisan"
+	"block.mineadd.gravestone": "Batu Nisan",
+	"mineadd.objective.explore": "Cari penjaga lantai ini",
+	"mineadd.objective.boss": "Kalahkan Gravewarden",
+	"mineadd.objective.treasure": "Buka peti hartanya",
+	"mineadd.hud.wave": "Gelombang",
+	"block.mineadd.treasure_chest": "Peti Harta"
 }

@@ -19,3 +19,21 @@ sheet(sorted(glob.glob("03-*"), key=lambda n: int(re.findall(r"-(\d+)\.", n)[0])
 ult = sorted(glob.glob("04-*"))
 sheet(ult, max(1, len({n[:13] for n in ult})), (490, 276), "/tmp/ult.jpg", True)
 P
+# MINEADD_PANORAMA=1: sekalian perbarui latar menu utama
+python3 - <<'P'
+from PIL import Image, ImageEnhance
+import os, pathlib
+here = pathlib.Path("panorama_0.png")
+if here.exists() and os.environ.get("MINEADD_PANORAMA"):
+	out = pathlib.Path("../../../src/main/resources/assets/minecraft/textures/gui/title/background")
+	out.mkdir(parents=True, exist_ok=True)
+	for i in range(6):
+		ImageEnhance.Brightness(Image.open(f"panorama_{i}.png").convert("RGB")).enhance(1.35).quantize(128, dither=0).save(out / f"panorama_{i}.png")
+import glob
+files = sorted(glob.glob("025-*"))
+if files:
+	im = Image.new("RGB", (3 * 640, -(-len(files) // 3) * 360))
+	for i, n in enumerate(files):
+		im.paste(Image.open(n).convert("RGB").resize((640, 360)), (i % 3 * 640, i // 3 * 360))
+	im.save("/tmp/muncul.jpg", quality=88)
+P

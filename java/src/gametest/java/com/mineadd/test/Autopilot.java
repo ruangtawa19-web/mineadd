@@ -95,7 +95,16 @@ public class Autopilot implements ClientModInitializer {
 	private void run(Minecraft mc) {
 		switch (step) {
 			case 0 -> {
-				if (mc.screen instanceof TitleScreen && lastShot == -1) {
+				if (mc.getOverlay() != null) {
+					return;
+				}
+				if (mc.screen instanceof TitleScreen && lastShot == -1 && mc.screen.children().size() > 0) {
+					// Tombolnya baru muncul penuh setelah pudar selesai
+					lastShot = -2;
+					wait = 60;
+					return;
+				}
+				if (mc.screen instanceof TitleScreen && lastShot == -2) {
 					lastShot = 0;
 					shot(mc, "00-menu-utama");
 				}
@@ -139,10 +148,23 @@ public class Autopilot implements ClientModInitializer {
 				server(mc, p -> {
 					p.teleportTo((ServerLevel) p.level(), 30.5, 64, 0.5, -90, 0);
 				});
-				next(45);
+				lastShot = 0;
+				next(1);
 			}
 			case 5 -> {
+				if (bossShots == 0 && (CutsceneCamera.isActive() || lastShot < 130)) {
+					int t = CutsceneCamera.currentTick();
+					for (int at : new int[] {14, 28, 40, 52, 64, 78, 90, 104, 109, 116, 124, 130}) {
+						if (t >= at && lastShot < at) {
+							lastShot = at;
+							shot(mc, String.format("025-muncul-%03d", at));
+							break;
+						}
+					}
+					return;
+				}
 				// Beberapa saat dari pertarungannya, supaya ayunan dan hantamannya ikut terlihat.
+				lastShot = 0;
 				shot(mc, "03-gravewarden-" + ++bossShots);
 				if (bossShots < 12) {
 					server(mc, p -> {
@@ -203,6 +225,17 @@ public class Autopilot implements ClientModInitializer {
 			}
 			case 9 -> {
 				shot(mc, "06-ruang-harta");
+				if (System.getenv("MINEADD_PANORAMA") != null) {
+					// Latar menu utama: enam arah dari tengah arena. Hasilnya di build/autopilot/screenshots.
+					mc.player.moveTo(31.5, 65.2, 0.5, -90, 0);
+					for (var entity : mc.level.entitiesForRendering()) {
+						if (entity instanceof Mob) {
+							entity.setPosRaw(entity.getX(), -40, entity.getZ());
+							entity.setOldPosAndRot();
+						}
+					}
+					mc.grabPanoramixScreenshot(mc.gameDirectory, 1024, 1024);
+				}
 				server(mc, p -> Prologue.get(p.server).leave(p));
 				next(60);
 			}

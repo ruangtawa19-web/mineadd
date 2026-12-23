@@ -9,8 +9,12 @@ import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
+import com.mineadd.net.HudPayload;
 import com.mineadd.net.ShakePayload;
+import com.mineadd.net.TalkPayload;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModParticles;
@@ -24,6 +28,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
 
@@ -43,9 +48,14 @@ public final class MineaddClient implements ClientModInitializer {
 
 		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.TYPE, (payload, context) -> CutsceneCamera.play(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ShakePayload.TYPE, (payload, context) -> ScreenShake.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(HudPayload.TYPE, (payload, context) -> DungeonHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
+		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
+		HudRenderCallback.EVENT.register((graphics, delta) -> DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true)));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			CutsceneCamera.stop();
 			ScreenShake.clear();
+			DungeonHud.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.isPaused()) {
@@ -56,6 +66,7 @@ public final class MineaddClient implements ClientModInitializer {
 			}
 			CutsceneCamera.tick();
 			ScreenShake.tick();
+			DungeonHud.tick();
 		});
 	}
 

@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.mineadd.client.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["CameraMixin", "GameRendererMixin", "GuiMixin", "KeyboardInputMixin", "MouseHandlerMixin"],
+	"client": ["BossHealthOverlayMixin", "CameraMixin", "GameRendererMixin", "GuiGraphicsMixin", "GuiMixin", "KeyboardInputMixin", "MouseHandlerMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

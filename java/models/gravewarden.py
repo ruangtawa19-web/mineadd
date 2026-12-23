@@ -208,6 +208,26 @@ act("attack_slam", 2, [
 	(2, "linear", {}),
 ])
 
+# Bangkit dari tanah: palu menembus lantai lebih dulu, lalu badannya naik, menatap, dan menghantam lantai di detik 5 (GravewardenArrival)
+LEAN = {"waist": (24, 0, 0), "chest": (24, 0, 0), "head": (26, 0, 0), "r_arm": (-80, -14, 0), "r_elbow": (-10, 0, 0), "maul": (44, 0, 0), "l_arm": (-40, 20, -16), "l_elbow": (-50, 0, 0)}
+KNEEL = {"r_leg": (-60, -8, 0), "r_knee": (80, 0, 0), "r_foot": (-16, 0, 0), "l_leg": (-20, 8, 0), "l_knee": (84, 0, 0), "l_foot": (20, 0, 0)}
+act("emerge", 6.4, [
+	(0, "linear", {"hips.position": (0, -96, 0), "r_arm": (-154, -14, 0), "r_elbow": (-22, 0, 0), "maul": (72, 0, 0), "l_arm": (20, 0, -9)}),
+	(.9, "ease_out", {"hips.position": (0, -96, 0), "r_arm": (-154, -14, 0), "r_elbow": (-22, 0, 0), "maul": (72, 0, 0), "l_arm": (20, 0, -9)}),
+	(1.05, "linear", {"hips.position": (0, -58, 0), "r_arm": (-154, -14, 0), "r_elbow": (-22, 0, 0), "maul": (72, 0, 0), "l_arm": (20, 0, -9)}),
+	(1.7, "ease_in", {"hips.position": (0, -56, 0), "r_arm": (-154, -14, 0), "r_elbow": (-22, 0, 0), "maul": (72, 0, 0), "l_arm": (20, 0, -9)}),
+	(1.95, "ease_out", {"hips.position": (0, -40, 0), **LEAN}),
+	(2.5, "ease_in_out", {"hips.position": (0, -28, 0), **LEAN, "chest": (14, 12, 6), "l_arm": (-90, 20, -30)}),
+	(3.0, "ease_out", {"hips.position": (0, -9, 0), **LEAN, **KNEEL}),
+	(3.5, "ease_in_out", {"hips.position": (0, -8, 0), **LEAN, **KNEEL}),
+	(4.0, "ease_out", {"head": (-16, 0, 0), "jaw": (6, 0, 0)}),
+	(4.35, "ease_in_out", {"head": (-16, 0, 0), "jaw": (10, 0, 0)}),
+	(4.8, "ease_in", {"waist": (-13, 0, 0), "chest": (-20, 0, 0), "head": (-2, 0, 0), "jaw": (30, 0, 0), "r_arm": (-154, -14, 0), "r_elbow": (-22, 0, 0), "maul": (72, 0, 0), "l_arm": (-150, 34, 0), "l_elbow": (-34, 0, 0), "coffin": (6, 0, 0), "front_cloth": (-14, 0, 0)}),
+	(5.0, "linear", {"hips.position": (0, -2, 0), "waist": (26, 0, 0), "chest": (28, 0, 0), "head": (-44, 0, 0), "jaw": (40, 0, 0), "r_arm": (-74, -14, 0), "r_elbow": (-6, 0, 0), "maul": (52, 0, 0), "l_arm": (-78, 30, 0), "l_elbow": (-22, 0, 0), "coffin": (-6, 0, 0), "r_leg": (-34, -8, 0), "r_knee": (36, 0, 0), "r_foot": (-10, 0, 0), "l_leg": (4, 8, 0), "l_knee": (26, 0, 0), "l_foot": (-38, 0, 0)}),
+	(5.9, "ease_in_out", {"hips.position": (0, -2, 0), "waist": (22, 0, 0), "chest": (24, 0, 0), "head": (-42, 0, 0), "jaw": (36, 0, 0), "r_arm": (-72, -14, 0), "r_elbow": (-8, 0, 0), "maul": (50, 0, 0), "l_arm": (-20, 10, -50), "l_elbow": (-24, 0, 0), "r_leg": (-34, -8, 0), "r_knee": (36, 0, 0), "r_foot": (-10, 0, 0), "l_leg": (4, 8, 0), "l_knee": (26, 0, 0), "l_foot": (-38, 0, 0)}),
+	(6.4, "linear", {}),
+])
+
 # Mati: berlutut lalu rebah ke depan (animasi mati Minecraft hanya 1 detik)
 act("death", 1, [
 	(0, "ease_in", {}),

@@ -14,9 +14,15 @@ import net.minecraft.world.phys.Vec3;
  * Satu adegan kamera lengkap. Server yang menyusun, client yang memutar, jadi ultimate NPC lain
  * cukup membuat daftar shot baru tanpa kode client tambahan.
  */
-public record CutscenePayload(int length, Component title, Component subtitle, List<Shot> shots, List<Fade> fades)
+public record CutscenePayload(int length, Component title, Component subtitle, Caption caption, List<Shot> shots, List<Fade> fades)
 		implements CustomPacketPayload {
 	public static final Type<CutscenePayload> TYPE = new Type<>(Mineadd.id("cutscene"));
+
+	/** Kapan namanya muncul. grand = besar di tengah untuk bos, bukan di pojok kiri bawah. */
+	public record Caption(int tick, boolean grand) {
+		static final StreamCodec<RegistryFriendlyByteBuf, Caption> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, Caption::tick, ByteBufCodecs.BOOL, Caption::grand, Caption::new);
+	}
 
 	/** Mulai di tick ini, kamera pindah ke pos sambil melihat lookAt. ease = 0 berarti langsung pindah. */
 	public record Shot(int tick, int ease, Vec3 pos, Vec3 lookAt) {
@@ -45,6 +51,7 @@ public record CutscenePayload(int length, Component title, Component subtitle, L
 			ByteBufCodecs.VAR_INT, CutscenePayload::length,
 			ComponentSerialization.STREAM_CODEC, CutscenePayload::title,
 			ComponentSerialization.STREAM_CODEC, CutscenePayload::subtitle,
+			Caption.CODEC, CutscenePayload::caption,
 			Shot.CODEC.apply(ByteBufCodecs.list()), CutscenePayload::shots,
 			Fade.CODEC.apply(ByteBufCodecs.list()), CutscenePayload::fades,
 			CutscenePayload::new);

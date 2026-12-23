@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  * semua animasi dihitung di client dari tickCount.
  */
 public class ArcaneFxEntity extends Entity {
-	public enum Kind { CIRCLE, FIRE_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN }
+	public enum Kind { CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN }
 
 	/** Lama bintang jatuh dari langit sampai menyentuh tanah. */
 	public static final int STAR_FALL_TICKS = 8;
