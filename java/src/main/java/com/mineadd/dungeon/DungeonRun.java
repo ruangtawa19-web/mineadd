@@ -71,7 +71,10 @@ public final class DungeonRun {
 			new Member(ModEntities.ARIA, new Vec3(3.5, 0, 2.5), Balance.ARIA_ULTIMATE_AT),
 			Member.guest(ModEntities.SELIN, new Vec3(1.5, 0, 1.5)),
 			Member.guest(ModEntities.MIRA, new Vec3(7.5, 0, 2.5)),
-			Member.guest(ModEntities.NESHA, new Vec3(7.5, 0, -1.5)));
+			Member.guest(ModEntities.NESHA, new Vec3(7.5, 0, -1.5)),
+			Member.guest(ModEntities.RHODAN, new Vec3(8.5, 0, 0.5)),
+			Member.guest(ModEntities.LIO, new Vec3(5.5, 0, 3.5)),
+			Member.guest(ModEntities.ELDWYN, new Vec3(1.5, 0, -0.5)));
 	private static final List<String> GUESTS = PARTY.stream().filter(Member::guest).map(Member::id).toList();
 
 	private final BlockPos origin;

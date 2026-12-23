@@ -84,15 +84,22 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		}
 		if (performing()) {
 			castTarget = null;
+			setAggressive(false);
 			return;
 		}
 		if (castTarget != null && level() instanceof ServerLevel server) {
 			tickCast(server);
-		} else if (--cooldown <= 0) {
+			return;
+		}
+		if (isAggressive() && cooldown < skill.interval - 10) {
+			setAggressive(false); // sisa gerakan "cast" setelah pukulan terakhir sudah selesai
+		}
+		if (--cooldown <= 0) {
 			castTarget = chooseTarget(skill.range);
 			cooldown = castTarget == null ? 10 : skill.interval; // belum ada target, cek lagi setengah detik kemudian
 			castTick = 0;
 			if (castTarget != null) {
+				setAggressive(true);
 				triggerAnim(ACTION, CAST);
 			}
 		}
@@ -101,6 +108,16 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	/** Sasaran skill dasar; null = belum ada. Penyembuh memilih teman. */
 	protected LivingEntity chooseTarget(double range) {
 		return nearestEnemy(range);
+	}
+
+	/** Selama menyerang, badan di client ikut arah serangan. Aslinya badan hanya mengekor kepala, sampai 75 derajat meleset. */
+	@Override
+	protected float tickHeadTurn(float yaw, float step) {
+		if (!isAggressive()) {
+			return super.tickHeadTurn(yaw, step);
+		}
+		yBodyRot = yHeadRot = getYRot();
+		return step;
 	}
 
 	private LivingEntity nearestEnemy(double range) {

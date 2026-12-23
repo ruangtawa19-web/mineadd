@@ -34,6 +34,14 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	private static final ResourceLocation ICE = Mineadd.id("textures/entity/fx_ice.png");
 	private static final ResourceLocation ICE_BLOCK = Mineadd.id("textures/entity/fx_ice_block.png");
 	private static final ResourceLocation FROST = Mineadd.id("textures/entity/fx_frost.png");
+	private static final ResourceLocation CRACK = Mineadd.id("textures/entity/fx_crack.png");
+	private static final ResourceLocation SHADOW = Mineadd.id("textures/entity/fx_shadow.png");
+	private static final ResourceLocation SHADOW_SLASH = Mineadd.id("textures/entity/fx_slash_shadow.png");
+	private static final ResourceLocation DUSK = Mineadd.id("textures/entity/fx_dusk.png");
+	private static final ResourceLocation SPIRIT_CIRCLE = Mineadd.id("textures/entity/magic_circle_spirit.png");
+	private static final ResourceLocation SPIRIT = Mineadd.id("textures/entity/fx_spirit.png");
+	private static final ResourceLocation GATE = Mineadd.id("textures/entity/fx_gate.png");
+	private static final ResourceLocation PORTAL = Mineadd.id("textures/entity/fx_portal.png");
 	private static final float FALL_HEIGHT = 12;
 
 	public ArcaneFxRenderer(EntityRendererProvider.Context context) {
@@ -61,22 +69,29 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 			case ICE_SHARD, ICE_SPIKE, ICE_BLAST -> ICE;
 			case ICE_BLOCK, ICE_BURST -> ICE_BLOCK;
 			case FROST_FLOOR -> FROST;
+			case CRACK -> CRACK;
+			case SHADOW_POOL -> SHADOW;
+			case SHADOW_SLASH -> SHADOW_SLASH;
+			case SHADOW_BLAST -> DUSK;
+			case SPIRIT_CIRCLE -> SPIRIT_CIRCLE;
+			case SPIRIT_BLAST -> SPIRIT;
+			case GATE -> GATE;
 		};
 	}
 
 	@Override
 	public void render(ArcaneFxEntity fx, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
 		float age = fx.tickCount + partial;
-		VertexConsumer out = buffers.getBuffer(fx.kind() == ArcaneFxEntity.Kind.SPIKE
+		VertexConsumer out = buffers.getBuffer(fx.kind() == ArcaneFxEntity.Kind.SPIKE || fx.kind() == ArcaneFxEntity.Kind.GATE
 				? RenderType.entityCutoutNoCull(getTextureLocation(fx)) : RenderType.entityTranslucentEmissive(getTextureLocation(fx)));
 		pose.pushPose();
 		switch (fx.kind()) {
-			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, HOLY_CIRCLE, STORM_CIRCLE, ICE_CIRCLE -> circle(fx, age, pose, out);
+			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, HOLY_CIRCLE, STORM_CIRCLE, ICE_CIRCLE, SPIRIT_CIRCLE -> circle(fx, age, pose, out);
 			case STAR -> star(fx, age, pose, out);
-			case BLAST, FIRE_BLAST, STORM_BLAST, ICE_BLAST -> blast(fx, age, pose, out);
+			case BLAST, FIRE_BLAST, STORM_BLAST, ICE_BLAST, SHADOW_BLAST, SPIRIT_BLAST -> blast(fx, age, pose, out);
 			case SPIKE -> spike(fx, age, pose, out);
 			case DOME -> dome(fx, age, pose, out);
-			case SLASH -> slash(fx, age, pose, out);
+			case SLASH, SHADOW_SLASH -> slash(fx, age, pose, out);
 			case SUN -> sun(fx, age, pose, out);
 			case LIGHT_PILLAR -> CompanionFx.pillar(fx, age, pose, out);
 			case LOTUS -> CompanionFx.lotus(fx, age, pose, out);
@@ -89,6 +104,9 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 			case ICE_SPIKE -> CompanionFx.iceSpike(fx, age, pose, out);
 			case ICE_BLOCK -> CompanionFx.iceBlock(fx, age, pose, out);
 			case ICE_BURST -> CompanionFx.iceBurst(fx, age, pose, out);
+			case CRACK -> crack(fx, age, pose, out);
+			case SHADOW_POOL -> pool(fx, age, pose, out);
+			case GATE -> gate(fx, yaw, age, pose, buffers);
 		}
 		pose.popPose();
 		super.render(fx, yaw, partial, pose, buffers, light);
@@ -187,6 +205,91 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		}
 		pose.mulPose(Axis.YP.rotationDegrees(-age * 4));
 		box(pose, out, r * 1.25f, -r * 1.25f, r * 1.25f, 0.22f);
+	}
+
+	/** Lantai robek seketika, lalu baranya padam. */
+	private static void crack(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
+		float r = fx.size() * Mth.clamp(0.4f + age / 5, 0, 1);
+		pose.mulPose(Axis.YP.rotationDegrees(fx.getId() * 73));
+		flat(pose, out, r, 0, Mth.clamp((fx.life() - age) / 12, 0, 1));
+	}
+
+	/** Genangan yang melebar pelan dan tepinya bergeser seperti cairan. */
+	private static void pool(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
+		float grow = Mth.clamp(age / 12, 0, 1), alpha = Mth.clamp((fx.life() - age) / 8, 0, 1);
+		float r = fx.size() * grow * (2 - grow) * (1 + 0.04f * Mth.sin(age * 0.25f));
+		pose.mulPose(Axis.YP.rotationDegrees(age * 1.5f));
+		flat(pose, out, r, 0, alpha);
+		pose.mulPose(Axis.YP.rotationDegrees(40 - age * 3.5f));
+		flat(pose, out, r * 0.7f, 0.02f, alpha * 0.8f);
+	}
+
+	/** Gerbang batu menghadap yaw: naik dari lantai, dua daun pintunya terbuka keluar, pusaran roh di dalamnya. */
+	private static void gate(ArcaneFxEntity fx, float yaw, float age, PoseStack pose, MultiBufferSource buffers) {
+		float rise = Mth.clamp(age / ArcaneFxEntity.GATE_RISE_TICKS, 0, 1), sink = Mth.clamp((age - fx.life() + 12) / 12, 0, 1);
+		float open = Mth.clamp((age - ArcaneFxEntity.GATE_OPEN_TICK) / 12, 0, 1);
+		open = open * open * (3 - 2 * open);
+		pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+		pose.scale(fx.size(), fx.size(), fx.size());
+		pose.translate(0, -7 * (1 - rise * (2 - rise) + sink * sink), 0);
+
+		// Semua batu dulu, baru cahayanya: satu jenis render harus selesai sebelum yang lain dimulai.
+		VertexConsumer stone = buffers.getBuffer(RenderType.entityCutoutNoCull(GATE));
+		cuboid(pose, stone, -3.3f, -0.5f, -1.1f, 3.3f, 0.3f, 1.1f, 1);
+		cuboid(pose, stone, -3.4f, 4.7f, -0.75f, 3.4f, 5.5f, 0.75f, 1);
+		cuboid(pose, stone, -2.4f, 5.5f, -0.6f, 2.4f, 6.1f, 0.6f, 1);
+		cuboid(pose, stone, -1.1f, 6.1f, -0.45f, 1.1f, 6.8f, 0.45f, 1);
+		for (int side = -1; side <= 1; side += 2) {
+			cuboid(pose, stone, side * 2.35f - 0.6f, 0.3f, -0.6f, side * 2.35f + 0.6f, 4.7f, 0.6f, 1);
+			cuboid(pose, stone, side * 2.35f - 0.75f, 0.3f, -0.75f, side * 2.35f + 0.75f, 0.9f, 0.75f, 1);
+			cuboid(pose, stone, side * 2.35f - 0.75f, 4.1f, -0.75f, side * 2.35f + 0.75f, 4.7f, 0.75f, 1);
+			cuboid(pose, stone, side * 3.1f - 0.3f, 5.5f, -0.3f, side * 3.1f + 0.3f, 6.7f, 0.3f, 1);
+			pose.pushPose();
+			pose.translate(side * 1.75f, 0, 0.35f);
+			pose.mulPose(Axis.YP.rotationDegrees(side * 105 * open));
+			cuboid(pose, stone, Math.min(0, -side * 1.74f), 0.3f, -0.12f, Math.max(0, -side * 1.74f), 4.7f, 0.12f, 1);
+			pose.popPose();
+		}
+
+		VertexConsumer runes = buffers.getBuffer(RenderType.entityTranslucentEmissive(SPIRIT));
+		for (int side = -1; side <= 1; side += 2) {
+			for (int i = 0; i < 3; i++) {
+				float y = 1.35f + i * 0.9f, glow = Mth.clamp((age - 6 - i * 4) / 4, 0, 1);
+				cuboid(pose, runes, side * 2.35f - 0.14f, y, -0.66f, side * 2.35f + 0.14f, y + 0.5f, 0.66f, glow);
+				cuboid(pose, runes, side * 2.35f - 0.3f, y + 0.16f, -0.65f, side * 2.35f + 0.3f, y + 0.32f, 0.65f, glow);
+			}
+		}
+		cuboid(pose, runes, -0.35f, 4.85f, -0.82f, 0.35f, 5.35f, 0.82f, open);
+
+		VertexConsumer portal = buffers.getBuffer(RenderType.entityTranslucentEmissive(PORTAL));
+		PoseStack.Pose p = pose.last();
+		// Pusaran berputar per langkah 3 tick, seperti animasi tekstur Minecraft.
+		float spin = (int) (age / 3) * 0.3f, cos = Mth.cos(spin) * 0.36f, sin = Mth.sin(spin) * 0.36f;
+		float[][] corner = {{-1.75f, 4.7f}, {-1.75f, 0.3f}, {1.75f, 0.3f}, {1.75f, 4.7f}};
+		for (float[] c : corner) {
+			float u = c[0] / 1.75f, v = (c[1] - 2.5f) / 2.2f;
+			vertex(p, portal, c[0], c[1], 0, 0.5f + u * cos - v * sin, 0.5f + u * sin + v * cos, 0.95f);
+		}
+	}
+
+	/** Balok dengan tekstur yang berulang tiap 2 blok, dan sisi yang lebih gelap supaya bentuknya terbaca. */
+	private static void cuboid(PoseStack pose, VertexConsumer out, float x0, float y0, float z0, float x1, float y1, float z1, float alpha) {
+		PoseStack.Pose p = pose.last();
+		for (float z : new float[] {z0, z1}) {
+			shaded(p, out, 0.88f, alpha, new float[][] {{x0, y1, z, x0, -y1}, {x0, y0, z, x0, -y0}, {x1, y0, z, x1, -y0}, {x1, y1, z, x1, -y1}});
+		}
+		for (float x : new float[] {x0, x1}) {
+			shaded(p, out, 0.66f, alpha, new float[][] {{x, y1, z0, z0, -y1}, {x, y0, z0, z0, -y0}, {x, y0, z1, z1, -y0}, {x, y1, z1, z1, -y1}});
+		}
+		shaded(p, out, 1, alpha, new float[][] {{x0, y1, z0, x0, z0}, {x0, y1, z1, x0, z1}, {x1, y1, z1, x1, z1}, {x1, y1, z0, x1, z0}});
+		shaded(p, out, 0.5f, alpha, new float[][] {{x0, y0, z0, x0, z0}, {x0, y0, z1, x0, z1}, {x1, y0, z1, x1, z1}, {x1, y0, z0, x1, z0}});
+	}
+
+	private static void shaded(PoseStack.Pose pose, VertexConsumer out, float shade, float alpha, float[][] corners) {
+		for (float[] c : corners) {
+			out.addVertex(pose, c[0], c[1], c[2]).setColor(shade, shade, shade, alpha).setUv(c[3] / 2, c[4] / 2).setOverlay(OverlayTexture.NO_OVERLAY)
+					.setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+		}
 	}
 
 	private static void flat(PoseStack pose, VertexConsumer out, float r, float y, float alpha) {

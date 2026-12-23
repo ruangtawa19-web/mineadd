@@ -25,6 +25,8 @@ final class Stage {
 	final ServerLevel level;
 	final LivingEntity caster, target;
 	final Vec3 ground, facing;
+	/** Titik pandang sudut lebar digeser sejauh ini dari sasaran, kalau ada hal penting di sampingnya. */
+	Vec3 lookOffset = Vec3.ZERO;
 	private final List<Showcase.Step> steps = new ArrayList<>();
 
 	private Stage(ServerLevel level, LivingEntity caster, LivingEntity target) {
@@ -71,7 +73,7 @@ final class Stage {
 	boolean play(String name, int length, int finale, int flash, double near, double rise) {
 		Vec3 face = caster.getEyePosition(), body = target.getBoundingBox().getCenter();
 		Vec3 closeUp = portrait(face), pushIn = face.add(closeUp.subtract(face).scale(0.72)).add(0, 0.15, 0);
-		Vec3 wide = body.add(widest(body).subtract(body).scale(near)), look = body.add(0, rise, 0);
+		Vec3 wide = body.add(widest(body).subtract(body).scale(near)), look = body.add(lookOffset).add(0, rise, 0);
 		Vec3 low = clear(target, body, body.add(wide.subtract(body).multiply(0.75, 0.25, 0.75)));
 		Vec3 chest = face.add(0, -0.25, 0);
 		return Showcase.start(level, ground, new Showcase.Script(new CutscenePayload(length, caster.getDisplayName(),

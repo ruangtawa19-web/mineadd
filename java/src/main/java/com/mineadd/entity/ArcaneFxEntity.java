@@ -19,7 +19,8 @@ public class ArcaneFxEntity extends Entity {
 	public enum Kind { CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, STAR, BLAST, FIRE_BLAST, SPIKE, DOME, SLASH, SUN,
 		HOLY_CIRCLE, LOTUS, LIGHT_PILLAR,
 		STORM_CIRCLE, STORM_CLOUD, STORM_BLAST, ARROW_RAIN, LIGHTNING, BOLT_ARROW,
-		ICE_CIRCLE, ICE_SHARD, FROST_FLOOR, ICE_SPIKE, ICE_BLOCK, ICE_BURST, ICE_BLAST }
+		ICE_CIRCLE, ICE_SHARD, FROST_FLOOR, ICE_SPIKE, ICE_BLOCK, ICE_BURST, ICE_BLAST,
+		CRACK, SHADOW_POOL, SHADOW_SLASH, SHADOW_BLAST, SPIRIT_CIRCLE, SPIRIT_BLAST, GATE }
 
 	/** Lama bintang jatuh dari langit sampai menyentuh tanah. */
 	public static final int STAR_FALL_TICKS = 8;
@@ -29,6 +30,8 @@ public class ArcaneFxEntity extends Entity {
 
 	/** Awan badai melayang setinggi ini di atas sasaran. */
 	public static final float STORM_HEIGHT = 7.5f;
+	/** Gerbang naik dari lantai, lalu daunnya terbuka mulai tick ini. */
+	public static final int GATE_RISE_TICKS = 14, GATE_OPEN_TICK = 18;
 
 	private static final EntityDataAccessor<Integer> KIND =
 			SynchedEntityData.defineId(ArcaneFxEntity.class, EntityDataSerializers.INT);
@@ -53,6 +56,10 @@ public class ArcaneFxEntity extends Entity {
 		Vec3 path = to.subtract(from);
 		return spawn(level, kind, from, (float) path.length(), life, (float) Math.toDegrees(Math.atan2(-path.x, path.z)),
 				(float) -Math.toDegrees(Math.atan2(path.y, path.horizontalDistance())));
+	}
+
+	public static ArcaneFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, float size, int life, float yaw) {
+		return spawn(level, kind, pos, size, life, yaw, 0);
 	}
 
 	private static ArcaneFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, float size, int life, float yaw, float pitch) {
