@@ -1,5 +1,6 @@
 """Gravewarden: penjaga makam bungkuk, zirah besi berkarat, api jiwa di balik rusuk, peti mati di punggung, palu batu nisan."""
 from ashfox import Model
+from gerak import frames, hold, sway
 
 m = Model("gravewarden", {
 	"ink": "(#17141d, #241f2b, #343040)",
@@ -158,15 +159,6 @@ m.cube("maul", (7.6, 20, -31.4), (9, 1, 7), "iron")
 m.cube("maul", (10.5, 15.5, -31.4), (3, 3, 1), "soul")
 m.cube("maul", (11.5, 11.5, -31.4), (1, 4, 1), "soul")
 
-E_ = "ease_in_out"
-hold = lambda v: [(0, v, "linear")]
-
-
-def sway(seconds, base, amp, phase=0.0, steps=8):
-	import math
-	return [(round(seconds * i / steps, 3), tuple(b + a * math.sin(2 * math.pi * (i / steps + phase)) for b, a in zip(base, amp)), "linear") for i in range(steps + 1)]
-
-
 # Badan condong ke depan, palu bertumpu di tanah
 STANCE = {"waist": (9, 0, 0), "chest": (10, 0, 0), "head": (-12, 0, 0), "r_arm": (-16, -6, 10), "r_elbow": (-24, 0, 0), "r_hand": (0, 0, 0),
 	"l_arm": (4, 0, -9), "l_elbow": (-26, 0, 0), "maul": (46, 0, 0), "r_leg": (-10, -8, 0), "r_knee": (12, 0, 0), "r_foot": (-2, 0, 0),
@@ -179,7 +171,7 @@ m.motion("idle", 4, {b: sway(4, STANCE.get(b, (0, 0, 0)), *IDLE.get(b, ((0, 0, 0
 # Jalan berat 1,6 detik; palu dipikul di bahu kanan
 W = 1.6
 m.motion("walk", W, {
-	"hips.position": sway(W, (0, -1, 0), (0, 0, 0)) and [(round(W * i / 8, 3), (0, [-1.6, -.8, 0, -.8][i % 4], 0), "linear") for i in range(9)],
+	"hips.position": [(round(W * i / 8, 3), (0, [-1.6, -.8, 0, -.8][i % 4], 0), "linear") for i in range(9)],
 	"hips": sway(W, (0, 0, 0), (0, 5, 3)),
 	"waist": hold((10, 0, 0)), "chest": sway(W, (10, 0, 0), (0, -8, -2)), "head": sway(W, (-14, 0, 0), (0, 4, 0)), "jaw": sway(W, (5, 0, 0), (3, 0, 0), .2),
 	"coffin": sway(W, (1, 0, 0), (2, 0, 3), .15),
@@ -193,10 +185,8 @@ m.motion("walk", W, {
 })
 
 
-def act(name, seconds, frames, loop="once"):
-	"""frames: [(detik, kurva, {tulang: sudut})]; tulang yang tidak disebut kembali ke sikap berdiri."""
-	bones = sorted({b for _, _, pose in frames for b in pose} | set(STANCE))
-	m.motion(name, seconds, {b: [(t, pose.get(b, STANCE.get(b, (0, 0, 0))), c) for t, c, pose in frames] for b in bones}, loop)
+def act(name, seconds, poses, loop="once"):
+	m.motion(name, seconds, frames(STANCE, poses), loop)
 
 
 # Ayunan mendatar: tarik ke kanan, sapu ke kiri (kena di 0,55 detik)

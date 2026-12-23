@@ -65,6 +65,21 @@ public final class DungeonLayout {
 				pillar(level, origin, x, z, ARENA.maxY() - 1, Blocks.POLISHED_BLACKSTONE);
 			}
 		}
+		// Api jiwa di tepi arena dan lentera berantai di atasnya, supaya bosnya kelihatan jelas.
+		for (int x : new int[] {27, 36, 45}) {
+			for (int z : new int[] {-12, 12}) {
+				set(level, origin.offset(x, 0, z), Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
+				set(level, origin.offset(x, 1, z), Blocks.SOUL_CAMPFIRE.defaultBlockState());
+			}
+		}
+		for (int x : new int[] {33, 39}) {
+			for (int z : new int[] {-4, 4}) {
+				for (int y = ARENA.maxY() - 1; y > 8; y--) {
+					set(level, origin.offset(x, y, z), Blocks.CHAIN.defaultBlockState());
+				}
+				lantern(level, origin, x, 8, z, Blocks.LANTERN);
+			}
+		}
 		for (int z : new int[] {-3, 3}) {
 			lantern(level, origin, 53, TREASURE.maxY() - 1, z, Blocks.LANTERN);
 		}

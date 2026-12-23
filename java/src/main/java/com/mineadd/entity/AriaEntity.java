@@ -7,7 +7,6 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,9 +20,25 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-/** Aria, penyihir bintang. Mengikuti pemain terdekat dan menembak monster dari jauh. */
-public class AriaEntity extends PathfinderMob {
+/** Aria, penyihir bintang. Mengikuti pemain terdekat dan menembak monster dari jauh. Modelnya dari java/models. */
+public class AriaEntity extends PathfinderMob implements GeoEntity {
+	private static final String ACTION = "action", CAST = "cast", STARFALL = "starfall";
+	/** Tick saat tongkat menusuk ke depan di animasi. */
+	private static final int CAST_HIT = 6;
+
+	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+	private LivingEntity castTarget;
+	private int castTick;
 	private int skillCooldown = Balance.ARIA_SKILL_INTERVAL / 2;
 
 	public AriaEntity(EntityType<? extends AriaEntity> type, Level level) {
@@ -52,6 +67,9 @@ public class AriaEntity extends PathfinderMob {
 		if (tickCount % 20 == 0) {
 			heal(1);
 		}
+		if (castTarget != null && level() instanceof ServerLevel server) {
+			tickCast(server);
+		}
 		if (skillCooldown > 0) {
 			skillCooldown--;
 		} else if (castSparkLance()) {
@@ -67,15 +85,56 @@ public class AriaEntity extends PathfinderMob {
 						getBoundingBox().inflate(Balance.ARIA_SKILL_RANGE),
 						e -> e instanceof Enemy && e.isAlive() && hasLineOfSight(e)).stream()
 				.min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
-		if (target == null || !(level() instanceof ServerLevel server)) {
+		if (target == null) {
 			return false;
 		}
-		lookAt(target, 180, 180);
-		swing(InteractionHand.MAIN_HAND);
-		Fx.line(server, getEyePosition(), target.getBoundingBox().getCenter());
-		Fx.sound(server, position(), SoundEvents.EVOKER_CAST_SPELL, 1, 1.4f);
-		target.hurt(damageSources().indirectMagic(this, this), Balance.ARIA_SKILL_DAMAGE);
+		castTarget = target;
+		castTick = CAST_HIT;
+		triggerAnim(ACTION, CAST);
 		return true;
+	}
+
+	private void tickCast(ServerLevel server) {
+		lookAt(castTarget, 180, 180);
+		yBodyRot = getYRot();
+		if (--castTick > 0) {
+			return;
+		}
+		if (castTarget.isAlive() && castTarget.level() == server) {
+			// Ujung tongkat: di depan dada, sedikit ke kanan.
+			Vec3 front = Vec3.directionFromRotation(0, getYRot());
+			Vec3 tip = position().add(front.scale(1.9)).add(-front.z * 0.3, 1.2, front.x * 0.3);
+			Fx.line(server, tip, castTarget.getBoundingBox().getCenter());
+			Fx.sound(server, position(), SoundEvents.EVOKER_CAST_SPELL, 1, 1.4f);
+			castTarget.hurt(damageSources().indirectMagic(this, this), Balance.ARIA_SKILL_DAMAGE);
+		}
+		castTarget = null;
+	}
+
+	public void playStarfall() {
+		castTarget = null;
+		triggerAnim(ACTION, STARFALL);
+	}
+
+	@Override
+	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		RawAnimation idle = RawAnimation.begin().thenLoop("idle"), walk = RawAnimation.begin().thenLoop("walk");
+		controllers.add(new AnimationController<>(this, "move", 4, state ->
+				state.setAndContinue(state.getLimbSwingAmount() > 0.05f ? walk : idle)));
+		controllers.add(new AnimationController<>(this, ACTION, 2, state -> PlayState.STOP)
+				.triggerableAnim(CAST, RawAnimation.begin().thenPlay(CAST))
+				.triggerableAnim(STARFALL, RawAnimation.begin().thenPlay(STARFALL)));
+	}
+
+	@Override
+	public AnimatableInstanceCache getAnimatableInstanceCache() {
+		return animationCache;
+	}
+
+	/** Topi dan tongkat keluar dari hitbox. */
+	@Override
+	public AABB getBoundingBoxForCulling() {
+		return super.getBoundingBoxForCulling().inflate(1.5);
 	}
 
 	/** Selama ultimate Aria diam di tempat, supaya tidak keluar dari kamera. */

@@ -3,6 +3,7 @@ package com.mineadd.showcase;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
+import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.CutscenePayload.Fade;
@@ -95,7 +96,12 @@ public final class AriaStarfall {
 
 	private static List<Showcase.Step> steps(ServerLevel level, LivingEntity caster, Vec3 ground) {
 		List<Showcase.Step> steps = new ArrayList<>();
-		steps.add(new Showcase.Step(0, () -> clearStage(level, caster)));
+		steps.add(new Showcase.Step(0, () -> {
+			clearStage(level, caster);
+			if (caster instanceof AriaEntity aria) {
+				aria.playStarfall();
+			}
+		}));
 		steps.add(new Showcase.Step(6, () -> {
 			Fx.sound(level, caster.position(), SoundEvents.BEACON_ACTIVATE, 2, 1);
 			Fx.sound(level, caster.position(), SoundEvents.EVOKER_PREPARE_SUMMON, 2, 1);

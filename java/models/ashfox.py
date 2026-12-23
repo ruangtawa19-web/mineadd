@@ -17,8 +17,8 @@ def vec(v, unit):
 
 
 class Model:
-	def __init__(self, name, palette, materials):
-		self.name, self.palette, self.materials = name, palette, materials
+	def __init__(self, name, palette, materials, stamps=()):
+		self.name, self.palette, self.materials, self.stamps = name, palette, materials, stamps
 		self.joints, self.cubes, self.motions = {}, [], {}
 
 	def joint(self, name, at, parent=None, extra=""):
@@ -55,8 +55,8 @@ class Model:
 		skin = [f"style {m} {{ {self.materials[m]} }}" for m in used]
 		skin += ["export surface Skin {", "  material = opaque;", "  texture atlas {",
 				"    density = 1; render_mode = emissive; tone voxel; background = ink; background_alpha = 255;", "    palette {"]
-		skin += [f"      {k} = {v};" for k, v in self.palette.items()] + ["    }"]
-		skin += [f"    chart c{i} : {c[3]} {{ paint_key = {n}_{i}; }}" for i, c in enumerate(self.cubes)]
+		skin += [f"      {k} = {v};" for k, v in self.palette.items()] + ["    }", *self.stamps]
+		skin += [f"    chart c{i} : {c[3]} {{ paint_key = {n}_{i}; {c[-1].get('chart', '')} }}" for i, c in enumerate(self.cubes)]
 		files["kulit"] = skin + ["  }", "}"]
 
 		for k, (seconds, tracks, loop) in self.motions.items():
@@ -80,7 +80,7 @@ class Model:
 					line += f" pivot = {vec(pivot or [a + s / 2 for a, s in zip(at, size)], 'u')}; rotate = {vec(rotate, 'deg')};"
 				if mirror:
 					line += f" mirror_x = c{i}m;"
-				body.append(line + "".join(f" {k} = {v};" for k, v in more.items()) + " }")
+				body.append(line + "".join(f" {k} = {v};" for k, v in more.items() if k != "chart") + " }")
 			for child, (_, parent, _) in self.joints.items():
 				if parent == j:
 					bone(child, pad + " ")
