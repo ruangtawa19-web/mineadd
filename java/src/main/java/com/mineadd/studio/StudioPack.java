@@ -3,6 +3,7 @@ package com.mineadd.studio;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayInputStream;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -31,6 +32,7 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.world.flag.FeatureFlagSet;
 
 /**
@@ -39,6 +41,7 @@ import net.minecraft.world.flag.FeatureFlagSet;
  */
 public final class StudioPack implements PackResources {
 	private static final Pattern CONTENT = Pattern.compile("(.*?)data/([^/]+)/mineadd/content\\.json");
+	private static final int FORMAT = 1;
 	private static final long MAX_JSON = 32L * 1024 * 1024;
 
 	private final PackLocationInfo info;
@@ -52,9 +55,35 @@ public final class StudioPack implements PackResources {
 				PackSource.BUILT_IN, Optional.empty());
 	}
 
+	/** Paket beserta file .zip-nya. Menutupnya membuat isi paket tidak bisa dibaca lagi. */
+	public record Opened(StudioPack pack, Closeable source) implements Closeable {
+		@Override
+		public void close() throws IOException {
+			source.close();
+		}
+	}
+
 	/** @throws IOException kalau bukan paket Studio atau tidak terbaca; pesannya untuk pemain. */
-	public static StudioPack open(Path path) throws IOException {
-		Map<String, IoSupplier<InputStream>> raw = Files.isDirectory(path) ? readFolder(path) : readZip(path);
+	public static Opened open(Path path) throws IOException {
+		String name = path.getFileName().toString();
+		if (Files.isDirectory(path)) {
+			return new Opened(index(name, readFolder(path)), () -> { });
+		}
+		ZipFile zip;
+		try {
+			zip = new ZipFile(path.toFile());
+		} catch (ZipException e) {
+			throw new IOException("bukan file .zip yang utuh, coba unduh ulang dari Studio", e);
+		}
+		try {
+			return new Opened(index(name, readZip(zip)), zip);
+		} catch (IOException | RuntimeException e) {
+			zip.close();
+			throw e;
+		}
+	}
+
+	private static StudioPack index(String fileName, Map<String, IoSupplier<InputStream>> raw) throws IOException {
 		String prefix = null;
 		String namespace = null;
 		for (String name : raw.keySet()) {
@@ -74,7 +103,7 @@ public final class StudioPack implements PackResources {
 		if (!ResourceLocation.isValidNamespace(namespace) || namespace.equals(ResourceLocation.DEFAULT_NAMESPACE)) {
 			throw new IOException("namespace \"" + namespace + "\" tidak boleh dipakai");
 		}
-		StudioPack pack = new StudioPack(path.getFileName().toString(), namespace);
+		StudioPack pack = new StudioPack(fileName, namespace);
 		for (var e : raw.entrySet()) {
 			if (e.getKey().startsWith(prefix)) {
 				String name = e.getKey().substring(prefix.length());
@@ -95,18 +124,21 @@ public final class StudioPack implements PackResources {
 		return out;
 	}
 
-	private static Map<String, IoSupplier<InputStream>> readZip(Path path) throws IOException {
+	private static Map<String, IoSupplier<InputStream>> readZip(ZipFile zip) {
 		Map<String, IoSupplier<InputStream>> out = new TreeMap<>();
-		// Sengaja dibiarkan terbuka selama game berjalan: isinya dibaca ulang tiap resource dimuat.
-		ZipFile zip;
-		try {
-			zip = new ZipFile(path.toFile());
-		} catch (ZipException e) {
-			throw new IOException("bukan file .zip yang utuh, coba unduh ulang dari Studio", e);
-		}
 		zip.stream().filter(e -> !e.isDirectory()).forEach((ZipEntry e) ->
 				out.put(e.getName().replace('\\', '/'), () -> zip.getInputStream(e)));
 		return out;
+	}
+
+	/** Isi content.json. @throws IOException kalau formatnya lebih baru dari mod ini */
+	public JsonObject content() throws IOException {
+		JsonObject content = json("data/" + namespace + "/mineadd/content.json");
+		int format = GsonHelper.getAsInt(content, "format", 0);
+		if (format != FORMAT) {
+			throw new IOException("format paket " + format + " belum didukung, perbarui mod Mineadd");
+		}
+		return content;
 	}
 
 	public String namespace() {

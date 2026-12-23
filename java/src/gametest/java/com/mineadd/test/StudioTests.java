@@ -1,7 +1,11 @@
 package com.mineadd.test;
 
 import com.mineadd.studio.StudioContent;
+import com.mineadd.studio.StudioInstaller;
 import com.mineadd.studio.StudioMob;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -97,6 +101,22 @@ public class StudioTests implements FabricGameTest {
 				.anyMatch(s -> s.type == wolf), "tidak muncul di plains");
 		helper.assertFalse(biomes.getOrThrow(Biomes.NETHER_WASTES).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
 				.anyMatch(s -> s.type == wolf), "tidak boleh muncul di nether");
+		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void droppedPackReplacesOldOne(GameTestHelper helper) throws IOException {
+		Path source = StudioContent.folder().resolve("tes-studio.zip");
+		Path folder = Files.createTempDirectory("mineadd-studio");
+		Files.copy(source, folder.resolve("versi-lama.zip"));
+		StudioInstaller.Info info = StudioInstaller.inspect(source);
+		helper.assertTrue(info.items() == 3 && info.mobs() == 3 && info.namespace().equals("tesstudio"), "info salah: " + info);
+		StudioInstaller.stage(folder, info);
+		helper.assertTrue(Files.exists(folder.resolve("versi-lama.zip")), "paket lama baru boleh pindah saat game dibuka lagi");
+		StudioInstaller.applyStaged(folder);
+		helper.assertTrue(Files.exists(folder.resolve("studio-tesstudio.zip")), "paket baru tidak terpasang");
+		helper.assertTrue(Files.notExists(folder.resolve("versi-lama.zip"))
+				&& Files.exists(folder.resolve(".lama/versi-lama.zip")), "paket lama harus pindah ke .lama");
 		helper.succeed();
 	}
 

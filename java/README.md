@@ -13,7 +13,7 @@ Model Aria dan Gravewarden masih sementara (model pemain).
 ## Paket dari Mineadd Studio
 
 1. Di Studio, tekan **Unduh paket Java (.zip)**.
-2. Taruh file itu, tanpa diekstrak, di folder `mineadd-studio` di dalam folder game (sejajar dengan `mods`). Mod membuat folder ini saat pertama kali dijalankan.
+2. Seret file itu ke jendela Minecraft yang sedang terbuka, atau pakai aplikasi Windows. Cara manual: taruh file itu, tanpa diekstrak, di folder `mineadd-studio` di dalam folder game (sejajar dengan `mods`). Mod membuat folder ini saat pertama kali dijalankan.
 3. Tutup lalu buka lagi game-nya. Item dan telur spawn ada di tab Creative **Mineadd Studio**.
 
 Yang sudah dibaca: item, makanan, resep vanilla, drop, statistik mob, spawn alami, model dan animasi 3D, tekstur menyala, boss bar.
@@ -25,7 +25,9 @@ Yang belum: sihir mob, resep grid 5x5/7x7, partikel, suara, NPC, dan efek tongka
 
 ## Pasang
 
-Butuh Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 1.21.1, Java 21. GeckoLib sudah ada di dalam jar. Taruh `mineadd-fabric-1.21.1-*.jar` dan Fabric API di folder `mods`.
+**Windows:** jalankan `Mineadd.exe`, klik **Pasang**, lalu **Main**. Aplikasi ini memasang Fabric, Fabric API, dan mod ke folder game terpisah (`%appdata%\.mineadd`), lalu menambah profil "Mineadd" di Minecraft Launcher. Paket Studio di folder Unduhan muncul di sana dan dipasang dengan satu klik.
+
+**Manual:** pasang Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 1.21.1, Java 21, lalu taruh `mineadd-fabric-1.21.1-*.jar` dan Fabric API di folder `mods`. GeckoLib sudah ada di dalam jar.
 
 Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, atau rakit dari 1 Amethyst Shard di atas 2 Stick.
 
@@ -34,6 +36,7 @@ Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, ata
 | Perintah | Fungsi |
 |---|---|
 | `./gradlew build` | Jar ada di `build/libs/` |
+| `./launcher/build.sh` | Membuat `Mineadd.exe` setelah `build` |
 | `./gradlew runClient` | Buka game dengan mod |
 | `./gradlew runGametest` | Tes logika di server |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |

@@ -32,6 +32,18 @@ jobs:
         with:
           name: mineadd-jar
           path: java/build/libs/*.jar
+      - name: Buat aplikasi Windows
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends mono-mcs mono-runtime python3-pil libmono-system-windows-forms4.0-cil libmono-system-web-extensions4.0-cil libmono-system-io-compression4.0-cil libmono-system-io-compression-filesystem4.0-cil
+          ./launcher/build.sh
+          cp src/gametest/studio/tes-studio.zip build/launcher/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aplikasi-windows
+          path: |
+            java/build/launcher/*.exe
+            java/build/launcher/tes-studio.zip
       - name: Tes logika di server
         run: |
           mkdir -p build/gametest && echo "eula=true" > build/gametest/eula.txt
@@ -52,3 +64,25 @@ jobs:
             java/build/autopilot/crash-reports/
             java/build/gametest/junit.xml
             java/build/gametest/logs/latest.log
+
+  windows:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aplikasi-windows
+      - name: Tes pemasangan di Windows
+        run: .\Tests.exe tes-studio.zip
+      - name: Buka jendelanya
+        run: |
+          $app = Start-Process .\Mineadd.exe -PassThru
+          Start-Sleep 8
+          $app.Refresh()
+          if ($app.HasExited -or $app.MainWindowTitle -ne "Mineadd") { throw "Jendela tidak terbuka: '$($app.MainWindowTitle)'" }
+          Stop-Process $app

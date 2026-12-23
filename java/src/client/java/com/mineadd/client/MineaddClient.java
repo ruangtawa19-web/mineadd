@@ -8,6 +8,7 @@ import com.mineadd.client.render.AriaRenderer;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
+import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.registry.ModEntities;
@@ -29,6 +30,7 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.ARIA, AriaRenderer::new);
 		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
+		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		ParticleFactoryRegistry.getInstance().register(ModParticles.ARCANE, ArcaneParticle.Provider::new);
 

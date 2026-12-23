@@ -6,12 +6,21 @@ import com.mineadd.dungeon.DungeonRun;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.registry.ModItems;
+import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.StudioMob;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -76,6 +85,10 @@ public class Autopilot implements ClientModInitializer {
 	private void run(Minecraft mc) {
 		switch (step) {
 			case 0 -> {
+				if (mc.screen instanceof TitleScreen && lastShot == -1) {
+					lastShot = 0;
+					shot(mc, "00-menu-utama");
+				}
 				if (mc.screen instanceof TitleScreen || mc.screen != null && mc.level == null && total > 200) {
 					mc.options.pauseOnLostFocus = false;
 					mc.options.renderDistance().set(6);
@@ -221,8 +234,49 @@ public class Autopilot implements ClientModInitializer {
 				mc.setScreen(null);
 				next(5);
 			}
+			case 17 -> {
+				mc.setScreen(new StudioScreen(null));
+				next(10);
+			}
+			case 18 -> {
+				shot(mc, "12-layar-studio");
+				drop(mc, StudioContent.folder().resolve("tes-studio.zip"));
+				next(25);
+			}
+			case 19 -> {
+				shot(mc, "13-konfirmasi-pasang");
+				if (!(mc.screen instanceof ConfirmScreen)) {
+					finish(mc, "konfirmasi pasang paket tidak muncul");
+					return;
+				}
+				pressFirstButton(mc);
+				next(25);
+			}
+			case 20 -> {
+				shot(mc, "14-paket-siap");
+				if (!Files.exists(StudioContent.folder().resolve(".baru/studio-tesstudio.zip"))) {
+					finish(mc, "paket yang diseret tidak tersalin");
+					return;
+				}
+				next(5);
+			}
 			default -> finish(mc, null);
 		}
+	}
+
+	/** Meniru file yang diseret dari Explorer, lewat jalur yang sama dengan milik Minecraft. */
+	private static void drop(Minecraft mc, Path file) {
+		try {
+			Method onDrop = MouseHandler.class.getDeclaredMethod("onDrop", long.class, List.class, int.class);
+			onDrop.setAccessible(true);
+			onDrop.invoke(mc.mouseHandler, mc.getWindow().getWindow(), List.of(file), 0);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static void pressFirstButton(Minecraft mc) {
+		mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).findFirst().orElseThrow().onPress();
 	}
 
 	private static Mob studioMob(ServerPlayer p, String id, double x, double z, boolean ai) {

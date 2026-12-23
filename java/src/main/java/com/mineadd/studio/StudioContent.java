@@ -14,7 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Stream;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -48,12 +47,12 @@ import net.minecraft.world.item.SpawnEggItem;
  */
 public final class StudioContent {
 	public static final String FOLDER = "mineadd-studio";
-	private static final int FORMAT = 1;
 	private static final int MAX_CHAT_LINES = 5;
 
 	private static final List<StudioPack> PACKS = new ArrayList<>();
 	private static final Map<EntityType<?>, StudioMobDef> MOBS = new LinkedHashMap<>();
 	private static final List<Item> TAB_ITEMS = new ArrayList<>();
+	private static final List<String> LOADED = new ArrayList<>();
 	private static final List<String> PROBLEMS = new ArrayList<>();
 
 	private StudioContent() {}
@@ -66,6 +65,15 @@ public final class StudioContent {
 		return Collections.unmodifiableMap(MOBS);
 	}
 
+	public static Path folder() {
+		return FabricLoader.getInstance().getGameDir().resolve(FOLDER);
+	}
+
+	/** Ringkasan tiap paket yang terpasang, untuk ditampilkan. */
+	public static List<String> loaded() {
+		return Collections.unmodifiableList(LOADED);
+	}
+
 	public static List<String> problems() {
 		return Collections.unmodifiableList(PROBLEMS);
 	}
@@ -75,14 +83,16 @@ public final class StudioContent {
 	}
 
 	public static void register() {
-		Path folder = FabricLoader.getInstance().getGameDir().resolve(FOLDER);
+		Path folder = folder();
 		List<Path> found = List.of();
 		try {
 			Files.createDirectories(folder);
-			try (Stream<Path> list = Files.list(folder)) {
-				found = list.filter(p -> Files.isDirectory(p) || p.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip"))
-						.sorted().toList();
+			try {
+				StudioInstaller.applyStaged(folder);
+			} catch (IOException e) {
+				problem(FOLDER, "paket baru gagal dipasang: " + e.getMessage());
 			}
+			found = StudioInstaller.packs(folder);
 		} catch (IOException e) {
 			problem(FOLDER, "folder tidak bisa dibaca: " + e.getMessage());
 		}
@@ -93,7 +103,8 @@ public final class StudioContent {
 		for (Path path : found) {
 			String name = path.getFileName().toString();
 			try {
-				load(name, StudioPack.open(path));
+				// Sengaja tidak ditutup: isinya dibaca ulang tiap resource dimuat selama game berjalan.
+				load(name, StudioPack.open(path).pack());
 			} catch (IOException | RuntimeException e) {
 				problem(name, e.getMessage());
 			}
@@ -119,11 +130,7 @@ public final class StudioContent {
 	}
 
 	private static void load(String name, StudioPack pack) throws IOException {
-		JsonObject content = pack.json("data/" + pack.namespace() + "/mineadd/content.json");
-		int format = GsonHelper.getAsInt(content, "format", 0);
-		if (format != FORMAT) {
-			throw new IOException("format paket " + format + " belum didukung, perbarui mod Mineadd");
-		}
+		JsonObject content = pack.content();
 		PACKS.add(pack);
 		int items = 0;
 		int mobs = 0;
@@ -133,6 +140,7 @@ public final class StudioContent {
 		for (JsonElement e : GsonHelper.getAsJsonArray(content, "mobs", new JsonArray())) {
 			mobs += entry(name, pack, e, (id, o, p) -> mob(name, id, o, p));
 		}
+		LOADED.add(name + ": " + items + " item, " + mobs + " mob");
 		Mineadd.LOG.info("Paket Studio \"{}\": {} item, {} mob", name, items, mobs);
 	}
 
