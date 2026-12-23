@@ -22,7 +22,9 @@ public final class DungeonHud {
 	private static final ResourceLocation HEALTH = Mineadd.id("bar_health");
 	private static final ResourceLocation MONSTER = Mineadd.id("bar_monster");
 	private static final int GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8;
-	private static final int ROW = 24, BAR = 64;
+	private static final int ROW = 24, BAR = 64, COLUMN = 98;
+	/** Tanpa nama, potret dengan bar nyawa di bawahnya, untuk layar yang tidak muat. */
+	private static final int SMALL_ROW = 30, SMALL_COLUMN = 26;
 	/** Huruf per tick, dan lama kalimat bertahan setelah selesai ditulis. */
 	private static final float TYPING = 1.6f;
 	private static final int TALK_HOLD = 70;
@@ -90,30 +92,39 @@ public final class DungeonHud {
 		}
 	}
 
-	private static void bar(GuiGraphics g, ResourceLocation fill, int x, int y, float amount) {
-		g.fill(x - 1, y - 1, x + BAR + 1, y + 6, 0xFF0B0C12);
-		g.fill(x, y, x + BAR, y + 5, 0xFF262A39);
-		int width = Mth.ceil(BAR * Mth.clamp(amount, 0, 1));
+	private static void bar(GuiGraphics g, ResourceLocation fill, int x, int y, int length, float amount) {
+		g.fill(x - 1, y - 1, x + length + 1, y + 6, 0xFF0B0C12);
+		g.fill(x, y, x + length, y + 5, 0xFF262A39);
+		int width = Mth.ceil(length * Mth.clamp(amount, 0, 1));
 		if (width > 0) {
 			g.blitSprite(fill, BAR, 5, 0, 0, x, y, width, 5);
 		}
 	}
 
 	private static void renderParty(GuiGraphics g, Font font) {
-		int perColumn = Math.max(1, (g.guiHeight() - 90) / ROW);
+		int size = hud.party().size(), perColumn = Math.max(1, (g.guiHeight() - 90) / ROW);
+		// Bar bos ada di tengah atas, jadi daftar tim tidak boleh sampai ke sana
+		boolean small = 5 + Mth.positiveCeilDiv(size, perColumn) * COLUMN > (g.guiWidth() - BossBarView.WIDTH) / 2;
+		if (small) {
+			perColumn = Math.max(1, (g.guiHeight() - 90) / SMALL_ROW);
+		}
 		for (int i = 0; i < hud.party().size(); i++) {
 			HudPayload.Member m = hud.party().get(i);
 			boolean down = m.back() > 0;
-			int x = 5 + i / perColumn * 98;
-			int y = 5 + i % perColumn * ROW;
+			int x = 5 + i / perColumn * (small ? SMALL_COLUMN : COLUMN);
+			int y = 5 + i % perColumn * (small ? SMALL_ROW : ROW);
 			g.blitSprite(down ? PANEL_DOWN : PANEL_SMALL, x, y, 22, 22);
 			g.blitSprite(Mineadd.id("portrait/" + m.id()), x + 3, y + 3, 16, 16);
 			if (down) {
 				g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
 				g.drawCenteredString(font, String.valueOf(m.back()), x + 11, y + 7, 0xFFFFFFFF);
 			}
+			if (small) {
+				bar(g, HEALTH, x + 1, y + 22, 20, m.health());
+				continue;
+			}
 			Fonts.outlined(g, font, Fonts.name(m.name()), x + 26, y + 11, down ? DIM : TEXT);
-			bar(g, HEALTH, x + 27, y + 15, m.health());
+			bar(g, HEALTH, x + 27, y + 15, BAR, m.health());
 		}
 	}
 
@@ -122,18 +133,19 @@ public final class DungeonHud {
 		boolean waves = hud.nextWave() >= 0;
 		int width = Math.max(font.width(goal) + 20, 118);
 		int x = g.guiWidth() - width - 5;
-		g.blitSprite(PANEL, x, 5, width, waves ? 46 : 22);
-		Fonts.outlined(g, font, goal, x + 10, 20, GOLD);
+		int y = x < (g.guiWidth() + BossBarView.WIDTH) / 2 + 4 ? BossBarView.bottom() : 5;
+		g.blitSprite(PANEL, x, y, width, waves ? 46 : 22);
+		Fonts.outlined(g, font, goal, x + 10, y + 15, GOLD);
 		if (!waves) {
 			return;
 		}
 		int right = x + width - 9;
 		String time = String.format("%d:%02d", hud.nextWave() / 60, hud.nextWave() % 60);
-		g.drawString(font, Component.translatable("mineadd.hud.wave"), x + 10, 24, DIM, true);
-		g.drawString(font, time, right - font.width(time), 24, hud.nextWave() <= 10 ? 0xFFF4715C : TEXT, true);
-		bar(g, MONSTER, x + 11, 37, hud.monsters() / (float) hud.maxMonsters());
+		g.drawString(font, Component.translatable("mineadd.hud.wave"), x + 10, y + 19, DIM, true);
+		g.drawString(font, time, right - font.width(time), y + 19, hud.nextWave() <= 10 ? 0xFFF4715C : TEXT, true);
+		bar(g, MONSTER, x + 11, y + 32, BAR, hud.monsters() / (float) hud.maxMonsters());
 		String count = hud.monsters() + "/" + hud.maxMonsters();
-		g.drawString(font, count, right - font.width(count), 36, TEXT, true);
+		g.drawString(font, count, right - font.width(count), y + 31, TEXT, true);
 	}
 
 	private static void renderTalk(GuiGraphics g, Font font, float age) {
@@ -142,7 +154,7 @@ public final class DungeonHud {
 		List<FormattedCharSequence> lines = font.split(talk.text(), width - 62);
 		int height = Math.max(46, 28 + lines.size() * 10);
 		float open = Mth.clamp(age / 5, 0, 1);
-		int y = g.guiHeight() - 64 - height + Math.round((1 - open) * 10);
+		int y = g.guiHeight() - 52 - height + Math.round((1 - open) * 10);
 		g.blitSprite(PANEL, x, y, width, height);
 		g.blitSprite(PANEL_SMALL, x + 7, y + 4, 38, 38);
 		g.blitSprite(Mineadd.id("portrait/" + talk.speaker()), x + 10, y + 7, 32, 32);

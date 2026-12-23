@@ -207,6 +207,68 @@ def button(fill, rim, light):
 	return im
 
 
+def well(w, h, rim, fill=None):
+	"""Lubang cekung: tepi luar hitam, garis logam tipis, isi gelap. Dipakai kolom tulisan, jalur geser, dan kotak centang."""
+	im = new(w, h, NIGHT[0])
+	box(im, 1, 1, w - 2, h - 2, rim[1])
+	box(im, 1, h - 2, w - 2, 1, rim[3])
+	box(im, 2, 2, w - 4, h - 4, fill or NIGHT[1])
+	box(im, 2, 2, w - 4, 1, NIGHT[0])
+	return im
+
+
+def knob(w, h, rim):
+	"""Pegangan logam yang menonjol, dengan alur di tengah."""
+	im = new(w, h, NIGHT[0])
+	box(im, 1, 1, w - 2, h - 2, rim[3])
+	box(im, 1, 1, w - 2, 1, rim[5])
+	box(im, 1, 1, 1, h - 2, rim[4])
+	box(im, w - 2, 1, 1, h - 2, rim[2])
+	box(im, 1, h - 3, w - 2, 2, rim[1])
+	return im
+
+
+def tab(rim, fill, open_below):
+	im = new(130, 24)
+	box(im, 0, 0, 130, 24, NIGHT[0])
+	box(im, 1, 1, 128, 23, rim[2])
+	box(im, 1, 1, 128, 1, rim[4])
+	box(im, 2, 2, 126, 22, NIGHT[0])
+	box(im, 3, 3, 124, 21, fill)
+	if not open_below:
+		box(im, 0, 22, 130, 1, rim[2])
+		box(im, 0, 23, 130, 1, NIGHT[0])
+	return im
+
+
+CHECK = ["........X", ".......XX", "X.....XX.", "XX...XX..", ".XX.XX...", "..XXX....", "...X....."]
+LOCK = ["..xxxx..", ".xx..xx.", ".x....x.", ".x....x.", "XhhhhhhX", "XmmoommX", "XmmoommX", "XmmmmmmX", "XddddddX"]
+
+
+def widgets(grey, glow):
+	"""Isian menu selain tombol: penggeser, kolom tulisan, tab, kotak centang, gembok, bar gulir."""
+	edge = {"left": 3, "right": 3, "top": 3, "bottom": 3}
+	for name, rim in (("", GOLD), ("_highlighted", glow)):
+		save(f"widget/slider{name}", well(200, 20, rim), edge)
+		save(f"widget/slider_handle{name}", knob(8, 20, rim), {"left": 2, "right": 2, "top": 2, "bottom": 3})
+		save(f"widget/text_field{name}", well(200, 20, rim), edge)
+		save(f"widget/tab{name}", tab(rim, NIGHT[1], False), {"left": 3, "right": 3, "top": 3, "bottom": 2})
+		save(f"widget/tab_selected{name}", tab(rim, NIGHT[3], True), {"left": 3, "right": 3, "top": 3, "bottom": 0})
+		save(f"widget/checkbox{name}", well(20, 20, rim))
+		on = well(20, 20, rim)
+		tick = art(CHECK, {"X": SOUL[4]})
+		on.alpha_composite(tick, ((20 - tick.width) // 2, (20 - tick.height) // 2))
+		save(f"widget/checkbox_selected{name}", on)
+	for name, rim, fill, metal in (("", GOLD, NIGHT[2], GOLD), ("_highlighted", glow, hexes("1d3f4a")[0], GOLD), ("_disabled", grey, NIGHT[1], grey)):
+		for state, rows in (("locked", LOCK), ("unlocked", [LOCK[0], LOCK[1], ".x......", ".x......", *LOCK[4:]])):
+			im = panel(20, fill, rim, False)
+			shape = art(rows, {"x": NIGHT[5], "X": metal[1], "h": metal[5], "m": metal[3], "d": metal[2], "o": NIGHT[0]})
+			im.alpha_composite(shape, ((20 - shape.width) // 2, (20 - shape.height) // 2))
+			save(f"widget/{state}_button{name}", im)
+	save("widget/scroller", knob(6, 32, GOLD), {"left": 2, "right": 2, "top": 2, "bottom": 3})
+	save("widget/scroller_background", new(6, 32, NIGHT[0]), 1)
+
+
 if __name__ == "__main__":
 	# Papan nama di atas tokoh: 64x32, ujung runcing 12 piksel, alur bar di baris 17, isi bar di baris 24
 	plate = new(64, 32)
@@ -256,3 +318,4 @@ if __name__ == "__main__":
 	save("widget/button", button(NIGHT[2], GOLD, NIGHT[4]), {"left": 7, "right": 7, "top": 4, "bottom": 4})
 	save("widget/button_highlighted", button(hexes("1d3f4a")[0], [SOUL[0], SOUL[1], SOUL[2], SOUL[3], SOUL[4], SOUL[4]], SOUL[1]), {"left": 7, "right": 7, "top": 4, "bottom": 4})
 	save("widget/button_disabled", button(NIGHT[1], grey, NIGHT[2]), {"left": 7, "right": 7, "top": 4, "bottom": 4})
+	widgets(grey, [SOUL[0], SOUL[1], SOUL[2], SOUL[3], SOUL[4], SOUL[4]])

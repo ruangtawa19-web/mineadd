@@ -349,6 +349,25 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Pukulan ketiga lebih sakit dan ikut melukai tetangganya; Tombak Bintang menembus keduanya lalu menunggu jedanya. */
+	/** Pemain yang menentukan pertarungan: serangan biasa pendamping ke bos hanya setengah, serangan pemain utuh. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "boss_share")
+	public void companionsHitBossSofter(GameTestHelper helper) {
+		GravewardenEntity boss = helper.spawn(ModEntities.GRAVEWARDEN, 1, 2, 1);
+		CompanionEntity kael = helper.spawn(ModEntities.KAEL, 1, 2, 3);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		float full = boss.getHealth();
+		boss.hurt(boss.damageSources().mobAttack(kael), 10);
+		float fromKael = full - boss.getHealth();
+		boss.invulnerableTime = 0;
+		boss.hurt(boss.damageSources().playerAttack(player), 10);
+		float fromPlayer = full - fromKael - boss.getHealth();
+		boss.discard();
+		kael.discard();
+		player.discard();
+		helper.assertTrue(Math.abs(fromKael - 5) < 0.01 && Math.abs(fromPlayer - 10) < 0.01, "pendamping " + fromKael + ", pemain " + fromPlayer);
+		helper.succeed();
+	}
+
 	@GameTest(template = EMPTY_STRUCTURE, batch = "wand")
 	public void wandComboAndLance(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();

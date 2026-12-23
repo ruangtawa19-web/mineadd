@@ -256,10 +256,29 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		}
 	}
 
-	/** Mulai jalan saat pemain lebih dari 7 blok, berhenti di 3 blok. */
+	/** Tempat berjaga di kiri dan kanan pemain. Sisi kanan lebih jauh karena kameranya di atas bahu kanan. */
+	private Vec3 flank(Player player) {
+		List<CompanionEntity> team = level().getEntitiesOfClass(CompanionEntity.class, player.getBoundingBox().inflate(48), Entity::isAlive);
+		team.sort(Comparator.comparingInt(Entity::getId));
+		int slot = Math.max(0, team.indexOf(this)), row = slot / 2;
+		double side = slot % 2 == 0 ? -3.4 - row % 2 * 1.5 : 4.6 + row % 2 * 1.5;
+		return player.position().add(Vec3.directionFromRotation(0, player.getYRot() + 90).scale(side))
+				.add(Vec3.directionFromRotation(0, player.getYRot()).scale(2.5 - row * 1.5));
+	}
+
+	/** Berdiri di antara kamera bahu dan yang sedang dilihat pemain. */
+	public final boolean blocksView(Player player) {
+		Vec3 to = position().subtract(player.position());
+		double ahead = to.dot(Vec3.directionFromRotation(0, player.getYRot())), side = to.dot(Vec3.directionFromRotation(0, player.getYRot() + 90));
+		return ahead > -4.5 && ahead < 8 && side > -1.3 && side < 2.3;
+	}
+
+	/** Menyusul saat pemain lebih dari 7 blok, dan menyingkir ke samping saat menutupi pandangannya. */
 	private final class FollowPlayerGoal extends Goal {
+		private static final int GIVE_UP = 60;
 		private Player player;
-		private int repath;
+		private Vec3 spot;
+		private int repath, age;
 
 		FollowPlayerGoal() {
 			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -268,18 +287,20 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		@Override
 		public boolean canUse() {
 			player = level().getNearestPlayer(CompanionEntity.this, 48);
-			return player != null && !player.isSpectator() && distanceToSqr(player) > 7 * 7;
+			return player != null && !player.isSpectator() && (distanceToSqr(player) > 7 * 7 || blocksView(player));
 		}
 
 		@Override
 		public boolean canContinueToUse() {
-			return player.isAlive() && player.level() == level() && distanceToSqr(player) > 3 * 3
-					&& distanceToSqr(player) < 48 * 48;
+			double distance = distanceToSqr(player);
+			return player.isAlive() && player.level() == level() && distance < 48 * 48 && (distance > 7 * 7
+					|| age < GIVE_UP && position().subtract(spot).horizontalDistanceSqr() > 1);
 		}
 
 		@Override
 		public void start() {
-			repath = 0;
+			repath = age = 0;
+			spot = flank(player);
 		}
 
 		@Override
@@ -289,10 +310,12 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 		@Override
 		public void tick() {
+			age += 2; // goal hanya berjalan tiap dua tick
 			getLookControl().setLookAt(player, 10, getMaxHeadXRot());
 			if (--repath <= 0) {
 				repath = adjustedTickDelay(10);
-				getNavigation().moveTo(player, 1.15);
+				spot = flank(player);
+				getNavigation().moveTo(spot.x, spot.y, spot.z, 1.15);
 			}
 		}
 	}

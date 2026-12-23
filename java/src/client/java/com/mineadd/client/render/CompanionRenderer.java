@@ -17,6 +17,8 @@ import software.bernie.geckolib.util.Color;
 
 public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRenderer<T> {
 	private static final double INSIDE = 1.6, FADE_NEAR = 2.4, FADE_FAR = 3.6;
+	/** Sejauh ini di depan kamera, teman yang tepat di garis bidik ikut memudar. */
+	private static final double SIGHT = 7, SIGHT_WIDTH = 1.1;
 
 	public CompanionRenderer(EntityRendererProvider.Context context, String name) {
 		super(context, name, 0.5f);
@@ -27,8 +29,15 @@ public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRend
 		if (!ShoulderCamera.isActive()) {
 			return 1;
 		}
-		double distance = entity.getBoundingBox().getCenter().distanceTo(entityRenderDispatcher.camera.getPosition());
-		return distance < INSIDE ? 0 : (float) Mth.clampedMap(distance, FADE_NEAR, FADE_FAR, 0.2, 1);
+		Camera camera = entityRenderDispatcher.camera;
+		Vec3 to = entity.getBoundingBox().getCenter().subtract(camera.getPosition()), look = new Vec3(camera.getLookVector());
+		double distance = to.length(), ahead = to.dot(look);
+		if (distance < INSIDE) {
+			return 0;
+		}
+		double near = Mth.clampedMap(distance, FADE_NEAR, FADE_FAR, 0.2, 1);
+		double sight = ahead < 0 || ahead > SIGHT ? 1 : Mth.clampedMap(to.subtract(look.scale(ahead)).horizontalDistance(), SIGHT_WIDTH * 0.5, SIGHT_WIDTH, 0.3, 1);
+		return (float) Math.min(near, sight);
 	}
 
 	@Override

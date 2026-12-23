@@ -4,6 +4,7 @@ import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.dungeon.DungeonRun;
 import com.mineadd.dungeon.Prologue;
+import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.registry.ModItems;
 import com.mineadd.client.studio.StudioScreen;
@@ -26,6 +27,8 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -108,8 +111,23 @@ public class Autopilot implements ClientModInitializer {
 					return;
 				}
 				if (mc.screen instanceof TitleScreen && lastShot == -2) {
-					lastShot = 0;
+					lastShot = -3;
 					shot(mc, "00-menu-utama");
+					CreateWorldScreen.openFresh(mc, mc.screen);
+					wait = 40;
+					return;
+				}
+				if (mc.screen instanceof CreateWorldScreen && lastShot == -3) {
+					lastShot = -4;
+					shot(mc, "001-buat-dunia");
+					mc.setScreen(new OptionsScreen(new TitleScreen(), mc.options));
+					wait = 20;
+					return;
+				}
+				if (lastShot == -4) {
+					lastShot = 0;
+					shot(mc, "002-pengaturan");
+					mc.setScreen(new TitleScreen());
 				}
 				if (mc.screen instanceof TitleScreen || mc.screen != null && mc.level == null && total > 200) {
 					mc.options.pauseOnLostFocus = false;
@@ -265,10 +283,16 @@ public class Autopilot implements ClientModInitializer {
 					return;
 				}
 				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 45.5, 64, 0.5, -90, 0));
-				next(30);
+				next(100);
 			}
 			case 9 -> {
 				shot(mc, "06-ruang-harta");
+				long blocking = mc.level.getEntitiesOfClass(CompanionEntity.class, mc.player.getBoundingBox().inflate(12), c -> c.blocksView(mc.player)).size();
+				Mineadd.LOG.info("[autopilot] {} pendamping menutupi pandangan", blocking);
+				if (blocking > 2) {
+					finish(mc, blocking + " pendamping menutupi pandangan");
+					return;
+				}
 				if (System.getenv("MINEADD_PANORAMA") != null) {
 					// Latar menu utama: enam arah dari tengah arena. Hasilnya di build/autopilot/screenshots.
 					mc.player.moveTo(31.5, 65.2, 0.5, -90, 0);

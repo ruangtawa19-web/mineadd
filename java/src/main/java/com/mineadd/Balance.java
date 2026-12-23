@@ -133,6 +133,8 @@ public final class Balance {
 	// Gravewarden
 	public static final double BOSS_HEALTH = 1000; // sepuluh pendamping
 	public static final double BOSS_DAMAGE = 9;
+	/** Serangan biasa pendamping ke bos dikali ini, supaya pemain yang menentukan. Ultimate tetap penuh. */
+	public static final float BOSS_FROM_COMPANION = 0.5f;
 	public static final int SLAM_INTERVAL = 160;
 	public static final int SLAM_WINDUP = 20;
 	public static final double SLAM_RADIUS = 5;

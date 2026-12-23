@@ -15,13 +15,21 @@ import net.minecraft.resources.ResourceLocation;
 public final class BossBarView {
 	private static final ResourceLocation FRAME = Mineadd.id("boss_frame");
 	private static final ResourceLocation FILL = Mineadd.id("boss_fill");
-	private static final int WIDTH = 222, INNER = 200, STEP = 40;
+	static final int WIDTH = 222;
+	private static final int TOP = 4, INNER = 200, STEP = 40;
 	/** Bekas pucat menyusut sekian bagian bar per detik. */
 	private static final float DRAIN = 0.18f;
 	private static final Map<UUID, Float> TRAIL = new HashMap<>();
+	/** Kapan terakhir digambar. Tanpa bos, render tidak dipanggil sama sekali. */
 	private static long last;
+	private static int bottom = TOP;
 
 	private BossBarView() {}
+
+	/** Baris pertama yang bebas di bawah semua bar bos. */
+	static int bottom() {
+		return Util.getMillis() - last < 250 ? bottom : 5;
+	}
 
 	public static void render(GuiGraphics g, Map<UUID, LerpingBossEvent> events) {
 		long now = Util.getMillis();
@@ -29,7 +37,7 @@ public final class BossBarView {
 		last = now;
 		TRAIL.keySet().retainAll(events.keySet());
 		Font font = Minecraft.getInstance().font;
-		int y = 4;
+		int y = TOP;
 		for (LerpingBossEvent event : events.values()) {
 			if (y > g.guiHeight() / 3) {
 				break;
@@ -52,5 +60,6 @@ public final class BossBarView {
 			}
 			y += STEP;
 		}
+		bottom = y + 2;
 	}
 }

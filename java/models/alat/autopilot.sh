@@ -1,9 +1,9 @@
 #!/bin/bash
 # Mainkan prolog tanpa layar (sekitar 1,5 menit), lalu susun fotonya: /tmp/boss.jpg dan /tmp/ult.jpg (satu kolom per ultimate).
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot; mkdir -p build/autopilot
-printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\n' > build/autopilot/options.txt
-JAVA_HOME=${JDK25:-/usr/lib/jvm/java-25-openjdk-amd64} LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-	./gradlew runAutopilot --args="--width 1280 --height 720" > /tmp/ap.log 2>&1
+printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:movement\nguiScale:3\n' > build/autopilot/options.txt
+JAVA_HOME=${JDK25:-/usr/lib/jvm/java-25-openjdk-amd64} LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1440x744x24" \
+	./gradlew runAutopilot --args="--width 1440 --height 744" > /tmp/ap.log 2>&1
 grep -E "GAGAL|LULUS|error:" /tmp/ap.log | cut -c1-200
 cd build/autopilot/screenshots && python3 - <<'P'
 from PIL import Image

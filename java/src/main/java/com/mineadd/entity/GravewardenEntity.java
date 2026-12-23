@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -121,6 +122,13 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				e.knockback(1.4, -away.x, -away.z);
 			}
 		}
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		boolean helper = source.getEntity() instanceof CompanionEntity || source.getEntity() instanceof GuardianEntity;
+		boolean ultimate = level() instanceof ServerLevel server && Showcase.isRunning(server);
+		return super.hurt(source, helper && !ultimate ? amount * Balance.BOSS_FROM_COMPANION : amount);
 	}
 
 	/** Bangkit dari tanah, lihat GravewardenArrival. */
