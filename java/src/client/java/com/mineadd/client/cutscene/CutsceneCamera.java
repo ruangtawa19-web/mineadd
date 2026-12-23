@@ -11,6 +11,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Memutar CutscenePayload: posisi kamera, bar hitam, judul, dan fade. */
@@ -18,7 +20,11 @@ public final class CutsceneCamera {
 	public record Pose(Vec3 pos, float yaw, float pitch) {}
 
 	private static final int BAR_TICKS = 8;
+	/** Sejauh ini dari lensa, badan yang lebih dekat daripada yang disorot dianggap menghalangi. */
+	private static final double LENS_CLEAR = 4.5;
 	private static CutscenePayload active;
+	private static Vec3 lens = Vec3.ZERO;
+	private static double focus;
 	private static int tick;
 
 	private CutsceneCamera() {}
@@ -70,9 +76,19 @@ public final class CutsceneCamera {
 			look = shots.get(index - 1).lookAt().lerp(look, t);
 		}
 		Vec3 d = look.subtract(pos);
+		lens = pos;
+		focus = d.length();
 		float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
 		float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
 		return new Pose(pos, yaw, pitch);
+	}
+
+	public static boolean blocksLens(Entity entity) {
+		if (active == null || !(entity instanceof LivingEntity)) {
+			return false;
+		}
+		double distance = entity.getBoundingBox().getCenter().distanceTo(lens);
+		return distance < LENS_CLEAR && distance < focus - 0.9;
 	}
 
 	public static void render(GuiGraphics g, float partial) {

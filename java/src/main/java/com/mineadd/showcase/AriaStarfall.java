@@ -3,6 +3,8 @@ package com.mineadd.showcase;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -30,7 +32,10 @@ public final class AriaStarfall {
 			ArcaneFxEntity.spawn(level, Kind.CIRCLE, caster.position().add(0, 0.05, 0), 2, 40);
 		});
 		for (int t = 8; t < 40; t += 2) {
-			stage.at(t, () -> Fx.arcane(level, caster.position().add(0, 0.8, 0), 6, 0.6, 0.06));
+			stage.at(t, () -> {
+				Fx.arcane(level, caster.position().add(0, 0.8, 0), 4, 0.6, 0.06);
+				Fx.burst(level, caster.position().add(0, 0.4, 0), ModParticles.RUNE, 2, 0.8, 0.03);
+			});
 		}
 		stage.at(Stage.CUT, () -> {
 			ArcaneFxEntity.spawn(level, Kind.CIRCLE, ground.add(0, 0.06, 0), 8, LENGTH - 50);
@@ -47,7 +52,9 @@ public final class AriaStarfall {
 			stage.at(impact - ArcaneFxEntity.STAR_FALL_TICKS,
 					() -> ArcaneFxEntity.spawn(level, Kind.STAR, at, 0.9f, ArcaneFxEntity.STAR_FALL_TICKS + 6));
 			stage.at(impact, () -> {
-				Fx.arcane(level, at.add(0, 0.5, 0), 40, 0.5, 0.35);
+				Fx.hit(level, at.add(0, 0.8, 0), Element.ARCANE, 1.8);
+				Fx.shock(level, at, Element.ARCANE, 2.6);
+				Fx.arcane(level, at.add(0, 0.5, 0), 26, 0.5, 0.3);
 				ArcaneFxEntity.spawn(level, Kind.BLAST, at, 2.2f, 8);
 				Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5f, 0.8f + level.getRandom().nextFloat() * 0.4f);
 				Fx.sound(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6f);
@@ -59,7 +66,10 @@ public final class AriaStarfall {
 		stage.at(FINALE - ArcaneFxEntity.STAR_FALL_TICKS,
 				() -> ArcaneFxEntity.spawn(level, Kind.STAR, ground, 3, ArcaneFxEntity.STAR_FALL_TICKS + 6));
 		stage.at(FINALE, () -> {
-			Fx.arcane(level, ground.add(0, 1, 0), 160, 1.5, 0.6);
+			Fx.hit(level, ground.add(0, 2, 0), Element.ARCANE, 5);
+			Fx.shock(level, ground, Element.ARCANE, Balance.FINAL_RADIUS);
+			Fx.arcane(level, ground.add(0, 1, 0), 110, 1.5, 0.6);
+			Fx.burst(level, ground.add(0, 1, 0), ModParticles.RUNE, 40, 2, 0.25);
 			ArcaneFxEntity.spawn(level, Kind.BLAST, ground, 7, 16);
 			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.LIGHTNING_BOLT_THUNDER, 3, 0.8f);

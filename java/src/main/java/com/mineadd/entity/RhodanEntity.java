@@ -2,9 +2,9 @@ package com.mineadd.entity;
 
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.RhodanRampage;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -52,7 +52,9 @@ public class RhodanEntity extends CompanionEntity {
 	protected void strike(ServerLevel level, LivingEntity target, int hit) {
 		Vec3 front = Vec3.directionFromRotation(0, getYRot());
 		Vec3 at = position().add(front.scale(1.8)).add(0, 0.9, 0);
-		Fx.burst(level, at, ParticleTypes.SWEEP_ATTACK, 3, 0.5, 0);
+		Fx.cut(level, at.add(0, 0.4, 0), Element.RAGE, 2, 20);
+		Fx.hit(level, target.getBoundingBox().getCenter(), Element.RAGE, 1.2);
+		Fx.shock(level, position().add(front.scale(2)), Element.RAGE, 2);
 		Fx.debris(level, position().add(front.scale(2)), 14, 0.5);
 		Fx.sound(level, position(), SoundEvents.PLAYER_ATTACK_STRONG, 1.2f, 0.6f);
 		Fx.sound(level, at, SoundEvents.ANVIL_LAND, 0.3f, 0.7f);

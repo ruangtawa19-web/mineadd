@@ -3,7 +3,8 @@ package com.mineadd.showcase;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
-import net.minecraft.core.particles.ParticleTypes;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -26,7 +27,7 @@ public final class KaelThousandCuts {
 		Vec3 home = caster.position(), body = target.getBoundingBox().getCenter();
 		stage.at(12, () -> {
 			Fx.sound(level, home, SoundEvents.TRIDENT_RETURN, 2, 0.6f);
-			Fx.ring(level, home.add(0, 0.2, 0), 1.6, 24, ParticleTypes.CLOUD);
+			Fx.ring(level, home.add(0, 0.2, 0), 1.6, 24, ModParticles.DUST);
 		});
 		stage.at(36, () -> Fx.sound(level, home, SoundEvents.BREEZE_JUMP, 2, 0.8f));
 		for (int i = 0; i < Balance.CUT_COUNT; i++) {
@@ -36,13 +37,14 @@ public final class KaelThousandCuts {
 			int index = i;
 			stage.at(FIRST + i * GAP, () -> {
 				Vec3 spot = stage.ground.add(side);
-				Fx.burst(level, caster.position().add(0, 1, 0), ParticleTypes.CLOUD, 5, 0.2, 0.02);
+				Fx.burst(level, caster.position().add(0, 1, 0), ModParticles.DUST, 5, 0.2, 0.02);
 				if (level.clip(new ClipContext(body, spot.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).getType() == HitResult.Type.MISS) {
 					caster.teleportTo(spot.x, spot.y, spot.z);
 				}
 				stage.face(side.scale(-1));
 				ArcaneFxEntity.spawn(level, Kind.SLASH, body.add(0, (index % 3 - 1) * 0.5, 0), 4.2f, SHEATH - FIRST - index * GAP + 6);
-				Fx.burst(level, body, ParticleTypes.SWEEP_ATTACK, 2, 0.7, 0);
+				Fx.cut(level, body, Element.WIND, 2.4, index * 67);
+				Fx.hit(level, body.add(side.scale(-0.2)), Element.STEEL, 1);
 				Fx.sound(level, body, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6f, 1.1f + index * 0.06f);
 				Fx.shake(level, body, 48, 0.15f, 4);
 			});
@@ -54,8 +56,11 @@ public final class KaelThousandCuts {
 		stage.at(SHEATH, () -> {
 			Fx.sound(level, home, SoundEvents.LODESTONE_COMPASS_LOCK, 3, 1.6f);
 			ArcaneFxEntity.spawn(level, Kind.SLASH, body, 9, 14);
-			Fx.burst(level, body, ParticleTypes.SWEEP_ATTACK, 14, 1.4, 0);
-			Fx.burst(level, body, ParticleTypes.GUST, 3, 0.8, 0);
+			Fx.hit(level, body, Element.WIND, 3);
+			for (int i = 0; i < 6; i++) {
+				Fx.cut(level, body, Element.WIND, 2.2 + i * 0.3, i * 60);
+			}
+			Fx.shock(level, stage.ground, Element.WIND, Balance.CUT_RADIUS);
 			Fx.sound(level, body, SoundEvents.TRIDENT_THUNDER.value(), 2, 1.4f);
 			Fx.shake(level, body, 48, 0.7f, 18);
 			stage.hit(stage.ground, Balance.CUT_RADIUS, Balance.CUT_COUNT * Balance.CUT_DAMAGE);

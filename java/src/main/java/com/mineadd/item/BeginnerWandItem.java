@@ -4,6 +4,7 @@ import com.mineadd.Balance;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.net.HitPayload;
+import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.List;
@@ -65,7 +66,8 @@ public class BeginnerWandItem extends Item {
 		Fx.sound(level, player.position(), SoundEvents.EVOKER_CAST_SPELL, 0.8f, 1.6f);
 		if (hit != null) {
 			hit.getEntity().hurt(level.damageSources().indirectMagic(player, player), Balance.WAND_DAMAGE);
-			Fx.arcane(level, to, 12, 0.25, 0.12);
+			Fx.hit(level, to, Element.ARCANE, 0.9);
+			Fx.arcane(level, to, 8, 0.25, 0.12);
 			Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 1.2f);
 		}
 		// Dikirim sesudah damage supaya sentakan mundur menggantikan sentakan kena

@@ -3,7 +3,8 @@ package com.mineadd.showcase;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
-import net.minecraft.core.particles.ParticleTypes;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +28,7 @@ public final class TorenSecondSun {
 			Fx.sound(level, home, SoundEvents.FIRECHARGE_USE, 2, 0.6f);
 		});
 		for (int t = 10; t < 40; t += 2) {
-			stage.at(t, () -> Fx.burst(level, home.add(0, 0.4, 0), ParticleTypes.FLAME, 6, 0.7, 0.05));
+			stage.at(t, () -> Fx.burst(level, home.add(0, 0.4, 0), ModParticles.EMBER, 6, 0.7, 0.05));
 		}
 		stage.at(Stage.CUT, () -> {
 			ArcaneFxEntity.spawn(level, Kind.FIRE_CIRCLE, ground.add(0, 0.06, 0), 7, IMPACT - Stage.CUT + 6);
@@ -36,16 +37,18 @@ public final class TorenSecondSun {
 		});
 		for (int t = Stage.CUT + 6; t < IMPACT - 10; t += 4) {
 			stage.at(t, () -> {
-				Fx.burst(level, ground.add(0, ArcaneFxEntity.SUN_HEIGHT, 0), ParticleTypes.LAVA, 5, 1.2, 0);
+				Fx.burst(level, ground.add(0, ArcaneFxEntity.SUN_HEIGHT, 0), ModParticles.CINDER, 5, 1.2, 0);
 				Fx.sound(level, ground, SoundEvents.BLAZE_BURN, 1.6f, 0.6f);
 			});
 		}
 		stage.at(IMPACT - ArcaneFxEntity.SUN_FALL_TICKS, () -> Fx.sound(level, ground, SoundEvents.GHAST_SHOOT, 3, 0.5f));
 		stage.at(IMPACT, () -> {
 			ArcaneFxEntity.spawn(level, Kind.FIRE_BLAST, ground, 7, 18);
-			Fx.burst(level, ground.add(0, 1, 0), ParticleTypes.FLAME, 160, 2, 0.3);
-			Fx.burst(level, ground.add(0, 1, 0), ParticleTypes.LAVA, 40, 2, 0);
-			Fx.burst(level, ground.add(0, 1, 0), ParticleTypes.LARGE_SMOKE, 40, 2, 0.08);
+			Fx.hit(level, ground.add(0, 2, 0), Element.FIRE, 5);
+			Fx.shock(level, ground, Element.FIRE, Balance.SUN_RADIUS);
+			Fx.burst(level, ground.add(0, 1, 0), ModParticles.EMBER, 120, 2, 0.3);
+			Fx.burst(level, ground.add(0, 1, 0), ModParticles.CINDER, 40, 2, 0);
+			Fx.burst(level, ground.add(0, 1, 0), ModParticles.DUST, 24, 2, 0.08);
 			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.FIRECHARGE_USE, 3, 0.5f);
 			Fx.shake(level, ground, 48, 0.9f, 28);

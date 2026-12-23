@@ -5,7 +5,8 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.entity.LioEntity;
 import com.mineadd.entity.LioShadowEntity;
-import net.minecraft.core.particles.ParticleTypes;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,7 +35,7 @@ public final class LioShadowDance {
 			Fx.sound(level, home, SoundEvents.SCULK_CLICKING, 2, 0.6f);
 		});
 		for (int t = 20; t < SINK; t += 3) {
-			stage.at(t, () -> Fx.arcane(level, home.add(0, 0.3, 0), 6, 0.6, 0.04));
+			stage.at(t, () -> Fx.burst(level, home.add(0, 0.3, 0), ModParticles.SMOKE, 3, 0.6, 0.03));
 		}
 		stage.at(SINK, () -> Fx.shadow(level, home.add(0, 0.6, 0), 24));
 		stage.at(Stage.CUT, () -> {
@@ -58,7 +59,8 @@ public final class LioShadowDance {
 			stage.at(strike - 1, () -> shadows[index].teleportTo(ground.x - side.x * 0.8, ground.y, ground.z - side.z * 0.8));
 			stage.at(strike, () -> {
 				ArcaneFxEntity.spawn(level, Kind.SHADOW_SLASH, body.add(0, (index % 3 - 1) * 0.5, 0), 3.8f, FINALE - strike + 6);
-				Fx.arcane(level, body, 18, 0.5, 0.2);
+				Fx.cut(level, body, Element.SHADOW, 2.6, index * 72);
+				Fx.burst(level, body, ModParticles.SMOKE, 8, 0.5, 0.1);
 				Fx.sound(level, body, SoundEvents.PLAYER_ATTACK_SWEEP, 1.8f, 1.1f + index * 0.12f);
 				Fx.shake(level, body, 48, 0.2f, 5);
 				stage.hit(ground, Balance.DANCE_RADIUS, Balance.DANCE_DAMAGE);
@@ -85,8 +87,10 @@ public final class LioShadowDance {
 		stage.at(FINALE, () -> {
 			ArcaneFxEntity.spawn(level, Kind.SHADOW_BLAST, ground, 6, 16);
 			ArcaneFxEntity.spawn(level, Kind.SHADOW_SLASH, body, 8, 14);
-			Fx.arcane(level, body, 120, 1.2, 0.5);
-			Fx.burst(level, body, ParticleTypes.LARGE_SMOKE, 40, 1.4, 0.05);
+			Fx.hit(level, body, Element.SHADOW, 4.5);
+			Fx.shock(level, ground, Element.SHADOW, Balance.DANCE_RADIUS);
+			Fx.burst(level, body, ModParticles.EYE, 12, 2, 0);
+			Fx.burst(level, body, ModParticles.SMOKE, 40, 1.4, 0.05);
 			Fx.sound(level, body, SoundEvents.PLAYER_ATTACK_CRIT, 3, 0.6f);
 			Fx.sound(level, body, SoundEvents.WARDEN_SONIC_BOOM, 1.5f, 1.4f);
 			Fx.shake(level, body, 48, 0.8f, 20);

@@ -142,7 +142,10 @@ final class Stage {
 		for (CompanionEntity c : level.getEntitiesOfClass(CompanionEntity.class, caster.getBoundingBox().inflate(7), c -> c != caster && c.isAlive())) {
 			Vec3 spot = caster.position().add(facing.scale(-2.6 - place % 2 * 0.8)).add(side.scale((place + 1) / 2 * (place % 2 == 0 ? 2 : -2)));
 			place++;
-			if (level.noCollision(c, c.getDimensions(c.getPose()).makeBoundingBox(spot))) {
+			AABB body = c.getDimensions(c.getPose()).makeBoundingBox(spot);
+			// Harus berlantai dan sisi dinding yang sama. Di balik dinding hanya ada kehampaan.
+			if (level.noCollision(c, body) && !level.noCollision(c, body.move(0, -0.5, 0)) && level.clip(new ClipContext(caster.getEyePosition(),
+					spot.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS) {
 				c.teleportTo(spot.x, spot.y, spot.z);
 			}
 		}

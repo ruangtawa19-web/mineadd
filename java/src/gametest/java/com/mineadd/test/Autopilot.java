@@ -142,7 +142,7 @@ public class Autopilot implements ClientModInitializer {
 				}
 			}
 			case 3 -> {
-				if (System.getenv("MINEADD_KATALOG") != null && !CameraCatalog.done(mc)) {
+				if (System.getenv("MINEADD_KATALOG") != null && !FxCatalog.done(mc)) {
 					return;
 				}
 				// Tombol ganti kamera: ke mata pemain, lalu kembali ke belakang bahu

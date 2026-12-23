@@ -1,9 +1,10 @@
 package com.mineadd.entity;
 
 import com.mineadd.Balance;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.LioShadowDance;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -33,8 +34,9 @@ public class LioEntity extends CompanionEntity {
 			return; // sasarannya keburu pindah
 		}
 		Vec3 at = target.getBoundingBox().getCenter();
-		Fx.arcane(level, at, 14, 0.25, 0.15);
-		Fx.burst(level, at, ParticleTypes.CRIT, 10, 0.3, 0.2);
+		Fx.hit(level, at, Element.SHADOW, 1.1);
+		Fx.cut(level, at, Element.SHADOW, 1.2, random.nextInt(360));
+		Fx.burst(level, at, ModParticles.SMOKE, 6, 0.3, 0.06);
 		Fx.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.2f, 1.3f);
 		target.invulnerableTime = 0;
 		target.hurt(damageSources().mobAttack(this), Balance.LIO_SKILL_DAMAGE);

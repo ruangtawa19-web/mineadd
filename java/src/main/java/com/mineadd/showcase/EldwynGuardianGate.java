@@ -6,6 +6,8 @@ import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.entity.EldwynEntity;
 import com.mineadd.entity.GuardianEntity;
 import com.mineadd.registry.ModEntities;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,7 +37,7 @@ public final class EldwynGuardianGate {
 			Fx.shake(level, home, 48, 0.3f, 8);
 		});
 		for (int t = THUD; t < Stage.CUT; t += 2) {
-			stage.at(t, () -> Fx.burst(level, home.add(0, 0.9, 0), Fx.SPIRIT, 4, 0.7, 0));
+			stage.at(t, () -> Fx.burst(level, home.add(0, 0.9, 0), ModParticles.SPIRIT, 4, 0.7, 0.02));
 		}
 
 		Vec3 away = gateSide(stage), gate = ground.add(away.scale(GATE_DISTANCE)), toTarget = away.scale(-1);
@@ -77,7 +79,7 @@ public final class EldwynGuardianGate {
 		}
 		stage.at(EMERGE + 29, () -> {
 			Fx.sound(level, ground, SoundEvents.RAVAGER_ROAR, 3, 0.5f);
-			Fx.burst(level, guardian.position().add(0, 2, 0), Fx.SPIRIT, 40, 1.2, 0);
+			Fx.burst(level, guardian.position().add(0, 2, 0), ModParticles.LEAF, 30, 1.2, 0.1);
 		});
 		stage.at(IMPACT, () -> {
 			ArcaneFxEntity.spawn(level, Kind.SPIRIT_BLAST, ground, 7, 16);
@@ -85,8 +87,11 @@ public final class EldwynGuardianGate {
 				double angle = Math.PI * 2 * i / 10;
 				ArcaneFxEntity.spawn(level, Kind.SPIKE, ground.add(Math.cos(angle) * 3.6, 0, Math.sin(angle) * 3.6), 0.45f + i % 3 * 0.12f, 16);
 			}
-			Fx.debris(level, ground, 120, 2);
-			Fx.burst(level, ground.add(0, 1, 0), Fx.SPIRIT, 90, 1.8, 0);
+			Fx.debris(level, ground, 80, 2);
+			Fx.hit(level, ground.add(0, 2, 0), Element.SPIRIT, 4.5);
+			Fx.shock(level, ground, Element.SPIRIT, Balance.GATE_RADIUS);
+			Fx.burst(level, ground.add(0, 1, 0), ModParticles.LEAF, 60, 1.8, 0.25);
+			Fx.burst(level, ground.add(0, 1, 0), ModParticles.SPIRIT, 50, 1.8, 0.2);
 			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.IRON_GOLEM_DAMAGE, 3, 0.5f);
 			Fx.shake(level, ground, 48, 0.9f, 24);

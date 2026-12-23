@@ -1,9 +1,10 @@
 package com.mineadd.entity;
 
 import com.mineadd.Balance;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.TorenSecondSun;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -30,10 +31,11 @@ public class TorenEntity extends CompanionEntity {
 		Vec3 path = at.subtract(hand);
 		int steps = Math.max(1, (int) (path.length() / 0.3));
 		for (int i = 0; i <= steps; i++) {
-			Fx.burst(level, hand.add(path.scale((double) i / steps)), i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, 2, 0.08, 0.01);
+			Fx.burst(level, hand.add(path.scale((double) i / steps)), i % 4 == 0 ? ModParticles.CINDER : ModParticles.EMBER, 1, 0.08, 0.01);
 		}
-		Fx.burst(level, at, ParticleTypes.EXPLOSION, 1, 0, 0);
-		Fx.burst(level, at, ParticleTypes.FLAME, 30, 0.4, 0.12);
+		Fx.hit(level, at, Element.FIRE, 1.6);
+		Fx.burst(level, at, ModParticles.EMBER, 16, 0.4, 0.1);
+		Fx.burst(level, at, ModParticles.CINDER, 8, 0.2, 0.06);
 		Fx.sound(level, position(), SoundEvents.BLAZE_SHOOT, 1, 0.8f);
 		Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 0.6f, 1.5f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(1.8),

@@ -2,9 +2,10 @@ package com.mineadd.entity;
 
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.MiraStormRain;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -34,8 +35,10 @@ public class MiraEntity extends CompanionEntity {
 		Vec3 end = level.clip(new ClipContext(bow, bow.add(path.scale(Balance.MIRA_PIERCE_LENGTH)), ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, this)).getLocation();
 		ArcaneFxEntity.beam(level, Kind.BOLT_ARROW, bow, end, 8);
-		Fx.burst(level, at, ParticleTypes.ELECTRIC_SPARK, 18, 0.3, 0.3);
-		Fx.burst(level, end, ParticleTypes.ELECTRIC_SPARK, 8, 0.1, 0.2);
+		Fx.hit(level, at, Element.STORM, 1.2);
+		Fx.burst(level, at, ModParticles.SPARK, 14, 0.3, 0.2);
+		Fx.burst(level, bow, ModParticles.FEATHER, 4, 0.2, 0.06);
+		Fx.burst(level, end, ModParticles.SPARK, 6, 0.1, 0.12);
 		Fx.sound(level, position(), SoundEvents.ARROW_SHOOT, 1.4f, 0.7f);
 		Fx.sound(level, at, SoundEvents.TRIDENT_HIT, 1, 1.5f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(bow, end).inflate(1), e -> e instanceof Enemy && e.isAlive())) {

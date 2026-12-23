@@ -5,7 +5,8 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.RhodanEntity;
-import net.minecraft.core.particles.ParticleTypes;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,7 +39,7 @@ public final class RhodanRampage {
 			double size = 0.3 * (t - ROAR) / (Stage.CUT - ROAR);
 			stage.at(t, () -> {
 				caster.grow(size); // di foto dekat cukup sepertiga, supaya wajahnya tetap di layar
-				Fx.ring(level, home.add(0, 0.15 + size * 3, 0), 1.7, 9, Fx.RAGE); // melingkar, supaya tidak menutupi wajahnya
+				Fx.ring(level, home.add(0, 0.15 + size * 3, 0), 1.7, 9, ModParticles.FURY); // melingkar, supaya tidak menutupi wajahnya
 			});
 		}
 		stage.at(Stage.CUT, () -> {
@@ -48,7 +49,7 @@ public final class RhodanRampage {
 				caster.teleportTo(spot.x, spot.y, spot.z);
 			}
 			stage.face(stage.facing);
-			Fx.burst(level, caster.position().add(0, 1.5, 0), Fx.RAGE, 40, 1, 0);
+			Fx.burst(level, caster.position().add(0, 1.5, 0), ModParticles.FURY, 40, 1, 0);
 			Fx.sound(level, ground, SoundEvents.RAVAGER_STEP, 3, 0.5f);
 		});
 		for (int i = 0; i < SLAMS.length; i++) {
@@ -67,8 +68,10 @@ public final class RhodanRampage {
 				if (last) {
 					ArcaneFxEntity.spawn(level, Kind.FIRE_BLAST, ground, 7, 14);
 				}
-				Fx.debris(level, ground, 60 + index * 50, 1.2 + index * 0.7);
-				Fx.burst(level, ground.add(0, 0.5, 0), ParticleTypes.LAVA, 10 + index * 12, 1.2, 0);
+				Fx.hit(level, ground.add(0, 1.5, 0), Element.RAGE, size * 0.6);
+				Fx.shock(level, ground, Element.RAGE, size + 1);
+				Fx.debris(level, ground, 40 + index * 50, 1.2 + index * 0.7);
+				Fx.burst(level, ground.add(0, 0.5, 0), ModParticles.CINDER, 10 + index * 12, 1.2, 0);
 				Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, last ? 0.4f : 0.7f);
 				Fx.sound(level, ground, SoundEvents.ANVIL_LAND, 2, 0.5f);
 				Fx.shake(level, ground, 48, last ? 1 : 0.5f, last ? 28 : 12);

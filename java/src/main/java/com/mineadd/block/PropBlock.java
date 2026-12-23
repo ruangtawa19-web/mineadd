@@ -1,7 +1,7 @@
 package com.mineadd.block;
 
+import com.mineadd.registry.ModParticles;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -34,7 +34,7 @@ public class PropBlock extends Block {
 			return;
 		}
 		if (random.nextInt(3) == 0) {
-			level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, pos.getX() + 0.25 + random.nextDouble() * 0.5, pos.getY() + 1.1,
+			level.addParticle(ModParticles.WISP, pos.getX() + 0.25 + random.nextDouble() * 0.5, pos.getY() + 1.1,
 					pos.getZ() + 0.25 + random.nextDouble() * 0.5, 0, 0.03, 0);
 		}
 		if (random.nextInt(20) == 0) {

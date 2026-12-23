@@ -5,7 +5,8 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.SelinEntity;
-import net.minecraft.core.particles.ParticleTypes;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,7 +32,7 @@ public final class SelinSacredBloom {
 			Fx.sound(level, home, SoundEvents.BEACON_AMBIENT, 2, 1.4f);
 		});
 		for (int t = 8; t < 40; t += 3) {
-			stage.at(t, () -> Fx.burst(level, home.add(0, 0.6, 0), ParticleTypes.END_ROD, 4, 0.8, 0.03));
+			stage.at(t, () -> Fx.burst(level, home.add(0, 0.6, 0), ModParticles.MOTE, 4, 0.8, 0.03));
 		}
 		stage.at(34, () -> Fx.sound(level, home, SoundEvents.BEACON_ACTIVATE, 2, 1.3f));
 		stage.at(Stage.CUT, () -> {
@@ -42,14 +43,17 @@ public final class SelinSacredBloom {
 		for (int t = Stage.CUT + 4; t < DESCEND; t += 6) {
 			int step = (t - Stage.CUT) / 6;
 			stage.at(t, () -> {
-				Fx.burst(level, ground.add(0, 3, 0), ParticleTypes.CHERRY_LEAVES, 12, 2.4, 0.02);
-				Fx.burst(level, ground.add(0, 0.5, 0), ParticleTypes.END_ROD, 5, 2, 0.04);
+				Fx.burst(level, ground.add(0, 3, 0), ModParticles.PETAL, 12, 2.4, 0.02);
+				Fx.burst(level, ground.add(0, 0.5, 0), ModParticles.MOTE, 5, 2, 0.04);
 				Fx.sound(level, ground, SoundEvents.AMETHYST_BLOCK_CHIME, 3, 0.7f + step * 0.12f);
 			});
 		}
 		stage.at(DESCEND, () -> {
 			ArcaneFxEntity.spawn(level, Kind.LIGHT_PILLAR, ground, 3, LENGTH - DESCEND - 4);
-			Fx.burst(level, ground.add(0, 1.5, 0), ParticleTypes.END_ROD, 120, 1.5, 0.35);
+			Fx.hit(level, ground.add(0, 2, 0), Element.HOLY, 4.5);
+			Fx.shock(level, ground, Element.HOLY, Balance.BLOOM_RADIUS);
+			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.MOTE, 70, 1.5, 0.35);
+			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.PETAL, 60, 1.5, 0.3);
 			Fx.sound(level, ground, SoundEvents.TOTEM_USE, 1.4f, 1.2f);
 			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 2.5f, 1.2f);
 			Fx.sound(level, ground, SoundEvents.BELL_RESONATE, 3, 1);
@@ -66,7 +70,7 @@ public final class SelinSacredBloom {
 				e -> e.isAlive() && (e instanceof CompanionEntity || e instanceof Player p && !p.isSpectator()))) {
 			e.setHealth(e.getMaxHealth());
 			ArcaneFxEntity.spawn(level, Kind.LIGHT_PILLAR, e.position(), 0.6f, 30);
-			Fx.burst(level, e.getEyePosition(), ParticleTypes.HEART, 5, 0.5, 0);
+			Fx.burst(level, e.getEyePosition(), ModParticles.HEART, 5, 0.5, 0);
 		}
 	}
 }

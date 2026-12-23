@@ -3,8 +3,10 @@ package com.mineadd.entity;
 import com.mineadd.showcase.Showcase;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
@@ -18,6 +20,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -62,7 +65,7 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	/** false = belum bisa, misalnya ultimate lain masih berjalan. */
 	public abstract boolean castUltimate(ServerLevel level, LivingEntity target);
 
-	/** Petarung jarak dekat mendatangi musuh; penyihir tetap di dekat pemain. */
+	/** Petarung jarak dekat mendatangi musuh; penyihir mengambil tempat di samping, tidak di depan pemain. */
 	private boolean melee() {
 		return skill.range < 6;
 	}
@@ -204,7 +207,7 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 		@Override
 		public boolean canUse() {
-			enemy = melee() ? nearestEnemy(10) : null;
+			enemy = nearestEnemy(melee() ? 10 : 14);
 			return enemy != null && nearPlayer();
 		}
 
@@ -215,7 +218,7 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 		private boolean nearPlayer() {
 			Player player = level().getNearestPlayer(enemy, 48);
-			return player == null || player.distanceToSqr(enemy) < 18 * 18;
+			return player == null ? melee() : player.distanceToSqr(enemy) < 18 * 18;
 		}
 
 		@Override
@@ -226,12 +229,30 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		@Override
 		public void tick() {
 			getLookControl().setLookAt(enemy, 30, 30);
-			// Jarak antar tepi badan, supaya tidak menembus badan bos yang besar.
-			if (getBoundingBox().distanceToSqr(enemy.position()) < 2 * 2 || getBoundingBox().inflate(1).intersects(enemy.getBoundingBox())) {
-				getNavigation().stop();
-			} else if (tickCount % 5 == 0) {
-				getNavigation().moveTo(enemy, 1.25);
+			if (tickCount % 5 != 0) {
+				return;
 			}
+			Vec3 spot = place();
+			double off = position().subtract(spot).horizontalDistanceSqr();
+			if (off < 1) {
+				getNavigation().stop();
+			} else if (off > 2 * 2 || !getNavigation().isDone()) {
+				getNavigation().moveTo(spot.x, spot.y, spot.z, 1.25);
+			}
+		}
+
+		/** Tempat sendiri di sekeliling musuh. Garis dari pemain ke musuh dibiarkan kosong supaya bidikannya tidak tertutup. */
+		private Vec3 place() {
+			List<CompanionEntity> team = level().getEntitiesOfClass(CompanionEntity.class, enemy.getBoundingBox().inflate(20),
+					c -> c.isAlive() && c.melee() == melee());
+			team.sort(Comparator.comparingInt(Entity::getId));
+			int slot = Math.max(0, team.indexOf(CompanionEntity.this));
+			double angle = ((melee() ? 45 : 55) + slot / 2 * 35) * (slot % 2 == 0 ? 1 : -1);
+			Player player = level().getNearestPlayer(enemy, 48);
+			Vec3 from = (player == null ? position() : player.position()).subtract(enemy.position()).multiply(1, 0, 1);
+			double radius = melee() ? enemy.getBbWidth() / 2 + 1.3 : Math.min(7, skill.range * 0.7);
+			return enemy.position().add((from.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : from.normalize())
+					.yRot((float) Math.toRadians(angle)).scale(radius));
 		}
 	}
 

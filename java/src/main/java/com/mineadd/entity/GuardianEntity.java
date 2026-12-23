@@ -2,6 +2,8 @@ package com.mineadd.entity;
 
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -31,7 +33,7 @@ public class GuardianEntity extends CompanionEntity {
 		// Waktu tidak berkurang selama ultimate siapa pun, karena dia juga ikut diam.
 		if (level() instanceof ServerLevel server && isAlive() && !performing() && --left <= 0) {
 			ArcaneFxEntity.spawn(server, Kind.SPIRIT_BLAST, position(), 2.5f, 12);
-			Fx.burst(server, position().add(0, 1.6, 0), Fx.SPIRIT, 70, 0.8, 0);
+			Fx.burst(server, position().add(0, 1.6, 0), ModParticles.SPIRIT, 70, 0.8, 0);
 			Fx.sound(server, position(), SoundEvents.BEACON_DEACTIVATE, 1.6f, 0.7f);
 			discard();
 		}
@@ -41,6 +43,7 @@ public class GuardianEntity extends CompanionEntity {
 	protected void strike(ServerLevel level, LivingEntity target, int hit) {
 		Vec3 at = position().add(Vec3.directionFromRotation(0, getYRot()).scale(3));
 		ArcaneFxEntity.spawn(level, Kind.SPIRIT_BLAST, at, 2, 8);
+		Fx.shock(level, at, Element.SPIRIT, 3);
 		Fx.debris(level, at, 30, 0.9);
 		Fx.sound(level, at, SoundEvents.IRON_GOLEM_ATTACK, 1.6f, 0.5f);
 		Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 0.7f, 0.7f);

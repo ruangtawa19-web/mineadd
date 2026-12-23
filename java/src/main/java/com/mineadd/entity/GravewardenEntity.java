@@ -1,10 +1,10 @@
 package com.mineadd.entity;
 
 import com.mineadd.Balance;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -91,9 +91,10 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 			triggerAnim(ATTACK, SLAM);
 			// Aba-aba: cincin di tanah selama 1 detik supaya pemain sempat mundur.
 			Fx.sound(server, position(), SoundEvents.WARDEN_SONIC_CHARGE, 1.5f, 0.7f);
+			Fx.ring(server, position().add(0, 0.6, 0), Balance.SLAM_RADIUS * 0.8, 12, ModParticles.GRAVE_HAND);
 		}
 		if (slamTimer <= Balance.SLAM_WINDUP && slamTimer > 0 && slamTimer % 4 == 0) {
-			Fx.ring(server, position().add(0, 0.15, 0), Balance.SLAM_RADIUS, 32, ParticleTypes.SOUL_FIRE_FLAME);
+			Fx.ring(server, position().add(0, 0.15, 0), Balance.SLAM_RADIUS, 16, ModParticles.WISP);
 		}
 		if (slamTimer <= 0) {
 			slamTimer = Balance.SLAM_INTERVAL;
@@ -102,10 +103,11 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	}
 
 	private void slam(ServerLevel server) {
-		// Pecahan lantai yang diinjak, terlempar ke atas.
-		BlockParticleOption debris = new BlockParticleOption(ParticleTypes.BLOCK, server.getBlockState(getOnPos()));
-		Fx.burst(server, position().add(0, 0.3, 0), debris, 80, 1.6, 0.3);
-		Fx.ring(server, position().add(0, 0.3, 0), Balance.SLAM_RADIUS * 0.7, 40, debris);
+		Fx.debris(server, position(), 60, 1.6);
+		Fx.burst(server, position().add(0, 0.3, 0), ModParticles.BONE, 10, 1.4, 0.1);
+		Fx.ring(server, position().add(0, 0.3, 0), Balance.SLAM_RADIUS * 0.7, 24, ModParticles.RUBBLE);
+		Fx.shock(server, position(), Element.SOUL, Balance.SLAM_RADIUS);
+		Fx.shock(server, position(), Element.STONE, Balance.SLAM_RADIUS * 0.7);
 		Fx.sound(server, position(), SoundEvents.GENERIC_EXPLODE.value(), 1.5f, 0.6f);
 		Fx.sound(server, position(), SoundEvents.IRON_GOLEM_HURT, 2, 0.5f);
 		Fx.shake(server, position(), 24, 0.35f, 10);
@@ -134,7 +136,9 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				e -> !(e instanceof Enemy) && e.isAlive())) {
 			Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
 			if (to.length() < SWING_REACH && (to.length() < 1.2 || to.normalize().dot(front) > 0.2)) {
-				doHurtTarget(e);
+				if (doHurtTarget(e) && level() instanceof ServerLevel server) {
+					Fx.hit(server, e.getBoundingBox().getCenter(), Element.SOUL, 0.9);
+				}
 			}
 		}
 	}

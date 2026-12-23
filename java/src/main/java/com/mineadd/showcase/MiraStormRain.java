@@ -3,7 +3,8 @@ package com.mineadd.showcase;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
-import net.minecraft.core.particles.ParticleTypes;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,7 +29,7 @@ public final class MiraStormRain {
 			Fx.sound(level, home, SoundEvents.CROSSBOW_LOADING_START.value(), 2, 0.6f);
 		});
 		for (int t = 12; t < LOOSE; t += 3) {
-			stage.at(t, () -> Fx.burst(level, home.add(stage.facing).add(0, 1.8, 0), ParticleTypes.ELECTRIC_SPARK, 6, 0.4, 0.2));
+			stage.at(t, () -> Fx.burst(level, home.add(stage.facing).add(0, 1.8, 0), ModParticles.SPARK, 6, 0.4, 0.2));
 		}
 		stage.at(LOOSE, () -> {
 			Vec3 bow = home.add(stage.facing.scale(0.8)).add(0, 1.9, 0);
@@ -44,7 +45,8 @@ public final class MiraStormRain {
 		stage.at(RAIN - 6, () -> ArcaneFxEntity.spawn(level, Kind.ARROW_RAIN, ground, 5, FINALE - RAIN + 14));
 		for (int i = 0; i < Balance.RAIN_WAVES; i++) {
 			stage.at(RAIN + i * RAIN_GAP, () -> {
-				Fx.burst(level, ground.add(0, 0.2, 0), ParticleTypes.CRIT, 24, 2.2, 0.1);
+				Fx.burst(level, ground.add(0, 0.2, 0), ModParticles.SPARK, 14, 2.2, 0.08);
+				Fx.burst(level, ground.add(0, 0.5, 0), ModParticles.FEATHER, 4, 2.2, 0.06);
 				Fx.sound(level, ground, SoundEvents.ARROW_HIT, 2.2f, 0.8f + level.getRandom().nextFloat() * 0.5f);
 				Fx.shake(level, ground, 48, 0.12f, 4);
 				stage.hit(ground, Balance.RAIN_RADIUS, Balance.RAIN_DAMAGE);
@@ -58,7 +60,7 @@ public final class MiraStormRain {
 		stage.at(FINALE, () -> {
 			strike(level, ground, 2.6f);
 			ArcaneFxEntity.spawn(level, Kind.STORM_BLAST, ground, 6.5f, 16);
-			Fx.burst(level, ground.add(0, 1, 0), ParticleTypes.ELECTRIC_SPARK, 150, 1.8, 0.8);
+			Fx.burst(level, ground.add(0, 1, 0), ModParticles.SPARK, 110, 1.8, 0.8);
 			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.7f);
 			Fx.shake(level, ground, 48, 0.9f, 26);
 			stage.hit(ground, Balance.RAIN_RADIUS, Balance.THUNDER_DAMAGE);
@@ -69,7 +71,9 @@ public final class MiraStormRain {
 	/** Petir buatan sendiri: tidak membakar blok dan tidak melukai siapa pun. */
 	private static void strike(ServerLevel level, Vec3 at, float size) {
 		ArcaneFxEntity.spawn(level, Kind.LIGHTNING, at, size, 9);
-		Fx.burst(level, at.add(0, 0.2, 0), ParticleTypes.ELECTRIC_SPARK, 20, 0.4, 0.4);
+		Fx.hit(level, at.add(0, 0.8, 0), Element.STORM, 1.4 * size);
+		Fx.shock(level, at, Element.STORM, 2.2 * size);
+		Fx.burst(level, at.add(0, 0.2, 0), ModParticles.SPARK, 16, 0.4, 0.3);
 		Fx.sound(level, at, SoundEvents.LIGHTNING_BOLT_IMPACT, 2, 1.1f);
 		Fx.sound(level, at, SoundEvents.TRIDENT_THUNDER.value(), 2, 1.2f);
 		Fx.shake(level, at, 48, 0.3f, 7);

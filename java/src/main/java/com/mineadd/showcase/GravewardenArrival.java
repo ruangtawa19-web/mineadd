@@ -8,12 +8,11 @@ import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.CutscenePayload.Fade;
 import com.mineadd.net.CutscenePayload.Shot;
 import com.mineadd.registry.ModEntities;
+import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModParticles.Element;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -31,7 +30,6 @@ public final class GravewardenArrival {
 	/** front = arah hadap bos. spawn dipanggil saat layar sudah gelap; hasilnya null kalau bosnya gagal dibuat. */
 	public static boolean start(ServerLevel level, Vec3 at, Vec3 front, Supplier<GravewardenEntity> spawn) {
 		Vec3 side = new Vec3(-front.z, 0, front.x);
-		BlockParticleOption debris = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at).below()));
 		List<Showcase.Step> steps = new ArrayList<>();
 		GravewardenEntity[] boss = new GravewardenEntity[1];
 		steps.add(new Showcase.Step(3, () -> {
@@ -56,19 +54,22 @@ public final class GravewardenArrival {
 		for (int t = RISE + 4; t < STAND; t += 4) {
 			int strength = t;
 			steps.add(new Showcase.Step(t, () -> {
-				Fx.burst(level, at.add(0, 0.2, 0), debris, 14, 1.1, 0.1);
-				Fx.ring(level, at.add(0, 0.2, 0), 3.4, 10, ParticleTypes.SOUL_FIRE_FLAME);
+				Fx.debris(level, at, 9, 1.1);
+				Fx.ring(level, at.add(0, 0.2, 0), 3.4, 8, ModParticles.WISP);
+				if (strength % 16 == 0) {
+					Fx.ring(level, at.add(0, 0.6, 0), 2.6 + strength % 3 * 0.5, 9, ModParticles.GRAVE_HAND);
+				}
 				Fx.shake(level, at, 48, 0.08f + strength * 0.003f, 5);
 				Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 1.4f, 0.5f);
 			}));
 		}
 		steps.add(new Showcase.Step(BREAK, () -> {
-			crack(level, at, debris, 5, 2.0, 0.42f, STAND - BREAK + 20);
+			crack(level, at, 5, 2.0, 0.42f, STAND - BREAK + 20);
 			Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2, 0.8f);
 			Fx.shake(level, at, 48, 0.5f, 10);
 		}));
 		steps.add(new Showcase.Step(HEAVE, () -> {
-			crack(level, at, debris, 7, 3.1, 0.55f, SLAM - HEAVE - 6);
+			crack(level, at, 7, 3.1, 0.55f, SLAM - HEAVE - 6);
 			Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2, 0.6f);
 			Fx.sound(level, at, SoundEvents.ANCIENT_DEBRIS_BREAK, 2, 0.5f);
 			Fx.shake(level, at, 48, 0.6f, 12);
@@ -77,9 +78,13 @@ public final class GravewardenArrival {
 		steps.add(new Showcase.Step(RISE + 78, () -> Fx.sound(level, at, SoundEvents.WARDEN_SNIFF, 3, 0.5f)));
 		steps.add(new Showcase.Step(SLAM, () -> {
 			Vec3 hammer = at.add(front.scale(2.6)).add(side.scale(-0.7));
-			Fx.burst(level, hammer.add(0, 0.3, 0), debris, 120, 1.4, 0.4);
+			Fx.debris(level, hammer, 90, 1.4);
+			Fx.burst(level, hammer.add(0, 0.4, 0), ModParticles.BONE, 24, 1.2, 0.25);
+			Fx.hit(level, hammer.add(0, 0.8, 0), Element.SOUL, 0.9);
+			Fx.shock(level, hammer, Element.SOUL, 8);
+			Fx.shock(level, hammer, Element.STONE, 5);
 			for (int r = 2; r <= 8; r += 2) {
-				Fx.ring(level, hammer.add(0, 0.25, 0), r, r * 12, ParticleTypes.SOUL_FIRE_FLAME);
+				Fx.ring(level, hammer.add(0, 0.25, 0), r, r * 5, ModParticles.WISP);
 			}
 			ArcaneFxEntity.spawn(level, Kind.SOUL_CIRCLE, hammer.add(0, 0.08, 0), 6, LENGTH - SLAM);
 			Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
@@ -130,8 +135,10 @@ public final class GravewardenArrival {
 		}
 	}
 
-	private static void crack(ServerLevel level, Vec3 at, BlockParticleOption debris, int count, double radius, float size, int life) {
-		Fx.burst(level, at.add(0, 0.4, 0), debris, 90, 1.2, 0.35);
+	private static void crack(ServerLevel level, Vec3 at, int count, double radius, float size, int life) {
+		Fx.debris(level, at.add(0, 0.2, 0), 60, 1.2);
+		Fx.burst(level, at.add(0, 0.4, 0), ModParticles.BONE, 14, 1, 0.12);
+		Fx.shock(level, at, Element.STONE, radius + 1.6);
 		for (int i = 0; i < count; i++) {
 			double a = Math.PI * 2 * i / count + radius;
 			ArcaneFxEntity.spawn(level, Kind.SPIKE, at.add(Math.cos(a) * radius, 0, Math.sin(a) * radius), size * (i % 2 == 0 ? 1 : 0.7f), life);

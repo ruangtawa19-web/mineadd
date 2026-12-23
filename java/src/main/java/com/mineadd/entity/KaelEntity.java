@@ -1,9 +1,9 @@
 package com.mineadd.entity;
 
 import com.mineadd.Balance;
+import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.KaelThousandCuts;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -28,7 +28,8 @@ public class KaelEntity extends CompanionEntity {
 	protected void strike(ServerLevel level, LivingEntity target, int hit) {
 		Vec3 front = Vec3.directionFromRotation(0, getYRot());
 		Vec3 at = position().add(front.scale(1.6)).add(0, 1.1, 0);
-		Fx.burst(level, at, ParticleTypes.SWEEP_ATTACK, 2, 0.3, 0);
+		Fx.cut(level, at, Element.WIND, 1.7, hit == 0 ? 40 : 140);
+		Fx.hit(level, target.getBoundingBox().getCenter(), hit == 0 ? Element.STEEL : Element.WIND, 0.9);
 		Fx.sound(level, position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1, hit == 0 ? 1.1f : 1.4f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.2, 1, 3.2),
 				e -> e instanceof Enemy && e.isAlive())) {

@@ -2,10 +2,11 @@ package com.mineadd.entity;
 
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.SelinSacredBloom;
 import java.util.Comparator;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.EntityTypeTags;
@@ -45,14 +46,15 @@ public class SelinEntity extends CompanionEntity {
 	@Override
 	protected void strike(ServerLevel level, LivingEntity target, int hit) {
 		ArcaneFxEntity.spawn(level, Kind.LIGHT_PILLAR, target.position(), 0.7f, 18);
-		Fx.burst(level, target.getBoundingBox().getCenter(), ParticleTypes.CHERRY_LEAVES, 14, 0.5, 0.02);
+		Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.PETAL, 14, 0.5, 0.02);
 		Fx.sound(level, target.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 2, 1.3f);
 		if (ally(target)) {
 			target.heal(Balance.SELIN_HEAL);
-			Fx.burst(level, target.getEyePosition(), ParticleTypes.HEART, 4, 0.4, 0);
+			Fx.burst(level, target.getEyePosition(), ModParticles.HEART, 4, 0.4, 0);
 			Fx.sound(level, target.position(), SoundEvents.BEACON_POWER_SELECT, 0.7f, 1.7f);
 		} else {
-			Fx.burst(level, target.getBoundingBox().getCenter(), ParticleTypes.END_ROD, 12, 0.3, 0.08);
+			Fx.hit(level, target.getBoundingBox().getCenter(), Element.HOLY, 1.1);
+			Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.MOTE, 10, 0.3, 0.08);
 			target.hurt(damageSources().indirectMagic(this, this), undead(target) ? Balance.SELIN_SKILL_DAMAGE * 2 : Balance.SELIN_SKILL_DAMAGE);
 		}
 	}

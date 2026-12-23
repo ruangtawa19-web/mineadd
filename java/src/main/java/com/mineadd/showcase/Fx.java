@@ -1,26 +1,18 @@
 package com.mineadd.showcase;
 
 import com.mineadd.net.ShakePayload;
-import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModParticles.Element;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 /** Pembantu efek dari sisi server: partikel, suara, guncangan. */
 public final class Fx {
-	/** Cahaya roh Eldwyn dan amarah Rhodan. */
-	public static final ParticleOptions SPIRIT = new DustParticleOptions(new Vector3f(0.75f, 1, 0.38f), 1.3f);
-	public static final ParticleOptions RAGE = new DustParticleOptions(new Vector3f(1, 0.28f, 0.12f), 1.5f);
-
 	private Fx() {}
 
 	public static void burst(ServerLevel level, Vec3 at, ParticleOptions type, int count, double spread, double speed) {
@@ -33,14 +25,34 @@ public final class Fx {
 
 	/** Pecahan lantai yang terlempar. */
 	public static void debris(ServerLevel level, Vec3 at, int count, double spread) {
-		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.WARDEN_BRICKS.defaultBlockState()),
-				at.x, at.y + 0.2, at.z, count, spread, 0.1, spread, 0.2);
+		level.sendParticles(ModParticles.RUBBLE, at.x, at.y + 0.2, at.z, count, spread, 0.1, spread, 0.12);
+		level.sendParticles(ModParticles.DUST, at.x, at.y + 0.2, at.z, count / 5 + 1, spread, 0.1, spread, 0.05);
+	}
+
+	/** Benturan khas elemennya, tepat di titik kena; size = setengah lebarnya. */
+	public static void hit(ServerLevel level, Vec3 at, Element element, double size) {
+		big(level, at, element.hit, size, 0);
+	}
+
+	/** Gelombang yang melebar di tanah sampai radius. */
+	public static void shock(ServerLevel level, Vec3 at, Element element, double radius) {
+		big(level, at.add(0, 0.08 + level.getRandom().nextDouble() * 0.04, 0), element.shock, radius * 1.09, 0);
+	}
+
+	/** Sabetan senjata; roll memutar sabitnya dalam derajat, 0 = dari atas ke bawah. */
+	public static void cut(ServerLevel level, Vec3 at, Element element, double size, double roll) {
+		big(level, at, element.cut, size, Math.toRadians(roll));
+	}
+
+	/** Jumlah 0 berarti tepat satu partikel dan "kecepatannya" sampai apa adanya di client, jadi dipakai membawa ukuran. */
+	private static void big(ServerLevel level, Vec3 at, ParticleOptions type, double size, double roll) {
+		level.sendParticles(type, at.x, at.y, at.z, 0, size, roll, 0, 1);
 	}
 
 	/** Kepulan saat Lio atau klonnya muncul dan lenyap. */
 	public static void shadow(ServerLevel level, Vec3 at, int count) {
-		burst(level, at, ParticleTypes.LARGE_SMOKE, count, 0.3, 0.02);
-		arcane(level, at, count, 0.35, 0.08);
+		burst(level, at, ModParticles.SMOKE, count, 0.3, 0.03);
+		burst(level, at, ModParticles.EYE, 2, 0.45, 0);
 	}
 
 	public static void line(ServerLevel level, Vec3 from, Vec3 to) {
@@ -48,7 +60,7 @@ public final class Fx {
 		int steps = Math.max(1, (int) (delta.length() / 0.35));
 		for (int i = 0; i <= steps; i++) {
 			Vec3 p = from.add(delta.scale((double) i / steps));
-			level.sendParticles(ModParticles.ARCANE, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
+			level.sendParticles(i % 5 == 2 ? ModParticles.RUNE : ModParticles.ARCANE, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
 		}
 	}
 

@@ -4,7 +4,7 @@ import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.entity.CompanionEntity;
-import net.minecraft.core.particles.ParticleTypes;
+import com.mineadd.registry.ModParticles.Element;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -30,7 +30,8 @@ public final class GarranFortress {
 		Vec3 home = caster.position();
 		stage.at(8, () -> Fx.sound(level, home, SoundEvents.IRON_GOLEM_REPAIR, 2, 0.6f));
 		stage.at(PLANT, () -> {
-			Fx.burst(level, home.add(stage.facing), ParticleTypes.CLOUD, 40, 0.8, 0.15);
+			Fx.shock(level, home.add(stage.facing), Element.STONE, 3);
+			Fx.debris(level, home.add(stage.facing), 30, 0.8);
 			Fx.sound(level, home, SoundEvents.ANVIL_LAND, 2, 0.5f);
 			Fx.sound(level, home, SoundEvents.GENERIC_EXPLODE.value(), 2, 0.7f);
 			Fx.shake(level, home, 48, 0.5f, 12);
@@ -43,7 +44,7 @@ public final class GarranFortress {
 			int start = Stage.CUT + 2 + i;
 			stage.at(start, () -> {
 				ArcaneFxEntity.spawn(level, Kind.SPIKE, at, size, SHATTER - start);
-				Fx.burst(level, at, ParticleTypes.CLOUD, 6, 0.3, 0.05);
+				Fx.debris(level, at, 8, 0.3);
 				Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 1.6f, 0.6f);
 			});
 		}
@@ -56,7 +57,9 @@ public final class GarranFortress {
 		}
 		stage.at(SHATTER, () -> {
 			ArcaneFxEntity.spawn(level, Kind.BLAST, stage.ground, 8, 16);
-			Fx.burst(level, stage.ground.add(0, 1, 0), ParticleTypes.CLOUD, 90, 2.5, 0.35);
+			Fx.hit(level, stage.ground.add(0, 2, 0), Element.STONE, 3.2);
+			Fx.shock(level, stage.ground, Element.STONE, Balance.FORTRESS_RADIUS);
+			Fx.debris(level, stage.ground.add(0, 1, 0), 110, 2.5);
 			Fx.sound(level, stage.ground, SoundEvents.GLASS_BREAK, 3, 0.5f);
 			Fx.sound(level, stage.ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.6f);
 			Fx.shake(level, stage.ground, 48, 0.8f, 22);
@@ -71,9 +74,9 @@ public final class GarranFortress {
 		int left = LENGTH - SHATTER + Balance.FORTRESS_SHIELD;
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(home, 60, 30, 60))) {
 			if (e instanceof Player || e instanceof CompanionEntity) {
-				e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, left, 4));
+				e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, left, 4, false, false, true));
 			} else if (e instanceof Enemy) {
-				e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, left, 1));
+				e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, left, 1, false, false));
 			}
 		}
 	}

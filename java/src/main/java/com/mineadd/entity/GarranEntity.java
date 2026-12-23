@@ -1,9 +1,10 @@
 package com.mineadd.entity;
 
 import com.mineadd.Balance;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.GarranFortress;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -29,8 +30,9 @@ public class GarranEntity extends CompanionEntity {
 	protected void strike(ServerLevel level, LivingEntity target, int hit) {
 		Vec3 front = Vec3.directionFromRotation(0, getYRot());
 		Vec3 at = position().add(front.scale(1.2)).add(0, 1, 0);
-		Fx.burst(level, at, ParticleTypes.SWEEP_ATTACK, 1, 0, 0);
-		Fx.burst(level, at, ParticleTypes.CLOUD, 10, 0.4, 0.12);
+		Fx.hit(level, at, Element.STEEL, 1.1);
+		Fx.shock(level, position().add(front.scale(1.2)), Element.STONE, 1.6);
+		Fx.burst(level, at, ModParticles.DUST, 6, 0.4, 0.08);
 		Fx.sound(level, position(), SoundEvents.SHIELD_BLOCK, 1.3f, 0.6f);
 		Fx.sound(level, position(), SoundEvents.ANVIL_LAND, 0.35f, 1.2f);
 		target.hurt(damageSources().mobAttack(this), Balance.GARRAN_SKILL_DAMAGE);

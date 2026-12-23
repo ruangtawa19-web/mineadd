@@ -1,6 +1,7 @@
 package com.mineadd.dungeon;
 
 import com.mineadd.Balance;
+import com.mineadd.Mineadd;
 import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
@@ -167,6 +168,7 @@ public final class DungeonRun {
 			}
 			Integer left = returning.putIfAbsent(m.id(), Balance.COMPANION_RESPAWN);
 			if (left == null) {
+				Mineadd.LOG.info("{} tumbang, kembali dalam {} detik", m.id(), Balance.COMPANION_RESPAWN / 20);
 				continue;
 			}
 			if (left > 1) {

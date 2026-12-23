@@ -2,6 +2,8 @@ package com.mineadd.entity;
 
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.EldwynGuardianGate;
 import com.mineadd.showcase.Fx;
 import net.minecraft.server.level.ServerLevel;
@@ -32,10 +34,11 @@ public class EldwynEntity extends CompanionEntity {
 		int steps = Math.max(1, (int) (path.length() / 0.22));
 		for (int i = 0; i <= steps; i++) {
 			double t = (double) i / steps;
-			Fx.burst(level, gem.add(path.scale(t)).add(bend.scale(Math.sin(Math.PI * t))), Fx.SPIRIT, 1, 0.03, 0);
+			Fx.burst(level, gem.add(path.scale(t)).add(bend.scale(Math.sin(Math.PI * t))), ModParticles.SPIRIT, 1, 0.03, 0);
 		}
 		ArcaneFxEntity.spawn(level, Kind.SPIRIT_BLAST, at.add(0, -0.4, 0), 0.7f, 6);
-		Fx.burst(level, at, Fx.SPIRIT, 10, 0.3, 0);
+		Fx.hit(level, at, Element.SPIRIT, 1);
+		Fx.burst(level, at, ModParticles.LEAF, 6, 0.3, 0.08);
 		Fx.sound(level, position(), SoundEvents.ALLAY_THROW, 1.4f, 0.7f + hit * 0.2f);
 		Fx.sound(level, at, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 0.8f + hit * 0.2f);
 		target.invulnerableTime = 0; // tiga peluru datang lebih rapat dari masa kebal
