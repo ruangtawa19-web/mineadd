@@ -2,7 +2,7 @@ package com.mineadd.item;
 
 import com.mineadd.Balance;
 import com.mineadd.dungeon.Prologue;
-import com.mineadd.entity.AriaEntity;
+import com.mineadd.entity.CompanionEntity;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.List;
@@ -55,7 +55,7 @@ public class BeginnerWandItem extends Item {
 				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
 		AABB area = new AABB(eye, end).inflate(1 + Balance.WAND_AIM_ASSIST);
 		EntityHitResult hit = ProjectileUtil.getEntityHitResult(level, player, eye, end, area,
-				e -> e instanceof LivingEntity && e.isAlive() && !(e instanceof Player) && !(e instanceof AriaEntity),
+				e -> e instanceof LivingEntity && e.isAlive() && !(e instanceof Player) && !(e instanceof CompanionEntity),
 				(float) Balance.WAND_AIM_ASSIST);
 
 		Vec3 to = hit != null ? hit.getEntity().getBoundingBox().getCenter() : end;

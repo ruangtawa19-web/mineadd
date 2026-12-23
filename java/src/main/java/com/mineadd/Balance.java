@@ -22,16 +22,45 @@ public final class Balance {
 	public static final int ARIA_SKILL_INTERVAL = 100;
 	public static final double ARIA_SKILL_RANGE = 12;
 	public static final float ARIA_SKILL_DAMAGE = 7;
-	public static final int ARIA_RESPAWN = 600;
+	/** HP bos (0 sampai 1) saat ultimate-nya keluar. Berurutan, supaya pemain tetap sempat bertarung di antaranya. */
+	public static final float ARIA_ULTIMATE_AT = 0.35f;
+
+	// Garran
+	public static final double GARRAN_HEALTH = 260;
+	public static final int GARRAN_SKILL_INTERVAL = 80;
+	public static final float GARRAN_SKILL_DAMAGE = 5;
+	public static final float GARRAN_ULTIMATE_AT = 0.8f;
+	public static final double FORTRESS_RADIUS = 9;
+	public static final float FORTRESS_DAMAGE = 25;
+	public static final int FORTRESS_SHIELD = 100; // kebal 5 detik, sesuai cerita
+
+	// Kael
+	public static final double KAEL_HEALTH = 160;
+	public static final int KAEL_SKILL_INTERVAL = 50;
+	public static final float KAEL_SKILL_DAMAGE = 4;
+	public static final float KAEL_ULTIMATE_AT = 0.65f;
+	public static final int CUT_COUNT = 11;
+	public static final double CUT_RADIUS = 6;
+	public static final float CUT_DAMAGE = 5;
+
+	// Toren
+	public static final double TOREN_HEALTH = 120;
+	public static final int TOREN_SKILL_INTERVAL = 90;
+	public static final double TOREN_SKILL_RANGE = 11;
+	public static final float TOREN_SKILL_DAMAGE = 6;
+	public static final float TOREN_ULTIMATE_AT = 0.5f;
+	public static final double SUN_RADIUS = 8;
+	public static final float SUN_DAMAGE = 60;
+
+	public static final int COMPANION_RESPAWN = 600;
 
 	// Gravewarden
-	public static final double BOSS_HEALTH = 300;
+	public static final double BOSS_HEALTH = 500;
 	public static final double BOSS_DAMAGE = 9;
 	public static final int SLAM_INTERVAL = 160;
 	public static final int SLAM_WINDUP = 20;
 	public static final double SLAM_RADIUS = 5;
 	public static final float SLAM_DAMAGE = 6;
-	public static final float ULTIMATE_AT = 0.5f;
 
 	// Ultimate Aria
 	public static final int STAR_COUNT = 7;

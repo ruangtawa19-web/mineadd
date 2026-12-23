@@ -1,0 +1,24 @@
+{
+	"values": [
+		"mineadd:crypt_bricks",
+		"mineadd:cracked_crypt_bricks",
+		"mineadd:mossy_crypt_bricks",
+		"mineadd:crypt_tiles",
+		"mineadd:crypt_pillar",
+		"mineadd:chiseled_crypt",
+		"mineadd:crypt_rune",
+		"mineadd:warden_bricks",
+		"mineadd:cracked_warden_bricks",
+		"mineadd:warden_tiles",
+		"mineadd:warden_pillar",
+		"mineadd:chiseled_warden",
+		"mineadd:warden_rune",
+		"mineadd:royal_bricks",
+		"mineadd:royal_tiles",
+		"mineadd:soul_brazier",
+		"mineadd:crypt_lantern",
+		"mineadd:crypt_chain",
+		"mineadd:crypt_gate",
+		"mineadd:gravestone"
+	]
+}

@@ -2,12 +2,16 @@ package com.mineadd.dungeon;
 
 import com.mineadd.Balance;
 import com.mineadd.entity.AriaEntity;
+import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.registry.ModEntities;
-import com.mineadd.showcase.AriaStarfall;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -37,12 +41,27 @@ public final class DungeonRun {
 	private static final List<EntityType<? extends Mob>> MOBS =
 			List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.HUSK);
 
+	/** Satu pendamping di prolog: di mana dia mulai, dan HP bos saat ultimate-nya keluar. */
+	private record Member(EntityType<? extends CompanionEntity> type, Vec3 start, float ultimateAt) {
+		String id() {
+			return EntityType.getKey(type).getPath();
+		}
+	}
+
+	/** Urutan ultimate mengikuti docs/desain-prolog.md: Garran, Kael, Toren, lalu Aria sebagai penutup. */
+	private static final List<Member> PARTY = List.of(
+			new Member(ModEntities.GARRAN, new Vec3(5.5, 0, 0.5), Balance.GARRAN_ULTIMATE_AT),
+			new Member(ModEntities.KAEL, new Vec3(4.5, 0, -2.5), Balance.KAEL_ULTIMATE_AT),
+			new Member(ModEntities.TOREN, new Vec3(2.5, 0, -1.5), Balance.TOREN_ULTIMATE_AT),
+			new Member(ModEntities.ARIA, new Vec3(3.5, 0, 2.5), Balance.ARIA_ULTIMATE_AT));
+
 	private final BlockPos origin;
 	private Phase phase = Phase.IDLE;
 	private int waveTimer;
-	private int ariaTimer;
 	private int warnTimer = -1;
-	private boolean ultimateDone;
+	/** Pendamping yang tumbang, dan tick sampai dia kembali. */
+	private final Map<String, Integer> returning = new HashMap<>();
+	private final Set<String> ultimatesDone = new HashSet<>();
 
 	public DungeonRun(BlockPos origin) {
 		this.origin = origin;
@@ -62,9 +81,9 @@ public final class DungeonRun {
 		DungeonLayout.build(level, origin);
 		phase = Phase.STARTING;
 		waveTimer = Balance.FIRST_WAVE_DELAY;
-		ariaTimer = 0;
+		returning.clear();
 		warnTimer = -1;
-		ultimateDone = false;
+		ultimatesDone.clear();
 	}
 
 	public void stop(ServerLevel level) {
@@ -81,10 +100,10 @@ public final class DungeonRun {
 		}
 		if (phase == Phase.STARTING) {
 			clearMobs(level); // sisa permainan sebelumnya
-			spawnAria(level);
+			PARTY.forEach(m -> spawn(level, m.type, DungeonLayout.at(origin, m.start)));
 			phase = Phase.EXPLORE;
 		}
-		tickAria(level, players);
+		tickParty(level, players);
 		if (phase == Phase.TREASURE) {
 			return;
 		}
@@ -107,19 +126,20 @@ public final class DungeonRun {
 		}
 	}
 
-	private void tickAria(ServerLevel level, List<ServerPlayer> players) {
-		if (aria(level) != null) {
-			ariaTimer = 0;
-			return;
-		}
-		if (ariaTimer == 0) {
-			ariaTimer = Balance.ARIA_RESPAWN;
-			players.forEach(p -> p.sendSystemMessage(
-					Component.translatable("mineadd.aria.down", Balance.ARIA_RESPAWN / 20).withStyle(ChatFormatting.GRAY)));
-		} else if (--ariaTimer == 0) {
-			AriaEntity aria = spawnAria(level);
-			if (aria != null && !players.isEmpty()) {
-				aria.moveTo(players.getFirst().position());
+	private void tickParty(ServerLevel level, List<ServerPlayer> players) {
+		for (Member m : PARTY) {
+			if (companion(level, m.type) != null) {
+				returning.remove(m.id());
+				continue;
+			}
+			Integer left = returning.putIfAbsent(m.id(), Balance.COMPANION_RESPAWN);
+			if (left == null) {
+				players.forEach(p -> p.sendSystemMessage(Component.translatable("mineadd.companion.down",
+						m.type.getDescription(), Balance.COMPANION_RESPAWN / 20).withStyle(ChatFormatting.GRAY)));
+			} else if (left > 1) {
+				returning.put(m.id(), left - 1);
+			} else {
+				spawn(level, m.type, players.isEmpty() ? DungeonLayout.at(origin, m.start) : players.getFirst().position());
 			}
 		}
 	}
@@ -135,26 +155,21 @@ public final class DungeonRun {
 			Fx.sound(level, door, SoundEvents.PLAYER_LEVELUP, 1, 1);
 			title(players, Component.translatable("mineadd.title.boss_dead").withStyle(ChatFormatting.GOLD),
 					Component.translatable("mineadd.title.boss_dead.sub").withStyle(ChatFormatting.YELLOW));
-			talk(players, "mineadd.talk.treasure");
+			talk(players, ModEntities.ARIA, "mineadd.talk.treasure");
 			return;
 		}
-		if (ultimateDone || boss.getHealth() > boss.getMaxHealth() * Balance.ULTIMATE_AT) {
-			return;
+		float health = boss.getHealth() / boss.getMaxHealth();
+		// Yang sedang tumbang dilewati dulu; gilirannya datang lagi setelah dia kembali.
+		Member next = PARTY.stream().filter(m -> !ultimatesDone.contains(m.id()) && health <= m.ultimateAt && companion(level, m.type) != null)
+				.findFirst().orElse(null);
+		if (next == null) {
+			warnTimer = -1;
+		} else if (warnTimer < 0) {
+			warnTimer = 25;
+			talk(players, next.type, "mineadd.talk.ultimate." + next.id());
+		} else if (warnTimer-- == 0 && companion(level, next.type).castUltimate(level, boss)) {
+			ultimatesDone.add(next.id());
 		}
-		AriaEntity aria = aria(level);
-		if (aria == null) {
-			return; // Aria tumbang, tunggu dia kembali
-		}
-		if (warnTimer < 0) {
-			warnTimer = 20;
-			talk(players, "mineadd.talk.boss_half");
-		} else if (warnTimer-- == 0) {
-			ultimateDone = AriaStarfall.cast(level, aria, boss);
-		}
-	}
-
-	private AriaEntity spawnAria(ServerLevel level) {
-		return spawn(level, ModEntities.ARIA, DungeonLayout.at(origin, DungeonLayout.ARIA_START));
 	}
 
 	private void spawnBoss(ServerLevel level, List<ServerPlayer> players) {
@@ -208,7 +223,16 @@ public final class DungeonRun {
 	}
 
 	public AriaEntity aria(ServerLevel level) {
-		return level.getEntitiesOfClass(AriaEntity.class, bounds(), Entity::isAlive).stream().findFirst().orElse(null);
+		return companion(level, ModEntities.ARIA);
+	}
+
+	/** null kalau sedang tumbang. */
+	public <T extends CompanionEntity> T companion(ServerLevel level, EntityType<T> type) {
+		return level.getEntities(type, bounds(), Entity::isAlive).stream().findFirst().orElse(null);
+	}
+
+	public int ultimatesDone() {
+		return ultimatesDone.size();
 	}
 
 	public GravewardenEntity boss(ServerLevel level) {
@@ -239,9 +263,8 @@ public final class DungeonRun {
 		return new AABB(Vec3.atLowerCornerOf(origin.offset(-4, -8, -20)), Vec3.atLowerCornerOf(origin.offset(64, 24, 20)));
 	}
 
-	private static void talk(List<ServerPlayer> players, String key) {
-		Component line = Component.translatable("mineadd.talk",
-				ModEntities.ARIA.getDescription().copy().withStyle(ChatFormatting.LIGHT_PURPLE), Component.translatable(key));
+	private static void talk(List<ServerPlayer> players, EntityType<? extends CompanionEntity> speaker, String key) {
+		Component line = Component.translatable("mineadd.talk", speaker.getDescription(), Component.translatable(key));
 		players.forEach(p -> p.sendSystemMessage(line));
 	}
 
@@ -256,14 +279,16 @@ public final class DungeonRun {
 	void welcome(ServerPlayer player) {
 		title(List.of(player), Component.translatable("mineadd.title.prologue").withStyle(ChatFormatting.BOLD),
 				Component.translatable("mineadd.title.prologue.sub").withStyle(ChatFormatting.GRAY));
-		talk(List.of(player), "mineadd.talk.start");
+		talk(List.of(player), ModEntities.ARIA, "mineadd.talk.start");
 	}
 
 	void save(CompoundTag tag) {
 		tag.putString("phase", phase.name());
 		tag.putInt("wave", waveTimer);
-		tag.putInt("aria", ariaTimer);
-		tag.putBoolean("ultimate", ultimateDone);
+		CompoundTag down = new CompoundTag();
+		returning.forEach(down::putInt);
+		tag.put("returning", down);
+		tag.putString("ultimates", String.join(",", ultimatesDone));
 	}
 
 	void load(CompoundTag tag) {
@@ -273,7 +298,8 @@ public final class DungeonRun {
 			phase = Phase.IDLE;
 		}
 		waveTimer = tag.getInt("wave");
-		ariaTimer = tag.getInt("aria");
-		ultimateDone = tag.getBoolean("ultimate");
+		CompoundTag down = tag.getCompound("returning");
+		down.getAllKeys().forEach(id -> returning.put(id, down.getInt(id)));
+		Stream.of(tag.getString("ultimates").split(",")).filter(id -> !id.isEmpty()).forEach(ultimatesDone::add);
 	}
 }

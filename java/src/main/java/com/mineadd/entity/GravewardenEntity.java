@@ -70,7 +70,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 		targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
-		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AriaEntity.class, false));
+		targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, CompanionEntity.class, false));
 	}
 
 	@Override

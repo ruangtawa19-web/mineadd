@@ -14,10 +14,15 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** Lingkaran sihir datar di tanah bintang jatuh berbentuk balok, dan ledakan kotak. */
+/** Semua efek ultimate yang berbentuk balok. Teksturnya dari java/models/efek.py. */
 public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	private static final ResourceLocation CIRCLE = Mineadd.id("textures/entity/magic_circle.png");
 	private static final ResourceLocation STAR = Mineadd.id("textures/entity/star.png");
+	private static final ResourceLocation FIRE_CIRCLE = Mineadd.id("textures/entity/magic_circle_fire.png");
+	private static final ResourceLocation ROCK = Mineadd.id("textures/entity/fx_rock.png");
+	private static final ResourceLocation DOME = Mineadd.id("textures/entity/fx_dome.png");
+	private static final ResourceLocation SLASH = Mineadd.id("textures/entity/fx_slash.png");
+	private static final ResourceLocation SUN = Mineadd.id("textures/entity/fx_sun.png");
 	private static final float FALL_HEIGHT = 12;
 
 	public ArcaneFxRenderer(EntityRendererProvider.Context context) {
@@ -26,18 +31,31 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	@Override
 	public ResourceLocation getTextureLocation(ArcaneFxEntity entity) {
-		return entity.kind() == ArcaneFxEntity.Kind.CIRCLE ? CIRCLE : STAR;
+		return switch (entity.kind()) {
+			case CIRCLE -> CIRCLE;
+			case FIRE_CIRCLE -> FIRE_CIRCLE;
+			case STAR, BLAST -> STAR;
+			case FIRE_BLAST, SUN -> SUN;
+			case SPIKE -> ROCK;
+			case DOME -> DOME;
+			case SLASH -> SLASH;
+		};
 	}
 
 	@Override
 	public void render(ArcaneFxEntity fx, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
 		float age = fx.tickCount + partial;
-		VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucentEmissive(getTextureLocation(fx)));
+		VertexConsumer out = buffers.getBuffer(fx.kind() == ArcaneFxEntity.Kind.SPIKE
+				? RenderType.entityCutoutNoCull(getTextureLocation(fx)) : RenderType.entityTranslucentEmissive(getTextureLocation(fx)));
 		pose.pushPose();
 		switch (fx.kind()) {
-			case CIRCLE -> circle(fx, age, pose, out);
+			case CIRCLE, FIRE_CIRCLE -> circle(fx, age, pose, out);
 			case STAR -> star(fx, age, pose, out);
-			case BLAST -> blast(fx, age, pose, out);
+			case BLAST, FIRE_BLAST -> blast(fx, age, pose, out);
+			case SPIKE -> spike(fx, age, pose, out);
+			case DOME -> dome(fx, age, pose, out);
+			case SLASH -> slash(fx, age, pose, out);
+			case SUN -> sun(fx, age, pose, out);
 		}
 		pose.popPose();
 		super.render(fx, yaw, partial, pose, buffers, light);
@@ -78,6 +96,64 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		box(pose, out, r * 0.6f, 0.02f, r * 1.2f, alpha);
 		pose.mulPose(Axis.YP.rotationDegrees(45));
 		box(pose, out, r, 0.02f, r * 0.5f, alpha * 0.6f);
+	}
+
+	/** Tebing batu bertingkat yang menyembul dari lantai, lalu tenggelam lagi. */
+	private static void spike(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
+		float s = fx.size();
+		float up = Mth.clamp(age / 4, 0, 1), down = Mth.clamp((age - fx.life() + 4) / 4, 0, 1);
+		pose.mulPose(Axis.YP.rotationDegrees(fx.getId() * 47));
+		pose.mulPose(Axis.ZP.rotationDegrees(fx.getId() % 2 == 0 ? 7 : -7));
+		pose.translate(0, -3.2f * s * (1 - up * (2 - up) + down), 0);
+		box(pose, out, 0.75f * s, -0.5f, 1.1f * s, 1);
+		box(pose, out, 0.52f * s, 1.1f * s, 2 * s, 1);
+		box(pose, out, 0.3f * s, 2 * s, 2.8f * s, 1);
+		box(pose, out, 0.13f * s, 2.8f * s, 3.2f * s, 1);
+	}
+
+	/** Kubah bertingkat; berdenyut makin cepat menjelang pecah. */
+	private static void dome(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
+		float grow = Mth.clamp(age / 12, 0, 1), t = age / fx.life();
+		float r = fx.size() * grow * (2 - grow) * (1 + 0.02f * Mth.sin(age * (0.3f + t)));
+		float alpha = 0.45f + 0.2f * Mth.sin(age * (0.3f + t)) * t;
+		box(pose, out, r, 0.02f, r * 0.45f, alpha);
+		box(pose, out, r * 0.82f, r * 0.45f, r * 0.75f, alpha);
+		box(pose, out, r * 0.52f, r * 0.75f, r * 0.95f, alpha);
+	}
+
+	/** Bekas tebasan miring: menyala saat muncul, meredup, lalu menyala lagi saat terbuka. */
+	private static void slash(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
+		float open = Mth.clamp((age - fx.life() + 6) / 3, 0, 1);
+		float grow = Mth.clamp(age / 2, 0, 1), alpha = Math.max(Mth.clamp(1.2f - age / 8, 0.45f, 1), open);
+		float half = fx.size() * grow, wide = (0.16f + 0.3f * open) * Mth.clamp(fx.life() + 1 - age, 0, 1) * Math.max(1, fx.size() / 4);
+		pose.mulPose(Axis.YP.rotationDegrees(fx.getId() * 67));
+		pose.mulPose(Axis.ZP.rotationDegrees(fx.getId() * 41 % 100 - 50));
+		PoseStack.Pose p = pose.last();
+		for (int i = 0; i < 2; i++) {
+			float y = i == 0 ? wide : 0, z = i == 0 ? 0 : wide;
+			vertex(p, out, -half, -y, -z, 0, 0, alpha);
+			vertex(p, out, -half, y, z, 0, 1, alpha);
+			vertex(p, out, half, y, z, 1, 1, alpha);
+			vertex(p, out, half, -y, -z, 1, 0, alpha);
+		}
+	}
+
+	/** Tiga kubus berputar berlawanan arah di dalam selubung panas, membesar di langit lalu jatuh. */
+	private static void sun(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
+		float fall = Mth.clamp((age - fx.life() + ArcaneFxEntity.SUN_FALL_TICKS) / ArcaneFxEntity.SUN_FALL_TICKS, 0, 1);
+		float grow = Mth.clamp(age / (fx.life() * 0.75f), 0.08f, 1);
+		float r = fx.size() * grow * (1 + 0.05f * Mth.sin(age * 0.6f));
+		pose.translate(0, Mth.lerp(fall * fall, ArcaneFxEntity.SUN_HEIGHT, 1), 0);
+		for (int i = 0; i < 3; i++) {
+			pose.pushPose();
+			pose.mulPose(Axis.YP.rotationDegrees(age * (i % 2 == 0 ? 5 : -7) + i * 30));
+			pose.mulPose(Axis.XP.rotationDegrees(45 * i + age * 3));
+			pose.mulPose(Axis.ZP.rotationDegrees(45 * i));
+			box(pose, out, r * (0.8f - 0.08f * i), -r * (0.8f - 0.08f * i), r * (0.8f - 0.08f * i), 1);
+			pose.popPose();
+		}
+		pose.mulPose(Axis.YP.rotationDegrees(-age * 4));
+		box(pose, out, r * 1.25f, -r * 1.25f, r * 1.25f, 0.22f);
 	}
 
 	private static void flat(PoseStack pose, VertexConsumer out, float r, float y, float alpha) {

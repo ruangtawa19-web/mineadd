@@ -53,6 +53,7 @@ public class Autopilot implements ClientModInitializer {
 	private int total;
 	private int bossShots;
 	private int lastShot = -1;
+	private int ultimates;
 	private int frame;
 
 	@Override
@@ -164,21 +165,31 @@ public class Autopilot implements ClientModInitializer {
 				next(0);
 			}
 			case 6 -> {
+				// Empat ultimate berurutan: Garran, Kael, Toren, Aria.
 				int t = CutsceneCamera.currentTick();
-				for (int at : new int[] {20, 34, 56, 74, 91, 117, 126}) {
+				if (lastShot >= 122 && !CutsceneCamera.isActive()) {
+					lastShot = 0;
+					ultimates++;
+				}
+				for (int at : new int[] {20, 36, 60, 78, 95, 106, 122}) {
 					if (t >= at && lastShot < at) {
 						lastShot = at;
-						shot(mc, String.format("04-ultimate-%03d", at));
+						shot(mc, String.format("04-ultimate-%d-%03d", ultimates + 1, at));
 						break;
 					}
 				}
-				if (lastShot >= 126 && !CutsceneCamera.isActive()) {
+				if (ultimates == 4) {
 					next(20);
 				}
 			}
 			case 7 -> {
 				shot(mc, "05-setelah-ultimate");
-				server(mc, p -> Prologue.get(p.server).run().boss((ServerLevel) p.level()).kill());
+				server(mc, p -> {
+					GravewardenEntity boss = Prologue.get(p.server).run().boss((ServerLevel) p.level());
+					if (boss != null) {
+						boss.kill();
+					}
+				});
 				next(60);
 			}
 			case 8 -> {

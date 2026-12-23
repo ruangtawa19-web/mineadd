@@ -1,0 +1,256 @@
+package com.mineadd.entity;
+
+import com.mineadd.showcase.Showcase;
+import java.util.Comparator;
+import java.util.EnumSet;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * Pendamping pemain: mengikuti, menyerang monster di sekitarnya, dan punya satu ultimate.
+ * Tiap tokoh hanya mengisi skill dan ultimate-nya; model dan animasinya dari java/models.
+ */
+public abstract class CompanionEntity extends PathfinderMob implements GeoEntity {
+	private static final String ACTION = "action", CAST = "cast", ULTIMATE = "ultimate";
+
+	/** Jangkauan skill, jeda antar skill, dan tick animasi "cast" saat pukulannya mengenai. */
+	protected record Skill(double range, int interval, int... hits) {}
+
+	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+	private final Skill skill;
+	private LivingEntity castTarget;
+	private int castTick;
+	private int cooldown;
+
+	protected CompanionEntity(EntityType<? extends CompanionEntity> type, Level level, Skill skill) {
+		super(type, level);
+		this.skill = skill;
+		cooldown = skill.interval / 2;
+		setPersistenceRequired();
+	}
+
+	protected static AttributeSupplier.Builder attributes(double health, double speed) {
+		return createMobAttributes()
+				.add(Attributes.MAX_HEALTH, health)
+				.add(Attributes.MOVEMENT_SPEED, speed)
+				.add(Attributes.FOLLOW_RANGE, 32);
+	}
+
+	/** Pukulan ke-n dari skill dasar mengenai sekarang. */
+	protected abstract void strike(ServerLevel level, LivingEntity target, int hit);
+
+	/** false = belum bisa, misalnya ultimate lain masih berjalan. */
+	public abstract boolean castUltimate(ServerLevel level, LivingEntity target);
+
+	/** Petarung jarak dekat mendatangi musuh; penyihir tetap di dekat pemain. */
+	private boolean melee() {
+		return skill.range < 6;
+	}
+
+	@Override
+	protected void registerGoals() {
+		goalSelector.addGoal(0, new FloatGoal(this));
+		goalSelector.addGoal(1, new EngageGoal());
+		goalSelector.addGoal(2, new FollowPlayerGoal());
+		goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8));
+		goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+	}
+
+	@Override
+	protected void customServerAiStep() {
+		super.customServerAiStep();
+		if (tickCount % 20 == 0) {
+			heal(1);
+		}
+		if (performing()) {
+			castTarget = null;
+			return;
+		}
+		if (castTarget != null && level() instanceof ServerLevel server) {
+			tickCast(server);
+		} else if (--cooldown <= 0) {
+			castTarget = nearestEnemy(skill.range);
+			cooldown = castTarget == null ? 10 : skill.interval; // belum ada target, cek lagi setengah detik kemudian
+			castTick = 0;
+			if (castTarget != null) {
+				triggerAnim(ACTION, CAST);
+			}
+		}
+	}
+
+	private LivingEntity nearestEnemy(double range) {
+		return level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range),
+						e -> e instanceof Enemy && e.isAlive() && hasLineOfSight(e)).stream()
+				.min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+	}
+
+	private void tickCast(ServerLevel server) {
+		lookAt(castTarget, 180, 180);
+		yBodyRot = getYRot();
+		castTick++;
+		for (int i = 0; i < skill.hits.length; i++) {
+			if (castTick == skill.hits[i] && castTarget.isAlive() && castTarget.level() == server) {
+				strike(server, castTarget, i);
+			}
+		}
+		if (castTick >= skill.hits[skill.hits.length - 1]) {
+			castTarget = null;
+		}
+	}
+
+	public void playUltimate() {
+		castTarget = null;
+		triggerAnim(ACTION, ULTIMATE);
+	}
+
+	@Override
+	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		RawAnimation idle = RawAnimation.begin().thenLoop("idle"), walk = RawAnimation.begin().thenLoop("walk");
+		controllers.add(new AnimationController<>(this, "move", 4, state ->
+				state.setAndContinue(state.getLimbSwingAmount() > 0.05f ? walk : idle)));
+		controllers.add(new AnimationController<>(this, ACTION, 2, state -> PlayState.STOP)
+				.triggerableAnim(CAST, RawAnimation.begin().thenPlay(CAST))
+				.triggerableAnim(ULTIMATE, RawAnimation.begin().thenPlay(ULTIMATE)));
+	}
+
+	@Override
+	public AnimatableInstanceCache getAnimatableInstanceCache() {
+		return animationCache;
+	}
+
+	/** Topi, perisai, dan pedang keluar dari hitbox. */
+	@Override
+	public AABB getBoundingBoxForCulling() {
+		return super.getBoundingBoxForCulling().inflate(1.5);
+	}
+
+	/** Selama ultimate semua pendamping diam di tempat, supaya tidak keluar dari kamera. */
+	protected final boolean performing() {
+		return level() instanceof ServerLevel server && Showcase.isRunning(server);
+	}
+
+	@Override
+	protected boolean isImmobile() {
+		return super.isImmobile() || performing();
+	}
+
+	@Override
+	public boolean isPushable() {
+		return super.isPushable() && !performing();
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		if (source.getEntity() instanceof Player || performing()) {
+			return false;
+		}
+		return super.hurt(source, amount);
+	}
+
+	@Override
+	public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+		return false;
+	}
+
+	/** Petarung jarak dekat mengejar monster, asalkan tidak meninggalkan pemain. */
+	private final class EngageGoal extends Goal {
+		private LivingEntity enemy;
+
+		EngageGoal() {
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			enemy = melee() ? nearestEnemy(10) : null;
+			return enemy != null && nearPlayer();
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return enemy.isAlive() && enemy.level() == level() && nearPlayer();
+		}
+
+		private boolean nearPlayer() {
+			Player player = level().getNearestPlayer(enemy, 48);
+			return player == null || player.distanceToSqr(enemy) < 18 * 18;
+		}
+
+		@Override
+		public void stop() {
+			getNavigation().stop();
+		}
+
+		@Override
+		public void tick() {
+			getLookControl().setLookAt(enemy, 30, 30);
+			// Jarak antar tepi badan, supaya tidak menembus badan bos yang besar.
+			if (getBoundingBox().distanceToSqr(enemy.position()) < 2 * 2 || getBoundingBox().inflate(1).intersects(enemy.getBoundingBox())) {
+				getNavigation().stop();
+			} else if (tickCount % 5 == 0) {
+				getNavigation().moveTo(enemy, 1.25);
+			}
+		}
+	}
+
+	/** Mulai jalan saat pemain lebih dari 7 blok, berhenti di 3 blok. */
+	private final class FollowPlayerGoal extends Goal {
+		private Player player;
+		private int repath;
+
+		FollowPlayerGoal() {
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			player = level().getNearestPlayer(CompanionEntity.this, 48);
+			return player != null && !player.isSpectator() && distanceToSqr(player) > 7 * 7;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return player.isAlive() && player.level() == level() && distanceToSqr(player) > 3 * 3
+					&& distanceToSqr(player) < 48 * 48;
+		}
+
+		@Override
+		public void start() {
+			repath = 0;
+		}
+
+		@Override
+		public void stop() {
+			getNavigation().stop();
+		}
+
+		@Override
+		public void tick() {
+			getLookControl().setLookAt(player, 10, getMaxHeadXRot());
+			if (--repath <= 0) {
+				repath = adjustedTickDelay(10);
+				getNavigation().moveTo(player, 1.15);
+			}
+		}
+	}
+}

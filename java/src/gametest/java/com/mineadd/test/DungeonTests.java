@@ -3,11 +3,14 @@ package com.mineadd.test;
 import com.mineadd.Balance;
 import com.mineadd.dungeon.DungeonLayout;
 import com.mineadd.dungeon.DungeonRun;
-import com.mineadd.entity.AriaEntity;
+import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.AriaStarfall;
+import com.mineadd.showcase.GarranFortress;
+import com.mineadd.showcase.KaelThousandCuts;
 import com.mineadd.showcase.Showcase;
+import com.mineadd.showcase.TorenSecondSun;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -53,21 +56,40 @@ public class DungeonTests implements FabricGameTest {
 
 	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate", timeoutTicks = CHUNK_WAIT)
 	public void starfallHurtsBossOnce(GameTestHelper helper) {
-		withRun(helper, 2, run -> {
+		ultimateHurtsBoss(helper, 2, ModEntities.ARIA, AriaStarfall.LENGTH, Balance.STAR_COUNT * Balance.STAR_DAMAGE + Balance.FINAL_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_garran", timeoutTicks = CHUNK_WAIT)
+	public void fortressHurtsBossOnce(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 5, ModEntities.GARRAN, GarranFortress.LENGTH, Balance.FORTRESS_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_kael", timeoutTicks = CHUNK_WAIT)
+	public void thousandCutsHurtBossOnce(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 6, ModEntities.KAEL, KaelThousandCuts.LENGTH, Balance.CUT_COUNT * Balance.CUT_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_toren", timeoutTicks = CHUNK_WAIT)
+	public void secondSunHurtsBossOnce(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 7, ModEntities.TOREN, TorenSecondSun.LENGTH, Balance.SUN_DAMAGE);
+	}
+
+	private static void ultimateHurtsBoss(GameTestHelper helper, int slot, EntityType<? extends CompanionEntity> type, int length, float full) {
+		withRun(helper, slot, run -> {
 			ServerLevel level = helper.getLevel();
 			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
 			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
 			boss.setNoAi(true);
 			level.addFreshEntity(boss);
-			AriaEntity aria = run.aria(level);
-			aria.setNoAi(true); // supaya hanya ultimate yang memberi damage
-			aria.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));
+			CompanionEntity caster = run.companion(level, type);
+			// Supaya hanya ultimate yang memberi damage.
+			level.getEntitiesOfClass(CompanionEntity.class, caster.getBoundingBox().inflate(20)).forEach(c -> c.setNoAi(true));
+			caster.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));
 
-			helper.assertTrue(AriaStarfall.cast(level, aria, boss), "ultimate harus mulai");
-			helper.assertFalse(AriaStarfall.cast(level, aria, boss), "tidak boleh ada dua ultimate bersamaan");
-			helper.runAfterDelay(AriaStarfall.LENGTH + 5, () -> {
+			helper.assertTrue(caster.castUltimate(level, boss), "ultimate harus mulai");
+			helper.assertFalse(caster.castUltimate(level, boss), "tidak boleh ada dua ultimate bersamaan");
+			helper.runAfterDelay(length + 5, () -> {
 				float lost = boss.getMaxHealth() - boss.getHealth();
-				float full = Balance.STAR_COUNT * Balance.STAR_DAMAGE + Balance.FINAL_DAMAGE;
 				boolean running = Showcase.isRunning(level);
 				run.stop(level);
 				boss.discard();
@@ -94,8 +116,8 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "aria", timeoutTicks = CHUNK_WAIT)
-	public void ariaAttacksMonsters(GameTestHelper helper) {
+	@GameTest(template = EMPTY_STRUCTURE, batch = "companions", timeoutTicks = CHUNK_WAIT)
+	public void companionsAttackMonsters(GameTestHelper helper) {
 		withRun(helper, 4, run -> {
 			ServerLevel level = helper.getLevel();
 			Husk husk = EntityType.HUSK.create(level);
@@ -106,7 +128,7 @@ public class DungeonTests implements FabricGameTest {
 				boolean hit = husk.getHealth() < husk.getMaxHealth();
 				husk.discard();
 				run.stop(level);
-				helper.assertTrue(hit, "Aria tidak menyerang husk di dekatnya");
+				helper.assertTrue(hit, "Pendamping tidak menyerang husk di dekatnya");
 				helper.succeed();
 			});
 		});

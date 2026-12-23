@@ -2,6 +2,7 @@ package com.mineadd;
 
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.net.ModPayloads;
+import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
@@ -22,6 +23,7 @@ public final class Mineadd implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModParticles.register();
+		ModBlocks.register();
 		ModEntities.register();
 		ModItems.register();
 		ModPayloads.register();

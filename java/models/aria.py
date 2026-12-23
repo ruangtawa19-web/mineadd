@@ -189,7 +189,7 @@ star = frames(STANCE, [(0, "ease_in_out", {}), (.3, "ease_in_out", {"chest": (12
 	(7.6, "linear", {})])
 star["orbit"] = [(round(.38 * i, 2), (0, 360 * 5 * (i / 20) ** 1.6, 0), "linear") for i in range(21)]
 star["orbit"][-1] = (7.6, (0, 1800, 0), "linear")
-m.motion("starfall", 7.6, star, "once")
+m.motion("ultimate", 7.6, star, "once")
 
 if __name__ == "__main__":
 	# Bintang: ungu sangat terang; rambut perak dan jubah tidak sampai ke sana.
