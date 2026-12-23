@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
@@ -142,6 +145,18 @@ public class Autopilot implements ClientModInitializer {
 				if (System.getenv("MINEADD_KATALOG") != null && !CameraCatalog.done(mc)) {
 					return;
 				}
+				// Tombol ganti kamera: ke mata pemain, lalu kembali ke belakang bahu
+				if (lastShot < 2) {
+					CameraType want = lastShot == 0 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON;
+					if (mc.options.getCameraType() != want) {
+						finish(mc, "kamera " + mc.options.getCameraType() + ", seharusnya " + want);
+						return;
+					}
+					shot(mc, "015-kamera-" + ++lastShot);
+					KeyMapping.click(InputConstants.getKey("key.keyboard.v"));
+					wait = 10;
+					return;
+				}
 				// Gelombang pertama sudah muncul. Tembak lewat tombol "use" yang asli.
 				mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
 				next(3);
@@ -192,7 +207,8 @@ public class Autopilot implements ClientModInitializer {
 			case 6 -> {
 				// Empat ultimate berurutan: Garran, Kael, Toren, Aria.
 				int t = CutsceneCamera.currentTick();
-				if (lastShot >= 122 && !CutsceneCamera.isActive()) {
+				// Di mesin lambat adegan berikutnya bisa mulai sebelum yang lama selesai di client, jadi waktu yang mundur juga berarti ganti adegan
+				if (lastShot > 0 && (!CutsceneCamera.isActive() || t < lastShot)) {
 					lastShot = 0;
 					ultimates++;
 				}

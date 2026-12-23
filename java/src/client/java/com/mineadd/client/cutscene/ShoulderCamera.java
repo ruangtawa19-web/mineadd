@@ -1,18 +1,28 @@
 package com.mineadd.client.cutscene;
 
+import com.mineadd.Mineadd;
 import com.mineadd.client.ui.Skin;
 import com.mineadd.entity.GravewardenEntity;
+import com.mineadd.net.ShakePayload;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * Kamera belakang bahu di dalam dungeon. Menyala sendiri saat masuk, dan F5 tetap berfungsi seperti biasa.
+ * Kamera belakang bahu di dalam dungeon. Pemain memilih belakang bahu atau mata pemain
+ * dengan {@link #SWITCH} (F5 juga bisa), dan pilihan terakhir disimpan untuk kunjungan berikutnya.
  * Bidikan di tengah layar selalu menunjuk titik yang sama dengan arah pandang pemain.
  */
 public final class ShoulderCamera {
@@ -20,11 +30,16 @@ public final class ShoulderCamera {
 	private static final double AIM_MIN = 5, AIM_MAX = 24;
 	private static final int PUNCH_TICKS = 6;
 
+	/** Ganti antara belakang bahu dan mata pemain. Tombolnya bisa diubah di menu Kontrol. */
+	public static final KeyMapping SWITCH = new KeyMapping("key.mineadd.camera", GLFW.GLFW_KEY_V, "key.categories.mineadd");
+	private static final Path SAVED = FabricLoader.getInstance().getConfigDir().resolve("mineadd-camera.txt");
+
 	private static double back = BACK, backOld = BACK, aim = AIM_MAX, aimOld = AIM_MAX;
 	private static int punch;
 	private static boolean recoil;
 	/** Sudut pandang sebelum masuk dungeon, null kalau sedang di luar. */
 	private static CameraType before;
+	private static CameraType saved = CameraType.THIRD_PERSON_BACK;
 
 	private ShoulderCamera() {}
 
@@ -32,13 +47,25 @@ public final class ShoulderCamera {
 		boolean inside = mc.player != null && Skin.inDungeon();
 		if (inside && before == null) {
 			before = mc.options.getCameraType();
-			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			saved = load();
+			mc.options.setCameraType(saved);
+			mc.player.displayClientMessage(Component.translatable("mineadd.camera.hint", SWITCH.getTranslatedKeyMessage()), true);
 		} else if (!inside && before != null && mc.player != null) {
 			mc.options.setCameraType(before);
 			before = null;
 		}
 		if (!inside) {
 			return;
+		}
+		while (SWITCH.consumeClick()) {
+			boolean shoulder = mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK;
+			mc.options.setCameraType(shoulder ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+			mc.player.displayClientMessage(Component.translatable(shoulder ? "mineadd.camera.shoulder" : "mineadd.camera.eyes"), true);
+		}
+		CameraType now = mc.options.getCameraType();
+		if (now != saved && now != CameraType.THIRD_PERSON_FRONT) {
+			saved = now;
+			save();
 		}
 		if (punch > 0) {
 			punch--;
@@ -51,9 +78,28 @@ public final class ShoulderCamera {
 		aim = Mth.lerp(0.35, aim, Mth.clamp(reach(mc.level, mc.player, eye, eye.add(mc.player.getLookAngle().scale(AIM_MAX))), AIM_MIN, AIM_MAX));
 	}
 
+	private static CameraType load() {
+		try {
+			return Files.readString(SAVED).strip().equals("eyes") ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK;
+		} catch (IOException e) {
+			return CameraType.THIRD_PERSON_BACK; // belum pernah memilih
+		}
+	}
+
+	private static void save() {
+		try {
+			Files.writeString(SAVED, saved.isFirstPerson() ? "eyes" : "shoulder");
+		} catch (IOException e) {
+			Mineadd.LOG.warn("Pilihan kamera tidak bisa disimpan", e);
+		}
+	}
+
 	/** Sentakan sebentar: maju saat pukulan kena, mundur saat merapal sihir. */
 	public static void punch(boolean cast) {
 		recoil = cast;
+		if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+			ScreenShake.add(new ShakePayload(0.12f, PUNCH_TICKS)); // dari mata pemain, sentakan posisi tidak terasa
+		}
 		punch = PUNCH_TICKS;
 	}
 
