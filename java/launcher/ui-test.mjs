@@ -111,6 +111,10 @@ try {
 	await page.locator(".prose p").first().waitFor();
 	await page.waitForTimeout(2000);
 	await shot("5-halaman-mod");
+	// Dipakai CI untuk membuka game bersama mod yang persis sama.
+	fs.writeFileSync("terpasang.json", JSON.stringify(await page.evaluate(() => state.entries.filter(e => identified.has(e.sha512) && !e.required).map(e => ({ kind: e.kind, name: e.file, version: identified.get(e.sha512).version_number,
+		needs: identified.get(e.sha512).dependencies, url: identified.get(e.sha512).files.find(f => f.hashes.sha512 === e.sha512).url }))), null, 1));
+	console.log(fs.readFileSync("terpasang.json", "utf8"));
 	await page.locator("[data-page=mods]").click();
 	await page.waitForTimeout(6000);
 	await shot("6-mod");

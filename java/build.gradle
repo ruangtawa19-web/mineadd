@@ -74,6 +74,11 @@ dependencies {
 	include modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
 }
 
+// -PmodLain=<folder>: menjalankan tes bersama mod orang lain, misalnya Sodium dan Iris.
+if (project.hasProperty("modLain")) {
+	dependencies.modLocalRuntime fileTree(project.property("modLain")) { include "*.jar" }
+}
+
 // Source set tes memakai ulang classpath main + client.
 sourceSets.gametest {
 	compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
