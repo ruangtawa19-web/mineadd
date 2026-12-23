@@ -1,4 +1,8 @@
 {
+	"mineadd.studio.wand.skill": "Klik kanan: %s",
+	"mineadd.studio.wand.damage": "Damage %s, jeda %s detik",
+	"mineadd.studio.wand.heal": "Memulihkan %s nyawa, jeda %s detik",
+	"entity.mineadd.skill_fx": "Efek Skill",
 	"mineadd.studio.title": "Mineadd Studio",
 	"mineadd.studio.hint": "Seret file .zip dari Mineadd Studio ke jendela ini untuk memasangnya.",
 	"mineadd.studio.empty": "Belum ada paket yang terpasang.",

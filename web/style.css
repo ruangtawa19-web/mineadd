@@ -252,6 +252,17 @@ body[data-store="claude"] footer::before { content: "● "; color: var(--ok); }
   [data-app] .editor { overflow: auto; }
 }
 
+/* ---------- tab Skill & Dunia ---------- */
+.iso { display: block; width: 100%; image-rendering: pixelated; }
+.animbar input[type="range"] { width: 130px; vertical-align: middle; padding: 0; min-height: 0; }
+.heightbox { padding: 10px 12px; border-top: 1px solid var(--line); }
+.heights { display: block; width: 100%; max-width: 420px; height: auto; }
+.heights text { fill: var(--ink); font-size: 11px; }
+.heights .hmuted { fill: var(--muted); }
+.heights .hbase { fill: #7d7d7d; opacity: .35; }
+.heights .hdeep { fill: #2f2f38; opacity: .55; }
+.heights .hline { stroke: var(--muted); stroke-dasharray: 3 3; }
+.blockpick { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* ---------- penggeser dan pratinjau shader ---------- */
 .range { display: flex; align-items: center; gap: 10px; }
 .range input { flex: 1; min-width: 90px; padding: 0; accent-color: var(--accent); }

@@ -5,8 +5,8 @@
 	"name": "Mineadd tests",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-gametest": ["com.mineadd.test.DungeonTests", "com.mineadd.test.StudioTests"],
-		"client": ["com.mineadd.test.Autopilot", "com.mineadd.test.ShaderTour"]
+		"fabric-gametest": ["com.mineadd.test.DungeonTests", "com.mineadd.test.StudioTests", "com.mineadd.test.StudioWorldTests"],
+		"client": ["com.mineadd.test.Autopilot", "com.mineadd.test.ShaderTour", "com.mineadd.test.WorldAutopilot"]
 	},
 	"depends": { "mineadd": "*" }
 }

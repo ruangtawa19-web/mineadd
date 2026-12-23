@@ -24,6 +24,9 @@ namespace Mineadd {
 		public string Root;
 		public int Items;
 		public int Mobs;
+		/// <summary>Blok, ore, struktur, dan bioma.</summary>
+		public int World;
+		public int Skills;
 		/// <summary>Baru dipasang saat Minecraft masih terbuka, aktif setelah game dibuka lagi.</summary>
 		public bool Waiting;
 		public bool Enabled = true;
@@ -291,7 +294,8 @@ namespace Mineadd {
 					}
 					using (var reader = new StreamReader(found[0].Entry.Open(), Encoding.UTF8)) {
 						var content = Parse(reader.ReadToEnd());
-						return new Pack { File = file, Namespace = found[0].Match.Groups[2].Value, Root = found[0].Match.Groups[1].Value, Items = Count(content, "items"), Mobs = Count(content, "mobs") };
+						return new Pack { File = file, Namespace = found[0].Match.Groups[2].Value, Root = found[0].Match.Groups[1].Value, Items = Count(content, "items"), Mobs = Count(content, "mobs"),
+							Skills = Count(content, "skills"), World = new[] { "blocks", "ores", "structures", "biomes" }.Sum(k => Count(content, k)) };
 					}
 				}
 			} catch (InvalidDataException) {
@@ -325,7 +329,7 @@ namespace Mineadd {
 					}
 					Known[key] = pack;
 				}
-				return pack == null ? null : new Pack { File = pack.File, Namespace = pack.Namespace, Root = pack.Root, Items = pack.Items, Mobs = pack.Mobs };
+				return pack == null ? null : new Pack { File = pack.File, Namespace = pack.Namespace, Root = pack.Root, Items = pack.Items, Mobs = pack.Mobs, Skills = pack.Skills, World = pack.World };
 			}
 		}
 

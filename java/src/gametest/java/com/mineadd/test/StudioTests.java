@@ -6,6 +6,7 @@ import com.mineadd.studio.StudioMob;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -124,12 +125,14 @@ public class StudioTests implements FabricGameTest {
 	public void brokenPackIsReportedNotFatal(GameTestHelper helper) {
 		helper.assertTrue(item("rusak:batu_baik").getDefaultMaxStackSize() == 16, "entri yang baik harus tetap masuk");
 		helper.assertTrue(StudioContent.mob(type("rusak:tanpa_model")).model() == null, "harus pakai model sementara");
-		String all = String.join("\n", StudioContent.problems());
+		// Paket dunia-uji punya kesalahannya sendiri, diperiksa di StudioWorldTests.
+		List<String> problems = StudioContent.problems().stream().filter(p -> !p.startsWith("dunia-uji")).toList();
+		String all = String.join("\n", problems);
 		for (String expected : new String[] {"bukan-paket.zip", "sudah dipakai", "Huruf Besar", "entri tanpa id",
 				"model tanpa_model", "bioma_ngawur"}) {
 			helper.assertTrue(all.contains(expected), "tidak dilaporkan: " + expected + "\n" + all);
 		}
-		helper.assertTrue(StudioContent.problems().size() == 6, "laporan berlebih:\n" + all);
+		helper.assertTrue(problems.size() == 6, "laporan berlebih:\n" + all);
 		helper.succeed();
 	}
 }

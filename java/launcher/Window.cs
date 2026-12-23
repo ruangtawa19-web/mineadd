@@ -16,7 +16,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Mineadd")]
 [assembly: AssemblyProduct("Mineadd")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Mineadd {
@@ -352,7 +352,7 @@ namespace Mineadd {
 
 		static object Describe(string key, Pack p) {
 			var file = new FileInfo(p.File);
-			return new { key, ns = p.Namespace, items = p.Items, mobs = p.Mobs, enabled = p.Enabled, waiting = p.Waiting,
+			return new { key, ns = p.Namespace, items = p.Items, mobs = p.Mobs, skills = p.Skills, world = p.World, enabled = p.Enabled, waiting = p.Waiting,
 				file = file.Name, size = file.Length, time = file.LastWriteTimeUtc.ToString("o") };
 		}
 

@@ -110,7 +110,7 @@ function ago(time) {
 	return new Date(time).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 }
 
-const count = p => `${p.items} item, ${p.mobs} mob`;
+const count = p => [`${p.items} item`, `${p.mobs} mob`, p.skills && `${p.skills} skill`, p.world && `${p.world} isi dunia`].filter(Boolean).join(", ");
 const icon = path => {
 	const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 	svg.setAttribute("viewBox", "0 0 16 16");

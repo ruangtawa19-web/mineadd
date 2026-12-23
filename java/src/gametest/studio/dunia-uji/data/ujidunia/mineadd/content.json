@@ -1,0 +1,432 @@
+{
+ "format": 1,
+ "namespace": "ujidunia",
+ "skills": [
+  {
+   "id": "peluru",
+   "kind": "projectile",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 20,
+   "radius": 0.6,
+   "count": 1
+  },
+  {
+   "id": "sinar",
+   "kind": "beam",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 16,
+   "radius": 0.5
+  },
+  {
+   "id": "sembur",
+   "kind": "cone",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 8,
+   "radius": 3,
+   "fire": 2
+  },
+  {
+   "id": "ledakan",
+   "kind": "nova",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "radius": 5
+  },
+  {
+   "id": "kubangan",
+   "kind": "area",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 16,
+   "radius": 3,
+   "seconds": 3,
+   "effect": {
+    "id": "minecraft:slowness",
+    "seconds": 3,
+    "level": 2
+   }
+  },
+  {
+   "id": "hujan",
+   "kind": "rain",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 16,
+   "radius": 3,
+   "count": 10
+  },
+  {
+   "id": "dinding",
+   "kind": "wall",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 12,
+   "radius": 4,
+   "seconds": 3
+  },
+  {
+   "id": "petir",
+   "kind": "chain",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 16,
+   "radius": 5,
+   "count": 3
+  },
+  {
+   "id": "jebakan",
+   "kind": "trap",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 16,
+   "radius": 2,
+   "seconds": 5
+  },
+  {
+   "id": "terjang",
+   "kind": "dash",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "range": 8,
+   "radius": 1.5
+  },
+  {
+   "id": "sembuh",
+   "kind": "buff",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "heal": 10
+  },
+  {
+   "id": "panggil",
+   "kind": "summon",
+   "color": "#66ccff",
+   "color2": "#ffffff",
+   "castTicks": 10,
+   "cooldown": 40,
+   "damage": 6,
+   "count": 2,
+   "summon": "ujidunia:penjaga"
+  },
+  {
+   "id": "salah_jenis",
+   "kind": "ngawur"
+  }
+ ],
+ "items": [
+  {
+   "id": "tongkat_peluru",
+   "kind": "material",
+   "stack": 1,
+   "tab": "equipment",
+   "skill": "peluru"
+  },
+  {
+   "id": "tongkat_rusak",
+   "kind": "material",
+   "stack": 1,
+   "tab": "equipment",
+   "skill": "tidak_ada"
+  },
+  {
+   "id": "tongkat_panggil",
+   "kind": "material",
+   "stack": 1,
+   "tab": "equipment",
+   "skill": "panggil"
+  }
+ ],
+ "mobs": [
+  {
+   "id": "penjaga",
+   "rank": "biasa",
+   "health": 40,
+   "attack": 4,
+   "skills": [
+    "peluru",
+    "hantu"
+   ],
+   "skillInterval": 20,
+   "phases": [
+    {
+     "hp": 50,
+     "skills": [
+      "ledakan"
+     ]
+    }
+   ],
+   "spawn": {
+    "biomeTag": "ujidunia:hutan_ungu"
+   }
+  }
+ ],
+ "blocks": [
+  {
+   "id": "safir_ore",
+   "base": "stone",
+   "hardness": 3,
+   "tool": "pickaxe",
+   "level": "iron",
+   "light": 3,
+   "sound": "stone",
+   "xp": [
+    2,
+    5
+   ],
+   "drop": {
+    "item": "minecraft:diamond",
+    "min": 1,
+    "max": 2
+   }
+  },
+  {
+   "id": "deepslate_safir_ore",
+   "base": "deepslate",
+   "hardness": 4.5,
+   "level": "iron",
+   "light": 3,
+   "sound": "deepslate",
+   "xp": [
+    2,
+    5
+   ],
+   "drop": {
+    "item": "minecraft:diamond",
+    "min": 1,
+    "max": 2
+   }
+  },
+  {
+   "id": "tanah_ungu",
+   "base": "full",
+   "hardness": 0.6,
+   "tool": "shovel",
+   "sound": "grass",
+   "soil": true
+  }
+ ],
+ "ores": [
+  {
+   "id": "safir",
+   "dimension": "overworld",
+   "block": "ujidunia:safir_ore",
+   "deepslate": "ujidunia:deepslate_safir_ore",
+   "size": 8,
+   "count": 20,
+   "minY": -60,
+   "maxY": 60
+  },
+  {
+   "id": "safir_nether",
+   "dimension": "nether",
+   "block": "minecraft:ancient_debris",
+   "size": 5,
+   "count": 10
+  },
+  {
+   "id": "safir_end",
+   "dimension": "end",
+   "block": "ujidunia:safir_ore",
+   "size": 5,
+   "rarity": 2
+  },
+  {
+   "id": "ore_salah",
+   "block": "ujidunia:tidak_ada"
+  }
+ ],
+ "biomes": [
+  {
+   "id": "hutan_ungu",
+   "hosts": [
+    "minecraft:plains",
+    "minecraft:forest"
+   ],
+   "share": 40,
+   "temperature": 0.7,
+   "rain": true,
+   "village": "plains",
+   "colors": {
+    "sky": "#b08cff",
+    "fog": "#d9c2ff",
+    "water": "#7a3cff",
+    "water_fog": "#2a0a55",
+    "grass": "#a45ad6",
+    "foliage": "#c86bff"
+   },
+   "particle": {
+    "color": "#e0a0ff",
+    "amount": 0.01,
+    "scale": 0.7,
+    "gravity": -0.02
+   },
+   "ground": {
+    "top": "ujidunia:tanah_ungu",
+    "under": "minecraft:dirt",
+    "rock": "minecraft:calcite"
+   },
+   "trees": [
+    {
+     "shape": "bulat",
+     "trunk": "minecraft:cherry_log",
+     "leaves": "minecraft:cherry_leaves",
+     "height": 5,
+     "radius": 2,
+     "count": 1
+    },
+    {
+     "shape": "besar",
+     "trunk": "minecraft:cherry_log",
+     "leaves": "minecraft:cherry_leaves",
+     "height": 6,
+     "radius": 2,
+     "count": 1
+    },
+    {
+     "shape": "cemara",
+     "trunk": "minecraft:cherry_log",
+     "leaves": "minecraft:cherry_leaves",
+     "height": 7,
+     "radius": 2,
+     "count": 1
+    },
+    {
+     "shape": "payung",
+     "trunk": "minecraft:cherry_log",
+     "leaves": "minecraft:cherry_leaves",
+     "height": 5,
+     "radius": 2,
+     "count": 1
+    },
+    {
+     "shape": "raksasa",
+     "trunk": "minecraft:cherry_log",
+     "leaves": "minecraft:cherry_leaves",
+     "height": 12,
+     "radius": 2,
+     "count": 0.2
+    },
+    {
+     "shape": "jamur",
+     "trunk": "minecraft:cherry_log",
+     "leaves": "minecraft:cherry_leaves",
+     "height": 6,
+     "radius": 2,
+     "count": 0.5
+    },
+    {
+     "shape": "mati",
+     "trunk": "minecraft:cherry_log",
+     "leaves": "minecraft:cherry_leaves",
+     "height": 5,
+     "radius": 2,
+     "count": 0.5
+    }
+   ],
+   "plants": [
+    {
+     "block": "minecraft:allium",
+     "count": 2
+    },
+    {
+     "block": "minecraft:blok_hantu",
+     "count": 2
+    }
+   ],
+   "rocks": [
+    {
+     "block": "minecraft:amethyst_block",
+     "count": 0.5
+    }
+   ],
+   "mobs": [
+    {
+     "mob": "ujidunia:penjaga",
+     "weight": 60,
+     "min": 1,
+     "max": 2
+    },
+    {
+     "mob": "minecraft:fox",
+     "weight": 10
+    }
+   ]
+  },
+  {
+   "id": "tanpa_tempat",
+   "hosts": [
+    "minecraft:tidak_ada"
+   ]
+  }
+ ],
+ "structures": [
+  {
+   "id": "gubuk",
+   "place": "surface",
+   "variants": [
+    "gubuk_1",
+    "gubuk_2"
+   ],
+   "biomes": [
+    "plains",
+    "ujidunia:hutan_ungu",
+    "bioma_ngawur"
+   ],
+   "spacing": 6,
+   "separation": 2,
+   "sink": 0
+  },
+  {
+   "id": "makam",
+   "place": "underground",
+   "variants": [
+    "gubuk_1"
+   ],
+   "minY": -30,
+   "maxY": 20,
+   "spacing": 12
+  },
+  {
+   "id": "kosong",
+   "variants": [
+    "tidak_ada"
+   ]
+  }
+ ]
+}

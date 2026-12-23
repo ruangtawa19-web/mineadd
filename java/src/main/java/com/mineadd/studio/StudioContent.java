@@ -5,6 +5,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mineadd.Mineadd;
 import com.mineadd.mixin.RangedAttributeAccessor;
+import com.mineadd.studio.skill.SkillWandItem;
+import com.mineadd.studio.skill.StudioSkill;
+import com.mineadd.studio.world.StudioBiomes;
+import com.mineadd.studio.world.StudioBlocks;
+import com.mineadd.studio.world.StudioOres;
+import com.mineadd.studio.world.StudioStructures;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +20,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -40,6 +48,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Membaca paket Mineadd Studio dari folder "mineadd-studio" di folder game, lalu mendaftarkan isinya.
@@ -51,6 +60,8 @@ public final class StudioContent {
 
 	private static final List<StudioPack> PACKS = new ArrayList<>();
 	private static final Map<EntityType<?>, StudioMobDef> MOBS = new LinkedHashMap<>();
+	private static final Map<ResourceLocation, StudioSkill> SKILLS = new LinkedHashMap<>();
+	private static final List<Block> BLOCKS = new ArrayList<>();
 	private static final List<Item> TAB_ITEMS = new ArrayList<>();
 	private static final List<String> LOADED = new ArrayList<>();
 	private static final List<String> PROBLEMS = new ArrayList<>();
@@ -63,6 +74,15 @@ public final class StudioContent {
 
 	public static Map<EntityType<?>, StudioMobDef> mobs() {
 		return Collections.unmodifiableMap(MOBS);
+	}
+
+	public static List<Block> blocks() {
+		return Collections.unmodifiableList(BLOCKS);
+	}
+
+	/** null kalau tidak ada. */
+	public static StudioSkill skill(ResourceLocation id) {
+		return SKILLS.get(id);
 	}
 
 	public static Path folder() {
@@ -132,51 +152,83 @@ public final class StudioContent {
 	private static void load(String name, StudioPack pack) throws IOException {
 		JsonObject content = pack.content();
 		PACKS.add(pack);
-		int items = 0;
-		int mobs = 0;
-		for (JsonElement e : GsonHelper.getAsJsonArray(content, "items", new JsonArray())) {
-			items += entry(name, pack, e, StudioContent::item);
-		}
-		for (JsonElement e : GsonHelper.getAsJsonArray(content, "mobs", new JsonArray())) {
-			mobs += entry(name, pack, e, (id, o, p) -> mob(name, id, o, p));
-		}
-		LOADED.add(name + ": " + items + " item, " + mobs + " mob");
-		Mineadd.LOG.info("Paket Studio \"{}\": {} item, {} mob", name, items, mobs);
+		Consumer<String> problem = text -> problem(name, text);
+		// Urutannya penting: tongkat dan mob merujuk ke skill, bioma ke blok dan mob, struktur ke semuanya.
+		int skills = each(name, pack, content, "skills", (id, o) -> SKILLS.put(id, StudioSkill.parse(id, o)));
+		int blocks = each(name, pack, content, "blocks", (id, o) -> block(id, o, pack, problem));
+		int items = each(name, pack, content, "items", (id, o) -> item(name, id, o));
+		List<Runnable> spawns = new ArrayList<>();
+		int mobs = each(name, pack, content, "mobs", (id, o) -> mob(name, id, o, pack, spawns));
+		int world = each(name, pack, content, "ores", (id, o) -> StudioOres.register(id, o, pack));
+		world += each(name, pack, content, "biomes", (id, o) -> StudioBiomes.register(id, o, pack, problem));
+		world += each(name, pack, content, "structures", (id, o) -> StudioStructures.register(id, o, pack, problem));
+		// Mob boleh memilih bioma dari paket yang sama, jadi menunggu biomanya jadi.
+		spawns.forEach(Runnable::run);
+
+		String line = name + ": " + items + " item, " + mobs + " mob";
+		line += (skills > 0 ? ", " + skills + " skill" : "") + (blocks > 0 ? ", " + blocks + " blok" : "")
+				+ (world > 0 ? ", " + world + " isi dunia" : "");
+		LOADED.add(line);
+		Mineadd.LOG.info("Paket Studio {}", line);
 	}
 
 	private interface Loader {
-		void load(ResourceLocation id, JsonObject o, StudioPack pack);
+		void load(ResourceLocation id, JsonObject o);
 	}
 
-	/** @return 1 kalau berhasil */
-	private static int entry(String name, StudioPack pack, JsonElement e, Loader loader) {
-		String label = "entri tanpa id";
-		try {
-			JsonObject o = e.getAsJsonObject();
-			label = GsonHelper.getAsString(o, "id");
-			loader.load(ResourceLocation.fromNamespaceAndPath(pack.namespace(), label), o, pack);
-			return 1;
-		} catch (RuntimeException ex) {
-			problem(name, label + " dilewati: " + ex.getMessage());
-			return 0;
+	/** @return jumlah yang berhasil; yang gagal dilaporkan dan dilewati */
+	private static int each(String name, StudioPack pack, JsonObject content, String key, Loader loader) {
+		int loaded = 0;
+		for (JsonElement e : GsonHelper.getAsJsonArray(content, key, new JsonArray())) {
+			String label = "entri tanpa id";
+			try {
+				JsonObject o = e.getAsJsonObject();
+				label = GsonHelper.getAsString(o, "id");
+				loader.load(ResourceLocation.fromNamespaceAndPath(pack.namespace(), label), o);
+				loaded++;
+			} catch (RuntimeException ex) {
+				problem(name, label + " dilewati: " + ex.getMessage());
+			}
 		}
+		return loaded;
 	}
 
-	private static void item(ResourceLocation id, JsonObject o, StudioPack pack) {
+	private static void block(ResourceLocation id, JsonObject o, StudioPack pack, Consumer<String> problem) {
+		requireFree(BuiltInRegistries.BLOCK, id);
 		requireFree(BuiltInRegistries.ITEM, id);
-		Item.Properties props = new Item.Properties().stacksTo((int) StudioMobDef.number(o, "stack", 64, 1, 99));
+		Block block = StudioBlocks.register(id, o, pack, problem);
+		BLOCKS.add(block);
+		TAB_ITEMS.add(block.asItem());
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> entries.accept(block));
+	}
+
+	private static void item(String name, ResourceLocation id, JsonObject o) {
+		requireFree(BuiltInRegistries.ITEM, id);
+		Item.Properties props = new Item.Properties().stacksTo((int) StudioJson.number(o, "stack", 64, 1, 99));
 		if (GsonHelper.getAsBoolean(o, "glint", false)) {
 			props.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		}
 		if (o.get("food") instanceof JsonObject f) {
-			int nutrition = (int) StudioMobDef.number(f, "nutrition", 4, 0, 20);
-			float saturation = FoodConstants.saturationByModifier(nutrition, (float) StudioMobDef.number(f, "saturation", 0.6, 0, 20));
+			int nutrition = (int) StudioJson.number(f, "nutrition", 4, 0, 20);
+			float saturation = FoodConstants.saturationByModifier(nutrition, (float) StudioJson.number(f, "saturation", 0.6, 0, 20));
 			props.food(new FoodProperties(nutrition, saturation, GsonHelper.getAsBoolean(f, "alwaysEdible", false),
-					(float) StudioMobDef.number(f, "eatSeconds", 1.6, 0.1, 10), Optional.empty(), List.of()));
+					(float) StudioJson.number(f, "eatSeconds", 1.6, 0.1, 10), Optional.empty(), List.of()));
 		}
 		String tab = GsonHelper.getAsString(o, "tab", "items");
+		ResourceLocation skill = o.has("skill") && !o.get("skill").isJsonNull()
+				? id.withPath(GsonHelper.getAsString(o, "skill")) : null;
+		if (skill != null) {
+			props.stacksTo(1);
+			if (skill(skill) == null) {
+				problem(name, id.getPath() + ": skill \"" + skill.getPath() + "\" tidak ada, tongkatnya jadi item biasa");
+				skill = null;
+			} else if (skill(skill).kind() == StudioSkill.Kind.SUMMON) {
+				problem(name, id.getPath() + ": skill pemanggil hanya untuk mob, tongkatnya jadi item biasa");
+				skill = null;
+			}
+		}
 		// Item yang sudah dibuat wajib langsung terdaftar, jadi semua yang bisa gagal ada di atas baris ini.
-		Item item = Registry.register(BuiltInRegistries.ITEM, id, new Item(props));
+		Item item = Registry.register(BuiltInRegistries.ITEM, id, skill == null ? new Item(props) : new SkillWandItem(props, skill));
 		if (tab.equals("none")) {
 			return;
 		}
@@ -190,11 +242,14 @@ public final class StudioContent {
 		ItemGroupEvents.modifyEntriesEvent(vanilla).register(entries -> entries.accept(item));
 	}
 
-	private static void mob(String name, ResourceLocation id, JsonObject o, StudioPack pack) {
+	private static void mob(String name, ResourceLocation id, JsonObject o, StudioPack pack, List<Runnable> spawns) {
 		ResourceLocation eggId = id.withSuffix("_spawn_egg");
 		requireFree(BuiltInRegistries.ENTITY_TYPE, id);
 		requireFree(BuiltInRegistries.ITEM, eggId);
 		StudioMobDef def = StudioMobDef.parse(id, o, pack, text -> problem(name, text));
+		Stream.concat(def.skills().always().stream(), def.skills().phases().stream().flatMap(p -> p.skills().stream()))
+				.distinct().filter(skill -> skill(skill) == null)
+				.forEach(skill -> problem(name, id.getPath() + ": skill \"" + skill.getPath() + "\" tidak ada"));
 
 		EntityType.Builder<StudioMob> builder = EntityType.Builder.of(StudioMob::new, MobCategory.MONSTER)
 				.sized(def.shape().width(), def.shape().height()).clientTrackingRange(10);
@@ -208,18 +263,19 @@ public final class StudioContent {
 		Item egg = Registry.register(BuiltInRegistries.ITEM, eggId,
 				new SpawnEggItem(type, def.eggBase(), def.eggOverlay(), new Item.Properties()));
 		String eggModel = "assets/" + id.getNamespace() + "/models/item/" + eggId.getPath() + ".json";
-		if (!pack.has(eggModel)) {
-			pack.put(eggModel, () -> "{\"parent\":\"minecraft:item/template_spawn_egg\"}");
-		}
+		pack.putIfAbsent(eggModel, "{\"parent\":\"minecraft:item/template_spawn_egg\"}");
 		TAB_ITEMS.add(egg);
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> entries.accept(egg));
 
+		StudioSpawns.placement(type, def.spawn());
 		if (def.spawn() != null) {
-			try {
-				StudioSpawns.register(type, def.spawn());
-			} catch (RuntimeException e) {
-				problem(name, id.getPath() + ": " + e.getMessage());
-			}
+			spawns.add(() -> {
+				try {
+					StudioSpawns.addToBiomes(type, def.spawn());
+				} catch (RuntimeException e) {
+					problem(name, id.getPath() + ": " + e.getMessage());
+				}
+			});
 		}
 	}
 

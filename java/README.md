@@ -16,11 +16,18 @@ Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat
 2. Seret file itu ke jendela Minecraft yang sedang terbuka, atau pakai aplikasi Windows. Cara manual: taruh file itu, tanpa diekstrak, di folder `mineadd-studio` di dalam folder game (sejajar dengan `mods`). Mod membuat folder ini saat pertama kali dijalankan.
 3. Tutup lalu buka lagi game-nya. Item dan telur spawn ada di tab Creative **Mineadd Studio**.
 
-Yang sudah dibaca: item, makanan, resep vanilla, drop, statistik mob, spawn alami, model dan animasi 3D, tekstur menyala, boss bar.
-Yang belum: sihir mob, resep grid 5x5/7x7, partikel, suara, NPC, dan efek tongkat.
+Yang sudah dibaca: item, makanan, resep vanilla, drop, statistik mob, spawn alami, model dan animasi 3D, tekstur menyala, boss bar, skill untuk mob dan tongkat, blok, ore, struktur, bioma.
+Yang belum: resep grid 5x5/7x7, partikel dari tab VFX, suara, NPC.
+
+Isi dunia (tab **Dunia**):
+
+- Ore, struktur, dan bioma hanya muncul di chunk yang belum pernah dibuat: dunia baru, atau daerah yang belum didatangi.
+- Bioma mengambil sebagian wilayah bioma vanilla yang dipilih, hanya di Overworld. Bentuk bukit dan sungainya tidak berubah.
+- Mod membuat sendiri semua file world generation dari angka di `content.json`. File `worldgen/` dan `dimension/` mentah di dalam paket diabaikan, karena satu file yang salah membuat dunia tidak bisa dibuka.
+- Skill di Java memakai jeda, tidak memakai mana.
 
 - Kalau ada isi paket yang rusak, bagian itu dilewati dan alasannya muncul di chat saat masuk world.
-- Paket yang dihapus membuat item dan mob-nya hilang dari world. Cadangkan world dulu.
+- Paket yang dihapus membuat item, mob, dan bloknya hilang dari world. Cadangkan world dulu.
 - Untuk main bersama, server dan semua pemain harus punya paket yang sama.
 
 ## Shader buatan sendiri
@@ -50,6 +57,7 @@ Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, ata
 | `./gradlew runClient` | Buka game dengan mod |
 | `./gradlew runGametest` | Tes logika di server |
 | `./gradlew prodAutopilot -Ptur -PmodLain=<folder>` | Memotret tempat yang sama dengan tiap shader di `build/autopilot/shaderpacks` (folder berisi Iris dan Sodium) |
+| `models/alat/dunia.sh` | Terbang keliling dunia biasa memakai semua contoh tab Skill dan Dunia, lalu menyusun fotonya di `/tmp`. `DUNIA=skill` (atau `bioma`, `struktur`, `ore`) untuk satu bagian saja |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |
 
 Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request. Paket contoh untuk tes ada di `src/gametest/studio`; `tes-studio.zip` adalah hasil ekspor asli Studio.

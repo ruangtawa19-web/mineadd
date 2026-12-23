@@ -1,7 +1,9 @@
 [
+	{ "title": "Aplikasi 3.2", "points": ["Halaman Buat: skill, world generation, dan shader buatan sendiri"] },
 	{ "title": "Aplikasi 3.1", "points": ["Halaman Buat: rancang mob dan item sendiri, lalu pasang langsung ke Minecraft"] },
 	{ "title": "Aplikasi 3.0", "points": ["Jelajahi dan pasang mod, tekstur, dan shader dari Modrinth", "Cadangkan dan pulihkan world", "Nyalakan, matikan, dan perbarui mod", "Laporan kalau game crash", "Pembaruan aplikasi sekali klik"] },
 	{ "title": "Aplikasi 2.0", "points": ["Isi paket Studio dengan model mob 3D", "Galeri screenshot", "Pengaturan RAM"] },
+	{ "title": "Mod 0.4.0", "points": ["Sepuluh pendamping dengan model, serangan, dan ultimate sendiri", "Gravewarden baru dengan adegan kemunculan", "Efek serangan, blok, dan tampilan buatan sendiri", "Kamera di belakang bahu atau mata pemain, ganti dengan tombol V"] },
 	{ "title": "Mod 0.3.0", "points": ["Seret paket Studio ke jendela Minecraft", "Tombol Mineadd Studio di menu utama"] },
 	{ "title": "Mod 0.2.0", "points": ["Item dan mob dari Mineadd Studio masuk ke game"] }
 ]

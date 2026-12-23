@@ -7,6 +7,7 @@ import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.studio.StudioContent;
+import com.mineadd.studio.skill.SkillCast;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -28,6 +29,7 @@ public final class Mineadd implements ModInitializer {
 		ModItems.register();
 		ModPayloads.register();
 		DungeonEvents.register();
+		SkillCast.register();
 		StudioContent.register();
 	}
 }

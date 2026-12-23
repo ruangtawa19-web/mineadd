@@ -9,6 +9,10 @@ import { RECIPE_DEFAULTS, STATIONS } from "./gen/recipe.js";
 import { SHADER_DEFAULTS, SHADER_NUMBERS, SHADER_PRESETS, SHADOW_DISTANCES, SHADOW_SIZES, applyShaderPreset } from "./gen/shader.js";
 import { ICON_SHAPES } from "./gen/icon.js";
 import { applyAnatomyDrops } from "./gen/anatomy.js";
+import { EFFECTS, SKILL_DEFAULTS, SKILL_KINDS, SKILL_PRESETS, applySkillPreset, uses } from "./gen/skill.js";
+import { BIOME_GROUPS, DIMENSIONS, HOSTS, TREE_SHAPES, WORLD_DEFAULTS, WORLD_PRESETS, WORLD_TYPES, applyWorldPreset } from "./gen/world.js";
+import { BLOCK_PATTERNS, ORE_PATTERNS } from "./gen/blocks.js";
+import { BUILDINGS, STYLES } from "./gen/voxel.js";
 import { VANILLA_PARTICLE_IDS } from "./data/vanilla_items.js";
 
 /** Salin model otomatis ke tab Model, lalu entri ini memakai model itu. */
@@ -56,6 +60,26 @@ const modelShapeFields = () =>
     options: [["", "Bawaan"], ...Object.entries(SHAPE_OPTIONS[k].opts)],
   }));
 
+const is = (type) => (e) => e.type === type;
+const VANILLA_MOBS = [
+  ["zombie", "Zombie"], ["husk", "Husk"], ["drowned", "Drowned"], ["skeleton", "Skeleton"], ["stray", "Stray"], ["bogged", "Bogged"], ["wither_skeleton", "Wither Skeleton"], ["spider", "Laba-laba"], ["cave_spider", "Laba-laba gua"],
+  ["creeper", "Creeper"], ["silverfish", "Silverfish"], ["endermite", "Endermite"], ["enderman", "Enderman"], ["witch", "Penyihir"], ["slime", "Slime"], ["magma_cube", "Magma Cube"], ["blaze", "Blaze"], ["breeze", "Breeze"], ["ghast", "Ghast"],
+  ["piglin", "Piglin"], ["piglin_brute", "Piglin Brute"], ["zombified_piglin", "Zombified Piglin"], ["hoglin", "Hoglin"], ["pillager", "Pillager"], ["vindicator", "Vindicator"], ["evoker", "Evoker"], ["vex", "Vex"], ["ravager", "Ravager"], ["guardian", "Guardian"], ["shulker", "Shulker"], ["phantom", "Phantom"],
+  ["cow", "Sapi"], ["mooshroom", "Mooshroom"], ["pig", "Babi"], ["sheep", "Domba"], ["chicken", "Ayam"], ["rabbit", "Kelinci"], ["horse", "Kuda"], ["donkey", "Keledai"], ["llama", "Llama"], ["goat", "Kambing"], ["wolf", "Serigala"], ["fox", "Rubah"], ["cat", "Kucing"], ["ocelot", "Ocelot"], ["panda", "Panda"], ["polar_bear", "Beruang kutub"],
+  ["parrot", "Burung beo"], ["bee", "Lebah"], ["frog", "Katak"], ["turtle", "Penyu"], ["armadillo", "Armadillo"], ["camel", "Unta"], ["bat", "Kelelawar"], ["iron_golem", "Golem besi"], ["snow_golem", "Golem salju"], ["villager", "Penduduk desa"], ["strider", "Strider"],
+];
+/** Mob buatan proyek dulu, lalu mob vanilla Java. */
+const mobOptions = (project) => [
+  ["", "— pilih —"],
+  ...(project?.mobs ?? []).filter((m) => m.id).map((m) => [`${project.namespace}:${m.id}`, `★ ${m.name || m.id}`]),
+  ...VANILLA_MOBS.map(([id, name]) => [`minecraft:${id}`, name]),
+];
+const biomeOptions = (project) => [
+  ...(project?.worldgen ?? []).filter((w) => w.type === "bioma" && w.id).map((w) => [`${project.namespace}:${w.id}`, `★ ${w.name || w.id}`]),
+  ...BIOME_GROUPS,
+  ...HOSTS.map(([id, name]) => [`minecraft:${id}`, `Hanya ${name}`]),
+];
+const skillOptions = (project) => (project?.skills ?? []).filter((s) => s.id).map((s) => [s.id, s.name || s.id]);
 /** Penggeser untuk angka shader; batas dan labelnya sama dengan menu di dalam game. */
 const shaderNumber = (key, extra = {}) => {
   const [, , min, max, step, label] = SHADER_NUMBERS.find((n) => n[0] === key);
@@ -424,7 +448,19 @@ export const SCHEMAS = {
         ],
       },
       {
+        title: "Skill (mod Java)",
+        fields: [
+          { key: "skills", label: "Skill yang dipakai", type: "multi", options: skillOptions, empty: "Belum ada skill. Buat dulu di tab Skill." },
+          { key: "skillIntervalSeconds", label: "Jeda antar skill (detik)", type: "number", placeholder: "5", min: 1, max: 60, step: 0.5, show: (e) => e.skills?.length || e.skillPhases?.length },
+          { key: "skillPhases", label: "Skill tambahan saat nyawa berkurang", type: "rows", add: "+ Fase", make: (p) => ({ hp: 50, skill: skillOptions(p)[0]?.[0] ?? "" }), columns: [
+            { key: "hp", label: "Nyawa di bawah (%)", type: "number", min: 1, max: 99 },
+            { key: "skill", label: "Skill", type: "select", options: (p) => [["", "— pilih —"], ...skillOptions(p)] },
+          ] },
+        ],
+      },
+      {
         title: "Sihir & perilaku (pola Hydra)",
+        bedrock: true,
         fields: [
           { key: "personality", label: "Sifat memilih target", type: "select", options: Object.entries(PERSONALITIES) },
           { key: "spells", label: "Sihir (ID dari tab Sihir, pisah koma)", type: "text", placeholder: "ignis.bola.C, ignis.semburan.B" },
@@ -467,6 +503,7 @@ export const SCHEMAS = {
               ["construction", "Construction"],
             ],
           },
+          { key: "skill", label: "Skill saat klik kanan (mod Java)", type: "select", options: (p) => [["", "— tidak ada —"], ...(p?.skills ?? []).filter((s) => s.id && s.kind !== "summon").map((s) => [s.id, s.name || s.id])], show: (e) => e.kind === "wand", help: "Dibuat di tab Skill. Skill pemanggil makhluk hanya untuk mob." },
           { key: "stackSize", label: "Maks stack", type: "number", min: 1, max: 64, show: (e) => e.kind !== "wand" },
           { key: "glint", label: "Berkilau (efek enchant)", type: "checkbox" },
           { key: "iconShape", label: "Ikon otomatis: bentuk", type: "select", options: Object.entries(ICON_SHAPES).map(([k, v]) => [k, v.label]), show: (e) => !e.textureFile },
@@ -483,6 +520,204 @@ export const SCHEMAS = {
           { key: "saturation", label: "Saturasi", type: "number", min: 0, max: 2, step: 0.1 },
           { key: "useSeconds", label: "Lama makan (detik)", type: "number", min: 0.1, max: 10, step: 0.1 },
           { key: "canAlwaysEat", label: "Bisa dimakan walau kenyang", type: "checkbox" },
+        ],
+      },
+    ],
+  },
+  skills: {
+    defaults: SKILL_DEFAULTS,
+    title: (e) => e.name || e.id || "Skill baru",
+    sections: [
+      {
+        title: "Skill",
+        fields: [
+          { key: "preset", label: "Mulai dari contoh", type: "template", options: Object.entries(SKILL_PRESETS).map(([k, p]) => [k, p.label]), apply: applySkillPreset, confirm: "Isi dengan contoh ini? Angka yang sudah diatur akan ditimpa." },
+          { key: "name", label: "Nama skill", type: "text", placeholder: "Bola Api", autoId: true },
+          { key: "id", label: "ID", type: "text" },
+          { key: "kind", label: "Bentuk serangan", type: "select", options: Object.entries(SKILL_KINDS).map(([k, v]) => [k, v.label]) },
+          { key: "color", label: "Warna utama", type: "color" },
+          { key: "color2", label: "Warna kedua", type: "color" },
+        ],
+      },
+      {
+        title: "Kekuatan",
+        fields: [
+          { key: "damage", label: "Damage", type: "number", min: 0, max: 1000, step: 0.5, show: (e) => !SKILL_KINDS[e.kind]?.self, help: "2 damage = 1 hati. Pusaran dan dinding: per detik. Peluru dan meteor: tiap kena." },
+          { key: "heal", label: "Penyembuhan", type: "number", min: 0, max: 1000, show: (e) => uses(e, "heal"), help: "Mob menyembuhkan dirinya dan temannya, tongkat menyembuhkan pemakainya dan pemain lain." },
+          { key: "summon", label: "Makhluk yang dipanggil", type: "select", options: mobOptions, show: (e) => uses(e, "summon"), help: "Hanya untuk mob. Tongkat tidak bisa memanggil makhluk." },
+          { key: "count", label: "Jumlah (peluru, meteor, lompatan, makhluk)", type: "number", min: 1, max: 24, show: (e) => uses(e, "count") },
+          { key: "range", label: "Jangkauan (blok)", type: "number", min: 1, max: 48, show: (e) => uses(e, "range") },
+          { key: "radius", label: "Lebar / radius (blok)", type: "number", min: 0.3, max: 16, step: 0.1 },
+          { key: "seconds", label: "Lama bertahan (detik)", type: "number", min: 0.5, max: 30, step: 0.5, show: (e) => uses(e, "seconds") },
+          { key: "knockback", label: "Dorongan", type: "number", min: -3, max: 5, step: 0.1, show: (e) => uses(e, "knockback"), help: "Angka minus menarik korban ke tengah." },
+        ],
+      },
+      {
+        title: "Waktu",
+        fields: [
+          { key: "castSeconds", label: "Ancang-ancang (detik)", type: "number", min: 0, max: 5, step: 0.1, help: "Ada tanda di tanah atau di badan perapal selama ini, jadi lawan sempat menghindar." },
+          { key: "cooldownSeconds", label: "Jeda sebelum bisa dipakai lagi (detik)", type: "number", min: 0.25, max: 600, step: 0.25 },
+        ],
+      },
+      {
+        title: "Efek tambahan",
+        show: (e) => e.kind !== "summon",
+        fields: [
+          { key: "fire", label: "Membakar (detik)", type: "number", min: 0, max: 60, show: (e) => !SKILL_KINDS[e.kind]?.self },
+          { key: "effect", label: "Efek", type: "select", options: [["", "— tidak ada —"], ...EFFECTS] },
+          { key: "effectSeconds", label: "Lama efek (detik)", type: "number", min: 0.5, max: 120, step: 0.5, show: (e) => e.effect },
+          { key: "effectLevel", label: "Tingkat efek", type: "number", min: 1, max: 10, show: (e) => e.effect },
+        ],
+      },
+    ],
+  },
+  worldgen: {
+    defaults: WORLD_DEFAULTS,
+    title: (e) => `${e.name || e.id || "Baru"} · ${{ ore: "ore", blok: "blok", struktur: "struktur", bioma: "bioma" }[e.type] ?? "?"}`,
+    sections: [
+      {
+        title: "Isi dunia",
+        fields: [
+          { key: "type", label: "Yang dibuat", type: "select", options: Object.entries(WORLD_TYPES) },
+          ...Object.keys(WORLD_TYPES).map((t) => ({ key: "preset", label: "Mulai dari contoh", type: "template", options: Object.entries(WORLD_PRESETS[t]).map(([k, p]) => [k, p.label]), apply: applyWorldPreset, confirm: "Isi dengan contoh ini? Yang sudah diatur akan ditimpa.", show: is(t) })),
+          { key: "name", label: "Nama tampilan", type: "text", placeholder: "Bijih Safir", autoId: true },
+          { key: "id", label: "ID", type: "text", help: "Jangan diganti setelah dipakai di dunia: isi yang lama akan hilang dari dunia itu." },
+        ],
+      },
+      {
+        title: "Blok",
+        show: (e) => e.type === "blok" || e.type === "ore",
+        fields: [
+          { key: "sourceBlock", label: "Pakai blok yang sudah ada", type: "text", pick: "block", placeholder: "kosong = buat blok baru", show: is("ore"), help: "Contoh minecraft:diamond_ore untuk menambah berlian." },
+          ...[
+            { key: "color", label: "Warna", type: "color" },
+            { key: "pattern", label: "Bentuk bijih", type: "select", options: Object.entries(ORE_PATTERNS), show: is("ore") },
+            { key: "blockPattern", label: "Pola", type: "select", options: Object.entries(BLOCK_PATTERNS), show: is("blok") },
+            { key: "textureFile", label: "Atau upload tekstur .png (16x16)", type: "file", accept: "image/png", read: "dataUrl", help: "Untuk ore, bagian transparan memperlihatkan batunya." },
+            { key: "tool", label: "Alat yang cepat", type: "select", options: [["pickaxe", "Beliung"], ["axe", "Kapak"], ["shovel", "Sekop"], ["hoe", "Cangkul"], ["none", "Tidak ada"]] },
+            { key: "level", label: "Alat minimal supaya dapat isinya", type: "select", options: [["none", "Tangan kosong"], ["stone", "Batu"], ["iron", "Besi"], ["diamond", "Berlian"]] },
+            { key: "hardness", label: "Kekerasan", type: "number", min: 0, max: 100, step: 0.1, help: "Tanah 0,5, batu 1,5, ore 3, obsidian 50." },
+            { key: "light", label: "Cahaya (0-15)", type: "number", min: 0, max: 15 },
+            { key: "sound", label: "Suara", type: "select", options: [["stone", "Batu"], ["deepslate", "Deepslate"], ["wood", "Kayu"], ["metal", "Logam"], ["amethyst", "Kristal"], ["glass", "Kaca"], ["grass", "Rumput"], ["gravel", "Kerikil"], ["sand", "Pasir"], ["snow", "Salju"], ["wool", "Wol"], ["sculk", "Sculk"], ["nether", "Nether"], ["bone", "Tulang"]] },
+            { key: "falling", label: "Jatuh seperti pasir", type: "checkbox", show: is("blok") },
+            { key: "soil", label: "Bisa ditanami (bunga, pohon)", type: "checkbox", show: is("blok") },
+            { key: "dropItem", label: "Barang yang keluar", type: "text", pick: "item", placeholder: "kosong = bloknya sendiri" },
+            { key: "dropMin", label: "Jumlah minimal", type: "number", min: 0, max: 64, show: (e) => e.dropItem },
+            { key: "dropMax", label: "Jumlah maksimal", type: "number", min: 1, max: 64, show: (e) => e.dropItem },
+            { key: "xpMin", label: "XP minimal", type: "number", min: 0, max: 100, show: is("ore") },
+            { key: "xpMax", label: "XP maksimal", type: "number", min: 0, max: 100, show: is("ore") },
+          ].map((f) => ({ ...f, show: (e) => !(e.type === "ore" && e.sourceBlock) && (!f.show || f.show(e)) })),
+        ],
+      },
+      {
+        title: "Letak di dunia",
+        show: is("ore"),
+        fields: [
+          { key: "dimension", label: "Dimensi", type: "select", options: Object.entries(DIMENSIONS), help: "Overworld otomatis dapat versi deepslate juga." },
+          { key: "veinSize", label: "Isi satu gumpalan (blok)", type: "number", min: 1, max: 64 },
+          { key: "perChunk", label: "Gumpalan per chunk", type: "number", min: 0.01, max: 100, step: 0.1, help: "0,2 berarti satu gumpalan tiap 5 chunk." },
+          { key: "minY", label: "Ketinggian terendah", type: "number", min: -64, max: 319 },
+          { key: "maxY", label: "Ketinggian tertinggi", type: "number", min: -64, max: 319 },
+          { key: "spread", label: "Sebaran", type: "select", options: [["uniform", "Rata di semua ketinggian"], ["trapezoid", "Paling banyak di tengah"]] },
+          { key: "hidden", label: "Sembunyi dari gua (%)", type: "number", min: 0, max: 100, help: "100 = tidak pernah terlihat di dinding gua, harus digali." },
+        ],
+      },
+      {
+        title: "Bangunan",
+        show: is("struktur"),
+        fields: [
+          { key: "source", label: "Bentuk", type: "select", options: [["template", "Dibuatkan dari contoh"], ["file", "Bangunan sendiri (.nbt dari Structure Block)"]] },
+          { key: "nbtFile", label: "File .nbt", type: "file", accept: ".nbt", read: "dataUrl", show: (e) => e.source === "file", help: "Di game: /give @s structure_block, mode Save, lalu ambil dari saves/<dunia>/generated/minecraft/structures. Maksimal 48 blok per sisi." },
+          ...[
+            { key: "template", label: "Bangunan", type: "select", options: Object.entries(BUILDINGS).map(([k, b]) => [k, b.label]) },
+            { key: "style", label: "Bahan", type: "select", options: Object.entries(STYLES).map(([k, s]) => [k, s.label ?? k]) },
+            { key: "size", label: "Lebar (blok)", type: "number", min: 5, max: 41 },
+            { key: "floors", label: "Tinggi / lantai", type: "number", min: 1, max: 8 },
+            { key: "worn", label: "Kerusakan (%)", type: "number", min: 0, max: 90, help: "Blok retak, berlumut, dan runtuh." },
+            { key: "roof", label: "Beratap", type: "checkbox" },
+            { key: "wallBlock", label: "Ganti blok dinding", type: "text", pick: "block", placeholder: "ikut bahan" },
+            { key: "floorBlock", label: "Ganti blok lantai", type: "text", pick: "block", placeholder: "ikut bahan" },
+            { key: "pillarBlock", label: "Ganti blok tiang", type: "text", pick: "block", placeholder: "ikut bahan" },
+            { key: "variants", label: "Banyak versi berbeda", type: "number", min: 1, max: 5, help: "Supaya bangunan di dunia tidak kembar semua." },
+            { key: "seed", label: "Nomor acakan", type: "number", min: 1, max: 9999, help: "Ganti untuk kerusakan dan isi yang lain." },
+          ].map((f) => ({ ...f, show: (e) => e.source !== "file" })),
+        ],
+      },
+      {
+        title: "Isi bangunan",
+        show: (e) => e.type === "struktur" && e.source !== "file",
+        fields: [
+          { key: "loot", label: "Isi peti", type: "drops", add: "+ Tambah isi peti" },
+          { key: "spawnerMob", label: "Mob dari spawner", type: "select", options: (p) => [["", "— tanpa spawner —"], ...mobOptions(p).slice(1)] },
+          { key: "bossMob", label: "Penghuni (satu, tidak hilang sendiri)", type: "select", options: (p) => [["", "— tidak ada —"], ...mobOptions(p).slice(1)], help: "Cocok untuk bos buatanmu di Arena atau Makam." },
+        ],
+      },
+      {
+        title: "Letak di dunia",
+        show: is("struktur"),
+        fields: [
+          { key: "place", label: "Tempat", type: "select", options: [["surface", "Di permukaan"], ["underground", "Di bawah tanah"], ["nether", "Nether"], ["end", "The End"]] },
+          { key: "biomes", label: "Bioma", type: "extras", options: biomeOptions, add: "+ tambah bioma…", help: "Bioma buatanmu sendiri juga bisa dipilih." },
+          { key: "spacing", label: "Jarak rata-rata (chunk)", type: "number", min: 2, max: 512, help: "1 chunk = 16 blok. Desa vanilla 34." },
+          { key: "sinkExtra", label: "Tenggelam ke tanah (blok)", type: "number", min: 0, max: 40, show: (e) => e.place === "surface" },
+          { key: "undergroundMin", label: "Ketinggian terendah", type: "number", min: -60, max: 200, show: (e) => e.place === "underground" || e.place === "nether" },
+          { key: "undergroundMax", label: "Ketinggian tertinggi", type: "number", min: -60, max: 200, show: (e) => e.place === "underground" || e.place === "nether" },
+        ],
+      },
+      {
+        title: "Wilayah",
+        show: is("bioma"),
+        fields: [
+          { key: "hosts", label: "Mengambil tempat dari bioma", type: "multi", options: HOSTS, help: "Bentuk tanahnya (bukit, sungai) mengikuti bioma ini." },
+          { key: "share", label: "Bagian yang diambil (%)", type: "number", min: 1, max: 100 },
+          { key: "temperature", label: "Suhu", type: "number", min: -1, max: 2, step: 0.05, help: "Di bawah 0,15 bersalju. Padang rumput 0,8, gurun 2." },
+          { key: "downfall", label: "Kelembapan (0-1)", type: "number", min: 0, max: 1, step: 0.05 },
+          { key: "rain", label: "Bisa hujan atau salju", type: "checkbox" },
+          { key: "village", label: "Desa", type: "select", options: [["", "Tidak ada desa"], ["plains", "Desa padang rumput"], ["desert", "Desa gurun"], ["savanna", "Desa savana"], ["snowy", "Desa salju"], ["taiga", "Desa taiga"]] },
+        ],
+      },
+      {
+        title: "Warna & suasana",
+        show: is("bioma"),
+        fields: [
+          { key: "skyColor", label: "Langit", type: "color" },
+          { key: "fogColor", label: "Kabut", type: "color" },
+          { key: "waterColor", label: "Air", type: "color" },
+          { key: "waterFogColor", label: "Kabut di dalam air", type: "color" },
+          { key: "grassColor", label: "Rumput", type: "color", help: "Di game rumput dan daun tampil lebih gelap dari warna ini. Pratinjau sudah menghitungnya." },
+          { key: "foliageColor", label: "Daun (oak, jungle, acacia, dark oak, bakau)", type: "color" },
+          { key: "particleOn", label: "Butiran di udara", type: "checkbox" },
+          { key: "particleColor", label: "Warna butiran", type: "color", show: (e) => e.particleOn },
+          { key: "particleAmount", label: "Banyaknya (1-50)", type: "number", min: 1, max: 50, show: (e) => e.particleOn },
+          { key: "particleFall", label: "Gerak", type: "select", options: [["melayang", "Melayang"], ["turun", "Turun"], ["naik", "Naik"]], show: (e) => e.particleOn },
+        ],
+      },
+      {
+        title: "Tanah & isi",
+        show: is("bioma"),
+        fields: [
+          { key: "groundTop", label: "Permukaan", type: "text", pick: "block" },
+          { key: "groundUnder", label: "Bawah permukaan", type: "text", pick: "block" },
+          { key: "groundRock", label: "Batu di bawahnya", type: "text", pick: "block", placeholder: "kosong = batu biasa" },
+          { key: "trees", label: "Pohon", type: "rows", add: "+ Pohon", make: () => ({ shape: "bulat", trunk: "minecraft:oak_log", leaves: "minecraft:oak_leaves", height: 5, radius: 2, count: 2 }), columns: [
+            { key: "shape", label: "Bentuk", type: "select", options: Object.entries(TREE_SHAPES) },
+            { key: "trunk", label: "Batang", type: "block" },
+            { key: "leaves", label: "Daun", type: "block" },
+            { key: "height", label: "Tinggi", type: "number", min: 2, max: 30 },
+            { key: "radius", label: "Lebar daun", type: "number", min: 1, max: 4 },
+            { key: "count", label: "Per chunk", type: "number", min: 0.01, max: 60, step: 0.1 },
+          ] },
+          { key: "plants", label: "Tanaman", type: "rows", add: "+ Tanaman", make: () => ({ block: "minecraft:poppy", count: 2 }), columns: [{ key: "block", label: "Blok", type: "block" }, { key: "count", label: "Rumpun per chunk", type: "number", min: 0.01, max: 60, step: 0.1 }] },
+          { key: "rocks", label: "Bongkahan", type: "rows", add: "+ Bongkahan", make: () => ({ block: "minecraft:mossy_cobblestone", count: 1 }), columns: [{ key: "block", label: "Blok", type: "block" }, { key: "count", label: "Per chunk", type: "number", min: 0.01, max: 60, step: 0.1 }] },
+          { key: "mobs", label: "Mob yang muncul", type: "rows", add: "+ Mob", make: () => ({ mob: "minecraft:rabbit", weight: 40, min: 1, max: 3 }), columns: [
+            { key: "mob", label: "Mob", type: "select", options: mobOptions },
+            { key: "weight", label: "Bobot (zombie 95)", type: "number", min: 1, max: 1000 },
+            { key: "min", label: "Min", type: "number", min: 1, max: 10 },
+            { key: "max", label: "Maks", type: "number", min: 1, max: 10 },
+          ] },
+          { key: "keepPlants", label: "Tetap pakai tanaman bioma aslinya", type: "checkbox" },
+          { key: "keepAnimals", label: "Hewan bioma aslinya tetap muncul", type: "checkbox" },
+          { key: "keepMonsters", label: "Monster bioma aslinya tetap muncul", type: "checkbox" },
         ],
       },
     ],

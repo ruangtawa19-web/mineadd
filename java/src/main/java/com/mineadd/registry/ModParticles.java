@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 
@@ -32,6 +33,9 @@ public final class ModParticles {
 		};
 	}
 
+	public static final ParticleType<SkillParticleOptions> SKILL =
+			FabricParticleTypes.complex(true, SkillParticleOptions.CODEC, SkillParticleOptions.STREAM_CODEC);
+
 	private ModParticles() {}
 
 	private static SimpleParticleType add(String name) {
@@ -43,5 +47,6 @@ public final class ModParticles {
 	public static void register() {
 		Element.values(); // enum baru dibuat saat pertama dipakai
 		ALL.forEach((name, type) -> Registry.register(BuiltInRegistries.PARTICLE_TYPE, Mineadd.id(name), type));
+		Registry.register(BuiltInRegistries.PARTICLE_TYPE, Mineadd.id("skill"), SKILL);
 	}
 }

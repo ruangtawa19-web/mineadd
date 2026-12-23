@@ -25,6 +25,8 @@ partikel, dan suara bergaya kotak-kotak / piksel / 8-bit ala Minecraft.
 | NPC / Mob | Entity BP+RP, loot, spawn rule, data script. Model bawaan **Otomatis** (template + warna spawn egg), bisa disalin ke tab Model untuk diedit. |
 | Sihir | 1400 sihir dari rumus (elemen × bentuk × kelas + gabungan) → `addons/sihir/behavior_pack/scripts/data/spells/`. Tombol ▶ memutar pratinjau efek + suara. Ekspor juga menulis partikel & suara sihir per elemen (`fx.js` berisi `FX` dan `SOUND`). |
 | Item / Resep | Item BP + ikon; resep vanilla atau data grid 5x5/7x7/masak. |
+| Skill | 12 bentuk serangan untuk mob dan tongkat di mod Java (`js/gen/skill.js`). Dipilih di tab Mob dan Item. |
+| Dunia | Ore, blok, struktur (7 bangunan × 9 bahan, atau `.nbt` sendiri), dan bioma untuk mod Java (`js/gen/world.js`, `voxel.js`, `blocks.js`). Pratinjau isometrik (`js/iso.js`, `js/world_ui.js`). |
 | Ekspor | **`.mcaddon`** (BP+RP, langsung dibuka di Minecraft) atau `.mcpack` per pack (`js/pack.js`): manifest dibuat otomatis (UUID tetap per namespace, versi naik tiap unduh), `.lang` dan `item_texture.json` ikut. Data script (skill NPC, resep grid, sihir mob, data sihir) tidak ikut karena butuh add-on Mineadd utama. Di claude.ai ekstensi `.mcaddon` ditolak, jadi web menyimpan `<nama>.mcaddon.zip` dan menampilkan cara ganti nama; atau Claude membuatnya dengan `node web/tools/pack.mjs <proyek.json|docs.json> <keluar.mcaddon>`. Untuk repo: `.zip` berisi `bedrock/...`, `addons/sihir/...`, `TEMPEL_MANUAL.md`, salinan proyek. |
 
 ## Ekspor langsung ke repo (CLI)
@@ -37,14 +39,15 @@ node web/tools/export.mjs <proyek.json | docs.json> [root-repo] [--dry-run]
 - `docs.json` = dump db artifact: objek `{ "<path dokumen>": <isi> }`. Tata letak dokumen:
   `proj/meta` (namespace, versi), `proj/spells` (konfigurasi sihir tanpa overrides),
   `proj/spell_overrides` (`{ overrides }`), dan satu dokumen per entri:
-  `models|vfx|sfx|npcs|mobs|items|recipes/<_uid>` (urutan dari `_order`).
+  `models|vfx|sfx|npcs|mobs|items|recipes|shaders|skills|worldgen/<_uid>` (urutan dari `_order`).
 - `TEMPEL_MANUAL.md` dan salinan proyek masuk ke `exports/`.
 - File milik `tools/gen_ui.py` di `addons/sihir` (item_texture.json, ui/, textures/ui/mineadd_roda_*,
   particles/ts_dot.json) tidak pernah ditimpa.
 
 ## Batasan yang perlu diketahui
 
-- Belum ada hasil yang dites di dalam Minecraft; tes di game tetap perlu.
+- Hasil Bedrock belum dites di dalam Minecraft. Hasil Java dites di game asli (`java/README.md`).
+- Tab Skill dan Dunia hanya ada di mod Java, tidak ikut ke `.mcaddon`.
 - File indeks (`data/*/index.js`, `sound_definitions.json`, `spells/*.js`, `fx.js`) **ditimpa** tiap
   ekspor: proyek generator adalah sumber kebenaran.
 - Pratinjau partikel memakai Wintersky (format yang sama dengan game) tapi tanpa cahaya/kabut game.
@@ -55,7 +58,7 @@ node web/tools/export.mjs <proyek.json | docs.json> [root-repo] [--dry-run]
 ## Tes
 
 ```
-node --test web/test/generators.test.mjs bedrock/test/recipe_logic.test.mjs
+node --test web/test/generators.test.mjs web/test/dunia.test.mjs bedrock/test/recipe_logic.test.mjs
 ```
 
 ## Struktur
@@ -67,5 +70,5 @@ node --test web/test/generators.test.mjs bedrock/test/recipe_logic.test.mjs
 - `js/preview3d.js`, `js/vfx_preview.js`, `js/audio.js` — pratinjau model, partikel, suara.
 - `vendor/` — bundel pihak ketiga (MIT, lisensi di `vendor/LICENSES.md`): bridge-model-viewer,
   three, molang, wintersky, molangjs, tinycolor2.
-- `tools/export.mjs` — CLI ekspor ke repo.
+- `tools/export.mjs` — CLI ekspor ke repo. `tools/java.mjs` — CLI paket mod Java.
 - `tools/pack.mjs` — CLI buat `.mcaddon` dari proyek / dump db.

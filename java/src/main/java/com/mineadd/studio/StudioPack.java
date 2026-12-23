@@ -10,6 +10,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,6 +51,7 @@ public final class StudioPack implements PackResources {
 	private final String namespace;
 	/** Kunci: path mulai dari "assets/" atau "data/". Isinya baru dibuka saat dibutuhkan. */
 	private final TreeMap<String, IoSupplier<InputStream>> files = new TreeMap<>();
+	private final Map<String, Set<String>> tags = new HashMap<>();
 
 	private StudioPack(String fileName, String namespace) {
 		this.namespace = namespace;
@@ -107,7 +111,9 @@ public final class StudioPack implements PackResources {
 		for (var e : raw.entrySet()) {
 			if (e.getKey().startsWith(prefix)) {
 				String name = e.getKey().substring(prefix.length());
-				if (name.startsWith("assets/" + namespace + "/") || name.startsWith("data/" + namespace + "/")) {
+				// World generation selalu dibuat mod dari content.json: satu file yang salah membuat dunia gagal dibuka.
+				if (!name.startsWith("data/" + namespace + "/worldgen/") && !name.startsWith("data/" + namespace + "/dimension")
+						&& (name.startsWith("assets/" + namespace + "/") || name.startsWith("data/" + namespace + "/"))) {
 					pack.files.put(name, e.getValue());
 				}
 			}
@@ -166,9 +172,30 @@ public final class StudioPack implements PackResources {
 		}
 	}
 
-	/** Menambah atau mengganti file dengan isi yang dibuat saat dibuka. */
-	void put(String path, IoSupplier<String> text) {
-		files.put(path, () -> new ByteArrayInputStream(text.get().getBytes(StandardCharsets.UTF_8)));
+	public void put(String path, String text) {
+		putBytes(path, text.getBytes(StandardCharsets.UTF_8));
+	}
+
+	public void putBytes(String path, byte[] bytes) {
+		files.put(path, () -> new ByteArrayInputStream(bytes));
+	}
+
+	public void putIfAbsent(String path, String text) {
+		if (!has(path)) {
+			put(path, text);
+		}
+	}
+
+	/** Menambah isi tag Minecraft, misalnya "block/mineable/pickaxe". Tag selalu digabung, jadi isi aslinya tetap ada. */
+	public void tag(String tag, String value) {
+		tag(ResourceLocation.DEFAULT_NAMESPACE, tag, value);
+	}
+
+	public void tag(String namespace, String tag, String value) {
+		String path = "data/" + namespace + "/tags/" + tag + ".json";
+		Set<String> values = tags.computeIfAbsent(path, k -> new LinkedHashSet<>());
+		values.add("{\"id\":\"" + value + "\",\"required\":false}");
+		put(path, "{\"values\":[" + String.join(",", values) + "]}");
 	}
 
 	Pack asPack() {
@@ -184,7 +211,7 @@ public final class StudioPack implements PackResources {
 			}
 		};
 		return new Pack(info, supplier,
-				new Pack.Metadata(Component.literal("Item dan mob dari Mineadd Studio"), PackCompatibility.COMPATIBLE,
+				new Pack.Metadata(Component.literal("Isi dari Mineadd Studio"), PackCompatibility.COMPATIBLE,
 						FeatureFlagSet.of(), List.of()),
 				new PackSelectionConfig(true, Pack.Position.TOP, false));
 	}
@@ -216,8 +243,15 @@ public final class StudioPack implements PackResources {
 
 	@Override
 	public Set<String> getNamespaces(PackType type) {
-		String first = files.ceilingKey(type.getDirectory() + "/");
-		return first != null && first.startsWith(type.getDirectory() + "/") ? Set.of(namespace) : Set.of();
+		String root = type.getDirectory() + "/";
+		Set<String> out = new HashSet<>();
+		for (String name : files.tailMap(root).keySet()) {
+			if (!name.startsWith(root)) {
+				break;
+			}
+			out.add(name.substring(root.length(), name.indexOf('/', root.length())));
+		}
+		return out;
 	}
 
 	@Override

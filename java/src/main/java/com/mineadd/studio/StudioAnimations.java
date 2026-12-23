@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.mineadd.studio.skill.StudioSkill;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,17 @@ public record StudioAnimations(String idle, String walk, List<Attack> attacks) {
 			}
 		}
 		return new StudioAnimations(idle, walk, List.copyOf(attacks));
+	}
+
+	/** Semburan dan tembakan memakai animasi mulut kalau ada. null = mob ini tidak punya animasi serang. */
+	public Attack forSkill(StudioSkill.Kind skill) {
+		String wanted = switch (skill) {
+			case CONE, BEAM, PROJECTILE -> "attack_breath";
+			case NOVA, WALL, TRAP -> "attack_stomp";
+			default -> "attack";
+		};
+		return attacks.stream().filter(a -> kind(a.name()).equals(wanted)).findFirst()
+				.orElse(attacks.isEmpty() ? null : attacks.get(0));
 	}
 
 	private static String kind(String name) {

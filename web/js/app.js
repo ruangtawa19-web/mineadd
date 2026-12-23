@@ -1,18 +1,21 @@
 import { COLOR_KEYS, DECOR_ON, DECOR_SHAPES, PART_TYPES, applyTemplate, autoModelSpec, buildModel } from "./gen/model.js";
 import { gridSize } from "./gen/recipe.js";
 import { buildSpells } from "./gen/spell.js";
+import { fieldOptions } from "./ask_entry.js";
 import { VFX_DEFAULTS, buildVfx } from "./gen/vfx.js";
 import { KINDS, emptyProject, exportFiles, generateAll, modelMap, normalizeProject } from "./project.js";
 import { SCHEMAS } from "./schema.js";
 import { renderSpells, disposeSpellPreview } from "./spells_ui.js";
 import { json, slug } from "./util.js";
 import { confirmDialog } from "./dialog.js";
-import { allItems, openItemPicker } from "./item_picker.js";
+import { allBlocks, allItems, openItemPicker } from "./item_picker.js";
 import { renderCatalog } from "./catalog_ui.js";
 import { BUNDLE_KINDS } from "./gen/bundle.js";
 import { applyChatAnswer, chatFor, chatKey, chatPrompt, msgKey, pushChat } from "./gen/chat.js";
 import { parseDropLine } from "./gen/mob.js";
 import { breathLayers } from "./gen/visual.js";
+import { SKILL_DEFAULTS, skillDps, usersOf } from "./gen/skill.js";
+import { renderWorldPreview } from "./world_ui.js";
 import { KIND_KEYS, mergeLocalEntries, openStore } from "./store.js";
 import { makeZip } from "./zip.js";
 import { buildPacks, mcaddonBytes, mcpackBytes } from "./pack.js";
@@ -23,13 +26,17 @@ import { shaderCost, shaderFiles } from "./gen/shader.js";
 const IN_APP = window.parent !== window && new URLSearchParams(location.search).has("app");
 if (IN_APP) document.documentElement.dataset.app = "";
 
+/** Tab yang punya panel gambar di atas hasil. */
+const HAS_VIEW = ["models", "vfx", "sfx", "mobs", "npcs", "shaders", "skills", "worldgen"];
+const perKind = (v) => Object.fromEntries(KIND_KEYS.map((k) => [k, v]));
+
 const LIST_LIMIT = 200; // batas entri yang digambar di daftar, sisanya lewat pencarian
 
 const state = {
   project: emptyProject(),
-  search: { models: "", vfx: "", sfx: "", npcs: "", mobs: "", items: "", recipes: "", shaders: "" },
+  search: perKind(""),
   tab: IN_APP ? "mobs" : "npcs",
-  selected: { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0, shaders: 0 },
+  selected: perKind(0),
   previewFile: 0,
 };
 
@@ -132,7 +139,7 @@ function render() {
       sample: claudeCapability("sample"),
     });
   }
-  const has3d = ["models", "vfx", "sfx", "mobs", "npcs", "shaders"].includes(state.tab);
+  const has3d = HAS_VIEW.includes(state.tab);
   // HP: satu panel sekaligus (Daftar / Edit / Pratinjau). Di layar lebar tombol ini disembunyikan CSS.
   if (!state.project[state.tab].length && !BUNDLE_KINDS.includes(state.tab)) state.pane = "list";
   state.pane ??= "edit";
@@ -239,6 +246,7 @@ function renderForm() {
   form.append(renderAskBox(entry));
   for (const section of SCHEMAS[state.tab].sections) {
     if (section.show && !section.show(entry)) continue;
+    if (section.bedrock && IN_APP) continue;
     const fs = el("fieldset", {}, el("legend", {}, section.title));
     for (const f of section.fields) {
       if (f.show && !f.show(entry)) continue;
@@ -338,8 +346,8 @@ function renderAskBox(entry) {
 
 function onEdit(rerenderForm = false) {
   save();
-  if (["models", "vfx", "sfx", "mobs", "npcs"].includes(state.tab)) schedule3d();
   if (state.tab === "shaders") schedule3d(rerenderForm ? 600 : 40);
+  else if (HAS_VIEW.includes(state.tab)) schedule3d();
   if (rerenderForm) render();
   else {
     renderPreview();
@@ -350,6 +358,7 @@ function onEdit(rerenderForm = false) {
 }
 
 function renderField(entry, f) {
+  const pick = f.pick ?? (ITEM_FIELDS.has(f.key) ? "item" : "");
   const id = `f-${f.key.replace(/\./g, "-")}`;
   const value = getPath(entry, f.key);
   const help = f.help ? el("small", { class: "help" }, f.help) : null;
@@ -367,7 +376,7 @@ function renderField(entry, f) {
         min: f.min,
         max: f.max,
         step: f.step ?? (f.type === "number" ? "any" : undefined),
-        list: ITEM_FIELDS.has(f.key) ? "item-ids" : undefined,
+        list: pick ? `${pick}-ids` : undefined,
         oninput: (ev) => {
           const v = f.type === "number" ? (ev.target.value === "" ? "" : Number(ev.target.value)) : ev.target.value;
           if (f.autoId) {
@@ -381,15 +390,17 @@ function renderField(entry, f) {
           setPath(entry, f.key, v);
           onEdit();
         },
+        // kolom lain ikut muncul/hilang setelah blok atau barang dipilih
+        onchange: pick && f.pick ? () => onEdit(true) : undefined,
       });
-      if (ITEM_FIELDS.has(f.key)) {
+      if (pick) {
         const field = input;
         input = el("div", { class: "pickrow" }, field, el("button", { type: "button", onclick: async () => {
-          const v = await openItemPicker(state.project, field.value);
+          const v = await openItemPicker(state.project, field.value, pick === "block");
           if (!v) return;
           field.value = v;
           setPath(entry, f.key, v);
-          onEdit();
+          onEdit(Boolean(f.pick));
         } }, "Pilih…"));
       }
       break;
@@ -411,7 +422,7 @@ function renderField(entry, f) {
       input = el(
         "select",
         { id, onchange: (ev) => (setPath(entry, f.key, typeof value === "number" ? Number(ev.target.value) : ev.target.value), onEdit(true)) },
-        (typeof f.options === "function" ? f.options(state.project) : f.options).map(([v, label]) => el("option", { value: v, selected: v === value }, label)),
+        fieldOptions(f, state.project).map(([v, label]) => el("option", { value: v, selected: v === value }, label)),
       );
       break;
     case "template":
@@ -437,11 +448,12 @@ function renderField(entry, f) {
       break;
     case "extras": {
       const list = () => String(entry[f.key] ?? "").split(/[\s,]+/).filter(Boolean);
+      const options = fieldOptions(f, state.project);
       const chips = el("div", { class: "chips" });
       const draw = () =>
         chips.replaceChildren(
           ...list().map((x) =>
-            el("span", { class: "chip" }, (f.options.find(([k]) => k === x || k === "minecraft:" + x)?.[1] ?? x) + " ", el("button", { type: "button", class: "icon", title: "Hapus", onclick: () => ((entry[f.key] = list().filter((y) => y !== x).join(", ")), draw(), onEdit()) }, "✕")),
+            el("span", { class: "chip" }, (options.find(([k]) => k === x || k === "minecraft:" + x)?.[1] ?? x) + " ", el("button", { type: "button", class: "icon", title: "Hapus", onclick: () => ((entry[f.key] = list().filter((y) => y !== x).join(", ")), draw(), onEdit()) }, "✕")),
           ),
         );
       draw();
@@ -458,14 +470,17 @@ function renderField(entry, f) {
             onEdit();
           },
         },
-        el("option", { value: "" }, "+ tambah partikel vanilla…"),
-        f.options.map(([k, l]) => el("option", { value: k }, `${l} (${k.replace("minecraft:", "")})`)),
+        el("option", { value: "" }, f.add ?? "+ tambah partikel vanilla…"),
+        options.map(([k, l]) => el("option", { value: k }, `${l} (${k.replace("minecraft:", "")})`)),
       );
       input = el("div", {}, chips, pick);
       break;
     }
     case "drops":
-      input = renderDrops(entry, f.key, id);
+      input = renderDrops(entry, f.key, id, f.add);
+      break;
+    case "rows":
+      input = renderRows(entry, f, id);
       break;
     case "parts":
       input = renderParts(entry);
@@ -494,10 +509,15 @@ function renderField(entry, f) {
       );
     case "multi": {
       const cur = new Set(value ?? []);
+      const options = fieldOptions(f, state.project);
+      if (!options.length && f.empty) {
+        input = el("p", { class: "muted", id }, f.empty);
+        break;
+      }
       input = el(
         "div",
         { class: "multi", id },
-        f.options.map(([v, label]) =>
+        options.map(([v, label]) =>
           el(
             "label",
             {},
@@ -507,7 +527,7 @@ function renderField(entry, f) {
               onchange: (ev) => {
                 ev.target.checked ? cur.add(v) : cur.delete(v);
                 setPath(entry, f.key, [...cur]);
-                onEdit();
+                onEdit(Boolean(f.empty));
               },
             }),
             " ",
@@ -562,6 +582,27 @@ function readDataUrl(file) {
     r.onerror = reject;
     r.readAsDataURL(file);
   });
+}
+
+/** Daftar baris dengan kolom tetap (pohon, tanaman, mob, fase). */
+function renderRows(entry, f, id) {
+  const rows = (entry[f.key] ??= []);
+  const cell = (row, c) => {
+    if (c.type === "number") return el("input", { type: "number", min: c.min, max: c.max, step: c.step ?? 1, value: row[c.key], "aria-label": c.label, oninput: (ev) => ((row[c.key] = ev.target.value === "" ? "" : Number(ev.target.value)), onEdit()) });
+    if (c.type === "select") return el("select", { "aria-label": c.label, onchange: (ev) => ((row[c.key] = ev.target.value), onEdit()) }, fieldOptions(c, state.project).map(([k, l]) => el("option", { value: k, selected: k === row[c.key] }, l)));
+    const b = el("button", { type: "button", class: "blockpick", title: row[c.key], onclick: async () => {
+      const v = await openItemPicker(state.project, row[c.key], true);
+      if (v) ((row[c.key] = v), (b.textContent = v.replace("minecraft:", "")), onEdit());
+    } }, String(row[c.key] || "pilih…").replace("minecraft:", ""));
+    return b;
+  };
+  const table = el(
+    "table",
+    { class: "ptable" },
+    el("tr", {}, f.columns.map((c) => el("th", {}, c.label)), el("th", {})),
+    rows.map((row, i) => el("tr", {}, f.columns.map((c) => el("td", {}, cell(row, c))), el("td", {}, el("button", { type: "button", class: "icon danger", title: "Hapus", onclick: () => (rows.splice(i, 1), onEdit(true)) }, "✕")))),
+  );
+  return el("div", { id }, rows.length ? el("div", { class: "tablewrap" }, table) : null, el("button", { type: "button", onclick: () => (rows.push(f.make(state.project)), onEdit(true)) }, f.add));
 }
 
 function renderParts(entry) {
@@ -634,6 +675,41 @@ async function updateSfxPanel(box) {
   );
   if (state.autoplay) play();
   state.autoplay = false;
+}
+
+// ---------------- pratinjau skill ----------------
+async function updateSkill3d(box) {
+  const s = { ...SKILL_DEFAULTS, ...currentEntry() };
+  const stage = el("div", { class: "stage" });
+  const bar = el("div", { class: "animbar" });
+  box.replaceChildren(el("h3", {}, "Pratinjau skill"), stage, bar);
+  if (!currentEntry()) return stage.append(el("p", { class: "muted" }, "Pilih atau tambah skill."));
+  stage.append(el("p", { class: "muted" }, "Memuat penampil…"));
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const cfg = { elements: [{ key: "utama", name: "utama", rgb: rgb(s.color) }, { key: "kedua", name: "kedua", rgb: rgb(s.color2) }] };
+  try {
+    const [{ createStage }, fx] = await Promise.all([import("./vfx_preview.js"), import("./gen/spellfx.js")]);
+    const { plan, range, length, camera } = fx.spellPreviewPlan({ elements: ["utama", "kedua"], kind: s.kind, range: Number(s.range) || 8, radius: Number(s.radius) || 1, castTicks: (Number(s.castSeconds) || 0) * 20 });
+    if (!stage.isConnected) return;
+    const st = await createStage(stage, { dummyAt: [0, 0, -range], caster: true, target: [0, 1, -range / 2], camera });
+    // Tab sudah berpindah selagi penampil dimuat
+    if (!stage.isConnected) return st.dispose();
+    const cache = new Map();
+    for (const step of plan) {
+      const b = fx.planParticle(cache, cfg, step);
+      if (!b.errors?.length) st.add(b.particle, b.previewPng, { pos: step.at(0), delay: step.delay, repeat: length });
+    }
+    viewer3d?.dispose();
+    viewer3d = st;
+  } catch (e) {
+    stage.replaceChildren(el("p", { class: "err" }, String(e?.message ?? e)));
+  }
+  const dps = skillDps(s);
+  const users = usersOf(s.id, state.project);
+  bar.append(
+    el("button", { type: "button", onclick: () => update3d() }, "Putar ulang"),
+    el("span", { class: "muted" }, ` ${dps ? `Rata-rata ${dps.toFixed(1)} damage per detik kalau semua kena (zombie sekitar 3) · ` : ""}${users.length ? `dipakai ${users.join(", ")} · ` : ""}gambaran bentuk dan warna, efek di game sedikit berbeda. Ungu = perapal, abu-abu = sasaran, 1 kotak lantai = 1 blok.`),
+  );
 }
 
 // ---------------- pratinjau VFX ----------------
@@ -751,6 +827,12 @@ async function update3d() {
   viewer3d = undefined;
   if (state.tab === "vfx") return updateVfx3d(box);
   if (state.tab === "sfx") return updateSfxPanel(box);
+  if (state.tab === "skills") return updateSkill3d(box);
+  if (state.tab === "worldgen") {
+    const entry = currentEntry();
+    if (!entry) return box.replaceChildren(el("p", { class: "muted" }, "Pilih atau tambah isi dunia."));
+    return renderWorldPreview(box, { entry, project: state.project, el });
+  }
   const src = previewSource(currentEntry());
   const stage = el("div", { class: "stage" });
   const bar = el("div", { class: "animbar" });
@@ -788,7 +870,7 @@ async function update3d() {
 const ITEM_FIELDS = new Set(["tameItem", "resultItem", "input"]);
 
 /** Editor drop: baris item + jumlah + peluang. Disimpan sebagai teks "item min-max peluang%" per baris. */
-function renderDrops(entry, key, id) {
+function renderDrops(entry, key, id, add = "+ Tambah drop") {
   const rows = String(entry[key] ?? "")
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -819,7 +901,7 @@ function renderDrops(entry, key, id) {
       el("button", { type: "button", onclick: async () => {
         const v = await openItemPicker(state.project, "");
         if (v) (rows.push({ item: v, min: 1, max: 1, chance: 1 }), write(), draw());
-      } }, "+ Tambah drop"),
+      } }, add),
     );
   };
   draw();
@@ -873,9 +955,10 @@ function renderPreview() {
   for (const e of res.errors) msgs.append(el("p", { class: "err" }, "✕ ", e));
   for (const w of res.warnings) msgs.append(el("p", { class: "warn" }, "! ", w));
   box.append(el("h3", {}, "Hasil"), msgs);
-  if (res.errors.length || !res.files.length) return;
-  // Pintu masuk tiap program shader hanya berisi satu #include, jadi tidak perlu ditampilkan.
-  const files = res.files.filter((f) => !/^shaderpacks\/.+\/world\d\//.test(f.path));
+  if (res.errors.length) return;
+  // Skill dan Dunia hanya ada di mod Java. Pintu masuk tiap program shader hanya berisi satu #include, jadi tidak perlu ditampilkan.
+  const files = res.java ? javaView(res.java, state.project.namespace) : res.files.filter((f) => !/^shaderpacks\/.+\/world\d\//.test(f.path));
+  if (!files.length) return;
   if (state.previewFile >= files.length) state.previewFile = 0;
   const tabs = el(
     "div",
@@ -888,7 +971,7 @@ function renderPreview() {
   const content = typeof f.content === "string" ? f.content : `(file biner, ${f.content.length} byte)`;
   box.append(
     tabs,
-    el("div", { class: "path" }, f.root ? f.path : `bedrock/${f.path}`, " ", typeof f.content === "string" ? el("button", { type: "button", onclick: () => copy(content) }, "Salin") : null),
+    el("div", { class: "path" }, f.root || res.java ? f.path : `bedrock/${f.path}`, " ", typeof f.content === "string" ? el("button", { type: "button", onclick: () => copy(content) }, "Salin") : null),
     el("pre", { class: "code" }, content),
   );
   for (const s of res.snippets) {
@@ -896,12 +979,23 @@ function renderPreview() {
   }
 }
 
+/** Potongan content.json + file lain dari satu entri Java. */
+function javaView({ files, lang, ...lists }, ns) {
+  return [
+    { path: `data/${ns}/mineadd/content.json`, content: json(lists) },
+    { path: `assets/${ns}/lang/id_id.json`, content: json(lang) },
+    ...files.map((f) => (typeof f.content === "string" && f.content.length > 20000 ? { ...f, content: `${f.content.slice(0, 20000)}…` } : f)),
+  ];
+}
+
 function updateDatalist() {
   const dl = $("#item-ids");
-  const key = state.project.items.map((i) => i.id + i.name).join("|");
+  const key = [...state.project.items, ...state.project.worldgen].map((i) => i.id + i.name + i.type).join("|");
   if (dl.dataset.key === key) return;
   dl.dataset.key = key;
-  dl.replaceChildren(...allItems(state.project).map((it) => el("option", { value: it.id, label: it.name })));
+  const fill = (node, list) => node.replaceChildren(...list.map((it) => el("option", { value: it.id, label: it.name })));
+  fill(dl, allItems(state.project));
+  fill($("#block-ids"), allBlocks(state.project));
 }
 
 async function copy(text) {
@@ -962,7 +1056,7 @@ function renderExport(main) {
     el(
       "p",
       { class: "muted" },
-      "Isi: resep, loot, bahasa, ikon & model item, model/tekstur/animasi mob (format GeckoLib), dan content.json berisi daftar item & mob untuk dibaca mod Mineadd.",
+      "Isi: resep, loot, bahasa, ikon & model item, model/tekstur/animasi mob (format GeckoLib), blok, skill, dan isi dunia (ore, struktur, bioma). Semua dibaca mod Mineadd lewat content.json.",
     ),
     ...(off ? [] : buildJava(state.project, result).notes.map((n) => el("p", { class: "warn" }, "! ", n))),
     el("h3", {}, "Untuk repo (developer)"),
@@ -1056,10 +1150,11 @@ function installJava() {
   const result = generateAll(state.project);
   const { files, content } = buildJava(state.project, result);
   if (result.projectErrors.length) return setStatus(result.projectErrors[0], true);
-  const bad = result.problems.filter((p) => ["mobs", "items", "recipes", "models"].includes(p.kind) && p.errors.length);
-  if (!content.mobs.length && !content.items.length) return setStatus(bad.length ? `${bad[0].id}: ${bad[0].errors[0]}` : "Belum ada mob atau item. Buat satu dulu.", true);
+  const bad = result.problems.filter((p) => ["mobs", "items", "recipes", "models", "skills", "worldgen"].includes(p.kind) && p.errors.length);
+  const counts = [["mobs", "mob"], ["items", "item"], ["skills", "skill"], ["blocks", "blok"], ["ores", "ore"], ["structures", "struktur"], ["biomes", "bioma"]].filter(([k]) => content[k]?.length).map(([k, l]) => `${content[k].length} ${l}`);
+  if (!counts.length) return setStatus(bad.length ? `${bad[0].id}: ${bad[0].errors[0]}` : "Belum ada isi. Buat mob, item, skill, atau isi dunia dulu.", true);
   if (bad.length) setStatus(`${bad.length} isian dilewati karena belum benar: ${bad.map((p) => p.id).join(", ")}`, true);
-  else setStatus(`${content.mobs.length} mob dan ${content.items.length} item dikirim ke Minecraft.`);
+  else setStatus(`${counts.join(", ")} dikirim ke Minecraft.${content.biomes || content.structures || content.ores ? " Isi dunia hanya muncul di daerah yang belum pernah didatangi, atau di dunia baru." : ""}`);
   window.parent.postMessage({ mineadd: "pasang", zip: makeZip(files) }, location.origin);
 }
 
@@ -1106,7 +1201,7 @@ function init() {
     if (!file) return;
     try {
       state.project = stampEntries(normalizeProject(JSON.parse(await file.text())));
-      state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0, shaders: 0 };
+      state.selected = perKind(0);
       save();
       render();
       setStatus(`Proyek ${file.name} dibuka.`);
@@ -1118,7 +1213,7 @@ function init() {
   $("#reset").addEventListener("click", async () => {
     if (!(await confirmDialog("Hapus semua isi proyek? Simpan proyek dulu kalau masih perlu.", "Ya, reset"))) return;
     state.project = stampEntries(emptyProject());
-    state.selected = { models: 0, vfx: 0, sfx: 0, npcs: 0, mobs: 0, items: 0, recipes: 0, shaders: 0 };
+    state.selected = perKind(0);
     save();
     render();
   });

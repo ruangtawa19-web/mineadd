@@ -76,7 +76,7 @@ export function generateItem(input, project) {
     files.push({ path: `resource_pack/textures/items/${it.id}.png`, content: itemIcon(it.iconShape, it.iconColor, it.iconColor2) });
   }
   if (it.kind === "wand") {
-    warnings.push("Item tipe tongkat cuma bentuk itemnya. Efek sihir saat dipakai tetap perlu script (lihat wand.js).");
+    if (!it.skill) warnings.push("Tongkat ini belum punya skill. Pilih satu di \"Skill saat klik kanan\" (dibuat di tab Skill).");
   }
 
   const snippets = [

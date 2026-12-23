@@ -42,6 +42,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=true"
 			runDir "build/autopilot"
 		}
+		// Keliling dunia biasa memakai paket contoh buatan halaman Buat: java/models/alat/dunia.sh
+		autopilotDunia {
+			client()
+			name "Autopilot Dunia"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=dunia"
+			runDir "build/autopilot-dunia"
+		}
 	}
 }
 

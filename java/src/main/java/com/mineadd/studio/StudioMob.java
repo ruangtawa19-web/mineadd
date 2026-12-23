@@ -1,5 +1,7 @@
 package com.mineadd.studio;
 
+import com.mineadd.studio.skill.SkillGoal;
+import com.mineadd.studio.skill.StudioSkill;
 import net.minecraft.network.chat.Component;
 import com.mineadd.entity.BossBars;
 import net.minecraft.server.level.ServerBossEvent;
@@ -66,6 +68,9 @@ public class StudioMob extends Monster implements GeoEntity {
 	@Override
 	protected void registerGoals() {
 		goalSelector.addGoal(0, new FloatGoal(this));
+		if (!def().skills().isEmpty()) {
+			goalSelector.addGoal(1, new SkillGoal(this));
+		}
 		goalSelector.addGoal(2, new AttackGoal());
 		goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
 		goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
@@ -143,6 +148,13 @@ public class StudioMob extends Monster implements GeoEntity {
 	@Override
 	public AnimatableInstanceCache getAnimatableInstanceCache() {
 		return animationCache;
+	}
+
+	public void playSkillAnimation(StudioSkill skill) {
+		StudioAnimations.Attack animation = def().animations().forSkill(skill.kind());
+		if (animation != null) {
+			triggerAnim(ATTACK, animation.name());
+		}
 	}
 
 	/** Damage masuk di tengah animasi, bukan di awal, jadi pemain sempat mundur menghindar. */

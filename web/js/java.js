@@ -10,14 +10,21 @@
 //   data/<ns>/recipe/<id>.json                 resep vanilla Java 1.21 (shaped/shapeless/smelting/...)
 //   data/<ns>/loot_table/entities/<id>.json    drop mob
 //   data/<ns>/mineadd/grid_recipe/<id>.json    resep grid 5x5/7x7/masak (dibaca mod, bukan vanilla)
-//   data/<ns>/mineadd/content.json             daftar item & mob + statistik (dibaca mod saat game dibuka)
+//   data/<ns>/mineadd/content.json             item, mob, skill, blok, ore, struktur, bioma (dibaca mod saat game dibuka)
+//   data/<ns>/mineadd/structure/<id>_<n>.json  blok tiap bangunan (disusun mod jadi struktur Minecraft)
+//   assets/<ns>/textures/block/<id>.png        tekstur blok; model, loot, dan tag-nya dibuat mod
 //
 // Di Java, item & mob harus didaftarkan lewat kode mod. content.json adalah "pesanan"-nya:
 // mod Mineadd membaca file ini dan mendaftarkan item/mob generik dengan angka dari Studio.
+// File world generation juga dibuat mod dari angka ini, supaya satu file salah tidak membuat dunia gagal dibuka.
 // Partikel Bedrock tidak berlaku di Java dan suara harus .ogg (Studio membuat .wav), jadi keduanya
 // belum ikut dan dicatat di notes.
+import { breathToSkill, generateSkill, spellToSkill } from "./gen/skill.js";
+import { generateWorld } from "./gen/world.js";
+import { BREATHS } from "./gen/model.js";
+import { buildSpells } from "./gen/spell.js";
 import { generateItem } from "./gen/item.js";
-import { parseDropLine } from "./gen/mob.js";
+import { parseDropLine, parsePhaseLine } from "./gen/mob.js";
 import { STATIONS, gridSize, parseIngredientLine, toPattern, trimGrid } from "./gen/recipe.js";
 import { ID_RE, REF_RE, clamp, json, langText, num, ref } from "./util.js";
 
@@ -31,6 +38,7 @@ const FURNACES = {
   soul_campfire: { type: "minecraft:campfire_cooking", time: 600 },
 };
 
+const splitIds = (v) => String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const count = (min, max) => (min === max ? min : { type: "minecraft:uniform", min, max });
 
 /** Resep Studio -> file resep Java. @returns {{files: {path, content}[], errors: string[]}} */
@@ -128,6 +136,26 @@ export function buildJava(project, result) {
   const bad = new Set(result.problems.filter((p) => p.errors.length).map((p) => `${p.kind}/${p.id}`));
   const byPath = new Map(result.files.map((f) => [f.path, f.content]));
 
+  // ---------- skill & dunia ----------
+  const lists = { skills: [], blocks: [], ores: [], structures: [], biomes: [] };
+  for (const [kind, gen] of [["skills", generateSkill], ["worldgen", generateWorld]]) {
+    for (const e of project[kind] ?? []) {
+      const j = bad.has(`${kind}/${e.id}`) ? null : gen(e, project).java;
+      if (!j) continue;
+      files.push(...j.files);
+      Object.assign(lang, j.lang);
+      for (const k of Object.keys(lists)) lists[k].push(...(j[k] ?? []));
+    }
+  }
+  const addSkill = (made) => {
+    if (!made || lists.skills.some((s) => s.id === made.json.id)) return made?.json.id;
+    lists.skills.push(made.json);
+    lang[`skill.${ns}.${made.json.id}`] = langText(made.name);
+    return made.json.id;
+  };
+  const spells = new Map(buildSpells(project.spells ?? { elements: [], shapes: [], classes: [], combos: [], rules: {} }).map((s) => [s.id, s]));
+  const hasSkill = (id) => lists.skills.some((s) => s.id === id);
+
   // ---------- item ----------
   const items = [];
   for (const it of project.items ?? []) {
@@ -139,6 +167,10 @@ export function buildJava(project, result) {
     files.push({ path: `assets/${ns}/models/item/${it.id}.json`, content: json({ parent: handheld ? "minecraft:item/handheld" : "minecraft:item/generated", textures: { layer0: `${ns}:item/${it.id}` } }) });
     lang[`item.${ns}.${it.id}`] = langText(it.name);
     const entry = { id: it.id, kind: it.kind || "material", stack: it.kind === "wand" ? 1 : clamp(Math.round(num(it.stackSize, 64)), 1, 99), glint: Boolean(it.glint), tab: it.category || "items" };
+    if (it.kind === "wand" && it.skill) {
+      if (hasSkill(it.skill)) entry.skill = it.skill;
+      else notes.push(`Tongkat ${it.id}: skill "${it.skill}" tidak ada atau belum benar, jadi tongkatnya tanpa skill.`);
+    }
     if (it.kind === "food") {
       entry.food = { nutrition: clamp(Math.round(num(it.nutrition, 4)), 0, 20), saturation: clamp(num(it.saturation, 0.6), 0, 20), alwaysEdible: Boolean(it.canAlwaysEat), eatSeconds: clamp(num(it.useSeconds, 1.6), 0.1, 10) };
     }
@@ -170,6 +202,20 @@ export function buildJava(project, result) {
       if (byPath.has(anim)) files.push({ path: `assets/${ns}/animations/${m.id}.animation.json`, content: byPath.get(anim) });
       model = { geo: `${ns}:geo/${m.id}.geo.json`, texture: `${ns}:textures/entity/${m.id}.png`, animations: byPath.has(anim) ? `${ns}:animations/${m.id}.animation.json` : null };
     } else notes.push(`Mob ${m.id}: model/tekstur tidak ditemukan, mod akan memakai model sementara.`);
+    const skills = (m.skills ?? []).filter(hasSkill);
+    const fromSpells = (ids) => ids.filter((id) => spells.has(id)).map((id) => addSkill(spellToSkill(spells.get(id), project.spells, ns)));
+    skills.push(...fromSpells(splitIds(m.spells)));
+    const breath = m.model === "auto" ? m.autoBreath : m.model === "gen" ? (project.models ?? []).find((x) => x.id === m.modelRef)?.breath : "";
+    if (breath && breath !== "none" && BREATHS[breath]) skills.push(addSkill(breathToSkill(breath, m, BREATHS[breath].colors, ns)));
+    const phases = new Map();
+    const addPhase = (hp, ids) => ids.length && phases.set(hp, [...(phases.get(hp) ?? []), ...ids]);
+    for (const p of m.skillPhases ?? []) addPhase(clamp(Math.round(num(p.hp, 50)), 1, 99), [p.skill].filter(hasSkill));
+    for (const line of String(m.phases ?? "").split(/\r?\n/)) {
+      const p = parsePhaseLine(line);
+      if (p) addPhase(Math.round(p.hp * 100), fromSpells(p.spells));
+    }
+    const lost = [...(m.skills ?? []), ...(m.skillPhases ?? []).map((p) => p.skill)].filter((id) => id && !hasSkill(id));
+    if (lost.length) notes.push(`Mob ${m.id}: skill ${[...new Set(lost)].join(", ")} tidak ada atau belum benar, jadi tidak dipakai.`);
     const sp = m.spawn ?? {};
     mobs.push({
       id: m.id,
@@ -187,21 +233,24 @@ export function buildJava(project, result) {
       spawn: sp.natural ? { biomeTag: sp.biomeTag, weight: sp.weight, min: sp.herdMin, max: sp.herdMax, maxLight: sp.maxLight, surface: sp.surface, underground: sp.underground } : null,
       loot: `${ns}:entities/${m.id}`,
       model,
-      spells: String(m.spells ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+      skills: [...new Set(skills)],
+      skillInterval: clamp(Math.round(m.skillIntervalSeconds ? num(m.skillIntervalSeconds, 4) * 20 : num(m.spellIntervalTicks, 80)), 20, 1200),
+      phases: [...phases].map(([hp, ids]) => ({ hp, skills: [...new Set(ids)] })),
     });
   }
 
   for (const code of ["en_us", "id_id"]) files.push({ path: `assets/${ns}/lang/${code}.json`, content: json(lang) });
-  const content = { format: JAVA_TARGET.format, minecraft: JAVA_TARGET.minecraft, namespace: ns, items, mobs };
+  const content = { format: JAVA_TARGET.format, minecraft: JAVA_TARGET.minecraft, namespace: ns, items, mobs, ...Object.fromEntries(Object.entries(lists).filter(([, v]) => v.length)) };
   files.push({ path: `data/${ns}/mineadd/content.json`, content: json(content) });
 
   if (ns === "minecraft") notes.unshift('Namespace "minecraft" ditolak mod. Ganti namespace proyek sebelum mengunduh paket Java.');
   if (ns === "mineadd") notes.push("Namespace \"mineadd\" boleh, tapi id aria, gravewarden, arcane_fx, wand_beginner dilewati mod karena sudah dipakai mod.");
   if ((project.sfx ?? []).length) notes.push("Suara belum ikut: Java hanya menerima .ogg, Studio masih membuat .wav.");
-  if ((project.vfx ?? []).length || (project.mobs ?? []).some((m) => m.autoBreath && m.autoBreath !== "none")) notes.push("Partikel Bedrock (VFX, semburan) tidak berlaku di Java dan belum ikut.");
+  if ((project.vfx ?? []).length || (project.mobs ?? []).some((m) => m.autoBreath && m.autoBreath !== "none")) notes.push("Partikel dari tab VFX tidak berlaku di Java. Semburan mob diganti skill semburan dengan warna yang sama.");
   if ((project.npcs ?? []).length) notes.push("NPC companion belum ikut ke paket Java.");
-  if (mobs.length || items.length) notes.push("Cara pakai: taruh .zip ini di folder mineadd-studio di folder game (butuh mod Mineadd 0.2.0+, Fabric API, GeckoLib), lalu buka ulang game.");
-  if ((project.spells ?? []).length || (project.recipes ?? []).some((r) => r.type === "grid")) notes.push("Belum dibaca mod: sihir, resep grid 5x5/7x7, efek tongkat.");
+  if (lists.ores.length || lists.structures.length || lists.biomes.length) notes.push("Isi dunia hanya muncul di chunk yang belum pernah dibuat. Pakai dunia baru, atau jalan ke daerah yang belum didatangi. Bloknya hilang dari dunia kalau paket ini dilepas, jadi cadangkan dunianya dulu.");
+  if (mobs.length || items.length || Object.values(lists).some((l) => l.length)) notes.push("Cara pakai: taruh .zip ini di folder mineadd-studio di folder game (butuh mod Mineadd dan Fabric API; skill dan isi dunia butuh versi mod yang lebih baru dari 0.3.0), lalu buka ulang game.");
+  if ((project.recipes ?? []).some((r) => r.type === "grid")) notes.push("Belum dibaca mod: resep grid 5x5/7x7.");
   notes.push("Tag bioma spawn yang tidak dikenal dilaporkan di chat game; \"minecraft:nama_bioma\" juga bisa.");
   return { files, notes, content };
 }
