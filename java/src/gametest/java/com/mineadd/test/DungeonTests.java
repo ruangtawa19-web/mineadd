@@ -9,6 +9,9 @@ import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.AriaStarfall;
 import com.mineadd.showcase.GarranFortress;
 import com.mineadd.showcase.KaelThousandCuts;
+import com.mineadd.showcase.MiraStormRain;
+import com.mineadd.showcase.NeshaEternalWinter;
+import com.mineadd.showcase.SelinSacredBloom;
 import com.mineadd.showcase.Showcase;
 import com.mineadd.showcase.TorenSecondSun;
 import java.util.List;
@@ -18,8 +21,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Tiap tes memakai dungeon sendiri, jauh di atas area tes lain. */
@@ -74,6 +81,111 @@ public class DungeonTests implements FabricGameTest {
 		ultimateHurtsBoss(helper, 7, ModEntities.TOREN, TorenSecondSun.LENGTH, Balance.SUN_DAMAGE);
 	}
 
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_selin", timeoutTicks = CHUNK_WAIT)
+	public void sacredBloomHurtsBossOnce(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 8, ModEntities.SELIN, SelinSacredBloom.LENGTH, Balance.BLOOM_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_mira", timeoutTicks = CHUNK_WAIT)
+	public void stormRainHurtsBossOnce(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 9, ModEntities.MIRA, MiraStormRain.LENGTH, Balance.RAIN_WAVES * Balance.RAIN_DAMAGE + Balance.THUNDER_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_nesha", timeoutTicks = CHUNK_WAIT)
+	public void eternalWinterHurtsBossOnce(GameTestHelper helper) {
+		ultimateHurtsBoss(helper, 10, ModEntities.NESHA, NeshaEternalWinter.LENGTH, Balance.WINTER_DAMAGE);
+	}
+
+	/** Satu tokoh sendirian (tanpa pendamping prolog) dengan dua husk segaris di timurnya. */
+	private static void alone(GameTestHelper helper, int slot, EntityType<? extends CompanionEntity> type, SkillCheck check) {
+		withRun(helper, slot, run -> {
+			ServerLevel level = helper.getLevel();
+			Vec3 at = DungeonLayout.at(run.origin(), new Vec3(6.5, 0, 0.5));
+			level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(at, 40, 20, 40)).forEach(Entity::discard);
+			CompanionEntity hero = type.create(level);
+			hero.moveTo(at);
+			level.addFreshEntity(hero);
+			Husk[] husks = new Husk[2];
+			for (int i = 0; i < 2; i++) {
+				husks[i] = EntityType.HUSK.create(level);
+				husks[i].moveTo(at.add(4 + i * 3, 0, 0));
+				husks[i].setNoAi(true);
+				husks[i].setSilent(true);
+				level.addFreshEntity(husks[i]);
+			}
+			check.run(run, hero, husks[0], husks[1]);
+		});
+	}
+
+	private interface SkillCheck {
+		void run(DungeonRun run, CompanionEntity hero, Husk near, Husk far);
+	}
+
+	private static void finish(GameTestHelper helper, DungeonRun run, boolean passed, String message, Entity... leftovers) {
+		run.stop(helper.getLevel());
+		for (Entity e : leftovers) {
+			e.discard();
+		}
+		helper.assertTrue(passed, message);
+		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_mira", timeoutTicks = CHUNK_WAIT)
+	public void miraArrowPiercesTheWholeLine(GameTestHelper helper) {
+		alone(helper, 11, ModEntities.MIRA, (run, mira, near, far) -> helper.runAfterDelay(Balance.MIRA_SKILL_INTERVAL, () ->
+				finish(helper, run, near.getHealth() < near.getMaxHealth() && far.getHealth() < far.getMaxHealth(),
+						"panah harus menembus: " + near.getHealth() + " dan " + far.getHealth(), mira, near, far)));
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_nesha", timeoutTicks = CHUNK_WAIT)
+	public void neshaShardsAllHitAndSlow(GameTestHelper helper) {
+		alone(helper, 12, ModEntities.NESHA, (run, nesha, near, far) -> {
+			near.setHealth(20);
+			near.getAttribute(Attributes.ARMOR).setBaseValue(0);
+			helper.runAfterDelay(Balance.NESHA_SKILL_INTERVAL, () -> {
+				float lost = 20 - near.getHealth();
+				finish(helper, run, Math.abs(lost - 3 * Balance.NESHA_SKILL_DAMAGE) < 0.1f && near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+						"tiga serpihan harus kena dan memperlambat, damage " + lost, nesha, near, far);
+			});
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_selin", timeoutTicks = CHUNK_WAIT)
+	public void selinHealsFriendsBeforeAttacking(GameTestHelper helper) {
+		alone(helper, 13, ModEntities.SELIN, (run, selin, near, far) -> {
+			CompanionEntity friend = ModEntities.KAEL.create(helper.getLevel());
+			friend.moveTo(selin.position().add(0, 0, 2));
+			friend.setNoAi(true); // tidak memulihkan diri sendiri
+			friend.setHealth(20);
+			helper.getLevel().addFreshEntity(friend);
+			helper.runAfterDelay(Balance.SELIN_SKILL_INTERVAL, () -> finish(helper, run,
+					friend.getHealth() == 20 + Balance.SELIN_HEAL && near.getHealth() == near.getMaxHealth(),
+					"teman harus pulih dulu, HP teman " + friend.getHealth() + ", husk " + near.getHealth(), selin, friend, near, far));
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_selin_attack", timeoutTicks = CHUNK_WAIT)
+	public void selinBurnsUndeadWhenNobodyIsHurt(GameTestHelper helper) {
+		alone(helper, 15, ModEntities.SELIN, (run, selin, near, far) -> helper.runAfterDelay(Balance.SELIN_SKILL_INTERVAL, () -> {
+			float lost = near.getMaxHealth() - near.getHealth();
+			finish(helper, run, Math.abs(lost - 2 * Balance.SELIN_SKILL_DAMAGE) < 0.1f, "cahaya harus melukai mayat hidup dua kali lipat, damage " + lost, selin, near, far);
+		}));
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_selin_heal", timeoutTicks = CHUNK_WAIT)
+	public void sacredBloomHealsEveryone(GameTestHelper helper) {
+		alone(helper, 14, ModEntities.SELIN, (run, selin, near, far) -> {
+			CompanionEntity friend = ModEntities.KAEL.create(helper.getLevel());
+			friend.moveTo(selin.position().add(-2, 0, 2));
+			friend.setNoAi(true);
+			friend.setHealth(5);
+			helper.getLevel().addFreshEntity(friend);
+			helper.assertTrue(selin.castUltimate(helper.getLevel(), near), "ultimate harus mulai");
+			helper.runAfterDelay(SelinSacredBloom.LENGTH + 5, () -> finish(helper, run, friend.getHealth() == friend.getMaxHealth() && !near.isAlive(),
+					"teman harus pulih penuh dan husk mati, HP teman " + friend.getHealth(), selin, friend, near, far));
+		});
+	}
+
 	private static void ultimateHurtsBoss(GameTestHelper helper, int slot, EntityType<? extends CompanionEntity> type, int length, float full) {
 		withRun(helper, slot, run -> {
 			ServerLevel level = helper.getLevel();
@@ -82,6 +194,12 @@ public class DungeonTests implements FabricGameTest {
 			boss.setNoAi(true);
 			level.addFreshEntity(boss);
 			CompanionEntity caster = run.companion(level, type);
+			if (caster == null) { // belum masuk prolog
+				caster = type.create(level);
+				caster.addTag(DungeonRun.TAG);
+				caster.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));
+				level.addFreshEntity(caster);
+			}
 			// Supaya hanya ultimate yang memberi damage.
 			level.getEntitiesOfClass(CompanionEntity.class, caster.getBoundingBox().inflate(20)).forEach(c -> c.setNoAi(true));
 			caster.moveTo(DungeonLayout.at(run.origin(), new Vec3(31.5, 0, 0.5)));

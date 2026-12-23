@@ -24,6 +24,16 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	private static final ResourceLocation DOME = Mineadd.id("textures/entity/fx_dome.png");
 	private static final ResourceLocation SLASH = Mineadd.id("textures/entity/fx_slash.png");
 	private static final ResourceLocation SUN = Mineadd.id("textures/entity/fx_sun.png");
+	private static final ResourceLocation HOLY_CIRCLE = Mineadd.id("textures/entity/magic_circle_holy.png");
+	private static final ResourceLocation LIGHT = Mineadd.id("textures/entity/fx_light.png");
+	private static final ResourceLocation PETAL = Mineadd.id("textures/entity/fx_petal.png");
+	private static final ResourceLocation STORM_CIRCLE = Mineadd.id("textures/entity/magic_circle_storm.png");
+	private static final ResourceLocation CLOUD = Mineadd.id("textures/entity/fx_cloud.png");
+	private static final ResourceLocation BOLT = Mineadd.id("textures/entity/fx_bolt.png");
+	private static final ResourceLocation ICE_CIRCLE = Mineadd.id("textures/entity/magic_circle_ice.png");
+	private static final ResourceLocation ICE = Mineadd.id("textures/entity/fx_ice.png");
+	private static final ResourceLocation ICE_BLOCK = Mineadd.id("textures/entity/fx_ice_block.png");
+	private static final ResourceLocation FROST = Mineadd.id("textures/entity/fx_frost.png");
 	private static final float FALL_HEIGHT = 12;
 
 	public ArcaneFxRenderer(EntityRendererProvider.Context context) {
@@ -41,6 +51,16 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 			case SPIKE -> ROCK;
 			case DOME -> DOME;
 			case SLASH -> SLASH;
+			case HOLY_CIRCLE -> HOLY_CIRCLE;
+			case LIGHT_PILLAR -> LIGHT;
+			case LOTUS -> PETAL;
+			case STORM_CIRCLE -> STORM_CIRCLE;
+			case STORM_CLOUD -> CLOUD;
+			case STORM_BLAST, ARROW_RAIN, LIGHTNING, BOLT_ARROW -> BOLT;
+			case ICE_CIRCLE -> ICE_CIRCLE;
+			case ICE_SHARD, ICE_SPIKE, ICE_BLAST -> ICE;
+			case ICE_BLOCK, ICE_BURST -> ICE_BLOCK;
+			case FROST_FLOOR -> FROST;
 		};
 	}
 
@@ -51,13 +71,24 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 				? RenderType.entityCutoutNoCull(getTextureLocation(fx)) : RenderType.entityTranslucentEmissive(getTextureLocation(fx)));
 		pose.pushPose();
 		switch (fx.kind()) {
-			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE -> circle(fx, age, pose, out);
+			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, HOLY_CIRCLE, STORM_CIRCLE, ICE_CIRCLE -> circle(fx, age, pose, out);
 			case STAR -> star(fx, age, pose, out);
-			case BLAST, FIRE_BLAST -> blast(fx, age, pose, out);
+			case BLAST, FIRE_BLAST, STORM_BLAST, ICE_BLAST -> blast(fx, age, pose, out);
 			case SPIKE -> spike(fx, age, pose, out);
 			case DOME -> dome(fx, age, pose, out);
 			case SLASH -> slash(fx, age, pose, out);
 			case SUN -> sun(fx, age, pose, out);
+			case LIGHT_PILLAR -> CompanionFx.pillar(fx, age, pose, out);
+			case LOTUS -> CompanionFx.lotus(fx, age, pose, out);
+			case STORM_CLOUD -> CompanionFx.cloud(fx, age, pose, out);
+			case ARROW_RAIN -> CompanionFx.arrowRain(fx, age, pose, out);
+			case LIGHTNING -> CompanionFx.lightning(fx, age, pose, out);
+			case BOLT_ARROW -> CompanionFx.boltArrow(fx, age, pose, out);
+			case ICE_SHARD -> CompanionFx.shard(fx, age, pose, out);
+			case FROST_FLOOR -> CompanionFx.frost(fx, age, pose, out);
+			case ICE_SPIKE -> CompanionFx.iceSpike(fx, age, pose, out);
+			case ICE_BLOCK -> CompanionFx.iceBlock(fx, age, pose, out);
+			case ICE_BURST -> CompanionFx.iceBurst(fx, age, pose, out);
 		}
 		pose.popPose();
 		super.render(fx, yaw, partial, pose, buffers, light);
@@ -166,7 +197,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		vertex(p, out, r, y, -r, 1, 0, alpha);
 	}
 
-	private static void box(PoseStack pose, VertexConsumer out, float r, float y0, float y1, float alpha) {
+	static void box(PoseStack pose, VertexConsumer out, float r, float y0, float y1, float alpha) {
 		PoseStack.Pose p = pose.last();
 		float[][] c = {{-r, -r}, {-r, r}, {r, r}, {r, -r}};
 		for (int i = 0; i < 4; i++) {
@@ -185,7 +216,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		}
 	}
 
-	private static void vertex(PoseStack.Pose pose, VertexConsumer out, float x, float y, float z, float u, float v, float alpha) {
+	static void vertex(PoseStack.Pose pose, VertexConsumer out, float x, float y, float z, float u, float v, float alpha) {
 		out.addVertex(pose, x, y, z).setColor(1, 1, 1, alpha).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}

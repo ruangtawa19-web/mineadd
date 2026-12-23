@@ -20,3 +20,8 @@
 - Harus ada minimal satu bagian yang menyala. Glowmask kosong membuat seluruh tokoh hitam di dalam game.
 - Ayunan naik turun saat jalan ditaruh di `root.position`; idle 4 detik, walk 0,9 detik (gerbang mutu Ashfox).
 - Tanpa pendar bulat atau mulus: semua efek kotak-kotak ala Minecraft.
+- Arah putaran sendi (dicek dengan angka dan render, bukan dari dokumentasi Ashfox): z dihitung dulu, lalu y, lalu x.
+  x negatif = ke depan; y negatif = menoleh ke kanan tokoh; z negatif = lengan kanan membuka keluar, z positif = lengan kiri membuka keluar.
+  `rotate` pada KUBUS berlawanan tanda dengan sendi untuk x dan z. Kalau satu bagian miring ke arah yang salah, cek ini dulu.
+- Tangan yang harus menempel ke benda (tali busur, gagang dua tangan) dihitung, jangan dikira-kira: lihat `archer` dan `shoot` di `mira.py`.
+- Bagian yang berputar terus saat idle (kepingan salju Nesha) harus berputar 360 derajat penuh, supaya awal dan akhir idle sama.

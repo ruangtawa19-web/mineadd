@@ -42,6 +42,9 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GARRAN, context -> new CompanionRenderer<>(context, "garran"));
 		EntityRendererRegistry.register(ModEntities.KAEL, context -> new CompanionRenderer<>(context, "kael"));
 		EntityRendererRegistry.register(ModEntities.TOREN, context -> new CompanionRenderer<>(context, "toren"));
+		EntityRendererRegistry.register(ModEntities.SELIN, context -> new CompanionRenderer<>(context, "selin"));
+		EntityRendererRegistry.register(ModEntities.MIRA, context -> new CompanionRenderer<>(context, "mira"));
+		EntityRendererRegistry.register(ModEntities.NESHA, context -> new CompanionRenderer<>(context, "nesha"));
 		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.SOUL_BRAZIER, RenderType.cutout());

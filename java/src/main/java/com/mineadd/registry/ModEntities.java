@@ -6,6 +6,9 @@ import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.GarranEntity;
 import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.KaelEntity;
+import com.mineadd.entity.MiraEntity;
+import com.mineadd.entity.NeshaEntity;
+import com.mineadd.entity.SelinEntity;
 import com.mineadd.entity.TorenEntity;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
@@ -23,6 +26,12 @@ public final class ModEntities {
 			EntityType.Builder.of(KaelEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(10));
 	public static final EntityType<TorenEntity> TOREN = register("toren",
 			EntityType.Builder.of(TorenEntity::new, MobCategory.MISC).sized(0.7f, 1.9f).clientTrackingRange(10));
+	public static final EntityType<SelinEntity> SELIN = register("selin",
+			EntityType.Builder.of(SelinEntity::new, MobCategory.MISC).sized(0.6f, 1.9f).clientTrackingRange(10));
+	public static final EntityType<MiraEntity> MIRA = register("mira",
+			EntityType.Builder.of(MiraEntity::new, MobCategory.MISC).sized(0.6f, 1.9f).clientTrackingRange(10));
+	public static final EntityType<NeshaEntity> NESHA = register("nesha",
+			EntityType.Builder.of(NeshaEntity::new, MobCategory.MISC).sized(0.6f, 1.9f).clientTrackingRange(10));
 	public static final EntityType<GravewardenEntity> GRAVEWARDEN = register("gravewarden",
 			EntityType.Builder.of(GravewardenEntity::new, MobCategory.MONSTER).sized(1.1f, 3.3f).eyeHeight(2.9f)
 					.clientTrackingRange(10));
@@ -41,6 +50,9 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(GARRAN, GarranEntity.attributes());
 		FabricDefaultAttributeRegistry.register(KAEL, KaelEntity.attributes());
 		FabricDefaultAttributeRegistry.register(TOREN, TorenEntity.attributes());
+		FabricDefaultAttributeRegistry.register(SELIN, SelinEntity.attributes());
+		FabricDefaultAttributeRegistry.register(MIRA, MiraEntity.attributes());
+		FabricDefaultAttributeRegistry.register(NESHA, NeshaEntity.attributes());
 		FabricDefaultAttributeRegistry.register(GRAVEWARDEN, GravewardenEntity.attributes());
 	}
 }
