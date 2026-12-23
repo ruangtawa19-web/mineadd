@@ -195,6 +195,7 @@ export function buildJava(project, result) {
   const content = { format: JAVA_TARGET.format, minecraft: JAVA_TARGET.minecraft, namespace: ns, items, mobs };
   files.push({ path: `data/${ns}/mineadd/content.json`, content: json(content) });
 
+  if (ns === "mineadd" || ns === "minecraft") notes.unshift(`Namespace "${ns}" akan ditolak mod (bisa menimpa isi mod/game). Ganti namespace proyek, mis. "zero_naga", sebelum mengunduh paket Java.`);
   if ((project.sfx ?? []).length) notes.push("Suara belum ikut: Java hanya menerima .ogg, Studio masih membuat .wav.");
   if ((project.vfx ?? []).length || (project.mobs ?? []).some((m) => m.autoBreath && m.autoBreath !== "none")) notes.push("Partikel Bedrock (VFX, semburan) tidak berlaku di Java dan belum ikut.");
   if ((project.npcs ?? []).length) notes.push("NPC companion belum ikut ke paket Java.");
