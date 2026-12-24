@@ -1,0 +1,19 @@
+#!/bin/bash
+# Datangi beberapa lantai dungeon Hydra di game asli, lalu susun fotonya: /tmp/hydra-<n>.jpg, tiga foto per baris.
+# LANTAI="1 100" hanya memotret lantai itu.
+cd "$(dirname "$0")/../.."; rm -rf build/autopilot-hydra; mkdir -p build/autopilot-hydra
+printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\n' > build/autopilot-hydra/options.txt
+JAVA_HOME=${JDK25:-/usr/lib/jvm/java-25-openjdk-amd64} LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+	./gradlew runAutopilotHydra --args="--width 1280 --height 720" > /tmp/hydra.log 2>&1
+grep -E "GAGAL|LULUS|error:|ReportedException|\[hydra\] terjun|Can't keep up" /tmp/hydra.log | cut -c1-220
+cd build/autopilot-hydra/screenshots && python3 - <<'P'
+from PIL import Image
+import glob
+files = sorted(glob.glob("hydra-*-[123].png"))
+for page in range(0, len(files), 12):
+	part = files[page:page + 12]
+	im = Image.new("RGB", (3 * 640, -(-len(part) // 3) * 360))
+	for i, n in enumerate(part):
+		im.paste(Image.open(n).convert("RGB").resize((640, 360)), (i % 3 * 640, i // 3 * 360))
+	im.save(f"/tmp/hydra-{page // 12 + 1}.jpg", quality=86)
+P

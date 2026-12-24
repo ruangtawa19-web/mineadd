@@ -1,0 +1,165 @@
+package com.mineadd.hydra;
+
+import com.mineadd.Mineadd;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.IntStream;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Rumus bentuk lantai dungeon Hydra. Server tes tidak punya dimensinya, jadi pembentukan di dunia asli diuji HydraTour. */
+public class HydraTests implements FabricGameTest {
+	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+	/** Tiap lantai harus bisa dijalani dari titik masuk sampai lubang turun dengan langkah biasa. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_route", timeoutTicks = 6000)
+	public void everyFloorCanBeWalked(GameTestHelper helper) {
+		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 3).parallel().mapToObj(i -> walk(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT)).filter(s -> s != null).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " lantai buntu: " + bad);
+		helper.succeed();
+	}
+
+	private static String walk(long seed, int floor) {
+		HydraShape shape = HydraShape.of(seed, floor);
+		List<BlockPos> route = shape.route();
+		Set<Long> corridor = new HashSet<>();
+		for (BlockPos p : route) {
+			for (int x = -9; x <= 9; x++) {
+				for (int z = -9; z <= 9; z++) {
+					corridor.add(key(p.getX() + x, p.getZ() + z));
+				}
+			}
+		}
+		Map<Long, HydraShape.Column> seen = new HashMap<>();
+		ArrayDeque<int[]> queue = new ArrayDeque<>();
+		BlockPos start = HydraGenerator.arrival(shape), end = shape.exit == null ? BlockPos.ZERO : shape.exit;
+		if (start.getY() < 0) {
+			return seed + "/" + (floor + 1) + " titik masuk di dalam batu";
+		}
+		queue.add(new int[] {start.getX(), start.getZ()});
+		seen.put(key(start.getX(), start.getZ()), column(shape, start.getX(), start.getZ()));
+		int near = 9999;
+		while (!queue.isEmpty()) {
+			int[] at = queue.poll();
+			near = Math.min(near, (int) Math.hypot(at[0] - end.getX(), at[1] - end.getZ()));
+			if (near <= 8) {
+				return null;
+			}
+			HydraShape.Column from = seen.get(key(at[0], at[1]));
+			for (int[] d : SIDES) {
+				int x = at[0] + d[0], z = at[1] + d[1];
+				if (!corridor.contains(key(x, z)) || seen.containsKey(key(x, z))) {
+					continue;
+				}
+				HydraShape.Column to = column(shape, x, z);
+				if (to.floor > 0 && !to.hole && to.floor <= from.floor + 1 && to.floor >= from.floor - 3 && to.isOpen(Math.max(to.floor, from.floor) + 1)
+						&& (to.floor <= from.floor || from.isOpen(from.floor + 2))) {
+					seen.put(key(x, z), to);
+					queue.add(new int[] {x, z});
+				}
+			}
+		}
+		return seed + "/" + (floor + 1) + " berhenti " + near + " blok dari lubang";
+	}
+
+	/** Potongan yang bersebelahan harus bersambung, cairan tidak boleh bocor, dan jalan masuknya tidak tertutup hiasan. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_paint", timeoutTicks = 6000)
+	public void chunksFitTogether(GameTestHelper helper) {
+		long started = System.nanoTime();
+		// Lantai berkolam diperiksa di lebih banyak tempat, karena hanya di sana bisa bocor
+		int[] pools = {11, 14, 17, 19, 30, 32, 34, 35, 37, 39, 70, 72, 74, 75, 77, 79};
+		List<String> bad = IntStream.range(0, 40 + pools.length * 8).parallel().mapToObj(i -> {
+			if (i >= 40) {
+				HydraShape shape = HydraShape.of(99 + i, pools[i % pools.length]);
+				BlockPos at = shape.route().get(shape.route().size() * (i / pools.length) / 12);
+				return check(shape, Math.floorDiv(at.getX(), 16) - 2, Math.floorDiv(at.getZ(), 16) - 2);
+			}
+			int floor = i == 39 ? HydraFloors.LAIR : i * 5 / 2;
+			HydraShape shape = HydraShape.of(99, floor);
+			List<BlockPos> route = shape.route();
+			BlockPos mid = i % 2 == 0 ? shape.start : route.get(route.size() / 2);
+			return check(shape, Math.floorDiv(mid.getX(), 16) - 2, Math.floorDiv(mid.getZ(), 16) - 2);
+		}).filter(s -> s != null).toList();
+		helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
+		Mineadd.LOG.info("[hydra] {} potongan dalam {} ms", (40 + pools.length * 8) * 25, (System.nanoTime() - started) / 1_000_000);
+		helper.succeed();
+	}
+
+	private static String check(HydraShape shape, int cx, int cz) {
+		int n = 5;
+		BlockState[][] parts = new BlockState[n * n][];
+		for (int i = 0; i < n * n; i++) {
+			parts[i] = new HydraGenerator.Painter(shape, (cx + i % n) * 16, (cz + i / n) * 16).paint();
+		}
+		for (int y = 0; y < HydraShape.HEIGHT; y++) {
+			for (int z = 0; z < n * 16; z++) {
+				for (int x = 0; x < n * 16; x++) {
+					BlockState s = at(parts, n, x, y, z);
+					if (y > 0 && !s.getFluidState().isEmpty()) {
+						for (int[] d : new int[][] {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}}) {
+							int ax = x + d[0], az = z + d[2];
+							if (ax >= 0 && az >= 0 && ax < n * 16 && az < n * 16 && at(parts, n, ax, y + d[1], az).isAir()) {
+								return "lantai " + (shape.floor + 1) + " bocor di " + (cx * 16 + x) + " " + y + " " + (cz * 16 + z);
+							}
+						}
+					}
+				}
+			}
+		}
+		BlockPos start = HydraGenerator.arrival(shape);
+		int x = start.getX() - cx * 16, z = start.getZ() - cz * 16;
+		if (x >= 0 && z >= 0 && x < n * 16 && z < n * 16) {
+			for (int y = 0; y < 2; y++) {
+				if (!at(parts, n, x, start.getY() + y, z).isAir()) {
+					return "lantai " + (shape.floor + 1) + " titik masuk tertutup";
+				}
+			}
+			if (at(parts, n, x, start.getY() - 1, z).is(Blocks.AIR)) {
+				return "lantai " + (shape.floor + 1) + " titik masuk melayang";
+			}
+		}
+		return null;
+	}
+
+	private static BlockState at(BlockState[][] parts, int n, int x, int y, int z) {
+		return parts[z / 16 * n + x / 16][y << 8 | (z & 15) << 4 | x & 15];
+	}
+
+	/** Lantai atas kecil lalu membesar, dan kemajuan pemain tidak hilang saat world ditutup. */
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void floorsGrowAndProgressIsKept(GameTestHelper helper) {
+		helper.assertTrue(HydraFloors.size(0) == 240 && HydraFloors.size(98) == 1500 && HydraFloors.size(99) == 3000, "ukuran lantai pertama, 99, dan 100");
+		int last = 0;
+		for (int i = 0; i < HydraFloors.COUNT; i++) {
+			helper.assertTrue(HydraFloors.floorAt(HydraFloors.centerX(i) - HydraFloors.size(i) / 2) == i && HydraFloors.floorAt(HydraFloors.centerX(i) + HydraFloors.size(i) / 2) == i, "letak lantai " + (i + 1));
+			if (!HydraFloors.isSafe(i)) {
+				helper.assertTrue(HydraFloors.size(i) > last, "lantai " + (i + 1) + " tidak lebih luas dari sebelumnya");
+				last = HydraFloors.size(i);
+			}
+		}
+		CompoundTag visit = new CompoundTag(), all = new CompoundTag();
+		visit.putString("level", "minecraft:overworld");
+		visit.putInt("checkpoint", 34);
+		all.put("00000000-0000-0000-0000-000000000001", visit);
+		CompoundTag again = HydraRun.load(all, helper.getLevel().registryAccess()).save(new CompoundTag(), helper.getLevel().registryAccess());
+		helper.assertTrue(again.getCompound("00000000-0000-0000-0000-000000000001").getInt("checkpoint") == 34, "lantai mulai hilang: " + again);
+		helper.succeed();
+	}
+
+	private static HydraShape.Column column(HydraShape shape, int x, int z) {
+		return shape.area(x, z, x, z).column(x, z);
+	}
+
+	private static long key(int x, int z) {
+		return (long) x << 32 | z & 0xFFFFFFFFL;
+	}
+}

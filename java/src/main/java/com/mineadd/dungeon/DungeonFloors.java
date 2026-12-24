@@ -417,10 +417,10 @@ final class DungeonFloors {
 		for (int i = 0; i < b.hole.size(); i++) {
 			BlockPos p = b.hole.get(i);
 			level.destroyBlockProgress(b.id + i, world(b.floor, p), -1);
-			// Batu di balik lubang tidak pernah dipasang, jadi ditambal dulu
+			// Batu di balik lubang tidak pernah dipasang, jadi ditambal dulu. Lubang tetangga dilewati: monsternya mungkin sudah berdiri di sana
 			for (Direction d : Direction.values()) {
 				BlockPos behind = p.relative(d);
-				if (!b.hole.contains(behind) && !plan.isOpen(behind.getX(), behind.getY(), behind.getZ()) && level.getBlockState(world(b.floor, behind)).isAir()) {
+				if (births.stream().noneMatch(n -> n.floor == b.floor && n.hole.contains(behind)) && !plan.isOpen(behind.getX(), behind.getY(), behind.getZ()) && level.getBlockState(world(b.floor, behind)).isAir()) {
 					set(level, world(b.floor, behind), plan.theme.rock.defaultBlockState());
 				}
 			}

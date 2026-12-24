@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/storm_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/storm_spike_hanging"
+		}
+	}
+}

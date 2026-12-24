@@ -1,0 +1,144 @@
+package com.mineadd.hydra;
+
+import com.mineadd.Mineadd;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.Consumer;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+
+/** Mendatangi beberapa lantai dungeon Hydra di game asli dan memotretnya: models/alat/hydra.sh. Aktif hanya dengan -Dmineadd.autopilot=hydra. */
+public class HydraTour implements ClientModInitializer {
+	private static final int SHOTS = 3;
+	private final Deque<Runnable> steps = new ArrayDeque<>();
+	private int wait = 40, total;
+
+	@Override
+	public void onInitializeClient() {
+		if ("hydra".equals(System.getProperty("mineadd.autopilot"))) {
+			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+		}
+	}
+
+	private void tick(Minecraft mc) {
+		if (++total > 20 * 450) {
+			fail("waktu habis");
+		}
+		if (wait-- > 0 || mc.getOverlay() != null) {
+			return;
+		}
+		wait = 0;
+		if (mc.level == null) {
+			if (mc.screen instanceof TitleScreen) {
+				mc.options.pauseOnLostFocus = false;
+				mc.options.renderDistance().set(12);
+				mc.createWorldOpenFlows().createFreshLevel("hydra", new LevelSettings("hydra", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				wait = 60;
+			}
+			return;
+		}
+		if (steps.isEmpty()) {
+			plan(mc);
+		}
+		steps.poll().run();
+	}
+
+	private void plan(Minecraft mc) {
+		mc.options.hideGui = true;
+		add(100, () -> mc.player.connection.sendCommand("hydra"));
+		add(0, () -> shot(mc, "hydra-000-masuk"));
+		// Terjun sungguhan: lubang turun harus membawa pemain ke lantai berikutnya
+		add(100, () -> server(mc, p -> {
+			BlockPos exit = HydraFloors.shape(p.serverLevel(), 0).exit;
+			p.getAbilities().flying = false;
+			p.onUpdateAbilities();
+			p.teleportTo(p.serverLevel(), exit.getX() + 0.5, exit.getY() + 1, exit.getZ() + 0.5, 0, 60);
+		}));
+		add(0, () -> {
+			int floor = HydraFloors.floorAt(mc.player.getBlockX());
+			if (floor != 1) {
+				fail("terjun dari lantai 1 malah sampai di lantai " + (floor + 1));
+			}
+			Mineadd.LOG.info("[hydra] terjun ke lantai 2 berhasil");
+		});
+		String only = System.getenv("LANTAI");
+		for (String word : (only == null ? "1 5 14 24 34 44 54 64 74 84 95 99 100" : only).split(" ")) {
+			int number = Integer.parseInt(word);
+			for (int n = 0; n < SHOTS; n++) {
+				int i = n;
+				add(number == HydraFloors.COUNT ? 260 : HydraFloors.isSafe(number - 1) ? 200 : 100, () -> server(mc, p -> view(p, number - 1, i)));
+				add(2, () -> shot(mc, "hydra-%03d-%d".formatted(number, i + 1)));
+			}
+		}
+		add(40, () -> mc.player.connection.sendCommand("hydra keluar"));
+		add(0, () -> {
+			if (HydraRun.isInside(mc.level)) {
+				fail("tidak bisa keluar");
+			}
+			Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+			mc.stop();
+		});
+	}
+
+	private static void fail(String why) {
+		Mineadd.LOG.error("[hydra] GAGAL: {}", why);
+		Runtime.getRuntime().halt(1);
+	}
+
+	private static void view(ServerPlayer p, int floor, int n) {
+		ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
+		HydraShape shape = HydraFloors.shape(level, floor);
+		List<BlockPos> route = shape.route();
+		int i = Math.min(route.size() - 16, new int[] {4, route.size() / 2, route.size() - 22}[n]);
+		BlockPos at = route.get(i), to = route.get(i + 15);
+		p.getAbilities().flying = true;
+		p.onUpdateAbilities();
+		if (n == 1 && shape instanceof HydraCaves caves) {
+			// Dari sisi atas ruangan terluas, supaya kolam dan langit-langitnya ikut terlihat
+			HydraCaves.Room r = caves.widest();
+			p.teleportTo(level, HydraFloors.centerX(floor) + r.x() - r.r() * 0.55, r.y() + r.r() * 0.45, r.z(), -90, 22);
+			return;
+		}
+		if (n == 2 && floor == HydraFloors.LAIR) {
+			p.teleportTo(level, HydraFloors.centerX(floor) - 62, 78, 0, -90, -14);
+			return;
+		}
+		int up = floor == HydraFloors.LAIR || HydraFloors.isSafe(floor) ? new int[] {3, 26, 9}[n] : 2;
+		int ground = shape.area(at.getX(), at.getZ(), at.getX(), at.getZ()).column(at.getX(), at.getZ()).floor;
+		Vec3 from = Vec3.atBottomCenterOf(HydraFloors.world(floor, at.atY(ground + up))), look = Vec3.atBottomCenterOf(HydraFloors.world(floor, to)).subtract(from);
+		p.teleportTo(level, from.x, from.y, from.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), n == 2 ? 14 : up > 9 ? 10 : -4);
+	}
+
+	private void add(int after, Runnable step) {
+		steps.add(() -> {
+			step.run();
+			wait = after;
+		});
+	}
+
+	private static void server(Minecraft mc, Consumer<ServerPlayer> action) {
+		var server = mc.getSingleplayerServer();
+		server.execute(() -> action.accept(server.getPlayerList().getPlayer(mc.player.getUUID())));
+	}
+
+	private static void shot(Minecraft mc, String name) {
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[hydra] {} ({} fps)", name, mc.getFps()));
+	}
+}

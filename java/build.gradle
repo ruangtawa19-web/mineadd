@@ -58,6 +58,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=gua"
 			runDir "build/autopilot-gua"
 		}
+		// Mendatangi beberapa lantai dungeon Hydra: java/models/alat/hydra.sh
+		autopilotHydra {
+			client()
+			name "Autopilot Hydra"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=hydra"
+			runDir "build/autopilot-hydra"
+		}
 		// Memotret semua senjata, zirah, dan sihir tongkat: java/models/alat/item.sh
 		autopilotItem {
 			client()

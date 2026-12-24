@@ -82,6 +82,38 @@ public final class ModBlocks {
 	public static final Block UMBRA_SPIKE = spike("umbra_spike", MapColor.COLOR_PURPLE);
 	public static final Block WAYSTONE = add("waystone", metal(15).sound(SoundType.AMETHYST), WaystoneBlock::new);
 
+	// Zona dungeon Hydra
+	public static final Block TERRA_ROCK = stone("terra_rock", MapColor.COLOR_ORANGE, 0);
+	public static final Block TERRA_CRACKED = stone("terra_cracked", MapColor.COLOR_ORANGE, 0);
+	public static final Block TERRA_FLOOR = stone("terra_floor", MapColor.COLOR_ORANGE, 0);
+	public static final Block TERRA_GLOW = stone("terra_glow", MapColor.COLOR_ORANGE, 13);
+	public static final Block TERRA_SPIKE = spike("terra_spike", MapColor.COLOR_ORANGE);
+	public static final Block TIDE_ROCK = stone("tide_rock", MapColor.COLOR_CYAN, 0);
+	public static final Block TIDE_CRACKED = stone("tide_cracked", MapColor.COLOR_CYAN, 0);
+	public static final Block TIDE_FLOOR = stone("tide_floor", MapColor.COLOR_CYAN, 0);
+	public static final Block TIDE_GLOW = stone("tide_glow", MapColor.COLOR_CYAN, 13);
+	public static final Block TIDE_SPIKE = spike("tide_spike", MapColor.COLOR_CYAN);
+	public static final Block VENOM_ROCK = stone("venom_rock", MapColor.COLOR_PURPLE, 0);
+	public static final Block VENOM_CRACKED = stone("venom_cracked", MapColor.COLOR_PURPLE, 0);
+	public static final Block VENOM_FLOOR = stone("venom_floor", MapColor.COLOR_PURPLE, 0);
+	public static final Block VENOM_GLOW = stone("venom_glow", MapColor.COLOR_PURPLE, 13);
+	public static final Block VENOM_SPIKE = spike("venom_spike", MapColor.COLOR_PURPLE);
+	public static final Block FROST_ROCK = stone("frost_rock", MapColor.ICE, 0);
+	public static final Block FROST_CRACKED = stone("frost_cracked", MapColor.ICE, 0);
+	public static final Block FROST_FLOOR = stone("frost_floor", MapColor.ICE, 0);
+	public static final Block FROST_GLOW = stone("frost_glow", MapColor.ICE, 13);
+	public static final Block FROST_SPIKE = spike("frost_spike", MapColor.ICE);
+	public static final Block STORM_ROCK = stone("storm_rock", MapColor.COLOR_BLUE, 0);
+	public static final Block STORM_CRACKED = stone("storm_cracked", MapColor.COLOR_BLUE, 0);
+	public static final Block STORM_FLOOR = stone("storm_floor", MapColor.COLOR_BLUE, 0);
+	public static final Block STORM_GLOW = stone("storm_glow", MapColor.COLOR_BLUE, 13);
+	public static final Block STORM_SPIKE = spike("storm_spike", MapColor.COLOR_BLUE);
+	public static final Block HYDRA_ROCK = stone("hydra_rock", MapColor.COLOR_MAGENTA, 0);
+	public static final Block HYDRA_CRACKED = stone("hydra_cracked", MapColor.COLOR_MAGENTA, 0);
+	public static final Block HYDRA_FLOOR = stone("hydra_floor", MapColor.COLOR_MAGENTA, 0);
+	public static final Block HYDRA_GLOW = stone("hydra_glow", MapColor.COLOR_MAGENTA, 13);
+	public static final Block HYDRA_SPIKE = spike("hydra_spike", MapColor.COLOR_MAGENTA);
+
 	private ModBlocks() {}
 
 	private static BlockBehaviour.Properties plant(int light) {

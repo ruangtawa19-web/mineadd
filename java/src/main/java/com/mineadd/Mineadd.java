@@ -3,6 +3,7 @@ package com.mineadd;
 import com.mineadd.cooking.Cooking;
 import com.mineadd.dungeon.DungeonDrops;
 import com.mineadd.dungeon.DungeonEvents;
+import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.net.ModPayloads;
@@ -38,6 +39,7 @@ public final class Mineadd implements ModInitializer {
 		CraftContent.register();
 		ModPayloads.register();
 		DungeonEvents.register();
+		HydraRun.register();
 		DungeonDrops.register();
 		SkillCast.register();
 		StudioContent.register();

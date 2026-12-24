@@ -26,6 +26,14 @@ MEADOW = hexes("1e3a34 2b5445 3b7156 539069 78b184 a9d6a4")
 SKY = hexes("2f5fa8 4b8fd8 7cc0f2 b4e6ff f0fdff")
 LIME = hexes("2f6b3a 58a848 95dc62 d2f78f f8ffd8")
 LAVA = hexes("7a2414 c2431b f0812b ffc25a fff0b8")
+# Zona baru di dungeon Hydra: nama = (batu, urat menyala, seed)
+ZONES = {
+	"terra": (hexes("2a1c12 46301d 64472b 82613d a27f55 c4a478"), hexes("7a4a14 c2821f f0b53a ffdc7a fff5c8"), 201),
+	"tide": (hexes("0e2233 17384e 22536c 34738c 5396a9 86bfca"), hexes("0f5a6c 1f95a8 43cfe0 96f2f5 e6ffff"), 211),
+	"venom": (hexes("1c1a28 302a40 463c59 5f5175 7d6c93 a293b3"), hexes("3a6b14 6cb01f a6e83a d8ff86 f7ffdc"), 221),
+	"frost": (hexes("2b4260 47668a 6a8db0 93b5d0 bcd8e8 e6f6fc"), hexes("5fa8d8 8fd0f0 b8ebff def9ff ffffff"), 231),
+	"storm": (hexes("161a2e 262c48 3a4265 525b84 717ba6 9da6c9"), hexes("8a6a14 d0a520 ffd83f fff08c fffbd8"), 241),
+	"hydra": (hexes("150c1c 26162f 3b2347 543361 734a82 9b6fab"), hexes("5a1478 9a28c2 d64cf0 f29cff ffe6ff"), 251)}
 VOID = (0, 0, 0, 0)
 
 
@@ -153,6 +161,21 @@ def ground(seed, pal, specks, count):
 		x, y = t.rng.randrange(16), t.rng.randrange(16)
 		t.put(x, y, t.rng.choice(specks))
 		t.put((x + 1) % 16, y, t.rng.choice(specks))
+	return t
+
+
+def scales(seed, pal):
+	"""Sisik bersusun: tiap sisik 8x8, ujung bawahnya membulat dan gelap, punggungnya terang. Baris berikutnya bergeser setengah sisik."""
+	t = Tile(seed, pal[0])
+	edge = (0, 0, 0, 0, 0, 1, 2, 3)
+	for row in range(-1, 2):
+		for col in range(-1, 3):
+			tone = t.rng.choice((2, 3, 3))
+			for j in range(8):
+				for i in range(edge[j], 8 - edge[j]):
+					rim = i == edge[j] or i == 7 - edge[j] or j == 7
+					c = 1 if rim else tone + (j < 2) - (j > 5) + (i in (3, 4) and j < 5)
+					t.put(col * 8 + i + (row % 2) * 4, row * 8 + j + 2, pal[max(1, min(5, c))])
 	return t
 
 
@@ -423,20 +446,26 @@ if __name__ == "__main__":
 		elif leaves.rng.random() < .05:
 			leaves.px[k] = SKY[3]
 	cube("luma_leaves", leaves)
-	for name in ("azure", "verdant", "ember", "umbra"):
+	for name, (pal, glow, seed) in ZONES.items():
+		scaly = name == "hydra"
+		cube(f"{name}_rock", scales(seed, pal) if scaly else rocks(seed, pal), not scaly)
+		cube(f"{name}_cracked", rock(seed + 1, pal, 10).crack(pal, (3, 0), 11).crack(pal, (11, 5), 9), True)
+		cube(f"{name}_floor", ground(seed + 2, pal, pal[3:5] if name == "frost" else pal[1:3], 8), True)
+		cube(f"{name}_glow", vein(rock(seed + 3, pal), glow, seed))
+	for name in ("azure", "verdant", "ember", "umbra", *ZONES):
 		spike(f"{name}_spike", f"{name}_rock")
 	# Batu pulang: tugu pendek dengan kristal melayang di antara empat cakar emas
 	block("waystone", {"parent": "minecraft:block/block", "textures": {"stone": tex("crypt_pillar_top"), "gold": tex("lantern_gold"), "glow": tex("crystal_block"), "particle": tex("crypt_pillar_top")}, "elements": [
 		part([1, 0, 1], [15, 3, 15], "stone"), part([3, 3, 3], [13, 5, 13], "gold"), *[part([x, 5, z], [x + 2, 10, z + 2], "gold") for x, z in ((2, 2), (12, 2), (2, 12), (12, 12))],
 		part([5, 7, 5], [11, 16, 11], "glow", rot=(45, "y", [8, 8, 8], False), shade=False)]})
 	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in NAMES]})
-	sheet = Image.new("RGB", (8 * 136, 7 * 136), (60, 60, 66))
+	sheet = Image.new("RGB", (12 * 136, 9 * 136), (60, 60, 66))
 	for i, p in enumerate(sorted((ASSETS / "textures/block").glob("*.png"))):
 		im = Image.open(p).convert("RGBA").crop((0, 0, 16, 16))
 		big = Image.new("RGBA", (32, 32))
 		for k in range(4):
 			big.paste(im, (k % 2 * 16, k // 2 * 16))
 		big = big.resize((128, 128), 0)
-		sheet.paste(big, (i % 8 * 136 + 4, i // 8 * 136 + 4), big)
+		sheet.paste(big, (i % 12 * 136 + 4, i // 12 * 136 + 4), big)
 	sheet.save("/tmp/blok.png")
 	print(len(NAMES), "blok:", " ".join(NAMES))
