@@ -1,5 +1,7 @@
 """Gravewarden: penjaga makam bungkuk, zirah besi berkarat, api jiwa di balik rusuk, peti mati di punggung, palu batu nisan."""
-from ashfox import Model
+import json
+
+from ashfox import ASSETS, Model
 from gerak import frames, hold, sway
 
 m = Model("gravewarden", {
@@ -228,6 +230,145 @@ act("attack_call", 1.6, [
 	(1.6, "linear", {}),
 ])
 
+# ---- Jurus tambahan. Detik kena tiap gerakan sama dengan konstanta tick di GravewardenEntity.
+CROUCH = {"r_leg": (-44, -8, 0), "r_knee": (62, 0, 0), "r_foot": (-16, 0, 0), "l_leg": (-26, 8, 0), "l_knee": (64, 0, 0), "l_foot": (-24, 0, 0)}
+LUNGE = {"r_leg": (-40, -8, 0), "r_knee": (34, 0, 0), "r_foot": (0, 0, 0), "l_leg": (26, 8, 0), "l_knee": (16, 0, 0), "l_foot": (-34, 0, 0)}
+WIND_R = {"hips": (0, -20, 0), "waist": (6, -24, 0), "chest": (6, -38, 0), "head": (-10, 58, 0), "jaw": (20, 0, 0), "r_arm": (-50, -40, 62), "r_elbow": (-34, 0, 0), "maul": (-14, -20, 0), "l_arm": (-44, 22, -10), "l_elbow": (-64, 0, 0)}
+WIND_L = {"hips": (0, 22, 0), "waist": (8, 26, 0), "chest": (8, 46, 0), "head": (-12, -64, 0), "jaw": (12, 0, 0), "r_arm": (-72, 56, 8), "r_elbow": (-34, 0, 0), "maul": (10, 40, 0), "l_arm": (14, 0, -40), "l_elbow": (-40, 0, 0), "coffin": (0, 0, -6)}
+
+# Sapuan ganda: kanan ke kiri (kena 0,7), ditarik lagi, lalu kiri ke kanan sambil melangkah (kena 1,3)
+act("attack_sweep", 2.4, [
+	(0, "ease_out", {}),
+	(.35, "ease_in_out", {**WIND_R}),
+	(.55, "ease_in", {**WIND_R, "chest": (4, -44, 0), "head": (-10, 64, 0)}),
+	(.75, "ease_out", {**LUNGE, "hips.position": (0, -2.5, 0), "hips": (0, 18, 0), "waist": (14, 22, 0), "chest": (12, 38, 0), "head": (-16, -52, 0), "jaw": (30, 0, 0), "r_arm": (-68, 26, 20), "r_elbow": (-10, 0, 0), "maul": (24, 20, 0), "l_arm": (12, 0, -48), "l_elbow": (-34, 0, 0), "coffin": (0, 0, -9)}),
+	(1.1, "ease_in", {**LUNGE, "hips.position": (0, -2.5, 0), **WIND_L}),
+	(1.35, "ease_out", {**CROUCH, "hips.position": (0, -4, 0), "hips": (0, -24, 0), "waist": (14, -26, 0), "chest": (10, -44, 0), "head": (-14, 66, 0), "jaw": (32, 0, 0), "r_arm": (-62, -44, 58), "r_elbow": (-8, 0, 0), "maul": (20, -20, 0), "l_arm": (-50, 24, -8), "l_elbow": (-70, 0, 0), "coffin": (0, 0, 9)}),
+	(1.75, "ease_in_out", {**CROUCH, "hips.position": (0, -4, 0), "hips": (0, -24, 0), "waist": (18, -26, 0), "chest": (14, -46, 0), "head": (-6, 58, 0), "jaw": (12, 0, 0), "r_arm": (-56, -44, 52), "r_elbow": (-12, 0, 0), "maul": (24, -20, 0), "l_arm": (-46, 24, -8), "l_elbow": (-66, 0, 0), "coffin": (0, 0, 5)}),
+	(2.4, "linear", {}),
+])
+
+# Lompat makam: jongkok, terbang dengan palu di belakang kepala, mendarat menghantam (kena 1,3)
+RAISED = {"r_arm": (-158, -14, 0), "r_elbow": (-34, 0, 0), "maul": (60, 0, 0), "l_arm": (-152, 34, 0), "l_elbow": (-44, 0, 0)}
+STRUCK = {"r_arm": (-74, -14, 0), "r_elbow": (-6, 0, 0), "maul": (52, 0, 0), "l_arm": (-78, 30, 0), "l_elbow": (-22, 0, 0)}
+act("attack_leap", 2.5, [
+	(0, "ease_out", {}),
+	(.5, "ease_in_out", {**CROUCH, "hips.position": (0, -7, 0), "waist": (24, 0, 0), "chest": (22, 0, 0), "head": (-38, 0, 0), "jaw": (10, 0, 0), "r_arm": (30, -10, 18), "r_elbow": (-40, 0, 0), "maul": (10, 0, 0), "l_arm": (34, 0, -22), "l_elbow": (-40, 0, 0), "coffin": (-4, 0, 0)}),
+	(.62, "ease_out", {**CROUCH, "hips.position": (0, -8, 0), "waist": (26, 0, 0), "chest": (24, 0, 0), "head": (-42, 0, 0), "jaw": (14, 0, 0), "r_arm": (34, -10, 18), "r_elbow": (-40, 0, 0), "maul": (10, 0, 0), "l_arm": (38, 0, -22), "l_elbow": (-40, 0, 0), "coffin": (-5, 0, 0)}),
+	(.95, "ease_in", {"hips.position": (0, 40, 0), "hips": (-8, 0, 0), "waist": (-12, 0, 0), "chest": (-18, 0, 0), "head": (6, 0, 0), "jaw": (34, 0, 0), **RAISED, "r_leg": (-66, -8, 0), "r_knee": (84, 0, 0), "r_foot": (24, 0, 0), "l_leg": (6, 8, 0), "l_knee": (70, 0, 0), "l_foot": (34, 0, 0), "front_cloth": (-34, 0, 0), "back_cloth": (44, 0, 0), "coffin": (12, 0, 0)}),
+	(1.3, "linear", {**CROUCH, "hips.position": (0, -6, 0), "hips": (6, 0, 0), "waist": (30, 0, 0), "chest": (30, 0, 0), "head": (-50, 0, 0), "jaw": (36, 0, 0), **STRUCK, "coffin": (-10, 0, 0), "front_cloth": (20, 0, 0), "back_cloth": (-6, 0, 0)}),
+	(1.45, "ease_out", {**CROUCH, "hips.position": (0, -8, 0), "hips": (6, 0, 0), "waist": (32, 0, 0), "chest": (32, 0, 0), "head": (-46, 0, 0), "jaw": (20, 0, 0), **STRUCK, "coffin": (4, 0, 0)}),
+	(1.95, "ease_in_out", {**CROUCH, "hips.position": (0, -7, 0), "hips": (6, 0, 0), "waist": (28, 0, 0), "chest": (30, 0, 0), "head": (-36, 0, 0), "jaw": (8, 0, 0), **STRUCK}),
+	(2.5, "linear", {}),
+])
+
+# Seruduk: bahu kiri di depan, kaki menggaruk lantai, lari (0,8 sampai 1,5), lalu terhuyung berlutut
+RAM = {"hips": (10, -14, 0), "waist": (28, -16, 0), "chest": (24, -30, 0), "head": (-46, 56, 0), "jaw": (30, 0, 0), "r_arm": (44, -10, 26), "r_elbow": (-30, 0, 0), "maul": (-14, 0, 0), "l_arm": (-58, 34, 10), "l_elbow": (-100, 0, 0), "coffin": (-8, 0, 0), "front_cloth": (20, 0, 0), "back_cloth": (38, 0, 0)}
+STRIDE_R = {"r_leg": (-66, -8, 0), "r_knee": (44, 0, 0), "r_foot": (0, 0, 0), "l_leg": (34, 8, 0), "l_knee": (40, 0, 0), "l_foot": (10, 0, 0)}
+STRIDE_L = {"r_leg": (30, -8, 0), "r_knee": (42, 0, 0), "r_foot": (10, 0, 0), "l_leg": (-70, 8, 0), "l_knee": (44, 0, 0), "l_foot": (0, 0, 0)}
+SPENT = {"hips.position": (0, -9, 0), "hips": (4, 0, 0), "r_leg": (-62, -8, 0), "r_knee": (80, 0, 0), "r_foot": (-16, 0, 0), "l_leg": (-16, 8, 0), "l_knee": (88, 0, 0), "l_foot": (24, 0, 0)}
+act("attack_charge", 3, [
+	(0, "ease_out", {}),
+	(.4, "ease_in_out", {**RAM, "waist": (16, -16, 0), "chest": (14, -30, 0), "head": (-26, 52, 0), "hips.position": (0, -3, 0), **CROUCH}),
+	(.6, "ease_in_out", {**RAM, "hips.position": (0, -4, 0), "r_leg": (-48, -8, 0), "r_knee": (60, 0, 0), "r_foot": (-10, 0, 0), "l_leg": (30, 8, 0), "l_knee": (30, 0, 0), "l_foot": (-34, 0, 0)}),
+	(.75, "ease_in", {**RAM, "hips.position": (0, -5, 0), "r_leg": (-48, -8, 0), "r_knee": (64, 0, 0), "r_foot": (-10, 0, 0), "l_leg": (-20, 8, 0), "l_knee": (60, 0, 0), "l_foot": (-20, 0, 0)}),
+	*[(round(.9 + .15 * i, 2), "linear", {**RAM, "hips.position": (0, -1 - i % 2 * 2, 0), **(STRIDE_L if i % 2 else STRIDE_R)}) for i in range(5)],
+	(1.75, "ease_out", {**SPENT, "waist": (34, 0, 0), "chest": (30, 0, 0), "head": (-10, 0, 0), "jaw": (34, 0, 0), "r_arm": (-60, -14, 10), "r_elbow": (-10, 0, 0), "maul": (52, 0, 0), "l_arm": (-60, 10, -16), "l_elbow": (-10, 0, 0), "coffin": (-12, 0, 0)}),
+	(2.1, "ease_in_out", {**SPENT, "waist": (26, 0, 0), "chest": (22, 6, 0), "head": (14, 12, 0), "jaw": (14, 0, 0), "r_arm": (-56, -14, 10), "r_elbow": (-14, 0, 0), "maul": (50, 0, 0), "l_arm": (-46, 10, -10), "l_elbow": (-30, 0, 0)}),
+	(2.45, "ease_in_out", {**SPENT, "waist": (28, 0, 0), "chest": (24, -6, 0), "head": (16, -14, 0), "jaw": (20, 0, 0), "r_arm": (-58, -14, 10), "r_elbow": (-12, 0, 0), "maul": (50, 0, 0), "l_arm": (-46, 10, -10), "l_elbow": (-30, 0, 0)}),
+	(3, "linear", {}),
+])
+
+# Pusaran palu: kuda-kuda, tiga putaran (0,9 sampai 2,7; 12 tick sekali putar), lalu pusing.
+# Putaran di "root" dikembalikan ke nol oleh unwind() di bawah, supaya badannya tidak berputar balik saat gerakan selesai.
+TURNS = 3
+WHIRL = {"hips.position": (0, -4, 0), "waist": (6, 0, 0), "chest": (4, -10, 10), "head": (-8, 20, 0), "jaw": (34, 0, 0), "r_arm": (-14, 0, 82), "r_elbow": (0, 0, 0), "maul": (4, -80, 0), "l_arm": (-10, 0, -76), "l_elbow": (-16, 0, 0),
+	"r_leg": (-16, -8, 14), "r_knee": (30, 0, 0), "r_foot": (-10, 0, 0), "l_leg": (-16, 8, -14), "l_knee": (30, 0, 0), "l_foot": (-10, 0, 0), "front_cloth": (-30, 0, 0), "back_cloth": (36, 0, 0), "coffin": (14, 0, 0)}
+act("attack_spin", 3.6, [
+	(0, "ease_out", {}),
+	(.5, "ease_in_out", {**CROUCH, "hips.position": (0, -4, 0), **WIND_R, "root": (0, -10, 0)}),
+	(.8, "ease_in", {**CROUCH, "hips.position": (0, -5, 0), **WIND_R, "chest": (6, -44, 0), "head": (-10, 64, 0), "root": (0, -26, 0)}),
+	(.9, "linear", {**WHIRL, "root": (0, 0, 0)}),
+	(2.7, "ease_out", {**WHIRL, "root": (0, 360 * TURNS, 0)}),
+	(2.9, "ease_in_out", {**SPENT, "waist": (20, 0, 8), "chest": (18, 0, 10), "head": (10, 10, 12), "jaw": (26, 0, 0), "r_arm": (-50, -14, 24), "r_elbow": (-10, 0, 0), "maul": (44, 0, 0), "l_arm": (-20, 0, -40), "l_elbow": (-20, 0, 0)}),
+	(3.2, "ease_in_out", {**SPENT, "waist": (22, 0, -8), "chest": (18, 0, -8), "head": (12, -10, -12), "jaw": (18, 0, 0), "r_arm": (-50, -14, 20), "r_elbow": (-12, 0, 0), "maul": (46, 0, 0), "l_arm": (-30, 0, -26), "l_elbow": (-30, 0, 0)}),
+	(3.6, "linear", {}),
+])
+
+# Napas jiwa: menghirup, lalu api dari dada dan mulut menyapu dari kiri bos ke kanannya (1,0 sampai 2,2)
+def exhale(y, tilt):
+	return {**LUNGE, "hips.position": (0, -2, 0), "waist": (10, y * .4, 0), "chest": (-2, y * .6, tilt), "head": (-4, y * .25, 0), "jaw": (50, 0, 0), "r_arm": (16, -10, 44), "r_elbow": (-40, 0, 0), "maul": (20, 0, 0), "l_arm": (20, 10, -56), "l_elbow": (-50, 0, 0), "coffin": (4, 0, 0), "back_cloth": (24, 0, 0)}
+act("attack_breath", 2.8, [
+	(0, "ease_out", {}),
+	(.6, "ease_in_out", {"hips.position": (0, 1, 0), "waist": (-10, 0, 0), "chest": (-22, 0, 0), "head": (-18, 0, 0), "jaw": (6, 0, 0), "r_arm": (24, -10, 34), "r_elbow": (-50, 0, 0), "l_arm": (28, 10, -40), "l_elbow": (-70, 0, 0), "coffin": (10, 0, 0)}),
+	(.85, "ease_in", {"hips.position": (0, 1, 0), "waist": (-12, 14, 0), "chest": (-26, 20, 0), "head": (-20, 8, 0), "jaw": (10, 0, 0), "r_arm": (26, -10, 38), "r_elbow": (-50, 0, 0), "l_arm": (30, 10, -44), "l_elbow": (-70, 0, 0), "coffin": (12, 0, 0)}),
+	(1.0, "linear", exhale(50, 4)),
+	(1.6, "linear", exhale(0, 0)),
+	(2.2, "ease_out", exhale(-50, -4)),
+	(2.4, "ease_in_out", {"waist": (18, -10, 0), "chest": (18, -10, 0), "head": (4, 0, 0), "jaw": (20, 0, 0), "l_arm": (-20, 0, -14), "l_elbow": (-40, 0, 0)}),
+	(2.8, "linear", {}),
+])
+
+# Hujan nisan: palu diacungkan ke langit, lalu ditarik turun tiap kali batunya jatuh (1,5 dan 2,2)
+CALL_SKY = {"waist": (-10, 0, 0), "chest": (-18, 12, 0), "head": (-26, -8, 0), "jaw": (32, 0, 0), "r_arm": (-160, 0, 14), "r_elbow": (-8, 0, 0), "maul": (96, 0, 0), "l_arm": (-30, 10, -60), "l_elbow": (-60, 0, 0), "coffin": (8, 0, 0), "front_cloth": (-14, 0, 0)}
+PULL_DOWN = {**CROUCH, "hips.position": (0, -5, 0), "waist": (14, 0, 0), "chest": (12, 14, 0), "head": (-30, -10, 0), "jaw": (14, 0, 0), "r_arm": (-110, 0, 16), "r_elbow": (-74, 0, 0), "maul": (84, 0, 0), "l_arm": (-50, 10, -30), "l_elbow": (-90, 0, 0), "coffin": (-6, 0, 0)}
+act("attack_rain", 2.9, [
+	(0, "ease_out", {}),
+	(.3, "ease_in", {**CROUCH, "hips.position": (0, -4, 0), "waist": (18, 0, 0), "chest": (18, 0, 0), "r_arm": (-30, 0, 20), "r_elbow": (-60, 0, 0), "maul": (0, 0, 0), "l_arm": (-30, 10, -10), "l_elbow": (-60, 0, 0)}),
+	(.6, "ease_in_out", CALL_SKY),
+	(1.25, "ease_in", {**CALL_SKY, "chest": (-22, 8, 0), "r_arm": (-166, 0, 10)}),
+	(1.5, "ease_out", PULL_DOWN),
+	(1.85, "ease_in", CALL_SKY),
+	(2.2, "ease_out", PULL_DOWN),
+	(2.9, "linear", {}),
+])
+
+# Salib kubur: palu ditancapkan (1,0), lalu diputar seperti kunci (1,8)
+PLANT = {**CROUCH, "hips.position": (0, -6, 0), "waist": (22, 0, 0), "chest": (20, 0, 0), "head": (-20, 0, 0), "r_arm": (-68, -20, 0), "r_elbow": (-24, 0, 0), "maul": (134, 0, 0), "l_arm": (-72, 36, 0), "l_elbow": (-36, 0, 0)}
+act("attack_cross", 2.7, [
+	(0, "ease_out", {}),
+	(.5, "ease_in_out", {"hips.position": (0, 1, 0), "waist": (-8, 0, 0), "chest": (-12, 0, 0), "head": (-8, 0, 0), "jaw": (16, 0, 0), "r_arm": (-92, -24, 0), "r_elbow": (-60, 0, 0), "maul": (256, 0, 0), "l_arm": (-94, 38, 0), "l_elbow": (-70, 0, 0), "coffin": (5, 0, 0)}),
+	(.85, "ease_in", {"hips.position": (0, 2, 0), "waist": (-10, 0, 0), "chest": (-16, 0, 0), "head": (-4, 0, 0), "jaw": (24, 0, 0), "r_arm": (-104, -24, 0), "r_elbow": (-60, 0, 0), "maul": (272, 0, 0), "l_arm": (-106, 38, 0), "l_elbow": (-70, 0, 0), "coffin": (7, 0, 0)}),
+	(1.0, "linear", {**PLANT, "jaw": (34, 0, 0), "coffin": (-8, 0, 0)}),
+	(1.4, "ease_in_out", {**PLANT, "jaw": (8, 0, 0), "chest": (22, -18, 0), "waist": (22, -14, 0), "head": (-20, 28, 0)}),
+	(1.65, "ease_in", {**PLANT, "jaw": (12, 0, 0), "chest": (22, -22, 0), "waist": (22, -18, 0), "head": (-20, 36, 0)}),
+	(1.8, "ease_out", {**PLANT, "jaw": (36, 0, 0), "chest": (22, 26, 0), "waist": (24, 20, 0), "head": (-20, -40, 0), "coffin": (0, 0, -8)}),
+	(2.2, "ease_in_out", {**PLANT, "jaw": (12, 0, 0), "chest": (24, 24, 0), "waist": (24, 18, 0), "head": (-10, -34, 0)}),
+	(2.7, "linear", {}),
+])
+
+# Liang lahat: kedua lengan terentang, lalu menutup pelan ke dada selagi lingkaran nisannya mengecil (0,8 sampai 1,55)
+act("attack_burial", 2.5, [
+	(0, "ease_out", {}),
+	(.45, "ease_in_out", {"hips.position": (0, 1, 0), "waist": (-8, 0, 0), "chest": (-16, 0, 0), "head": (-20, 0, 0), "jaw": (22, 0, 0), "r_arm": (-20, 0, 78), "r_elbow": (-16, 0, 0), "maul": (0, 0, 0), "l_arm": (-20, 0, -86), "l_elbow": (-16, 0, 0), "coffin": (8, 0, 0), "front_cloth": (-14, 0, 0)}),
+	(.8, "linear", {"hips.position": (0, 1, 0), "waist": (-10, 0, 0), "chest": (-20, 0, 0), "head": (-22, 0, 0), "jaw": (36, 0, 0), "r_arm": (-24, 0, 84), "r_elbow": (-16, 0, 0), "maul": (0, 0, 0), "l_arm": (-24, 0, -92), "l_elbow": (-16, 0, 0), "coffin": (10, 0, 0), "front_cloth": (-18, 0, 0)}),
+	(1.55, "ease_out", {**CROUCH, "hips.position": (0, -6, 0), "waist": (24, 0, 0), "chest": (26, 0, 0), "head": (-30, 0, 0), "jaw": (12, 0, 0), "r_arm": (-62, 34, 6), "r_elbow": (-78, 0, 0), "maul": (-20, 30, 0), "l_arm": (-62, -34, -6), "l_elbow": (-84, 0, 0), "coffin": (-8, 0, 0)}),
+	(1.95, "ease_in_out", {**CROUCH, "hips.position": (0, -6, 0), "waist": (26, 0, 0), "chest": (28, 0, 0), "head": (-26, 0, 0), "jaw": (6, 0, 0), "r_arm": (-60, 34, 6), "r_elbow": (-80, 0, 0), "maul": (-20, 30, 0), "l_arm": (-60, -34, -6), "l_elbow": (-86, 0, 0)}),
+	(2.5, "linear", {}),
+])
+
+# Tendangan depan: serangan biasa kedua untuk yang terlalu dekat (kena 0,5)
+act("attack_kick", 1.2, [
+	(0, "ease_out", {}),
+	(.3, "ease_in", {"waist": (4, 0, 0), "chest": (2, -10, 0), "head": (-6, 8, 0), "jaw": (14, 0, 0), "l_leg": (-86, 4, 0), "l_knee": (104, 0, 0), "l_foot": (-6, 0, 0), "r_leg": (4, -8, 0), "r_knee": (8, 0, 0), "r_foot": (-12, 0, 0), "r_arm": (-10, -6, 20), "l_arm": (-30, 0, -30), "l_elbow": (-60, 0, 0), "front_cloth": (-50, 0, 0)}),
+	(.5, "ease_out", {"hips": (-10, 0, 0), "waist": (-10, 0, 0), "chest": (-6, 8, 0), "head": (6, -4, 0), "jaw": (28, 0, 0), "l_leg": (-84, 4, 0), "l_knee": (4, 0, 0), "l_foot": (-10, 0, 0), "r_leg": (14, -8, 0), "r_knee": (6, 0, 0), "r_foot": (-10, 0, 0), "r_arm": (6, -6, 30), "l_arm": (24, 0, -44), "l_elbow": (-40, 0, 0), "front_cloth": (-60, 0, 0), "back_cloth": (16, 0, 0)}),
+	(.75, "ease_in_out", {"hips.position": (0, -2, 0), **LUNGE, "l_leg": (-46, 8, 0), "l_knee": (40, 0, 0), "l_foot": (4, 0, 0), "r_leg": (16, -8, 0), "r_knee": (16, 0, 0), "r_foot": (-24, 0, 0), "waist": (18, 0, 0), "chest": (14, 0, 0), "head": (-22, 0, 0), "l_arm": (-10, 0, -20)}),
+	(1.2, "linear", {}),
+])
+
+
+def unwind(name, second, bone="root"):
+	"""Kunci tambahan tepat sesudah putaran penuh: 1080 derajat dan 0 terlihat sama, jadi loncatannya tidak kelihatan."""
+	path = ASSETS / "animations/gravewarden.animation.json"
+	data = json.loads(path.read_text())
+	turn = data["animations"][name]["bones"][bone]["rotation"]
+	keys = {float(t): v for t, v in turn.items()}
+	keys = {t: v for t, v in keys.items() if t <= second}
+	keys[second + .0001] = keys[data["animations"][name]["animation_length"]] = [0, 0, 0]
+	data["animations"][name]["bones"][bone]["rotation"] = {f"{t:g}" if t != second + .0001 else f"{t:.4f}": v for t, v in sorted(keys.items())}
+	path.write_text(json.dumps(data, separators=(",", ":")))
+
+
 # Bangkit dari tanah: palu menembus lantai lebih dulu, lalu badannya naik, menatap, dan menghantam lantai di detik 5 (GravewardenArrival)
 LEAN = {"waist": (24, 0, 0), "chest": (24, 0, 0), "head": (26, 0, 0), "r_arm": (-80, -14, 0), "r_elbow": (-10, 0, 0), "maul": (44, 0, 0), "l_arm": (-40, 20, -16), "l_elbow": (-50, 0, 0)}
 KNEEL = {"r_leg": (-60, -8, 0), "r_knee": (80, 0, 0), "r_foot": (-16, 0, 0), "l_leg": (-20, 8, 0), "l_knee": (84, 0, 0), "l_foot": (20, 0, 0)}
@@ -258,3 +399,4 @@ act("death", 1, [
 if __name__ == "__main__":
 	# Api jiwa: hijau dan biru jauh di atas merah; tidak ada bahan lain yang begitu.
 	m.export(glow=lambda r, g, b: g - r > 40 and b - r > 40)
+	unwind("attack_spin", 2.7)
