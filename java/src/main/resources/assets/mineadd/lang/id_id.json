@@ -388,5 +388,22 @@
 	"entity.mineadd.gargoyle": "Gargoyle",
 	"item.mineadd.gargoyle_spawn_egg": "Telur Spawn Gargoyle",
 	"entity.mineadd.orc": "Orc",
-	"item.mineadd.orc_spawn_egg": "Telur Spawn Orc"
+	"item.mineadd.orc_spawn_egg": "Telur Spawn Orc",
+	"block.mineadd.cooking_pot": "Panci Masak",
+	"block.mineadd.cooking_pot.tip": "Taruh di atas api unggun, masukkan bahan, ambil dengan mangkuk",
+	"mineadd.pot.orc_stew": "daging orc, wortel, kentang",
+	"mineadd.pot.orc_curry": "daging orc, wortel, kentang, bubuk blaze",
+	"mineadd.pot.rabbit_soup": "kelinci, serpihan azura, jamur cokelat",
+	"mineadd.pot.cave_soup": "jamur cokelat, jamur merah, taring berbisa",
+	"mineadd.pot.hero_feast": "daging orc, kelinci, wortel emas, kentang",
+	"mineadd.pot.empty": "Panci kosong. Masukkan bahan",
+	"mineadd.pot.full": "Panci penuh. Klik dengan tangan kosong untuk mengambil bahan",
+	"mineadd.pot.no_fire": "Perlu api unggun menyala di bawah panci",
+	"mineadd.pot.unknown": "Bahan ini belum jadi masakan apa pun",
+	"mineadd.pot.boiling": "Mendidih: %s",
+	"mineadd.pot.need_bowl": "%s sudah matang. Ambil dengan mangkuk",
+	"item.mineadd.orc_curry": "Kari Orc",
+	"item.mineadd.orc_curry.tip": "3 menit: kebal api. 90 detik: pukulan lebih kuat",
+	"item.mineadd.cave_soup": "Sup Jamur Gua",
+	"item.mineadd.cave_soup.tip": "3 menit: 4 hati pelindung"
 }

@@ -531,6 +531,8 @@ DISHES = {
 	"orc_katsu": (COOKED, ["..............", "....EEEEE.....", "..EEDDEDDEE...", ".EDDCDDDCDDE..", ".DDED5DED5DDC.", "EDCDD5DDD5DCC.", "DDDCD5CDD5DCB.", "CDDDC4DDC4CCB.", ".CCDD3CDD3CB..", "yz.CCBCCCBB.z.", "xyyzxyzyxzyyz.", "RSSSSSSSSSSSR.", ".QRRRRRRRRRQ..", "..PPPPPPPPP..."]),
 	"orc_burger": (COOKED, ["..............", "....EEEEEE....", "..EEDTDDTDEE..", ".EDTDDDTDDDDC.", ".DDDDDDDDDDDC.", ".DDDDDDDDDCCC.", "zyzzyzzyzzyzyx", "wyxwyxxywxyxw.", ".5544454454332", ".4433343343322", "yzzxyzyyzxyyx.", ".DDDDDDDDDDCC.", ".CCCCCCCCCCBB.", "..BBBBBBBBBB.."]),
 	"rabbit_soup": (AZURE, ["..............", "....5.........", ".........5....", "......4.......", "..55555555555.", ".534443N43TS35", ".543zy4ML4SR45", ".d44yx43344y3d", ".cd334433xwdc.", ".bcdddddddddb.", ".bccccccccccb.", "..bccccccccb..", "...bbbbbbbb...", "....aaaaaa...."]),
+	"orc_curry": (CRUST, ["..............", "....T....T....", ".....T..T.....", "....S....S....", "..55555555555.", ".5SST5AB5NM4C5", ".5STSSCBA4MLC5", ".dRSTSdc44yxCd", ".cdRSSS33CCCd.", ".bcdddddddddb.", ".bccccccccccb.", "..bccccccccb..", "...bbbbbbbb...", "....aaaaaa...."]),
+	"cave_soup": (BONE, ["..............", "....5....5....", ".....5..5.....", "....4....4....", "..55555555555.", ".554KLM5yx5545", ".54KLSLM4444R5", ".d4.PRP4KLM44d", ".cd44RQ44R33d.", ".bcdddddddddb.", ".bccccccccccb.", "..bccccccccb..", "...bbbbbbbb...", "....aaaaaa...."]),
 	"hero_feast": (COOKED, ["........5555..", ".......5544433", "TS...55444133.", "SRS.5441444332", ".QRS544441332.", "..Q5414443322.", "z..5444133222.", "yzN5443322zyNM", "xyMN43322yxMLL", "wxLM.zyxzywxLK", "eeeeeeeeeeeeee", ".dccccccccccd.", "..cbbbbbbbbc..", "....aaaaaa...."]),
 }
 DISH_KEY = lambda main: {**DIGITS(main), **LETTERS(WOOD), **{c: (pal, i + low, False) for pal, low, cs in ((CRUST, 1, "ABCDE"), (BONE, 1, "PQRST"), (LEAF, 2, "wxyz"), (CARROT, 1, "KLMN"))
@@ -635,7 +637,20 @@ MEALS = {"orc_skewer": (["mineadd:orc_steak", *MC("stick", "stick")], 2), "orc_s
 	"hero_feast": (["mineadd:orc_steak", *MC("cooked_rabbit", "golden_carrot", "baked_potato", "bowl")], 1)}
 
 
+# Masakan panci: dua porsi sekali masak, daging boleh mentah. Dua yang terakhir hanya bisa dibuat di panci.
+MEAT = ["mineadd:orc_meat", "mineadd:orc_steak"]
+RABBIT = MC("rabbit", "cooked_rabbit")
+POT = {"orc_stew": [MEAT, *MC("carrot", "potato")], "rabbit_soup": [RABBIT, "mineadd:azure_shard", *MC("brown_mushroom")],
+	"hero_feast": [MEAT, RABBIT, *MC("golden_carrot"), MC("potato", "baked_potato")],
+	"orc_curry": [MEAT, *MC("carrot", "potato", "blaze_powder")], "cave_soup": [*MC("brown_mushroom", "red_mushroom"), "mineadd:venom_fang"]}
+
+
 def cooking():
+	one = lambda n: [{"item": k} for k in n] if isinstance(n, list) else {"item": n}
+	for name, parts in POT.items():
+		write(DATA / f"mineadd/recipe/pot_{name}.json", {"type": "mineadd:cooking_pot", "ingredients": [one(p) for p in parts], "result": {"id": f"mineadd:{name}", "count": 2}})
+	write(DATA / "mineadd/recipe/cooking_pot.json", {"type": "minecraft:crafting_shaped", "category": "misc", "key": {"I": {"item": "minecraft:iron_ingot"}, "c": {"item": "minecraft:chain"}},
+		"pattern": [" c ", "I I", "III"], "result": {"id": "mineadd:cooking_pot"}})
 	for kind, suffix, ticks in (("smelting", "", 200), ("smoking", "_smoking", 100), ("campfire_cooking", "_campfire", 600)):
 		write(DATA / f"mineadd/recipe/orc_steak{suffix}.json", {"type": f"minecraft:{kind}", "category": "food", "ingredient": {"item": "mineadd:orc_meat"},
 			"result": {"id": "mineadd:orc_steak"}, "experience": .35, "cookingtime": ticks})
@@ -643,7 +658,7 @@ def cooking():
 		write(DATA / f"mineadd/recipe/{name}.json", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": p} for p in parts],
 			"result": {"id": f"mineadd:{name}", "count": count}})
 	write(DATA / "mineadd/advancement/recipes/cooking.json", {"parent": "minecraft:recipes/root", "criteria": {"daging": {"trigger": "minecraft:inventory_changed",
-		"conditions": {"items": [{"items": ["mineadd:orc_meat", "minecraft:rabbit"]}]}}}, "rewards": {"recipes": [f"mineadd:{n}" for n in ("orc_steak", "orc_steak_smoking", "orc_steak_campfire", *MEALS)]}})
+		"conditions": {"items": [{"items": ["mineadd:orc_meat", "minecraft:rabbit"]}]}}}, "rewards": {"recipes": [f"mineadd:{n}" for n in ("orc_steak", "orc_steak_smoking", "orc_steak_campfire", *MEALS, "cooking_pot")]}})
 
 
 def recipes():
@@ -762,7 +777,7 @@ def tags():
 	tag("pickaxes", ["miner_pick"], "minecraft")
 	tag("wands", ["wand_beginner", *MOVES["staff"]])
 	for move, names in MOVES.items():
-		tag(f"gerak/{move}", names)
+		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names)
 	for group in ("sword", "sharp_weapon", "fire_aspect", "weapon"):
 		tag(f"enchantable/{group}", melee, "minecraft")
 	tag("enchantable/bow", ["crystal_bow"], "minecraft")

@@ -1,0 +1,41 @@
+{
+	"multipart": [
+		{
+			"apply": {
+				"model": "mineadd:block/cooking_pot"
+			}
+		},
+		{
+			"when": {
+				"hanging": "true"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_pot_stand"
+			}
+		},
+		{
+			"when": {
+				"soup": "raw"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_pot_raw"
+			}
+		},
+		{
+			"when": {
+				"soup": "boiling"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_pot_boiling"
+			}
+		},
+		{
+			"when": {
+				"soup": "done"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_pot_done"
+			}
+		}
+	]
+}

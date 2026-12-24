@@ -1,5 +1,6 @@
 package com.mineadd;
 
+import com.mineadd.cooking.Cooking;
 import com.mineadd.dungeon.DungeonDrops;
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.hydra.HydraRun;
@@ -33,6 +34,7 @@ public final class Mineadd implements ModInitializer {
 		ModEntities.register();
 		ModItems.register();
 		Gear.register();
+		Cooking.register();
 		ModPayloads.register();
 		DungeonEvents.register();
 		HydraRun.register();
