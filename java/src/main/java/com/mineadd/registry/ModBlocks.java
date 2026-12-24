@@ -4,6 +4,7 @@ import com.mineadd.Mineadd;
 import com.mineadd.block.FacingBlock;
 import com.mineadd.block.PropBlock;
 import com.mineadd.block.SpikeBlock;
+import com.mineadd.block.HydraPortalBlock;
 import com.mineadd.block.WaystoneBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -113,6 +114,9 @@ public final class ModBlocks {
 	public static final Block HYDRA_FLOOR = stone("hydra_floor", MapColor.COLOR_MAGENTA, 0);
 	public static final Block HYDRA_GLOW = stone("hydra_glow", MapColor.COLOR_MAGENTA, 13);
 	public static final Block HYDRA_SPIKE = spike("hydra_spike", MapColor.COLOR_MAGENTA);
+
+	/** Dasar lubang gerbang Hydra. Tidak bisa dihancurkan, supaya gerbangnya tidak hilang. */
+	public static final Block HYDRA_PORTAL = add("hydra_portal", props(MapColor.COLOR_MAGENTA, 13).strength(-1, 3600000).noLootTable().noCollission(), HydraPortalBlock::new);
 
 	private ModBlocks() {}
 

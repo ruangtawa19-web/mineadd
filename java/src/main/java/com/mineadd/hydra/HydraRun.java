@@ -4,6 +4,7 @@ import com.mineadd.dungeon.Prologue;
 import com.mineadd.magic.Vitals;
 import com.mineadd.Balance;
 import com.mineadd.net.BannerPayload;
+import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -33,6 +34,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 
@@ -67,6 +69,7 @@ public final class HydraRun extends SavedData {
 
 	public static void register() {
 		HydraGenerator.register();
+		HydraGate.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ServerLevel level = server.getLevel(HydraFloors.DIMENSION);
 			if (level != null) {
@@ -91,7 +94,7 @@ public final class HydraRun extends SavedData {
 			return false;
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !isInside(level) || player.isCreative());
-		// Pintu masuknya di cerita belum ditentukan, jadi untuk sementara hanya lewat perintah
+		// Untuk mencoba tanpa mencari gerbangnya
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("hydra")
 				.requires(s -> s.hasPermission(2))
 				.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), -1))
@@ -120,6 +123,21 @@ public final class HydraRun extends SavedData {
 		}
 		arrive(level, player, floor < 0 ? v.checkpoint : floor);
 		return 1;
+	}
+
+	/** Masuk lewat lubang gerbang. Pulangnya ke tanah di samping gerbang, bukan kembali ke dalam lubangnya. */
+	public void enterGate(ServerPlayer player, BlockPos portal) {
+		ServerLevel from = player.serverLevel();
+		enter(player, -1);
+		if (!isInside(player.level())) {
+			return;
+		}
+		Visit v = visits.get(player.getUUID());
+		int reach = (int) HydraGate.HOLE * 2;
+		List<BlockPos> hole = BlockPos.betweenClosedStream(portal.offset(-reach, 0, -reach), portal.offset(reach, 0, reach)).filter(p -> from.getBlockState(p).is(ModBlocks.HYDRA_PORTAL)).map(BlockPos::immutable).toList();
+		// Di antara dua cakar, bukan di atasnya
+		BlockPos side = new BlockPos((int) hole.stream().mapToInt(BlockPos::getX).average().orElse(portal.getX()) + 12, portal.getY(), (int) hole.stream().mapToInt(BlockPos::getZ).average().orElse(portal.getZ()) + 6);
+		v.pos = Vec3.atBottomCenterOf(from.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, side));
 	}
 
 	public int leave(ServerPlayer player) {
