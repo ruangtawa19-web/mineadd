@@ -6,7 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": ["com.mineadd.test.DungeonTests", "com.mineadd.test.StudioTests", "com.mineadd.test.StudioWorldTests", "com.mineadd.dungeon.CaveTests", "com.mineadd.item.gear.GearTests"],
-		"client": ["com.mineadd.test.Autopilot", "com.mineadd.test.ShaderTour", "com.mineadd.test.WorldAutopilot", "com.mineadd.test.HeightAutopilot", "com.mineadd.dungeon.CaveTour", "com.mineadd.item.gear.GearTour"]
+		"client": ["com.mineadd.test.Autopilot", "com.mineadd.test.ShaderTour", "com.mineadd.test.WorldAutopilot", "com.mineadd.test.HeightAutopilot", "com.mineadd.test.WorldUpgrade", "com.mineadd.dungeon.CaveTour", "com.mineadd.item.gear.GearTour"]
 	},
 	"depends": { "mineadd": "*" }
 }

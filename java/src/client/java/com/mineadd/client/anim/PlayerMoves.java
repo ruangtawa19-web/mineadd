@@ -3,6 +3,7 @@ package com.mineadd.client.anim;
 import com.mineadd.client.anim.Clip.Part;
 import com.mineadd.client.ui.Skin;
 import com.mineadd.magic.Weapon;
+import com.mineadd.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.Map;
@@ -70,8 +71,8 @@ public final class PlayerMoves {
 		ItemStack stack = player.getMainHandItem();
 		Weapon weapon = Weapon.of(stack);
 		boolean mine = player == mc.player;
-		if (weapon == null && !stack.isEmpty() || mine && weapon == Weapon.STAFF && mc.options.keyUse.isDown()) {
-			return; // menaruh blok atau makan bukan serangan; pukulan tongkat dimulai server
+		if (weapon == null && !stack.isEmpty() || mine && stack.is(ModItems.WAND_BEGINNER) && mc.options.keyUse.isDown()) {
+			return; // menaruh blok atau makan bukan serangan; pukulan Tongkat Pemula dimulai server
 		}
 		if ((weapon == null || weapon == Weapon.AXE) && !Skin.inDungeon()) {
 			HitResult aim = mine ? mc.hitResult : player.pick(4.5, 1, false);
