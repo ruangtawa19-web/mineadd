@@ -28,6 +28,7 @@ public class HydraTour implements ClientModInitializer {
 	private static final int SHOTS = 3;
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
+	private volatile String failure;
 
 	@Override
 	public void onInitializeClient() {
@@ -77,6 +78,23 @@ public class HydraTour implements ClientModInitializer {
 				fail("terjun dari lantai 1 malah sampai di lantai " + (floor + 1));
 			}
 			Mineadd.LOG.info("[hydra] terjun ke lantai 2 berhasil");
+		});
+		// Dinding di sekitar pemain harus melahirkan monster dengan sendirinya
+		add(420, () -> server(mc, p -> p.setGameMode(GameType.SURVIVAL)));
+		add(20, () -> server(mc, p -> {
+			var births = HydraRun.get(p.server).births;
+			if (births.alive().isEmpty()) {
+				failure = "tidak ada monster yang lahir di lantai 2";
+			}
+			Mineadd.LOG.info("[hydra] lahir {}", births.alive().stream().map(m -> m.getType().getDescriptionId() + " HP " + m.getMaxHealth()).toList());
+			births.alive().forEach(m -> m.discard());
+			p.setGameMode(GameType.CREATIVE);
+			p.serverLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
+		}));
+		add(0, () -> {
+			if (failure != null) {
+				fail(failure);
+			}
 		});
 		String only = System.getenv("LANTAI");
 		for (String word : (only == null ? "1 5 14 24 34 44 54 64 74 84 95 99 100" : only).split(" ")) {

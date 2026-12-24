@@ -1,6 +1,7 @@
 package com.mineadd.hydra;
 
 import com.mineadd.Mineadd;
+import com.mineadd.registry.ModBlocks;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -13,6 +14,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -26,6 +30,45 @@ public class HydraTests implements FabricGameTest {
 		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 3).parallel().mapToObj(i -> walk(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT)).filter(s -> s != null).toList();
 		helper.assertTrue(bad.isEmpty(), bad.size() + " lantai buntu: " + bad);
 		helper.succeed();
+	}
+
+	/** Dinding retak, monsternya keluar tanpa terjepit, lalu dindingnya kembali persis seperti semula. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_birth", timeoutTicks = 600)
+	public void monstersComeOutOfTheWall(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos center = helper.absolutePos(new BlockPos(0, 60, 0));
+		Map<BlockPos, BlockState> before = new HashMap<>();
+		for (BlockPos p : BlockPos.betweenClosed(center.offset(-14, -4, -14), center.offset(14, 7, 14))) {
+			boolean hollow = Math.max(Math.abs(p.getX() - center.getX()), Math.abs(p.getZ() - center.getZ())) <= 9 && p.getY() >= center.getY() && p.getY() < center.getY() + 5;
+			level.setBlockAndUpdate(p, hollow ? Blocks.AIR.defaultBlockState() : ModBlocks.TIDE_ROCK.defaultBlockState());
+			before.put(p.immutable(), level.getBlockState(p));
+		}
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
+		HydraBirths births = new HydraBirths();
+		int count = births.crack(level, player, 98, 4);
+		player.discard();
+		helper.assertTrue(count == 4, "hanya " + count + " dinding yang retak");
+		int[] seen = {0};
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					births.tick(level);
+					for (Mob mob : births.alive()) {
+						if (!mob.isRemoved()) {
+							helper.assertFalse(mob.isInWall(), mob.getType() + " lahir terjepit batu");
+							helper.assertTrue(mob.getMaxHealth() > 200, mob.getType() + " di lantai 99 terlalu lemah: " + mob.getMaxHealth());
+							seen[0]++;
+							mob.discard();
+						}
+					}
+					helper.assertTrue(births.open() == 0, "lubang belum menutup");
+				})
+				.thenExecute(() -> {
+					helper.assertTrue(seen[0] == 4, "yang lahir " + seen[0]);
+					before.forEach((p, state) -> helper.assertTrue(level.getBlockState(p) == state, "dinding tidak pulih di " + p));
+					before.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+				})
+				.thenSucceed();
 	}
 
 	private static String walk(long seed, int floor) {

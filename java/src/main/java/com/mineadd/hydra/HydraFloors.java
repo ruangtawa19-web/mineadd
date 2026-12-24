@@ -62,7 +62,7 @@ public final class HydraFloors {
 	}
 
 	/** 0 di lantai pertama, 1 di lantai 99. */
-	private static double depth(int floor) {
+	static double depth(int floor) {
 		return Math.min(1, floor / (COUNT - 2.0));
 	}
 
