@@ -310,6 +310,33 @@ public class HydraTests implements FabricGameTest {
 				.thenSucceed();
 	}
 
+	/** Penunggang Badai tidak bisa dipukul selama terbang melintas, dan terbuka lebar setelah badainya habis. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_storm", timeoutTicks = 200)
+	public void riderTiresAfterTheStorm(GameTestHelper helper) {
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		List<HydraBoss> riders = new ArrayList<>();
+		for (String name : List.of("strafe", "tempest")) {
+			HydraBoss rider = ModMonsters.STORM_RIDER.create(helper.getLevel());
+			rider.setNoGravity(true);
+			rider.moveTo(at.getX(), at.getY(), at.getZ());
+			helper.getLevel().addFreshEntity(rider);
+			rider.start(rider.skills().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow());
+			riders.add(rider);
+		}
+		HydraBoss flying = riders.get(0), calling = riders.get(1);
+		helper.startSequence()
+				.thenExecuteAfter(40, () -> {
+					flying.hurt(flying.damageSources().generic(), 50);
+					helper.assertTrue(flying.getHealth() == flying.getMaxHealth(), "terpukul saat terbang");
+				})
+				.thenExecuteAfter(85, () -> {
+					calling.hurt(calling.damageSources().generic(), 50);
+					helper.assertTrue(calling.getMaxHealth() - calling.getHealth() > 60, "tidak kelelahan: " + (calling.getMaxHealth() - calling.getHealth()));
+					riders.forEach(Entity::discard);
+				})
+				.thenSucceed();
+	}
+
 	/** Memukul Ksatria Beku saat kuda-kudanya terpasang tidak melukainya dan memicu balasan; sesudah kuda-kuda ia terbuka. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_counter", timeoutTicks = 400)
 	public void knightCounters(GameTestHelper helper) {

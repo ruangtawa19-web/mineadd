@@ -8,6 +8,7 @@ import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.boss.RootWarden;
 import com.mineadd.entity.boss.SpiderQueen;
 import com.mineadd.entity.boss.SporeQueen;
+import com.mineadd.entity.boss.StormRider;
 import com.mineadd.entity.monster.AzureMobs;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.EmberMobs;
@@ -66,6 +67,7 @@ public final class ModMonsters {
 	public static final EntityType<AncientEel> ANCIENT_EEL = boss("ancient_eel", AncientEel::new, 2.4f, 2.8f, 1.6, false, 1180, 10, 0.29, 9, 0x41303D, 0x52E4EF);
 	public static final EntityType<SporeQueen> SPORE_QUEEN = boss("spore_queen", SporeQueen::new, 2.4f, 5, 1.3, false, 1400, 11, 0.27, 8, 0xDDD2B4, 0xB8203A);
 	public static final EntityType<FrostKnight> FROST_KNIGHT = boss("frost_knight", FrostKnight::new, 1.6f, 3.5f, 1.35, false, 1650, 12, 0.32, 14, 0x8EA4B8, 0xA6E4FA);
+	public static final EntityType<StormRider> STORM_RIDER = boss("storm_rider", StormRider::new, 2.2f, 5.2f, 1.25, false, 1950, 13, 0.34, 10, 0x7388BD, 0xFFE964);
 
 	private ModMonsters() {}
 

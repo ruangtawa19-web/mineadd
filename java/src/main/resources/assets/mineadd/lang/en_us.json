@@ -553,6 +553,9 @@
 	"entity.mineadd.frost_knight": "Frost Knight",
 	"item.mineadd.frost_knight_spawn_egg": "Frost Knight Spawn Egg",
 	"mineadd.hydra.guard.frost_knight": "It awaits a patient rival",
+	"entity.mineadd.storm_rider": "Storm Rider",
+	"item.mineadd.storm_rider_spawn_egg": "Storm Rider Spawn Egg",
+	"mineadd.hydra.guard.storm_rider": "Lightning follows its lance",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"
 }
