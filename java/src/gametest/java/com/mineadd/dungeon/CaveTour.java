@@ -120,9 +120,9 @@ public class CaveTour implements ClientModInitializer {
 		BlockPos at, to;
 		if (floor == DungeonFloors.SAFE) {
 			BlockPos start = plan.start, way = plan.waystone;
-			List<BlockPos> spots = List.of(start.offset(0, 1, 0), way.offset(5, 1, 5), new BlockPos(60, 22, 60), new BlockPos(130, 30, 130), way.offset(-30, 14, 0), way.offset(2, 1, -3));
+			List<BlockPos> spots = List.of(start.offset(0, 1, 0), way.offset(5, 1, 5), new BlockPos(100, 34, 100), new BlockPos(220, 45, 220), way.offset(-30, 14, 0), way.offset(2, 1, -3));
 			at = spots.get(n);
-			to = n == 0 || n == 5 ? new BlockPos(96, 14, 96) : n == 4 ? new BlockPos(140, 6, 96) : way;
+			to = n == 0 || n == 5 ? new BlockPos(160, 18, 160) : n == 4 ? new BlockPos(240, 8, 160) : way;
 			p.getAbilities().flying = true;
 		} else {
 			List<BlockPos> tour = plan.tour(4);

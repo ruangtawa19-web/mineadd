@@ -28,15 +28,17 @@ import net.minecraft.world.level.block.state.BlockState;
  * Koordinat di sini lokal: y = 0 adalah tempat berpijak terendah di lantai ini.
  */
 final class FloorPlan {
-	static final int SIZE = 192;
+	static final int SIZE = 320;
 	/** Lapisan paling bawah milik lantai ini. */
 	static final int BOTTOM = -2;
 	/** Pintu aula di tepi timur lantai terakhir. */
-	static final int DOOR_Z = 96;
+	static final int DOOR_Z = SIZE / 2;
 	private static final int LOW = BOTTOM - 1;
 	private static final int MARGIN = 9;
 	/** Turun satu blok tiap dua blok berjalan. */
 	private static final double SLOPE = 0.5;
+	/** Jari-jari lereng yang melingkari gua besar di lantai aman. */
+	private static final int SLOPE_RING = SIZE / 2 - 26;
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	/** Titik temu lorong. r = jari-jari ruangan, h = tingginya. */
@@ -93,6 +95,8 @@ final class FloorPlan {
 	private final BitSet open;
 	/** Tempat yang bisa diinjak dan dicapai dari titik masuk. */
 	private final BitSet reachable;
+	/** Ruang terbuka ditambah satu blok ke segala arah: hanya batu di sini yang bisa terlihat, jadi hanya ini (dan hiasan) yang dipasang. */
+	private BitSet shell;
 	private final Map<Integer, BlockState> props = new HashMap<>();
 	private final List<Node> nodes = new ArrayList<>();
 	private final List<Edge> edges = new ArrayList<>();
@@ -117,19 +121,19 @@ final class FloorPlan {
 		random = new Random(seed);
 		open = new BitSet(SIZE * SIZE * height);
 		reachable = new BitSet(SIZE * SIZE * height);
-		double x = entry == null ? 24 : entry.x[entry.last()], z = entry == null ? 45 + random.nextInt(100) : entry.z[entry.last()];
-		nodes.add(new Node(x, 0, z, entry == null ? 14 : 9, entry == null ? 17 : 13));
+		double x = entry == null ? 28 : entry.x[entry.last()], z = entry == null ? 60 + random.nextInt(SIZE - 120) : entry.z[entry.last()];
+		nodes.add(new Node(x, 0, z, entry == null ? 19 : 11, entry == null ? 24 : 17));
 		start = BlockPos.containing(x, 0, z);
 		exit = nextDrop == 0 ? null : chooseExit(entry, nextDrop, nextIsSafe, nextIsLast);
 	}
 
 	private boolean build(Path entry) {
 		if (exit != null) {
-			nodes.add(new Node(exit.x[0], 0, exit.z[0], 9, 13));
+			nodes.add(new Node(exit.x[0], 0, exit.z[0], 11, 17));
 		} else {
-			nodes.add(new Node(SIZE - 18, 0, DOOR_Z, 11, 16));
+			nodes.add(new Node(SIZE - 22, 0, DOOR_Z, 15, 22));
 		}
-		if (nodes.get(1).distance(start.getX(), start.getZ()) > 400) {
+		if (nodes.get(1).distance(start.getX(), start.getZ()) > SIZE * 2) {
 			return false;
 		}
 		if (theme == FloorTheme.CRYSTAL) {
@@ -162,6 +166,7 @@ final class FloorPlan {
 			return false;
 		}
 		furnish(entry == null);
+		shell = grown();
 		return true;
 	}
 
@@ -180,9 +185,9 @@ final class FloorPlan {
 				double angle = random.nextDouble() * Math.PI * 2;
 				int way = random.nextBoolean() ? 1 : -1;
 				for (int s = 0; s <= length; s++) {
-					double a = angle + way * s / 72.0;
-					x[s] = SIZE / 2.0 + Math.cos(a) * 72;
-					z[s] = SIZE / 2.0 + Math.sin(a) * 72;
+					double a = angle + way * s / (double) SLOPE_RING;
+					x[s] = SIZE / 2.0 + Math.cos(a) * SLOPE_RING;
+					z[s] = SIZE / 2.0 + Math.sin(a) * SLOPE_RING;
 				}
 			}
 			boolean fits = true;
@@ -193,19 +198,19 @@ final class FloorPlan {
 					z[s] = z[s - 1] + Math.sin(heading);
 				}
 				y[s] = -Mth.clamp((s - 3) * SLOPE, 0, drop);
-				r[s] = 4 + noise((int) x[s], 50, (int) z[s], 8) * 1.8;
+				r[s] = 5 + noise((int) x[s], 50, (int) z[s], 8) * 1.8;
 				fits &= x[s] > MARGIN + 3 && x[s] < SIZE - MARGIN - 3 && z[s] > MARGIN + 3 && z[s] < SIZE - MARGIN - 3;
 				if (entry != null && fits && y[s] > -16) {
-					fits = entry.nearest(x[s], z[s], -99, 40) > 20;
+					fits = entry.nearest(x[s], z[s], -99, 56) > 24;
 				}
 				if (theme == FloorTheme.CRYSTAL && fits && s < 6) {
 					fits = insideCavern(x[s], z[s]) < 0.6;
 				}
 			}
 			// Lantai terakhir berujung di pintu aula, jadi lerengnya harus mendarat jauh dari sana
-			fits &= !nextIsLast || Math.hypot(x[length] - SIZE, z[length] - DOOR_Z) > 120;
-			if (fits && nodes.getFirst().distance(x[0], z[0]) > (nextIsSafe ? 70 : 100)) {
-				return new Path(x, y, z, r, 9);
+			fits &= !nextIsLast || Math.hypot(x[length] - SIZE, z[length] - DOOR_Z) > 190;
+			if (fits && nodes.getFirst().distance(x[0], z[0]) > (nextIsSafe ? 120 : 170)) {
+				return new Path(x, y, z, r, 12);
 			}
 		}
 		double[] none = {9999};
@@ -215,26 +220,26 @@ final class FloorPlan {
 	/** Sebar ruangan besar dulu, lalu simpul kecil di sela-selanya. */
 	private void scatter(Path entry) {
 		int target = theme.rooms;
-		for (int i = 0; i < 4000 && nodes.size() < 62; i++) {
-			boolean big = i < 500 && target > 0;
-			if (i < 500 && !big) {
+		for (int i = 0; i < 9000 && nodes.size() < 110; i++) {
+			boolean big = i < 1500 && target > 0;
+			if (i < 1500 && !big) {
 				continue;
 			}
-			double r = big ? theme.minRoom + random.nextDouble() * (theme.maxRoom - theme.minRoom) : 4 + random.nextDouble() * 2.5;
+			double r = big ? theme.minRoom + random.nextDouble() * (theme.maxRoom - theme.minRoom) : 5 + random.nextDouble() * 2.9;
 			double edge = MARGIN + r * 0.8;
 			double x = edge + random.nextDouble() * (SIZE - 2 * edge), z = edge + random.nextDouble() * (SIZE - 2 * edge);
-			double gap = big ? 9 : 10;
+			double gap = big ? 11 : 13;
 			if (nodes.stream().anyMatch(n -> n.distance(x, z) < n.r + r + gap) || tooNearSlopes(entry, x, z, r + 6)) {
 				continue;
 			}
-			nodes.add(new Node(x, random.nextInt(9), z, r, big ? 8 + r * 0.8 + random.nextDouble() * 5 : 8 + random.nextDouble() * 5));
+			nodes.add(new Node(x, random.nextInt(13), z, r, big ? Math.min(height - 18, 10 + r * 0.95 + random.nextDouble() * 8) : 10 + random.nextDouble() * 7));
 			target -= big ? 1 : 0;
 		}
 	}
 
 	/** Lereng masuk dan keluar tidak boleh terpotong lorong lain, kecuali di ujungnya sendiri. */
 	private boolean tooNearSlopes(Path entry, double x, double z, double gap) {
-		return entry != null && entry.nearest(x, z, 1, 36) < gap || exit != null && exit.nearest(x, z, -14, -1) < gap;
+		return entry != null && entry.nearest(x, z, 1, 52) < gap || exit != null && exit.nearest(x, z, -18, -1) < gap;
 	}
 
 	/**
@@ -247,7 +252,7 @@ final class FloorPlan {
 			for (int b = a + 1; b < nodes.size(); b++) {
 				Node p = nodes.get(a), q = nodes.get(b);
 				double mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, half = p.distance(q.x, q.z) / 2;
-				if (half < 36 && nodes.stream().noneMatch(n -> n != p && n != q && n.distance(mx, mz) < half)) {
+				if (half < 52 && nodes.stream().noneMatch(n -> n != p && n != q && n.distance(mx, mz) < half)) {
 					links.add(new int[] {a, b});
 				}
 			}
@@ -261,11 +266,11 @@ final class FloorPlan {
 				continue;
 			}
 			Node p = nodes.get(link[0]), q = nodes.get(link[1]);
-			Path path = line(p, q, 3.6 + random.nextDouble() * 2.4, 3.6 + random.nextDouble() * 2.4, 7.5 + random.nextDouble() * 5, 7);
+			Path path = line(p, q, 4.6 + random.nextDouble() * 3.6, 4.6 + random.nextDouble() * 3.6, 10 + random.nextDouble() * 8, 11);
 			boolean clear = true;
 			for (int i = 0; i <= path.last(); i++) {
-				boolean own = nodes.get(0).distance(path.x[i], path.z[i]) < 15 || nodes.get(1).distance(path.x[i], path.z[i]) < 15;
-				clear &= own || !tooNearSlopes(entry, path.x[i], path.z[i], 9);
+				boolean own = nodes.get(0).distance(path.x[i], path.z[i]) < 20 || nodes.get(1).distance(path.x[i], path.z[i]) < 20;
+				clear &= own || !tooNearSlopes(entry, path.x[i], path.z[i], 12);
 			}
 			if (clear) {
 				group[a] = b;
@@ -405,7 +410,7 @@ final class FloorPlan {
 				if (floor < 0 || top - floor < 5) {
 					continue;
 				}
-				double thick = 0.8 + random.nextDouble() * 2.2;
+				double thick = 0.8 + random.nextDouble() * 3.4;
 				if (kind == 0) {
 					for (int y = floor; y <= top; y++) {
 						stone(x, y, z, thick * (0.6 + 1.6 * Math.pow(Math.abs((y - floor) / (double) (top - floor) - 0.5) * 2, 2)));
@@ -444,8 +449,8 @@ final class FloorPlan {
 	// ---- Lantai aman ----
 
 	private double insideCavern(double x, double z) {
-		double dx = (x - SIZE / 2.0) / 87, dz = (z - SIZE / 2.0) / 86;
-		return dx * dx + dz * dz + (noise((int) x, 0, (int) z, 14) - 0.5) * 0.35;
+		double dx = (x - SIZE / 2.0) / (SIZE / 2.0 - 9), dz = (z - SIZE / 2.0) / (SIZE / 2.0 - 10);
+		return dx * dx + dz * dz + (noise((int) x, 0, (int) z, 24) - 0.5) * 0.35;
 	}
 
 	/** Satu gua raksasa: padang berbukit, danau, hutan bercahaya, dan kristal di langit-langit sebagai mataharinya. */
@@ -457,10 +462,10 @@ final class FloorPlan {
 				if (in >= 1) {
 					continue;
 				}
-				double hills = noise(x, 0, z, 24) * 11 + noise(x, 5, z, 9) * 2 - 2.5;
+				double hills = noise(x, 0, z, 38) * 18 + noise(x, 5, z, 11) * 3 - 4.5;
 				double calm = Math.min(1, Math.min(out.distance(x, z), nodes.getFirst().distance(x, z)) / 18);
 				int floor = Math.max(0, (int) (hills * calm + Math.max(0, in - 0.75) * 14));
-				int top = (int) (9 + 60 * Math.sqrt(1 - Math.max(0, in)) - noise(x, 9, z, 6) * 5);
+				int top = (int) (12 + 90 * Math.sqrt(1 - Math.max(0, in)) - noise(x, 9, z, 7) * 7);
 				for (int y = floor; y < Math.min(top, height - 5); y++) {
 					open(x, y, z);
 				}
@@ -503,16 +508,16 @@ final class FloorPlan {
 				}
 			}
 		}
-		hang(c, c, 13, 26);
-		for (int i = 0; i < 60; i++) {
-			hang(12 + random.nextInt(SIZE - 24), 12 + random.nextInt(SIZE - 24), 2 + random.nextInt(5), 5 + random.nextInt(13));
+		hang(c, c, 20, 40);
+		for (int i = 0; i < 150; i++) {
+			hang(12 + random.nextInt(SIZE - 24), 12 + random.nextInt(SIZE - 24), 2 + random.nextInt(8), 6 + random.nextInt(20));
 		}
-		for (int i = 0; i < 420; i++) {
+		for (int i = 0; i < 1300; i++) {
 			int x = 8 + random.nextInt(SIZE - 16), z = 8 + random.nextInt(SIZE - 16), y = floorAt(x, z);
-			boolean clear = y >= 0 && y < 16 && isFree(x, y, z) && isOpen(x, y + 13, z) && Math.hypot(x - waystone.getX(), z - waystone.getZ()) > 6
+			boolean clear = y >= 0 && y < 24 && isFree(x, y, z) && isOpen(x, y + 20, z) && Math.hypot(x - waystone.getX(), z - waystone.getZ()) > 6
 					&& nodes.get(0).distance(x, z) > 9 && nodes.get(1).distance(x, z) > 9;
 			if (clear && i % 8 == 0) {
-				spire(x, y, z, 4 + random.nextInt(12));
+				spire(x, y, z, 5 + random.nextInt(18));
 			} else if (clear && noise(x, 80, z, 22) > 0.42) {
 				tree(x, y, z);
 			}
@@ -545,14 +550,15 @@ final class FloorPlan {
 	}
 
 	private void tree(int cx, int floor, int cz) {
-		int trunk = 4 + random.nextInt(7);
+		int trunk = 4 + random.nextInt(10);
+		double wide = trunk > 9 ? 4.4 : 2.9;
 		for (int y = 0; y < trunk; y++) {
 			props.put(index(cx, floor + y, cz), ModBlocks.LUMA_LOG.defaultBlockState());
 		}
 		for (int y = -2; y <= 2; y++) {
-			double r = 2.9 - Math.abs(y + 0.4) * 0.75;
-			for (int x = -3; x <= 3; x++) {
-				for (int z = -3; z <= 3; z++) {
+			double r = wide - Math.abs(y + 0.4) * 0.75;
+			for (int x = -5; x <= 5; x++) {
+				for (int z = -5; z <= 5; z++) {
 					if (Math.hypot(x, z) + hash(cx + x, y, cz + z) * 0.9 <= r) {
 						put(cx + x, floor + trunk + y, cz + z, ModBlocks.LUMA_LEAVES.defaultBlockState());
 					}
@@ -624,12 +630,12 @@ final class FloorPlan {
 				}
 			}
 			aside.sort(Comparator.comparingDouble(i -> -nodes.get(i).r));
-			for (int i : aside.subList(0, Math.min(2, aside.size()))) {
+			for (int i : aside.subList(0, Math.min(4, aside.size()))) {
 				if (chest((int) nodes.get(i).x, (int) nodes.get(i).z)) {
 					nests.add(nodes.get(i));
 				}
 			}
-			for (int i = 2; i < nodes.size() && chests.size() < 8; i++) {
+			for (int i = 2; i < nodes.size() && chests.size() < 14; i++) {
 				int id = i;
 				if (!nodes.get(i).chamber() && !route.contains(i) && edges.stream().filter(e -> e.a == id || e.b == id).count() == 1) {
 					chest((int) nodes.get(i).x, (int) nodes.get(i).z);
@@ -717,8 +723,8 @@ final class FloorPlan {
 
 	private BlockPos byWall(int cx, int cz) {
 		BlockPos best = null;
-		for (int x = cx - 9; x <= cx + 9; x++) {
-			for (int z = cz - 9; z <= cz + 9; z++) {
+		for (int x = cx - 12; x <= cx + 12; x++) {
+			for (int z = cz - 12; z <= cz + 12; z++) {
 				int y = floorAt(x, z);
 				if (y >= 0 && isReachable(x, y, z) && isFree(x, y, z) && besideWall(x, y, z)
 						&& (best == null || Math.hypot(x - cx, z - cz) < Math.hypot(best.getX() - cx, best.getZ() - cz))) {
@@ -858,11 +864,15 @@ final class FloorPlan {
 
 	/** Blok di satu titik. Yang tidak bersentuhan dengan ruang terbuka dibiarkan kosong, karena tidak pernah terlihat. */
 	BlockState blockAt(int x, int y, int z) {
-		BlockState prop = props.get(index(x, y, z));
+		int at = index(x, y, z);
+		if (!shell.get(at)) {
+			return Blocks.AIR.defaultBlockState();
+		}
+		BlockState prop = props.get(at);
 		if (prop != null) {
 			return prop;
 		}
-		if (isOpen(x, y, z) || !touchesOpen(x, y, z)) {
+		if (isOpen(x, y, z)) {
 			return Blocks.AIR.defaultBlockState();
 		}
 		// Bercak mengelompok, bukan titik acak: noda besar dulu, lalu urat menyala di dalamnya
@@ -875,17 +885,18 @@ final class FloorPlan {
 		return block.defaultBlockState();
 	}
 
-	private boolean touchesOpen(int x, int y, int z) {
-		for (int dy = -1; dy <= 1; dy++) {
-			for (int dz = -1; dz <= 1; dz++) {
-				for (int dx = -1; dx <= 1; dx++) {
-					if (isOpen(x + dx, y + dy, z + dz)) {
-						return true;
-					}
-				}
+	private BitSet grown() {
+		BitSet out = open;
+		for (int step : new int[] {1, SIZE, SIZE * SIZE}) {
+			BitSet from = out;
+			out = (BitSet) from.clone();
+			for (int i = from.nextSetBit(0); i >= 0; i = from.nextSetBit(i + 1)) {
+				out.set(Math.max(0, i - step));
+				out.set(i + step);
 			}
 		}
-		return false;
+		props.keySet().forEach(out::set);
+		return out;
 	}
 
 	/** Angka 0 sampai 1 yang selalu sama untuk titik yang sama. */
