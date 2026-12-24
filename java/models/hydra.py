@@ -1,7 +1,7 @@
 """Hydra, penghuni sarang di lantai 100. Badan buaya raksasa bersirip punggung, ekor bercabang dua seperti di guci Yunani kuno, dan tujuh leher.
 
 Kepala tengah yang bermahkota memimpin; enam lainnya membawa warna dan unsur zona yang sudah dilewati pemain: bara, es, badai, air, racun, dan bayang.
-Dibuat kecil lalu dibesarkan Attributes.SCALE. Pertarungannya belum ada."""
+Dibuat kecil lalu dibesarkan Attributes.SCALE. Detik gerakannya dipakai com.mineadd.entity.boss.Hydra."""
 import math
 
 from ashfox import Model
@@ -116,12 +116,65 @@ def alive(seconds, amp):
 	return {**tracks, "body.position": sway(seconds, (0, 0, 0), (0, 1, 0)), "chest": sway(seconds, (0, 0, 0), (1.5, 0, 0), .2)}
 m.motion("idle", 6, alive(6, 5))
 m.motion("walk", 3, alive(3, 7))
+def neck(n, *sets):
+	"""Hanya tulang satu leher, supaya leher lainnya tetap bergoyang sendiri selama jurus ini."""
+	return {b: v for pose in sets for b, v in pose.items() if b.startswith(n + "_")}
+
+def turn(tilt, yaw):
+	"""Rebah sejauh tilt lalu diputar ke yaw (positif = kirinya), ditulis dalam urutan sudut Ashfox: x di luar, lalu y, lalu z."""
+	a, b = math.radians(-tilt), math.radians(yaw)
+	x, y = math.atan2(math.sin(a), math.cos(b) * math.cos(a)), math.asin(math.sin(b) * math.cos(a))
+	z = math.atan2(-math.sin(b) * math.sin(a), math.cos(b))
+	return tuple(round(v, 2) for v in (-math.degrees(x), math.degrees(y), -math.degrees(z)))
+
+def reach(n, yaw, a, b, c, d, net=4, jaw=2):
+	"""Leher rebah ke lantai di arah yaw. HydraRig menghitung letak kepalanya dari berkas gerakan ini."""
+	return {f"{n}_0": turn(a, yaw), f"{n}_1": (b, 0, 0), f"{n}_2": (c, 0, 0), f"{n}_3": (d, 0, 0), n + "_head": (net - a - b - c - d - 8, 0, 0), n + "_jaw": (jaw, 0, 0)}
+
+DIP = {"chest": (8, 0, 0), "body.position": (0, -3, 0)}
+STILL = {"chest": (0, 0, 0), "body.position": (0, 0, 0)}
+YAW = {"c": 0, "r1": -14, "l1": 14, "r2": -38, "l2": 38, "r3": -68, "l3": 68}
+DOWN = {n: reach(n, y, *((72, 43, 6, -28) if n == "c" else (70, 54, 2, -30) if n[1] == "1" else (74, 44, 2, -26) if n[1] == "2" else (80, 32, 6, -20))) for n, y in YAW.items()}
 REAR = {**BASE, **pose((-34, -20, 14, 22), -4, 6, .8), "chest": (-10, 0, 0)}
 ROAR = {**BASE, **pose((-14, -6, 14, 26), -26, 54, 1.25), "chest": (-16, 0, 0), "body.position": (0, 3, 0)}
-act(m, "roar", 3, BASE, [(.7, "ease_in_out", REAR), (1, "ease_out", ROAR), (1.6, "linear", {**ROAR, "chest": (-14, 0, 3)}), (2.2, "linear", {**ROAR, "chest": (-14, 0, -3)})])
-# Ketujuh kepala menyembur bersama ke arah depan
+act(m, "roar", 2, {**BASE, **STILL}, [(.4, "ease_in_out", REAR), (.65, "ease_out", ROAR), (1.1, "linear", {**ROAR, "chest": (-14, 0, 3)}), (1.6, "linear", {**ROAR, "chest": (-14, 0, -3)})])
+# Terkaman tiap kepala: kena di 1.5 dan tertancap sampai 3.9
+for n in order:
+	stance = {**neck(n, BASE), **STILL}
+	back = {**neck(n, pose((-46, -26, 24, 44), 0, 40)), "chest": (-6, 0, 0)}
+	hit = {**DOWN[n], **DIP}
+	act(m, "bite_" + n, 4.8, stance, [(.8, "ease_in_out", back), (1.3, "linear", back), (1.5, "ease_in", hit), (1.7, "linear", {**hit, n + "_3": (DOWN[n][n + "_3"][0] - 6, 6, 0)}), (2.7, "linear", {**hit, n + "_3": (DOWN[n][n + "_3"][0], -6, 0)}), (3.9, "linear", hit)])
+# Sembur unsur tiap kepala: mulai 1.0, selesai 2.4
+for n in order[1:]:
+	back, spit = neck(n, pose((-40, -26, 10, 30), -14, 10)), neck(n, pose((-8, 12, 34, 26), 26, 48))
+	act(m, "spit_" + n, 3, neck(n, BASE), [(.7, "ease_in_out", back), (1, "ease_out", spit), (2.4, "linear", spit)])
+# Leher tengah menyapu lantai dari sisi kirinya ke sisi kanannya, 1.2 sampai 2.3
+side = lambda y: {**DOWN["c"], "c_0": turn(72, y), **DIP}
+act(m, "sweep", 3.5, {**neck("c", BASE), **STILL}, [(.7, "ease_in_out", {**neck("c", REAR), "chest": (-6, 0, 0)}), (1.1, "ease_in", side(70)), (1.2, "linear", side(70)), *((round(1.2 + .1 * i, 2), "linear", side(70 - 140 * i / 11)) for i in range(1, 11)), (2.3, "linear", side(-70)), (2.6, "linear", side(-70))])
+# Kaki depan diangkat lalu dihentakkan di 0.8
+act(m, "attack", 1.6, STILL, [(.5, "ease_out", {"chest": (-18, 0, 0), "body.position": (0, 2, 0)}), (.65, "linear", {"chest": (-18, 0, 0), "body.position": (0, 2, 0)}), (.8, "ease_in", {"chest": (6, 0, 0), "body.position": (0, -4, 0)}), (1, "linear", {"chest": (6, 0, 0), "body.position": (0, -4, 0)})])
+# Ekor melecut dari sisi kirinya ke kanannya, 1.0 sampai 1.7
+lash = lambda y: {"tail1": (0, y, 0), "tail2": (0, y * .8, 0), "tail3": (0, y * .6, 0), "tail4": (0, y * .5, 0)}
+act(m, "tail", 2.6, {b: BASE[b] for b in lash(0)}, [(.8, "ease_in_out", lash(34)), (1, "linear", lash(34)), (1.7, "ease_in_out", lash(-34)), (2, "linear", lash(-34))])
+# Semua kepala menyembur bersama, 1.4 sampai 3.2
 BREATH = {**BASE, **pose((-6, 8, 30, 30), 34, 50, .9), "chest": (6, 0, 0)}
-act(m, "breath", 4, BASE, [(1, "ease_in_out", REAR), (1.4, "ease_out", BREATH), (3.2, "linear", {**BREATH, "chest": (6, 6, 0)})])
+act(m, "chorus", 4, {**BASE, **STILL}, [(1, "ease_in_out", REAR), (1.4, "ease_out", BREATH), (3.2, "linear", {**BREATH, "chest": (6, 6, 0)})])
+# Badannya mengejang, telur menetas di 1.5
+act(m, "brood", 3, STILL, [(.6, "ease_in_out", {"chest": (10, 0, 0), "body.position": (0, -5, 0)}), (1.2, "linear", {"chest": (10, 0, 5), "body.position": (0, -5, 0)}), (1.5, "ease_out", {"chest": (-10, 0, 0), "body.position": (0, 3, 0)}), (2.2, "linear", {"chest": (-8, 0, 0), "body.position": (0, 2, 0)})])
+# Raja: menengadah dan mahkotanya memanggil hujan bisa, 1.0 sampai 4.5
+high = neck("c", pose((-10, -8, 4, 10), -40, 56))
+act(m, "doom", 5, neck("c", BASE), [(1, "ease_in_out", high), (2.7, "linear", {**high, "c_1": (-8, 0, 7)}), (4.5, "linear", {**high, "c_1": (-8, 0, -7)})])
+# Kakinya patah: semua kepala terkulai di lantai dari 0.8 sampai 7
+FLAT = {b: v for n in order for b, v in DOWN[n].items()}
+act(m, "topple", 8, {**{b: v for b, v in BASE.items() if "tail" not in b}, **STILL}, [(.3, "ease_out", {**{b: v for b, v in REAR.items() if "tail" not in b}, "body.position": (0, 2, 0)}), (.8, "ease_in", {**FLAT, **DIP}), (7, "linear", {**FLAT, **DIP})])
+# Satu kepala putus: sisanya menggeliat
+REEL = {**BASE, **pose((-30, -30, -10, 10), -30, 50, 1.3), "chest": (-10, 0, 5)}
+act(m, "stagger", 3, {**BASE, **STILL}, [(.3, "ease_out", REEL), (.8, "ease_in_out", {**REEL, **pose((-10, 10, 20, 20), 10, 40, 1.1), "chest": (0, 0, -5)}), (1.5, "ease_in_out", {**REEL, "chest": (-4, 0, 3)})])
+# Muncul dari bawah lantai sarangnya, meraung di 2.2
+DEEP = {**REAR, "root.position": (0, -150, 0)}
+m.motion("emerge", 3, frames({**BASE, **STILL, "root.position": (0, 0, 0)}, [(0, "linear", DEEP), (.6, "linear", {**DEEP, "root.position": (0, -120, 0)}), (1.9, "ease_out", REAR), (2.2, "ease_out", ROAR), (2.7, "linear", ROAR), (3, "ease_in_out", {})]), "once")
+GONE = {**FLAT, "chest": (10, 0, 0), "body.position": (0, -7, 0), "tail1": (0, 4, 0), "tail2": (0, 8, 0), "tail3": (0, 10, 0), "tail4": (0, 6, 0), "r_fore": (0, 0, -16), "l_fore": (0, 0, 16), "r_hind": (0, 0, -16), "l_hind": (0, 0, 16)}
+m.motion("death", 3, frames({**BASE, **STILL}, [(0, "linear", {}), (.6, "ease_out", REEL), (1.1, "linear", {**REEL, "chest": (-14, 0, -4)}), (1.9, "ease_in", GONE), (3, "linear", GONE)]), "hold_on_last_frame")
 
 if __name__ == "__main__":
 	m.export(glow=lambda r, g, b: any(math.dist((r, g, b), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))) < 6 for ramp in GLOWS.values() for c in ramp[1:-1].split(", ")))

@@ -45,7 +45,7 @@ public final class HydraRun extends SavedData {
 	/** Sejauh ini dari lubang turun, lantai berikutnya mulai dibentuk. */
 	private static final int PREPARE = 70;
 
-	private static final String GUARDS = "guards";
+	private static final String GUARDS = "guards", LAIR = "lair";
 
 	/** Tenang sebentar sesudah tiba di lantai baru. */
 	private static final int FIRST_BIRTH = 160;
@@ -65,6 +65,7 @@ public final class HydraRun extends SavedData {
 	final HydraBirths births = new HydraBirths();
 	final HydraHazards hazards = new HydraHazards();
 	final HydraGuards guards = new HydraGuards(this::setDirty);
+	final HydraLair lair = new HydraLair(this::setDirty);
 
 	public static HydraRun get(MinecraftServer server) {
 		return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(HydraRun::new, HydraRun::load, null), "mineadd_hydra");
@@ -79,6 +80,7 @@ public final class HydraRun extends SavedData {
 				get(server).births.tick(level);
 				get(server).hazards.tick(level);
 				get(server).guards.tick(level);
+				get(server).lair.tick(level);
 				List.copyOf(level.players()).forEach(p -> get(server).tick(level, p));
 			}
 		});
@@ -235,6 +237,8 @@ public final class HydraRun extends SavedData {
 		int floor = Math.max(0, HydraFloors.floorAt(player.getBlockX()));
 		if (guards.isFighting(level, player, floor)) {
 			land(level, player, floor, HydraGuards.mouth(HydraFloors.shape(level, floor)));
+		} else if (lair.isFighting(player)) {
+			land(level, player, floor, HydraLair.mouth(HydraFloors.shape(level, floor)));
 		} else {
 			arrive(level, player, floor);
 		}
@@ -244,6 +248,7 @@ public final class HydraRun extends SavedData {
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
 		tag.put(GUARDS, guards.save());
+		tag.putLong(LAIR, lair.returns);
 		visits.forEach((id, v) -> {
 			CompoundTag t = new CompoundTag();
 			t.putString("level", v.level.location().toString());
@@ -259,8 +264,9 @@ public final class HydraRun extends SavedData {
 	static HydraRun load(CompoundTag tag, HolderLookup.Provider registries) {
 		HydraRun run = new HydraRun();
 		run.guards.load(tag.getCompound(GUARDS));
+		run.lair.returns = tag.getLong(LAIR);
 		for (String id : tag.getAllKeys()) {
-			if (id.equals(GUARDS)) {
+			if (id.equals(GUARDS) || id.equals(LAIR)) {
 				continue;
 			}
 			CompoundTag t = tag.getCompound(id);

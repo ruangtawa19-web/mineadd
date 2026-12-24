@@ -12,6 +12,7 @@ import com.mineadd.client.render.DamageNumbers;
 import com.mineadd.client.render.CookingPotRenderer;
 import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
+import com.mineadd.client.render.HydraRenderer;
 import com.mineadd.client.render.LioShadowRenderer;
 import com.mineadd.client.render.SkillFxRenderer;
 import com.mineadd.client.render.SkillParticle;
@@ -50,6 +51,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.EntityType;
 
 public final class MineaddClient implements ClientModInitializer {
@@ -70,6 +72,8 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
 		ModMonsters.ALL.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
 		ModMonsters.BOSSES.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		EntityRendererRegistry.register(ModMonsters.HYDRA, HydraRenderer::new);
+		EntityRendererRegistry.register(ModEntities.HYDRA_PART, NoopRenderer::new);
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.LUMA_LEAVES);

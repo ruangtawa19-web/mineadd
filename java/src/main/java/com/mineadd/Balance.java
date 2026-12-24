@@ -264,6 +264,16 @@ public final class Balance {
 	/** Bos bangkit lagi sesudah satu jam bermain, dan kembali tidur kalau arenanya kosong selama ini, dalam tick. */
 	public static final int HYDRA_BOSS_RETURN = 72000, HYDRA_BOSS_SLEEP = 200;
 
+	/**
+	 * Hydra di lantai 100. Bar-nya 1 juta, tapi yang dipukul adalah nyawa tiap kepala: satu kepala biasa bernilai 12% bar, raja 28%.
+	 * Totalnya setara bos bernyawa 7900, tanpa menghitung kepala yang sempat tumbuh lagi.
+	 */
+	public static final double HYDRA_KING = 2500, HYDRA_NECK = 900, HYDRA_LEG = 260, HYDRA_HEART = 150;
+	public static final double HYDRA_NECK_SHARE = 0.12;
+	/** Sisa nyawa kepala yang tumbuh lagi, lama jantungnya bertahan sebelum itu, dan jeda sebelum kakinya bisa dipatahkan lagi, dalam tick. */
+	public static final double HYDRA_REGROWN = 0.5;
+	public static final int HYDRA_HEART_LIFE = 360, HYDRA_LEG_REST = 1200;
+
 	/** Bahaya zona: damage dasar sebelum dikali HYDRA_DAMAGE, jari-jari, lama tandanya terlihat, dan jedanya dalam tick. */
 	public static final double HYDRA_STRIKE = 5, HYDRA_STRIKE_RADIUS = 2.4;
 	public static final int HYDRA_WARNING = 30, HYDRA_STRIKE_EVERY = 200;

@@ -273,7 +273,8 @@ HYDRA_BOSSES = {"root_warden": (hexes("0f1c28 26384a 38536c 456480 7f9fb8 bcd6e6
 	"storm_rider": (hexes("1c2440 46568a 7388bd b0c0e6 dcc994 f4f6fa"), hexes("5c4408 a87c14 dcae20 f4d24a ffe964 fffbd0")),
 	"ember_king": (hexes("1c1614 4d474b 6b605d 9c8f88 d8962a ffd86a"), hexes("5c1420 b03018 ee5a16 ff8424 ffa02c ffea8a")),
 	"faceless_shade": (hexes("0d0a16 2c2350 493c7c 7363ac b6b2d0 ebe8fa"), hexes("0c4440 188c80 28c8b4 4adcc8 6ef0dc dcfff8")),
-	"hydra_head": (hexes("0b1512 173d34 2c6a55 56a07c c9b678 f0e4b0"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff"))}
+	"hydra_head": (hexes("0b1512 173d34 2c6a55 56a07c c9b678 f0e4b0"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff")),
+	"hydra": (hexes("0b1512 143830 28604e 4e9672 c2ae72 ecdfaa"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff"))}
 
 
 def ornament():

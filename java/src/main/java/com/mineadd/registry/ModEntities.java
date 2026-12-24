@@ -16,6 +16,7 @@ import com.mineadd.entity.LioShadowEntity;
 import com.mineadd.entity.RhodanEntity;
 import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.entity.TorenEntity;
+import com.mineadd.entity.boss.HydraPart;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -60,6 +61,10 @@ public final class ModEntities {
 			EntityType.Builder.of(SkillFxEntity::new, MobCategory.MISC).sized(0.1f, 0.1f).noSave().noSummon()
 					.fireImmune().clientTrackingRange(10).updateInterval(1));
 
+	/** Bagian tubuh Hydra yang bisa dipukul. Tidak digambar. */
+	public static final EntityType<HydraPart> HYDRA_PART = register("hydra_part",
+			EntityType.Builder.of(HydraPart::new, MobCategory.MISC).sized(1, 1).noSave().noSummon().clientTrackingRange(10).updateInterval(2));
+
 	private ModEntities() {}
 
 	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -78,6 +83,7 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(LIO, LioEntity.attributes());
 		FabricDefaultAttributeRegistry.register(ELDWYN, EldwynEntity.attributes());
 		FabricDefaultAttributeRegistry.register(LIO_SHADOW, LioShadowEntity.attributes());
+		FabricDefaultAttributeRegistry.register(HYDRA_PART, HydraPart.attributes());
 		FabricDefaultAttributeRegistry.register(GUARDIAN, GuardianEntity.attributes());
 		FabricDefaultAttributeRegistry.register(GRAVEWARDEN, GravewardenEntity.attributes());
 		ModMonsters.register();

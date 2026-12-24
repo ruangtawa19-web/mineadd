@@ -579,5 +579,16 @@
 	"mineadd.hydra.guard.hydra_head": "And this is only one neck",
 	"mineadd.hydra.gaze": "Look away, do not meet its gaze!",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
-	"mineadd.hydra.guard.open": "The way down is open"
+	"mineadd.hydra.guard.open": "The way down is open",
+	"entity.mineadd.hydra": "Hydra",
+	"item.mineadd.hydra_spawn_egg": "Hydra Spawn Egg",
+	"mineadd.hydra.awake": "Seven heads open their eyes",
+	"mineadd.hydra.slain": "The Hydra has fallen",
+	"mineadd.hydra.slain.sub": "The dungeon is silent at last",
+	"mineadd.hydra.king": "Its scales cannot be pierced while other heads live",
+	"mineadd.hydra.heart": "Its heart still beats! Destroy it before it regrows, fire works best.",
+	"mineadd.hydra.burned": "That head will not grow back",
+	"mineadd.hydra.regrown": "A head has grown back",
+	"mineadd.hydra.topple": "Its leg gave way! Strike the heads now!",
+	"entity.mineadd.hydra_part": "Hydra"
 }

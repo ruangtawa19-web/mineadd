@@ -579,5 +579,16 @@
 	"mineadd.hydra.guard.hydra_head": "Satu leher saja sudah setinggi ini",
 	"mineadd.hydra.gaze": "Berpaling, jangan menatapnya!",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
-	"mineadd.hydra.guard.open": "Jalan turun terbuka"
+	"mineadd.hydra.guard.open": "Jalan turun terbuka",
+	"entity.mineadd.hydra": "Hydra",
+	"item.mineadd.hydra_spawn_egg": "Telur Spawn Hydra",
+	"mineadd.hydra.awake": "Tujuh kepala membuka mata",
+	"mineadd.hydra.slain": "Hydra tumbang",
+	"mineadd.hydra.slain.sub": "Dungeon ini akhirnya diam",
+	"mineadd.hydra.king": "Sisiknya kebal selama kepala lain masih hidup",
+	"mineadd.hydra.heart": "Jantungnya masih berdetak! Hancurkan sebelum tumbuh lagi, api paling cepat.",
+	"mineadd.hydra.burned": "Kepala itu tidak akan tumbuh lagi",
+	"mineadd.hydra.regrown": "Satu kepala tumbuh kembali",
+	"mineadd.hydra.topple": "Kakinya patah! Serang kepalanya sekarang!",
+	"entity.mineadd.hydra_part": "Hydra"
 }

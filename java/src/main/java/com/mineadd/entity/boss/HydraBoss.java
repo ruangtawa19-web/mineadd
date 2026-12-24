@@ -134,7 +134,7 @@ public abstract class HydraBoss extends CaveMob {
 	protected Move pickSpecial(LivingEntity target, double gap) {
 		for (int round = 0; round < 2; round++) {
 			for (Skill s : bag) {
-				if (s != last && gap >= s.move.min() && gap <= s.move.max()) {
+				if (s != last && ready(s, target) && gap >= s.move.min() && gap <= s.move.max()) {
 					bag.remove(s);
 					now = last = s;
 					return s.move;
@@ -144,6 +144,16 @@ public abstract class HydraBoss extends CaveMob {
 			skills.stream().filter(s -> s.phase > 0 && s.phase <= phase).forEach(s -> bag.add(random.nextInt(bag.size() + 1), s));
 		}
 		return null;
+	}
+
+	/** Boleh dipakai sekarang, selain soal fase dan jaraknya. */
+	protected boolean ready(Skill skill, LivingEntity target) {
+		return true;
+	}
+
+	/** Meraung di luar pergantian fase. */
+	protected void bellow() {
+		start(roar);
 	}
 
 	@Override
