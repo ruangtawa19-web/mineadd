@@ -3,7 +3,7 @@
 Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 
 - **Tongkat Pemula**: klik kanan menembak Bola Arkana. Jongkok + klik kanan masuk ke dungeon, ulangi dua kali untuk keluar.
-- **Dungeon** di dimensi sendiri, jadi world kamu tidak tertimpa. Delapan lantai gua 192x192 blok dengan bentuk baru tiap masuk, lalu aula dan arena bos. Ikuti kristal biru untuk turun. Monster lahir dari dinding, maksimal 18 hidup. Lantai 5 aman, dan sesudah dicapai batu pulang di pintu masuk langsung mengantar ke sana.
+- **Dungeon** di dimensi sendiri, jadi world kamu tidak tertimpa. Delapan lantai gua 320x320 blok dengan bentuk baru tiap masuk, lalu aula dan arena bos. Ikuti kristal biru untuk turun. Monster lahir dari dinding, maksimal 18 hidup. Lantai 5 aman, dan sesudah dicapai batu pulang di pintu masuk langsung mengantar ke sana.
 - **Aria** ikut bertarung. Kalau tumbang, dia kembali setelah 30 detik.
 - **Gravewarden** (minibos): saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.

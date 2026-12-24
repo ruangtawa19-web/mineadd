@@ -9,20 +9,20 @@ import net.minecraft.world.level.block.Block;
 /** Suasana satu kelompok lantai: batu, cahaya, hiasan, dan monster yang lahir di sana. */
 enum FloorTheme {
 	/** Lorong biru: sempit dan terang, tempat belajar. */
-	AZURE(0x9CC3D6, new CaveMood(0x1C3A56, 14, 95), ModBlocks.AZURE_ROCK, ModBlocks.AZURE_CRACKED, ModBlocks.AZURE_FLOOR, ModBlocks.AZURE_GLOW, ModBlocks.AZURE_SPIKE,
-			10, 16, 11, true, List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER)),
+	AZURE(0x9CC3D6, new CaveMood(0x1C3A56, 20, 130), ModBlocks.AZURE_ROCK, ModBlocks.AZURE_CRACKED, ModBlocks.AZURE_FLOOR, ModBlocks.AZURE_GLOW, ModBlocks.AZURE_SPIKE,
+			15, 26, 19, true, List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER)),
 	/** Gua berlumut: ruangan lebih besar, sulur menggantung, kolam. */
-	VERDANT(0xA8E08A, new CaveMood(0x2C4A3A, 8, 68), ModBlocks.VERDANT_ROCK, ModBlocks.VERDANT_MOSSY, ModBlocks.VERDANT_FLOOR, ModBlocks.VERDANT_GLOW, ModBlocks.VERDANT_SPIKE,
-			13, 21, 10, true, List.of(EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.ZOMBIE, EntityType.BOGGED)),
+	VERDANT(0xA8E08A, new CaveMood(0x2C4A3A, 12, 100), ModBlocks.VERDANT_ROCK, ModBlocks.VERDANT_MOSSY, ModBlocks.VERDANT_FLOOR, ModBlocks.VERDANT_GLOW, ModBlocks.VERDANT_SPIKE,
+			19, 33, 16, true, List.of(EntityType.SPIDER, EntityType.CAVE_SPIDER, EntityType.ZOMBIE, EntityType.BOGGED)),
 	/** Padang kristal: satu gua raksasa tanpa monster. */
-	CRYSTAL(0xB4E6FF, new CaveMood(0x5F86B8, 40, 230), ModBlocks.CRYSTAL_ROCK, ModBlocks.CRYSTAL_ROCK, ModBlocks.MEADOW, ModBlocks.CRYSTAL_BLOCK, ModBlocks.AZURE_SPIKE,
+	CRYSTAL(0xB4E6FF, new CaveMood(0x5F86B8, 60, 340), ModBlocks.CRYSTAL_ROCK, ModBlocks.CRYSTAL_ROCK, ModBlocks.MEADOW, ModBlocks.CRYSTAL_BLOCK, ModBlocks.AZURE_SPIKE,
 			0, 0, 0, true, List.of()),
 	/** Labirin gua: gelap, berbelit, monster paling rapat. */
-	EMBER(0xFFB45A, new CaveMood(0x2A120C, 10, 70), ModBlocks.EMBER_ROCK, ModBlocks.EMBER_CRACKED, ModBlocks.EMBER_FLOOR, ModBlocks.EMBER_GLOW, ModBlocks.EMBER_SPIKE,
-			10, 17, 9, false, List.of(EntityType.HUSK, EntityType.STRAY, EntityType.CAVE_SPIDER, EntityType.HUSK)),
+	EMBER(0xFFB45A, new CaveMood(0x2A120C, 14, 100), ModBlocks.EMBER_ROCK, ModBlocks.EMBER_CRACKED, ModBlocks.EMBER_FLOOR, ModBlocks.EMBER_GLOW, ModBlocks.EMBER_SPIKE,
+			15, 27, 18, false, List.of(EntityType.HUSK, EntityType.STRAY, EntityType.CAVE_SPIDER, EntityType.HUSK)),
 	/** Gua terdalam, berakhir di pintu aula sebelum arena. */
-	UMBRA(0xD9FFF8, new CaveMood(0x140F22, 10, 78), ModBlocks.UMBRA_ROCK, ModBlocks.UMBRA_CRACKED, ModBlocks.UMBRA_FLOOR, ModBlocks.UMBRA_GLOW, ModBlocks.UMBRA_SPIKE,
-			14, 23, 8, true, List.of(EntityType.WITHER_SKELETON, EntityType.STRAY, EntityType.HUSK, EntityType.SKELETON));
+	UMBRA(0xD9FFF8, new CaveMood(0x140F22, 14, 112), ModBlocks.UMBRA_ROCK, ModBlocks.UMBRA_CRACKED, ModBlocks.UMBRA_FLOOR, ModBlocks.UMBRA_GLOW, ModBlocks.UMBRA_SPIKE,
+			22, 37, 13, true, List.of(EntityType.WITHER_SKELETON, EntityType.STRAY, EntityType.HUSK, EntityType.SKELETON));
 
 	final int color;
 	final CaveMood mood;

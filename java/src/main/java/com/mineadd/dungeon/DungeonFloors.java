@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -47,7 +48,7 @@ final class DungeonFloors {
 			FloorTheme.CRYSTAL, FloorTheme.EMBER, FloorTheme.EMBER, FloorTheme.UMBRA};
 	static final int COUNT = THEMES.length, SAFE = 4;
 	static final int WIDTH = FloorPlan.SIZE;
-	private static final int THICK = 40, SAFE_THICK = 80;
+	private static final int THICK = 56, SAFE_THICK = 112;
 	/** Tinggi seluruh tumpukan di atas origin. */
 	static final int TOTAL = (COUNT - 1) * THICK + SAFE_THICK;
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -162,7 +163,7 @@ final class DungeonFloors {
 			return -1;
 		}
 		for (int i = COUNT - 1; i >= 0; i--) {
-			if (pos.y < origin.getY() + level(i) + thickness(i) - (i == SAFE ? 14 : 24)) {
+			if (pos.y < origin.getY() + level(i) + thickness(i) - (i == SAFE ? 18 : 34)) {
 				return i;
 			}
 		}
@@ -234,10 +235,14 @@ final class DungeonFloors {
 	private void place(ServerLevel level, int floor, FloorPlan plan, int cx, int cz) {
 		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
 		BlockPos base = world(floor, BlockPos.ZERO);
+		LevelChunk chunk = level.getChunkAt(base.offset(cx * 16, 0, cz * 16)); // origin selalu di sudut chunk
 		for (int y = FloorPlan.BOTTOM; y < FloorPlan.BOTTOM + plan.height; y++) {
 			for (int z = cz * 16; z < cz * 16 + 16; z++) {
 				for (int x = cx * 16; x < cx * 16 + 16; x++) {
-					set(level, at.setWithOffset(base, x, y, z), plan.blockAt(x, y, z));
+					BlockState state = plan.blockAt(x, y, z);
+					if (chunk.getBlockState(at.setWithOffset(base, x, y, z)) != state) {
+						set(level, at, state);
+					}
 				}
 			}
 		}
@@ -342,7 +347,7 @@ final class DungeonFloors {
 		BlockPos c = local(floor, BlockPos.containing(eye).below());
 		Spot hidden = null;
 		for (int i = 0; i < 160; i++) {
-			double a = random.nextDouble() * Math.PI * 2, far = 5 + random.nextDouble() * 6;
+			double a = random.nextDouble() * Math.PI * 2, far = 5 + random.nextDouble() * 13;
 			int x = c.getX() + (int) (Math.cos(a) * far), z = c.getZ() + (int) (Math.sin(a) * far), y = c.getY() + 5;
 			while (y > c.getY() - 7 && !plan.isReachable(x, y, z)) {
 				y--;
@@ -351,7 +356,7 @@ final class DungeonFloors {
 				continue;
 			}
 			Direction in = Direction.from2DDataValue(random.nextInt(4));
-			for (int step = 0; step < 16 && plan.isReachable(x, y, z); step++) {
+			for (int step = 0; step < 26 && plan.isReachable(x, y, z); step++) {
 				int nx = x + in.getStepX(), nz = z + in.getStepZ();
 				if (!plan.isOpen(nx, y, nz) && !plan.isOpen(nx, y + 1, nz)) {
 					BlockPos foot = new BlockPos(x, y, z);

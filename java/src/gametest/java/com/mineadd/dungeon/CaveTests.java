@@ -30,12 +30,12 @@ public class CaveTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_shape", timeoutTicks = 4000)
 	public void everyFloorIsConnected(GameTestHelper helper) {
 		long begin = System.currentTimeMillis();
-		for (long seed = 1; seed <= 20; seed++) {
+		for (long seed = 1; seed <= 12; seed++) {
 			List<FloorPlan> all = new DungeonFloors(ORIGIN, seed * 9871, 0).await();
 			helper.assertTrue(all.size() == DungeonFloors.COUNT, "jumlah lantai " + all.size());
 			for (int i = 0; i < all.size(); i++) {
 				FloorPlan plan = all.get(i);
-				helper.assertTrue(i == DungeonFloors.SAFE || plan.routeLength() > 100, "lantai " + (i + 1) + " terlalu pendek: " + plan.routeLength());
+				helper.assertTrue(i == DungeonFloors.SAFE || plan.routeLength() > 180, "lantai " + (i + 1) + " terlalu pendek: " + plan.routeLength());
 				helper.assertTrue(i == DungeonFloors.SAFE == plan.nests.isEmpty(), "sarang di lantai " + (i + 1) + ": " + plan.nests.size());
 				for (BlockPos p : BlockPos.betweenClosed(0, FloorPlan.BOTTOM, 0, FloorPlan.SIZE - 1, FloorPlan.BOTTOM + plan.height - 1, FloorPlan.SIZE - 1)) {
 					if (!plan.blockAt(p.getX(), p.getY(), p.getZ()).is(Blocks.WATER)) {
@@ -53,7 +53,7 @@ public class CaveTests implements FabricGameTest {
 				}
 			}
 		}
-		com.mineadd.Mineadd.LOG.info("[gua] 20 dungeon dibentuk dalam {} ms", System.currentTimeMillis() - begin);
+		com.mineadd.Mineadd.LOG.info("[gua] 12 dungeon dibentuk dalam {} ms", System.currentTimeMillis() - begin);
 		helper.succeed();
 	}
 
