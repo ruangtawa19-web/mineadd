@@ -149,7 +149,7 @@ final class DungeonFloors {
 		return corner.offset(local.getX(), level(floor) + local.getY(), local.getZ());
 	}
 
-	private BlockPos local(int floor, BlockPos world) {
+	BlockPos local(int floor, BlockPos world) {
 		return world.subtract(corner).below(level(floor));
 	}
 
@@ -171,8 +171,7 @@ final class DungeonFloors {
 	}
 
 	Vec3 start(int floor) {
-		FloorPlan plan = plan(floor);
-		return Vec3.atBottomCenterOf(world(floor, floor == 0 || plan.waystone == null ? plan.start : plan.waystone.offset(2, 0, 0)));
+		return Vec3.atBottomCenterOf(world(floor, plan(floor).arrival));
 	}
 
 	/** Tempat berpijak kosong paling dekat dengan titik ini, di lantai yang sama; null = tidak ada. */
