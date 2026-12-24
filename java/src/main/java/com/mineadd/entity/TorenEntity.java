@@ -5,6 +5,7 @@ import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.TorenSecondSun;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -37,7 +38,7 @@ public class TorenEntity extends CompanionEntity {
 		Fx.burst(level, at, ModParticles.EMBER, 16, 0.4, 0.1);
 		Fx.burst(level, at, ModParticles.CINDER, 8, 0.2, 0.06);
 		Fx.sound(level, position(), SoundEvents.BLAZE_SHOOT, 1, 0.8f);
-		Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 0.6f, 1.5f);
+		Fx.sound(level, at, ModSounds.BOOM, 0.6f, 1.5f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(1.8),
 				e -> e instanceof Enemy && e.isAlive())) {
 			e.hurt(damageSources().indirectMagic(this, this), Balance.TOREN_SKILL_DAMAGE);

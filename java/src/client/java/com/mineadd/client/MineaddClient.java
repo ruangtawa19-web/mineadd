@@ -6,6 +6,7 @@ import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.PixelParticle;
 import com.mineadd.client.render.CompanionRenderer;
+import com.mineadd.client.render.DamageNumbers;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.render.LioShadowRenderer;
 import com.mineadd.client.render.SkillFxRenderer;
@@ -18,6 +19,7 @@ import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
+import com.mineadd.net.DamagePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.ShakePayload;
@@ -38,6 +40,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
 
@@ -77,11 +80,14 @@ public final class MineaddClient implements ClientModInitializer {
 			ShoulderCamera.punch(payload.kind());
 			WandHud.cast(payload.kind());
 		});
+		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
+		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
 		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
 		HudRenderCallback.EVENT.register((graphics, delta) -> {
 			WandHud.render(graphics);
 			VitalsHud.render(graphics);
+			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
 			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
@@ -90,6 +96,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonHud.clear();
 			WandHud.clear();
 			VitalsHud.clear();
+			DamageNumbers.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.isPaused()) {
@@ -102,6 +109,7 @@ public final class MineaddClient implements ClientModInitializer {
 			ScreenShake.tick();
 			DungeonHud.tick();
 			WandHud.tick();
+			DamageNumbers.tick();
 			VitalsHud.tick(client);
 			ShoulderCamera.tick(client);
 		});

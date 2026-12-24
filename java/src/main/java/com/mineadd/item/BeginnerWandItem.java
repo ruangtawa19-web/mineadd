@@ -9,6 +9,7 @@ import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.List;
@@ -60,10 +61,10 @@ public class BeginnerWandItem extends Item {
 		ItemStack stack = player.getItemInHand(hand);
 		player.getCooldowns().addCooldown(this, Balance.WAND_COOLDOWN);
 		if (level instanceof ServerLevel server && player instanceof ServerPlayer sp) {
-			if (Showcase.isRunning(server)) {
-				return InteractionResultHolder.fail(stack);
-			}
 			if (player.isShiftKeyDown()) {
+				if (Showcase.isRunning(server)) {
+					return InteractionResultHolder.fail(stack);
+				}
 				Prologue.get(server.getServer()).toggle(sp);
 			} else {
 				strike(server, sp);
@@ -114,12 +115,11 @@ public class BeginnerWandItem extends Item {
 				Fx.arc(level, tip, to, new Vec3(0, -0.5, 0));
 			}
 		}
-		Fx.sound(level, player.position(), SoundEvents.EVOKER_CAST_SPELL, 0.8f, 1.3f + chain.step * 0.2f);
+		Fx.sound(level, player.position(), ModSounds.SWING, 0.7f, 0.85f + chain.step * 0.15f);
 		if (hit != null) {
 			Vitals.of(player).gainMana(Balance.MANA_PER_HIT);
 			hit.hurt(level.damageSources().indirectMagic(player, player), Balance.COMBO_DAMAGE[chain.step - 1]);
 			Fx.arcane(level, to, 8, 0.25, 0.12);
-			Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 1 + chain.step * 0.15f);
 		}
 		if (finisher) {
 			for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(to, 1, 1, 1).inflate(Balance.COMBO_SPLASH_RADIUS), BeginnerWandItem::canHurt)) {
@@ -129,7 +129,7 @@ public class BeginnerWandItem extends Item {
 			}
 			Fx.hit(level, to, Element.ARCANE, 1.7);
 			ground(level, player, to, Balance.COMBO_SPLASH_RADIUS);
-			Fx.sound(level, to, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.7f, 1.4f);
+			Fx.boom(level, to, 0.3f);
 		} else if (hit != null) {
 			Fx.hit(level, to, Element.ARCANE, 0.8 + chain.step * 0.1);
 		}
@@ -144,7 +144,7 @@ public class BeginnerWandItem extends Item {
 		if (!(level instanceof ServerLevel server) || !(user instanceof ServerPlayer player) || held < 5) {
 			return; // ketukan biasa belum terhitung mengisi
 		}
-		if (Showcase.isRunning(server) || !Vitals.of(player).ready(player, Skill.LANCE)) {
+		if (!Vitals.of(player).ready(player, Skill.LANCE)) {
 			player.stopUsingItem();
 			return;
 		}
@@ -169,7 +169,7 @@ public class BeginnerWandItem extends Item {
 
 	@Override
 	public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
-		if (level instanceof ServerLevel server && user instanceof ServerPlayer player && !Showcase.isRunning(server)
+		if (level instanceof ServerLevel server && user instanceof ServerPlayer player
 				&& getUseDuration(stack, user) - left >= Balance.LANCE_CHARGE) {
 			lance(server, player);
 		}
@@ -203,7 +203,8 @@ public class BeginnerWandItem extends Item {
 		}
 		Fx.hit(level, end, Element.ARCANE, 2);
 		ground(level, player, player.position().add(0, 0.5, 0), 2.2);
-		Fx.sound(level, player.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.6f, 1.7f);
+		Fx.sound(level, player.position(), ModSounds.CAST, 1, 0.8f);
+		Fx.boom(level, player.position(), 0.6f);
 		Fx.sound(level, end, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.5f, 0.8f);
 		Fx.shake(level, player.position(), 12, 0.35f, 10);
 		HitPayload.send(player, HitPayload.LANCE);
@@ -249,8 +250,8 @@ public class BeginnerWandItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip1").withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip3").withStyle(ChatFormatting.LIGHT_PURPLE));
-		lines.add(Component.translatable("item.mineadd.wand_beginner.tip4", Component.keybind("key.mineadd.star_chain"), Component.keybind("key.mineadd.nova"),
-				Component.keybind("key.mineadd.dodge")).withStyle(ChatFormatting.LIGHT_PURPLE));
+		lines.add(Component.translatable("item.mineadd.wand_beginner.tip4", Component.keybind("key.mineadd.dodge"), Component.keybind("key.mineadd.dodge"),
+				Component.keybind("key.mineadd.combos")).withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip2").withStyle(ChatFormatting.GRAY));
 	}
 }

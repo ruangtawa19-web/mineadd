@@ -6,8 +6,12 @@ import com.mineadd.magic.Vitals;
 import com.mineadd.net.SkillPayload;
 import com.mineadd.net.VitalsPayload;
 import com.mineadd.registry.ModItems;
+import com.mineadd.registry.ModSounds;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
@@ -17,22 +21,31 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
-/** Mana di atas nyawa, energi di atas makanan, dan empat kotak skill di kanan bar tombol. Juga tombol untuk memakainya. */
+/** Mana di atas nyawa, energi di atas makanan, dan empat kotak skill di kanan bar tombol. Juga tombol langsung untuk memakainya; kombonya di Combo. */
 public final class VitalsHud {
-	private static final String CATEGORY = "key.categories.mineadd";
+	static final String CATEGORY = "key.categories.mineadd";
+	/** Ketuk = menghindar, tahan = kombo, lihat Combo. */
+	public static final KeyMapping HOLD = new KeyMapping("key.mineadd.dodge", GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 	/**
-	 * Seurut Skill; Tombak Bintang memakai klik kanan yang ditahan, jadi tidak punya tombol sendiri.
-	 * Tombol bawaan harus yang belum dipakai Minecraft (C dan X sudah), karena satu tombol hanya sampai ke satu perintah.
+	 * Satu tombol langsung untuk tiap skill, di samping kombonya. Kebanyakan sengaja kosong dan bisa diisi di menu Kontrol.
+	 * Tombol bawaan harus yang belum dipakai Minecraft (C dan X sudah) maupun Iris (R, K, dan O sudah).
 	 */
-	private static final KeyMapping[] KEYS = {null,
-			new KeyMapping("key.mineadd.star_chain", GLFW.GLFW_KEY_Z, CATEGORY), // bukan R: Iris memakainya untuk memuat ulang shader
-			new KeyMapping("key.mineadd.nova", GLFW.GLFW_KEY_G, CATEGORY),
-			new KeyMapping("key.mineadd.dodge", GLFW.GLFW_KEY_LEFT_ALT, CATEGORY)};
+	private static final Map<Skill, KeyMapping> KEYS = new EnumMap<>(Skill.class);
+
+	static {
+		for (Skill skill : Combo.SKILLS) {
+			String id = skill == Skill.CHAIN ? "star_chain" : skill.id();
+			KEYS.put(skill, new KeyMapping("key.mineadd." + id, skill == Skill.CHAIN ? GLFW.GLFW_KEY_Z : skill == Skill.NOVA ? GLFW.GLFW_KEY_G : GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
+		}
+	}
+
+	/** Yang selalu tampil di samping bar tombol. Sisanya ada di daftar kombo. */
+	private static final List<Skill> SHOWN = List.of(Skill.LANCE, Skill.CHAIN, Skill.NOVA, Skill.DODGE);
 	private static final ResourceLocation FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
 	private static final int LENGTH = 71, SLOT_SIZE = 22, HOTBAR = 91, FLASH = 12;
 
@@ -44,7 +57,9 @@ public final class VitalsHud {
 	private VitalsHud() {}
 
 	public static List<KeyMapping> keys() {
-		return List.of(KEYS[1], KEYS[2], KEYS[3]);
+		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN));
+		all.addAll(KEYS.values());
+		return all;
 	}
 
 	public static void update(VitalsPayload payload) {
@@ -77,24 +92,32 @@ public final class VitalsHud {
 		manaFlash = Math.max(0, manaFlash - 1);
 		energyFlash = Math.max(0, energyFlash - 1);
 		for (int i = 0; i < COOLDOWN.length; i++) {
-			COOLDOWN[i] = Math.max(0, COOLDOWN[i] - 1);
+			if (COOLDOWN[i] > 0 && --COOLDOWN[i] == 0 && Skill.values()[i].cooldown > 40 && visible(mc.player)) {
+				mc.player.playSound(ModSounds.READY, 0.35f, 1);
+			}
 		}
-		for (Skill skill : Skill.values()) {
-			KeyMapping key = KEYS[skill.ordinal()];
-			while (key != null && key.consumeClick()) {
+		KEYS.forEach((skill, key) -> {
+			while (key.consumeClick()) {
 				if (visible(mc.player)) {
-					press(mc.player, skill);
+					press(mc.player, skill, null);
 				}
+			}
+		});
+		Combo.tick(mc);
+		while (ComboScreen.OPEN.consumeClick()) {
+			if (mc.screen == null) {
+				mc.setScreen(new ComboScreen());
 			}
 		}
 	}
 
-	private static void press(LocalPlayer player, Skill skill) {
+	/** way: x = ke kiri, y = ke depan; null = arah pemain sedang berjalan. */
+	static void press(LocalPlayer player, Skill skill, Vec2 way) {
 		if (!ready(skill)) {
 			denied(player, skill);
 			return;
 		}
-		float ahead = player.input.forwardImpulse, left = player.input.leftImpulse;
+		float ahead = way == null ? player.input.forwardImpulse : way.y, left = way == null ? player.input.leftImpulse : way.x;
 		Vec3 to = Vec3.directionFromRotation(0, player.getYRot()).scale(ahead).add(Vec3.directionFromRotation(0, player.getYRot() - 90).scale(left));
 		if (ClientPlayNetworking.canSend(SkillPayload.TYPE)) {
 			ClientPlayNetworking.send(new SkillPayload(skill, (float) to.x, (float) to.z));
@@ -108,7 +131,7 @@ public final class VitalsHud {
 		if (energy < skill.energy) {
 			energyFlash = FLASH;
 		}
-		player.playSound(SoundEvents.DISPENSER_FAIL, 0.4f, 1.6f);
+		player.playSound(ModSounds.DENIED, 0.5f, 1);
 	}
 
 	/** Seberapa tinggi tumpukan bar di atas nyawa, supaya kotak dialog tidak menimpanya. */
@@ -147,6 +170,7 @@ public final class VitalsHud {
 			gauge(g, "vital/energy", x - 8 - LENGTH - 2, y, shownEnergy, energyFlash, true);
 		}
 		renderSkills(g, mc);
+		ComboHud.render(g, mc);
 	}
 
 	/** Energi terisi dari kanan, searah dengan bar makanan di bawahnya. */
@@ -162,37 +186,45 @@ public final class VitalsHud {
 	}
 
 	private static void renderSkills(GuiGraphics g, Minecraft mc) {
-		Skill[] all = Skill.values();
 		int x = g.guiWidth() / 2 + HOTBAR + 8, y = g.guiHeight() - SLOT_SIZE;
-		boolean wand = mc.player.isHolding(ModItems.WAND_BEGINNER);
 		// Layar sempit: pindah ke atas bar energi, menempel tepi kanan
-		if (x + all.length * (SLOT_SIZE + 1) > g.guiWidth()) {
-			x = g.guiWidth() - all.length * (SLOT_SIZE + 1) - 2;
+		if (x + SHOWN.size() * (SLOT_SIZE + 1) > g.guiWidth()) {
+			x = g.guiWidth() - SHOWN.size() * (SLOT_SIZE + 1) - 2;
 			y -= 44;
 		}
-		for (Skill skill : all) {
-			boolean usable = ready(skill) && (wand || skill == Skill.DODGE);
-			g.blitSprite(usable ? READY : SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
-			g.blitSprite(Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
-			int left = COOLDOWN[skill.ordinal()];
-			if (left > 0) {
-				int tall = Mth.ceil(16f * left / skill.cooldown);
-				g.fill(x + 3, y + 3, x + 19, y + 19, 0x70101018);
-				g.fill(x + 3, y + 19 - tall, x + 19, y + 19, 0xB0101018);
-				if (skill.cooldown > 40) {
-					g.drawCenteredString(mc.font, String.valueOf(Mth.positiveCeilDiv(left, 20)), x + 11, y + 7, 0xFFFFFFFF);
-				}
-			} else if (!usable) {
-				g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
-			}
-			if (KEYS[skill.ordinal()] == null) {
+		for (Skill skill : SHOWN) {
+			boolean usable = usable(mc, skill);
+			slot(g, mc, skill, x, y, usable);
+			if (skill == Skill.LANCE) {
 				g.blitSprite(MOUSE, x + 8, y - 10, 7, 9);
 			} else {
-				KeyMapping mapping = KEYS[skill.ordinal()];
-				String key = KeyBindingHelper.getBoundKeyOf(mapping).getValue() == GLFW.GLFW_KEY_LEFT_ALT ? "Alt" : mapping.getTranslatedKeyMessage().getString();
+				KeyMapping mapping = skill == Skill.DODGE ? HOLD : KEYS.get(skill);
+				String key = mapping.isUnbound() ? Combo.letters(Combo.of(skill))
+						: KeyBindingHelper.getBoundKeyOf(mapping).getValue() == GLFW.GLFW_KEY_LEFT_ALT ? "Alt" : mapping.getTranslatedKeyMessage().getString();
 				label(g, mc.font, key.length() > 3 ? key.substring(0, 3) : key, x + 11, y - 9, usable);
 			}
 			x += SLOT_SIZE + 1;
+		}
+	}
+
+	private static boolean usable(Minecraft mc, Skill skill) {
+		return ready(skill) && (skill == Skill.DODGE || mc.player.isHolding(ModItems.WAND_BEGINNER));
+	}
+
+	/** Satu kotak skill dengan ikon dan sisa jedanya. */
+	static void slot(GuiGraphics g, Minecraft mc, Skill skill, int x, int y, boolean lit) {
+		g.blitSprite(lit ? READY : SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
+		g.blitSprite(Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
+		int left = COOLDOWN[skill.ordinal()];
+		if (left > 0) {
+			int tall = Mth.ceil(16f * left / skill.cooldown);
+			g.fill(x + 3, y + 3, x + 19, y + 19, 0x70101018);
+			g.fill(x + 3, y + 19 - tall, x + 19, y + 19, 0xB0101018);
+			if (skill.cooldown > 40) {
+				g.drawCenteredString(mc.font, String.valueOf(Mth.positiveCeilDiv(left, 20)), x + 11, y + 7, 0xFFFFFFFF);
+			}
+		} else if (!usable(mc, skill)) {
+			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
 		}
 	}
 

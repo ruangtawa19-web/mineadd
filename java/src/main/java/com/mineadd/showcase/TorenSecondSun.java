@@ -5,6 +5,7 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,7 +50,7 @@ public final class TorenSecondSun {
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.EMBER, 120, 2, 0.3);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.CINDER, 40, 2, 0);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.DUST, 24, 2, 0.08);
-			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
+			Fx.sound(level, ground, ModSounds.BOOM, 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.FIRECHARGE_USE, 3, 0.5f);
 			Fx.shake(level, ground, 48, 0.9f, 28);
 			stage.hit(ground, Balance.SUN_RADIUS, Balance.SUN_DAMAGE);

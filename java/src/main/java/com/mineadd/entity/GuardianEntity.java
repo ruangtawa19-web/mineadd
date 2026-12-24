@@ -5,6 +5,7 @@ import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -46,7 +47,7 @@ public class GuardianEntity extends CompanionEntity {
 		Fx.shock(level, at, Element.SPIRIT, 3);
 		Fx.debris(level, at, 30, 0.9);
 		Fx.sound(level, at, SoundEvents.IRON_GOLEM_ATTACK, 1.6f, 0.5f);
-		Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 0.7f, 0.7f);
+		Fx.sound(level, at, ModSounds.BOOM, 0.7f, 0.7f);
 		Fx.shake(level, at, 16, 0.25f, 6);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(2),
 				e -> e instanceof Enemy && e.isAlive())) {

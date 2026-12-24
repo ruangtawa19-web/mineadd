@@ -203,9 +203,9 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		return super.getBoundingBoxForCulling().inflate(1.5);
 	}
 
-	/** Selama ultimate semua pendamping diam di tempat, supaya tidak keluar dari kamera. */
+	/** Sedang menampilkan ultimate-nya sendiri. Pendamping lain tetap bertarung. */
 	protected final boolean performing() {
-		return level() instanceof ServerLevel server && Showcase.isRunning(server);
+		return Showcase.performs(this);
 	}
 
 	@Override
@@ -220,7 +220,7 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 	@Override
 	public boolean hurt(DamageSource source, float amount) {
-		if (source.getEntity() instanceof Player || performing()) {
+		if (source.getEntity() instanceof Player || level() instanceof ServerLevel server && Showcase.isRunning(server)) {
 			return false;
 		}
 		return super.hurt(source, amount);

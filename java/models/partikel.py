@@ -310,6 +310,53 @@ for element in TEETH:
 	save("shock_" + element, [shock(element, t) for t in range(7)])
 
 
+# --- Bekas di lantai: pusat retakan yang masih menyala, lalu padam piksel demi piksel ---
+def scar(element, t):
+	a, rng = Art(element, 32), random.Random(element)
+	arms = {"holy": 8, "frost": 6, "arcane": 8, "wind": 5}.get(element, 7)
+	for i in range(arms):
+		angle = math.tau * i / arms + rng.uniform(-.25, .25) * (element not in ("holy", "frost"))
+		x = y = 15.5
+		bend = {"wind": .35, "holy": 0, "frost": 0, "storm": .9}.get(element, .5)
+		reach, step = rng.uniform(10, 15), 0
+		while step < reach:
+			angle += rng.uniform(-bend, bend) if element != "wind" else .28
+			size = 2.4
+			nx, ny = x + math.cos(angle) * size, y + math.sin(angle) * size
+			a.line(x, y, nx, ny, min(4, 1 + int(step / reach * 2.6) + t), 2 if step < reach * .45 and t < 3 else 1)
+			x, y, step = nx, ny, step + size
+	a.fill(lambda x, y: min(4, t + int(math.hypot(x, y) / 1.6)) if math.hypot(x, y) < 3.6 - t * .5 else None)
+	for x in range(32):
+		for y in range(32):
+			if rng.random() < [0, .05, .22, .45, .7][t]:
+				a.im.putpixel((x, y), (0, 0, 0, 0))
+	return a
+
+
+for element in TEETH:
+	save("scar_" + element, [scar(element, t) for t in range(5)])
+
+
+# --- Percikan panjang: melesat dari titik kena, selalu searah terbangnya (kanan = depan) ---
+def streak(element, t):
+	a = Art(element, 16)
+	tail = [12, 14, 11, 7, 4][t]
+	for i in range(tail):
+		k = i / tail # 0 di ujung depan, 1 di ekor
+		shade = min(4, int(k * 3) + t // 2)
+		a.dot(15 - i, 7, shade)
+		if k < .55 and t < 4:
+			a.dot(15 - i, 8, min(4, shade + 1))
+		if .1 < k < .3 and t < 2:
+			a.dot(15 - i, 6, shade + 1)
+			a.dot(15 - i, 9, shade + 2)
+	return a
+
+
+for element in (*TEETH, "steel"):
+	save("streak_" + element, [streak(element, t) for t in range(5)])
+
+
 # --- Tebasan: sabit tebal yang menyapu, ujungnya tajam ---
 def cut(element, t):
 	a = Art(element, 32)

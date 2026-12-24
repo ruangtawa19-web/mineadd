@@ -10,6 +10,7 @@ import com.mineadd.net.CutscenePayload.Shot;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -24,6 +25,9 @@ public final class GravewardenArrival {
 	public static final int LENGTH = 138;
 	/** Gerakan "emerge" dimulai di tick ini. Angka lain mengikuti detik gerakan itu di java/models/gravewarden.py. */
 	private static final int RISE = 6, BREAK = RISE + 20, HEAVE = RISE + 36, STAND = RISE + 58, SLAM = RISE + 100;
+
+	/** Lebih jauh dari ini ke arah pintu berarti masih di aula. */
+	private static final double OUTSIDE = 25;
 
 	private GravewardenArrival() {}
 
@@ -65,12 +69,12 @@ public final class GravewardenArrival {
 		}
 		steps.add(new Showcase.Step(BREAK, () -> {
 			crack(level, at, 5, 2.0, 0.42f, STAND - BREAK + 20);
-			Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2, 0.8f);
+			Fx.sound(level, at, ModSounds.BOOM, 2, 0.8f);
 			Fx.shake(level, at, 48, 0.5f, 10);
 		}));
 		steps.add(new Showcase.Step(HEAVE, () -> {
 			crack(level, at, 7, 3.1, 0.55f, SLAM - HEAVE - 6);
-			Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2, 0.6f);
+			Fx.sound(level, at, ModSounds.BOOM, 2, 0.6f);
 			Fx.sound(level, at, SoundEvents.ANCIENT_DEBRIS_BREAK, 2, 0.5f);
 			Fx.shake(level, at, 48, 0.6f, 12);
 		}));
@@ -87,7 +91,7 @@ public final class GravewardenArrival {
 				Fx.ring(level, hammer.add(0, 0.25, 0), r, r * 5, ModParticles.WISP);
 			}
 			ArcaneFxEntity.spawn(level, Kind.SOUL_CIRCLE, hammer.add(0, 0.08, 0), 6, LENGTH - SLAM);
-			Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
+			Fx.sound(level, at, ModSounds.BOOM, 3, 0.5f);
 			Fx.sound(level, at, SoundEvents.WITHER_SPAWN, 2, 0.7f);
 			Fx.sound(level, at, SoundEvents.BELL_BLOCK, 3, 0.5f);
 			Fx.shake(level, at, 48, 0.9f, 22);
@@ -107,7 +111,7 @@ public final class GravewardenArrival {
 		CutscenePayload camera = new CutscenePayload(LENGTH, ModEntities.GRAVEWARDEN.getDescription(), Component.translatable("mineadd.title.boss.sub"),
 				new CutscenePayload.Caption(SLAM, true), shots,
 				List.of(new Fade(0, 0x000000, 3, 4, 8), new Fade(SLAM, 0xBFFFF4, 1, 1, 8), new Fade(LENGTH - 7, 0x000000, 5, 2, 6)));
-		return Showcase.start(level, at, new Showcase.Script(camera, steps));
+		return Showcase.start(level, at, new Showcase.Script(camera, steps), null, null);
 	}
 
 	/** Lepaskan semua yang dibekukan. Dipanggil juga oleh DungeonRun, kalau adegannya terputus di tengah. */
@@ -120,18 +124,20 @@ public final class GravewardenArrival {
 		});
 	}
 
-	/** Pendamping menunggu di pinggir, menghadap ke tempat bos muncul. */
+	/** Gerbang arena akan menutup, jadi hanya pendamping yang masih di luar yang dibawa masuk. Yang lain menunggu di tempatnya. */
 	private static void gather(ServerLevel level, Vec3 at, Vec3 front, Vec3 side) {
 		int place = 0;
 		for (CompanionEntity c : level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(at, 80, 40, 80))) {
-			Vec3 spot = at.add(front.scale(11 + place / 4)).add(side.scale((place % 4 - 1.5) * 2.2));
 			c.getNavigation().stop();
-			c.teleportTo(spot.x, spot.y, spot.z);
-			c.setYRot(yaw(front.scale(-1)));
+			if (c.position().subtract(at).dot(front) > OUTSIDE) {
+				Vec3 spot = at.add(front.scale(19 + place / 4)).add(side.scale((place % 4 - 1.5) * 2.2));
+				c.teleportTo(spot.x, spot.y, spot.z);
+				place++;
+			}
+			c.setYRot(yaw(at.subtract(c.position())));
 			c.setYBodyRot(c.getYRot());
 			c.setYHeadRot(c.getYRot());
 			c.setNoAi(true);
-			place++;
 		}
 	}
 

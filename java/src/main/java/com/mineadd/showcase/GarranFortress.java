@@ -5,6 +5,7 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -33,7 +34,7 @@ public final class GarranFortress {
 			Fx.shock(level, home.add(stage.facing), Element.STONE, 3);
 			Fx.debris(level, home.add(stage.facing), 30, 0.8);
 			Fx.sound(level, home, SoundEvents.ANVIL_LAND, 2, 0.5f);
-			Fx.sound(level, home, SoundEvents.GENERIC_EXPLODE.value(), 2, 0.7f);
+			Fx.sound(level, home, ModSounds.BOOM, 2, 0.7f);
 			Fx.shake(level, home, 48, 0.5f, 12);
 		});
 		// Tebing muncul melingkari sasaran satu per satu, seperti gunung yang menutup jalan.
@@ -61,7 +62,7 @@ public final class GarranFortress {
 			Fx.shock(level, stage.ground, Element.STONE, Balance.FORTRESS_RADIUS);
 			Fx.debris(level, stage.ground.add(0, 1, 0), 110, 2.5);
 			Fx.sound(level, stage.ground, SoundEvents.GLASS_BREAK, 3, 0.5f);
-			Fx.sound(level, stage.ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.6f);
+			Fx.sound(level, stage.ground, ModSounds.BOOM, 3, 0.6f);
 			Fx.shake(level, stage.ground, 48, 0.8f, 22);
 			stage.hit(stage.ground, Balance.FORTRESS_RADIUS, Balance.FORTRESS_DAMAGE);
 			protect(level, home);

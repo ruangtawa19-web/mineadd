@@ -42,6 +42,18 @@ public final class CutsceneCamera {
 		return active != null;
 	}
 
+	/** Kemunculan bos mengunci pemain; saat ultimate semua tetap bebas bergerak. */
+	public static boolean locksPlayer() {
+		return active != null && active.caption().grand();
+	}
+
+	/** Arah pandang sudut terakhir (yang dari atas), dipakai selama adegan supaya arah jalan tidak berubah di tengah. */
+	public static float yaw() {
+		Shot last = active.shots().getLast();
+		Vec3 d = last.lookAt().subtract(last.pos());
+		return (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+	}
+
 	public static int currentTick() {
 		return active == null ? -1 : tick;
 	}

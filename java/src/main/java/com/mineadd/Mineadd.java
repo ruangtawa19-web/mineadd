@@ -6,6 +6,7 @@ import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.skill.SkillCast;
 import net.fabricmc.api.ModInitializer;
@@ -24,6 +25,7 @@ public final class Mineadd implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		ModParticles.register();
+		ModSounds.register();
 		ModBlocks.register();
 		ModEntities.register();
 		ModItems.register();
