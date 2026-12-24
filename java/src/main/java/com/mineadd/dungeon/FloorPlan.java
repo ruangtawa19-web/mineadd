@@ -84,7 +84,10 @@ final class FloorPlan {
 	final int height;
 	/** Lereng ke lantai berikutnya, mulai dari y = 0. null di lantai terakhir. */
 	final Path exit;
+	/** Kolom tempat lantai ini dimulai. Tingginya bukan pijakan, lantainya bergelombang: untuk menaruh pemain pakai {@link #arrival}. */
 	final BlockPos start;
+	/** Tempat pemain berdiri saat datang atau bangkit. */
+	BlockPos arrival;
 	/** Tempat batu pulang di lantai pertama dan lantai aman, null di lantai lain. */
 	BlockPos waystone;
 	final List<Node> nests = new ArrayList<>();
@@ -646,6 +649,7 @@ final class FloorPlan {
 			props.put(index(waystone), ModBlocks.WAYSTONE.defaultBlockState());
 		}
 		decorate();
+		arrival = first || waystone == null ? spot(start.getX(), start.getZ(), 8) : spot(waystone.getX() + 2, waystone.getZ(), 8);
 	}
 
 	/** Tempat berpijak kosong terdekat yang bisa dicapai pemain. */

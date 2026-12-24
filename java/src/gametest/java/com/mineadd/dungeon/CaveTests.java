@@ -9,6 +9,8 @@ import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -28,6 +30,21 @@ public class CaveTests implements FabricGameTest {
 	private static final int[] FIGHTS = {0, 1, 2, 3, 5, 6, 7};
 
 	/** Denahnya sendiri menolak bentuk yang tidak bisa dilewati, jadi yang diuji: selalu ketemu, cukup panjang, dan ujungnya bersambung. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_start", timeoutTicks = 4000)
+	public void everyStartIsStandable(GameTestHelper helper) {
+		List<String> bad = LongStream.rangeClosed(1, 24).boxed().flatMap(seed -> {
+			DungeonFloors floors = new DungeonFloors(ORIGIN, seed * 7717, 0);
+			List<FloorPlan> all = floors.await();
+			return IntStream.range(0, all.size()).filter(i -> {
+				BlockPos at = floors.local(i, BlockPos.containing(floors.start(i)));
+				FloorPlan plan = all.get(i);
+				return !plan.isFree(at.getX(), at.getY(), at.getZ()) || !plan.blockAt(at.getX(), at.getY() - 1, at.getZ()).isSolidRender(helper.getLevel(), BlockPos.ZERO);
+			}).mapToObj(i -> seed + ":" + (i + 1));
+		}).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " dari 192 titik mulai tidak bisa diinjak (angka acak:lantai): " + bad);
+		helper.succeed();
+	}
+
 	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_shape", timeoutTicks = 4000)
 	public void everyFloorIsConnected(GameTestHelper helper) {
 		long begin = System.currentTimeMillis();
