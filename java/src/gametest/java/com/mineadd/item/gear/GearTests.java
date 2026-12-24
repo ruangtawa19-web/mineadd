@@ -29,6 +29,7 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -78,7 +79,8 @@ public class GearTests implements FabricGameTest {
 				Gear.GLOW_HORN, Gear.ANT_CARAPACE, Gear.SLAG_PLATE, Gear.HOUND_FANG, Gear.GRAVE_IRON, Gear.SHADE_CLAW, Gear.SOUL_FLAME, Gear.GARGOYLE_CORE, Gear.ORC_MEAT);
 		for (Item item : Gear.all()) {
 			var id = BuiltInRegistries.ITEM.getKey(item);
-			var recipe = level.getRecipeManager().byKey(id);
+			// Masakan khusus panci tidak punya resep meja kerja
+			var recipe = level.getRecipeManager().byKey(id).or(() -> level.getRecipeManager().byKey(id.withPrefix("pot_")));
 			helper.assertTrue(raw.contains(item) == recipe.isEmpty(), "resep " + id);
 			recipe.ifPresent(r -> helper.assertTrue(r.value().getResultItem(level.registryAccess()).is(item), "hasil resep " + id));
 		}
@@ -214,22 +216,30 @@ public class GearTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_bow", timeoutTicks = 200)
+	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_bow", timeoutTicks = 400)
 	public void bowShatters(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 100, Gear.CRYSTAL_BOW);
+		// Letak tes acak: sasaran bisa jatuh di chunk sebelah yang belum berjalan, dan panah di sana diam. Tunggu sampai aktif.
+		ChunkPos from = new ChunkPos(player.blockPosition().offset(-3, 0, -3)), to = new ChunkPos(player.blockPosition().offset(9, 0, 4));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
 		Husk hit = husk(level, player.position().add(5, 0, 0), 90), beside = husk(level, player.position().add(6, 0, 1.8), 90);
-		player.getInventory().add(new ItemStack(Items.ARROW, 4));
-		ItemStack bow = player.getMainHandItem();
-		bow.getItem().releaseUsing(bow, level, player, bow.getUseDuration(player) - 25);
-		helper.runAfterDelay(20, () -> {
-			float direct = lost(hit), splash = lost(beside);
-			hit.discard();
-			beside.discard();
-			player.discard();
-			helper.assertTrue(direct > 6 && near(splash, GearBalance.BOW_SPLASH_DAMAGE), "panah " + direct + ", serpihan " + splash);
-			helper.succeed();
-		});
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenExecute(() -> {
+					player.getInventory().add(new ItemStack(Items.ARROW, 4));
+					ItemStack bow = player.getMainHandItem();
+					bow.getItem().releaseUsing(bow, level, player, bow.getUseDuration(player) - 25);
+				})
+				.thenExecuteAfter(20, () -> {
+					float direct = lost(hit), splash = lost(beside);
+					hit.discard();
+					beside.discard();
+					player.discard();
+					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
+					helper.assertTrue(direct > 6 && near(splash, GearBalance.BOW_SPLASH_DAMAGE), "panah " + direct + ", serpihan " + splash);
+				})
+				.thenSucceed();
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_drops")

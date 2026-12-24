@@ -9,6 +9,7 @@ import com.mineadd.client.render.PixelParticle;
 import com.mineadd.client.render.CaveMobRenderer;
 import com.mineadd.client.render.CompanionRenderer;
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.CookingPotRenderer;
 import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.render.LioShadowRenderer;
@@ -75,6 +76,7 @@ public final class MineaddClient implements ClientModInitializer {
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
+		CookingPotRenderer.register();
 		PixelParticle.registerAll();
 		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
 

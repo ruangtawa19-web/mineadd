@@ -345,5 +345,22 @@
 	"entity.mineadd.gargoyle": "Gargoyle",
 	"item.mineadd.gargoyle_spawn_egg": "Gargoyle Spawn Egg",
 	"entity.mineadd.orc": "Orc",
-	"item.mineadd.orc_spawn_egg": "Orc Spawn Egg"
+	"item.mineadd.orc_spawn_egg": "Orc Spawn Egg",
+	"block.mineadd.cooking_pot": "Cooking Pot",
+	"block.mineadd.cooking_pot.tip": "Place over a campfire, add ingredients, serve with a bowl",
+	"mineadd.pot.orc_stew": "orc meat, carrot, potato",
+	"mineadd.pot.orc_curry": "orc meat, carrot, potato, blaze powder",
+	"mineadd.pot.rabbit_soup": "rabbit, azure shard, brown mushroom",
+	"mineadd.pot.cave_soup": "brown mushroom, red mushroom, venom fang",
+	"mineadd.pot.hero_feast": "orc meat, rabbit, golden carrot, potato",
+	"mineadd.pot.empty": "The pot is empty. Add ingredients",
+	"mineadd.pot.full": "The pot is full. Click with an empty hand to take one out",
+	"mineadd.pot.no_fire": "Needs a lit campfire underneath",
+	"mineadd.pot.unknown": "These ingredients do not make a dish yet",
+	"mineadd.pot.boiling": "Boiling: %s",
+	"mineadd.pot.need_bowl": "%s is ready. Take it with a bowl",
+	"item.mineadd.orc_curry": "Orc Curry",
+	"item.mineadd.orc_curry.tip": "3 minutes: fire immunity. 90 seconds: stronger hits",
+	"item.mineadd.cave_soup": "Cave Mushroom Soup",
+	"item.mineadd.cave_soup.tip": "3 minutes: 4 absorption hearts"
 }

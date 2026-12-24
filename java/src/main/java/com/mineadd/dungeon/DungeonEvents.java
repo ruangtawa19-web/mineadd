@@ -1,5 +1,6 @@
 package com.mineadd.dungeon;
 
+import com.mineadd.cooking.Cooking;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Later;
 import com.mineadd.magic.Skills;
@@ -13,6 +14,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,7 +53,8 @@ public final class DungeonEvents {
 			return false;
 		});
 		// Dinding dungeon tidak bisa dibongkar, supaya pintu harta tidak bisa dilewati.
+		// Api unggun dan panci boleh, supaya pemain bisa berkemah lalu membawa pancinya lagi.
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
-				level.dimension() != Prologue.DIMENSION || player.isCreative());
+				level.dimension() != Prologue.DIMENSION || player.isCreative() || state.is(BlockTags.CAMPFIRES) || state.is(Cooking.POT));
 	}
 }

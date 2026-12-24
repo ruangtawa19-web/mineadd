@@ -121,6 +121,9 @@ public final class Gear {
 	public static final Item ORC_KATSU = dish("orc_katsu", 0, food(11, 0.8f).effect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, GearBalance.DISH_TIME, 0), 1));
 	public static final Item ORC_BURGER = dish("orc_burger", 0, food(14, 0.9f).effect(new MobEffectInstance(MobEffects.DIG_SPEED, GearBalance.DISH_TIME, 0), 1));
 	public static final Item RABBIT_SOUP = dish("rabbit_soup", GearBalance.SOUP_MANA, food(9, 0.7f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0), 1));
+	public static final Item ORC_CURRY = dish("orc_curry", 0, food(14, 0.9f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, GearBalance.FEAST_TIME, 0), 1)
+			.effect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, GearBalance.DISH_TIME, 0), 1));
+	public static final Item CAVE_SOUP = dish("cave_soup", 0, food(8, 0.7f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.ABSORPTION, GearBalance.FEAST_TIME, 1), 1));
 	public static final Item HERO_FEAST = dish("hero_feast", 0, food(20, 0.9f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.HEALTH_BOOST, GearBalance.FEAST_TIME, 1), 1)
 			.effect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, GearBalance.FEAST_TIME, 0), 1).effect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1), 1));
 

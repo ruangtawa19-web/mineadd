@@ -2,6 +2,8 @@ package com.mineadd.item.gear;
 
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
+import com.mineadd.cooking.Cooking;
+import com.mineadd.cooking.CookingPotBlockEntity;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.CutscenePayload;
 import java.util.ArrayDeque;
@@ -15,6 +17,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,12 +31,16 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Memotret semua perlengkapan di game asli: models/alat/item.sh. Aktif hanya dengan -Dmineadd.autopilot=item. */
@@ -81,6 +89,11 @@ public class GearTour implements ClientModInitializer {
 			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
 			p.serverLevel().setDayTime(4000);
 		}));
+		pots(mc);
+		if (System.getenv("PANCI") != null) { // hanya panci masak
+			finish(mc);
+			return;
+		}
 		Item[] hands = {Gear.STAFF_FROST, Gear.EMBER_GREATSWORD, Gear.UMBRA_SCYTHE, Gear.GRAVE_BLADE};
 		List<List<GearArmorItem>> sets = List.of(Gear.AZURE_SET, Gear.EMBER_SET, Gear.UMBRA_SET, Gear.GRAVE_SET);
 		for (int i = 0; i < sets.size(); i++) {
@@ -199,10 +212,51 @@ public class GearTour implements ClientModInitializer {
 			add(3, () -> mc.getToasts().clear());
 			add(5, () -> shot(mc, "tas-" + from));
 		}
+		finish(mc);
+	}
+
+	private void finish(Minecraft mc) {
 		add(20, () -> {
 			Mineadd.LOG.info("[item] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
+	}
+
+	/** Empat panci: kosong di tanah, kari yang baru diisi, pesta yang mendidih, rebusan yang matang. */
+	private void pots(Minecraft mc) {
+		BlockPos at = BlockPos.containing(STAND).offset(0, 0, 12);
+		Item[][] parts = {{}, {Gear.ORC_MEAT, Items.CARROT, Items.POTATO, Items.BLAZE_POWDER}, {Gear.ORC_MEAT, Items.RABBIT, Items.GOLDEN_CARROT, Items.POTATO}, {Gear.ORC_MEAT, Items.CARROT, Items.POTATO}};
+		add(10, () -> server(mc, p -> {
+			p.serverLevel().setDayTime(12800);
+			for (int i = 0; i < 4; i++) {
+				BlockPos fire = at.offset(4 - i * 3, 0, 0);
+				if (i > 0) {
+					p.serverLevel().setBlockAndUpdate(fire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, i > 1));
+				}
+				p.serverLevel().setBlockAndUpdate(i > 0 ? fire.above() : fire, Cooking.POT.defaultBlockState());
+			}
+		}));
+		add(CookingPotBlockEntity.COOK_TIME + 10, () -> server(mc, p -> fill(p, at.offset(-5, 1, 0), parts[3])));
+		add(30, () -> server(mc, p -> {
+			fill(p, at.offset(1, 1, 0), parts[1]);
+			fill(p, at.offset(-2, 1, 0), parts[2]);
+			p.serverLevel().setBlockAndUpdate(at.offset(1, 0, 0), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
+		}));
+		double[][] views = {{0, 2.6, -5.5, 0}, {4, 1.8, -1.9, 4}, {1, 2.9, -1.9, 1}, {-2, 2.9, -1.9, -2}, {-5, 2.9, -1.9, -5}, {-2, 1.3, -2.8, -2}};
+		for (int i = 0; i < views.length; i++) {
+			int n = i;
+			add(8, () -> look(STAND.add(views[n][0], views[n][1], 12 + views[n][2]), STAND.add(views[n][3], n == 1 ? 0.4 : n == 0 ? 0.8 : 1.2, 12)));
+			add(1, () -> shot(mc, "panci-" + n));
+		}
+		add(5, CutsceneCamera::stop);
+	}
+
+	private static void fill(ServerPlayer p, BlockPos pot, Item[] parts) {
+		for (Item part : parts) {
+			ItemStack one = new ItemStack(part);
+			p.setItemInHand(InteractionHand.MAIN_HAND, one);
+			p.serverLevel().getBlockState(pot).useItemOn(one, p.serverLevel(), p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pot), Direction.UP, pot, false));
+		}
 	}
 
 	private static void dress(ServerPlayer p, List<GearArmorItem> set, Item held) {
