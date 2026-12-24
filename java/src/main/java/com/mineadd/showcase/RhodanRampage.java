@@ -7,6 +7,7 @@ import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.RhodanEntity;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,7 +56,7 @@ public final class RhodanRampage {
 		for (int i = 0; i < SLAMS.length; i++) {
 			boolean last = i == SLAMS.length - 1;
 			int index = i, tick = SLAMS[i];
-			stage.at(tick - 6, () -> Fx.sound(level, ground, SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.4f));
+			stage.at(tick - 6, () -> Fx.sound(level, ground, ModSounds.SLASH, 3, 0.4f));
 			stage.at(tick, () -> {
 				float size = 3 + index * 2.2f;
 				ArcaneFxEntity.spawn(level, Kind.CRACK, ground.add(0, 0.04 + index * 0.015, 0), size, LENGTH - tick - 4);
@@ -72,7 +73,7 @@ public final class RhodanRampage {
 				Fx.shock(level, ground, Element.RAGE, size + 1);
 				Fx.debris(level, ground, 40 + index * 50, 1.2 + index * 0.7);
 				Fx.burst(level, ground.add(0, 0.5, 0), ModParticles.CINDER, 10 + index * 12, 1.2, 0);
-				Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, last ? 0.4f : 0.7f);
+				Fx.sound(level, ground, ModSounds.BOOM, 3, last ? 0.4f : 0.7f);
 				Fx.sound(level, ground, SoundEvents.ANVIL_LAND, 2, 0.5f);
 				Fx.shake(level, ground, 48, last ? 1 : 0.5f, last ? 28 : 12);
 				stage.hit(ground, Balance.RAMPAGE_RADIUS, last ? Balance.RAMPAGE_FINAL_DAMAGE : Balance.RAMPAGE_DAMAGE);

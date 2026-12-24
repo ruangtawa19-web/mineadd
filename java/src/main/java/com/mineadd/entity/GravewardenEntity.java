@@ -5,6 +5,7 @@ import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
+import com.mineadd.registry.ModSounds;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -114,7 +115,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	protected void customServerAiStep() {
 		super.customServerAiStep();
 		bar.setProgress(getHealth() / getMaxHealth());
-		if (!(level() instanceof ServerLevel server) || Showcase.isRunning(server)) {
+		if (!(level() instanceof ServerLevel server) || Showcase.holds(this)) {
 			return;
 		}
 		float health = getHealth() / getMaxHealth();
@@ -265,7 +266,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		Fx.ring(server, position().add(0, 0.3, 0), Balance.SLAM_RADIUS * 0.7, 24, ModParticles.RUBBLE);
 		Fx.shock(server, position(), Element.SOUL, Balance.SLAM_RADIUS);
 		Fx.shock(server, position(), Element.STONE, Balance.SLAM_RADIUS * 0.7);
-		Fx.sound(server, position(), SoundEvents.GENERIC_EXPLODE.value(), 1.5f, 0.6f);
+		Fx.sound(server, position(), ModSounds.BOOM, 1.5f, 0.6f);
 		Fx.sound(server, position(), SoundEvents.IRON_GOLEM_HURT, 2, 0.5f);
 		Fx.shake(server, position(), 24, 0.35f, 10);
 		for (LivingEntity e : victims(position(), Balance.SLAM_RADIUS)) {
@@ -278,7 +279,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	/** Gelombang kedua di fase 3, mengenai yang hanya mundur sedikit. Lolos dengan melompat, menghindar, atau menjauh. */
 	private void aftershock(ServerLevel server) {
 		Fx.shock(server, position(), Element.SOUL, Balance.AFTERSHOCK_RADIUS);
-		Fx.sound(server, position(), SoundEvents.GENERIC_EXPLODE.value(), 1.2f, 0.9f);
+		Fx.sound(server, position(), ModSounds.BOOM, 1.2f, 0.9f);
 		Fx.shake(server, position(), 24, 0.25f, 8);
 		for (int i = 0; i < 12; i++) {
 			double a = Math.PI * 2 * i / 12;
@@ -316,7 +317,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		int index = tick - Balance.SLAM_WINDUP;
 		if (index == 0) {
 			Fx.debris(server, position(), 40, 1.4);
-			Fx.sound(server, position(), SoundEvents.GENERIC_EXPLODE.value(), 1.3f, 0.8f);
+			Fx.sound(server, position(), ModSounds.BOOM, 1.3f, 0.8f);
 			Fx.shake(server, position(), 24, 0.3f, 14);
 		}
 		if (index >= Balance.SPIKE_COUNT) {
@@ -363,7 +364,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				Fx.hit(server, at.add(0, 1, 0), Element.SOUL, 1.4);
 				Fx.burst(server, at.add(0, 0.4, 0), ModParticles.BONE, 8, 0.6, 0.2);
 				Fx.debris(server, at, 14, 0.8);
-				Fx.sound(server, at, SoundEvents.GENERIC_EXPLODE.value(), 1, 1.1f);
+				Fx.sound(server, at, ModSounds.BOOM, 1, 1.1f);
 				for (LivingEntity e : victims(at, Balance.GRAVE_RADIUS)) {
 					if (struck.add(e) && e.hurt(damageSources().mobAttack(this), Balance.GRAVE_DAMAGE)) {
 						e.setDeltaMovement(0, 0.7, 0);
@@ -394,8 +395,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 			return false;
 		}
 		boolean helper = source.getEntity() instanceof CompanionEntity || source.getEntity() instanceof GuardianEntity;
-		boolean ultimate = level() instanceof ServerLevel server && Showcase.isRunning(server);
-		return super.hurt(source, helper && !ultimate ? amount * Balance.BOSS_FROM_COMPANION : amount);
+		return super.hurt(source, helper && !Showcase.performs((LivingEntity) source.getEntity()) ? amount * Balance.BOSS_FROM_COMPANION : amount);
 	}
 
 	/** Bangkit dari tanah, lihat GravewardenArrival. */
@@ -405,7 +405,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 
 	/** Ayunan mengenai semua yang ada di depan, bukan hanya sasarannya. */
 	private void swingHit() {
-		playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.4f, 0.5f);
+		playSound(ModSounds.SLASH, 1.4f, 0.5f);
 		Vec3 front = Vec3.directionFromRotation(0, yBodyRot);
 		for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(SWING_REACH, 1, SWING_REACH),
 				e -> !(e instanceof Enemy) && e.isAlive())) {

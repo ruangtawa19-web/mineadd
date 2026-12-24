@@ -57,6 +57,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public class Autopilot implements ClientModInitializer {
 	private static final String[] SKILL_KEYS = {"key.keyboard.z", "key.keyboard.g", "key.keyboard.left.alt"};
+	private static final String[] COMBOS = {"WA METEOR", "WS ICE", "AS WARD", "SD MEND", "WAD STORM", "WAS VOID", "WSD GALE", "ASD QUAKE", "WASD COMET"};
+	private Vec3 comboStart;
 	private volatile String failure;
 	private int step;
 	private int wait = 40;
@@ -74,7 +76,7 @@ public class Autopilot implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 300)) {
+		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 340)) {
 			finish(mc, "waktu habis di langkah " + step);
 			return;
 		}
@@ -97,6 +99,74 @@ public class Autopilot implements ClientModInitializer {
 		} catch (Exception e) {
 			Mineadd.LOG.error("[autopilot] error", e);
 			finish(mc, "error di langkah " + step);
+		}
+	}
+
+	/** Semua kombo bawaan lewat tombol keyboard yang sebenarnya: tahan Alt, tekan hurufnya, lepas. @return true kalau sudah semua */
+	private boolean combos(Minecraft mc, int t) {
+		int each = 70, i = t / each, now = t % each;
+		if (i == COMBOS.length) {
+			if (now == 0) {
+				KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
+			}
+			if (now == 6) {
+				shot(mc, "023-layar-kombo");
+				if (!(mc.screen instanceof com.mineadd.client.ui.ComboScreen)) {
+					failure = "layar kombo tidak terbuka";
+				}
+				mc.setScreen(null);
+			}
+			return now > 8;
+		}
+		String letters = COMBOS[i].substring(0, COMBOS[i].indexOf(' '));
+		Skill skill = Skill.valueOf(COMBOS[i].substring(letters.length() + 1));
+		if (now == 0) {
+			server(mc, p -> {
+				Vitals.of(p).refill();
+				p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), -90, 10);
+				p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
+				for (int n = 0; n < 4; n++) {
+					Mob husk = EntityType.HUSK.create(p.serverLevel());
+					husk.moveTo(p.position().add(5 + n * 1.5, 0, n % 2 * 3 - 1.5));
+					husk.setNoAi(true);
+					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+					husk.setHealth(200);
+					p.serverLevel().addFreshEntity(husk);
+				}
+			});
+			comboStart = mc.player.position();
+		}
+		hold("key.keyboard.left.alt", now, 4, 16);
+		for (int k = 0; k < letters.length(); k++) {
+			hold("key.keyboard." + Character.toLowerCase(letters.charAt(k)), now, 6 + k, 15);
+		}
+		if (now == 14) {
+			shot(mc, "022-kombo-%02d-%s-0".formatted(i, skill.id()));
+			if (mc.player.position().distanceTo(comboStart) > 0.3) {
+				failure = "huruf kombo menggerakkan pemain " + mc.player.position().distanceTo(comboStart);
+			}
+		}
+		if (now == 24) {
+			server(mc, p -> {
+				if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0) {
+					failure = "kombo " + letters + " tidak mengeluarkan " + skill;
+				}
+			});
+		}
+		for (int after : skill == Skill.COMET ? new int[] {30, 46, 58, 64} : skill == Skill.VOID ? new int[] {24, 40, 58, 62} : new int[] {19, 25, 36, 40}) {
+			if (now == after) {
+				shot(mc, "022-kombo-%02d-%s-%d".formatted(i, skill.id(), after));
+			}
+		}
+		return false;
+	}
+
+	private static void hold(String key, int now, int down, int up) {
+		if (now == down) {
+			KeyMapping.set(InputConstants.getKey(key), true);
+			KeyMapping.click(InputConstants.getKey(key));
+		} else if (now == up) {
+			KeyMapping.set(InputConstants.getKey(key), false);
 		}
 	}
 
@@ -237,6 +307,9 @@ public class Autopilot implements ClientModInitializer {
 					}
 				}
 				if (t < 250) {
+					return;
+				}
+				if (!combos(mc, t - 250)) {
 					return;
 				}
 				frame = 0;

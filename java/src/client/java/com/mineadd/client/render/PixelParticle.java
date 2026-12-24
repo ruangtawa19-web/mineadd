@@ -1,10 +1,12 @@
 package com.mineadd.client.render;
 
 import com.mineadd.registry.ModParticles;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.particle.v1.FabricSpriteProvider;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
@@ -13,14 +15,15 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /** Satu kelas untuk semua partikel Mineadd. Yang membedakan hanya gambar dan Look-nya. */
 public final class PixelParticle extends TextureSheetParticle {
 	/** AGE: bingkai berurutan sampai habis. LOOP: berputar terus, untuk benda yang terguling di udara. PICK: satu gambar acak. */
 	private enum Frames { AGE, LOOP, PICK }
 
-	/** HIT, SHOCK, dan CUT menerima ukuran lewat kecepatan, lihat Fx.big. */
-	private enum Shape { GRAIN, HIT, SHOCK, CUT }
+	/** HIT, SHOCK, CUT, dan SCAR menerima ukuran lewat kecepatan, lihat Fx.big. STREAK memanjang searah terbangnya. */
+	private enum Shape { GRAIN, HIT, SHOCK, CUT, STREAK, SCAR }
 
 	/**
 	 * size = setengah lebar dalam blok, life dalam tick, gravity 1 = jatuh seperti pecahan blok (negatif = naik).
@@ -84,7 +87,7 @@ public final class PixelParticle extends TextureSheetParticle {
 		phase = random.nextFloat() * Mth.TWO_PI;
 		gravity = look.gravity;
 		friction = look.drag;
-		if (look.shape == Shape.GRAIN) {
+		if (look.shape == Shape.GRAIN || look.shape == Shape.STREAK) {
 			xd = dx;
 			yd = dy + look.kick * (0.4f + random.nextFloat() * 0.8f);
 			zd = dz;
@@ -97,8 +100,8 @@ public final class PixelParticle extends TextureSheetParticle {
 			turn = look.spin ? (random.nextFloat() - 0.5f) * 0.6f : 0;
 		} else {
 			fullSize = (float) dx;
-			lifetime = (int) (look.life + fullSize * 1.6f); // yang besar lebih lama, supaya masih terlihat sesudah kilatan layar
-			roll = oRoll = (float) dy;
+			lifetime = (int) (look.life + fullSize * 1.6f + (look.shape == Shape.SCAR ? random.nextInt(8) : 0)); // yang besar lebih lama, supaya masih terlihat sesudah kilatan layar
+			roll = oRoll = look.shape == Shape.SCAR ? phase : (float) dy;
 			xd = yd = zd = 0;
 		}
 		hasPhysics = look.kick > 0; // hanya pecahan yang memantul; sisanya tanpa cek tabrakan, jauh lebih ringan di HP
@@ -139,9 +142,20 @@ public final class PixelParticle extends TextureSheetParticle {
 		}
 	}
 
+	/** Diputar supaya memanjang ke arah terbangnya, dilihat dari kamera mana pun. */
+	@Override
+	public void render(VertexConsumer buffer, Camera camera, float partial) {
+		if (look.shape == Shape.STREAK) {
+			Vector3f right = camera.getLeftVector().negate(new Vector3f()), up = camera.getUpVector();
+			float ahead = (float) (xd * right.x + yd * right.y + zd * right.z), above = (float) (xd * up.x + yd * up.y + zd * up.z);
+			roll = oRoll = (float) Mth.atan2(above, ahead);
+		}
+		super.render(buffer, camera, partial);
+	}
+
 	@Override
 	public FacingCameraMode getFacingCameraMode() {
-		return look.shape == Shape.SHOCK ? (rotation, camera, partial) -> rotation.rotationX(-Mth.HALF_PI) : super.getFacingCameraMode();
+		return look.shape == Shape.SHOCK || look.shape == Shape.SCAR ? (rotation, camera, partial) -> rotation.rotationX(-Mth.HALF_PI) : super.getFacingCameraMode();
 	}
 
 	@Override
@@ -158,6 +172,8 @@ public final class PixelParticle extends TextureSheetParticle {
 		ModParticles.ALL.forEach((name, type) -> {
 			Look look = name.startsWith("hit_") ? Look.big(Shape.HIT, 9, true)
 					: name.startsWith("shock_") ? Look.big(Shape.SHOCK, 11, !name.endsWith("stone"))
+					: name.startsWith("streak_") ? new Look(Shape.STREAK, Frames.AGE, 0.42f, 8, 0.25f, 0.84f, 0, 0, false, true)
+					: name.startsWith("scar_") ? Look.big(Shape.SCAR, 30, true)
 					: name.startsWith("cut_") ? Look.big(Shape.CUT, 6, true) : LOOKS.get(name);
 			ParticleFactoryRegistry.getInstance().register(type, (FabricSpriteProvider sprites) ->
 					(options, level, x, y, z, dx, dy, dz) -> new PixelParticle(level, x, y, z, dx, dy, dz, look, sprites.getSprites()));

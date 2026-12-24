@@ -5,6 +5,7 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -56,7 +57,7 @@ public final class AriaStarfall {
 				Fx.shock(level, at, Element.ARCANE, 2.6);
 				Fx.arcane(level, at.add(0, 0.5, 0), 26, 0.5, 0.3);
 				ArcaneFxEntity.spawn(level, Kind.BLAST, at, 2.2f, 8);
-				Fx.sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.5f, 0.8f + level.getRandom().nextFloat() * 0.4f);
+				Fx.sound(level, at, ModSounds.BOOM, 1.5f, 0.8f + level.getRandom().nextFloat() * 0.4f);
 				Fx.sound(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6f);
 				Fx.shake(level, at, 48, 0.3f, 8);
 				stage.hit(at, Balance.STAR_RADIUS, Balance.STAR_DAMAGE);
@@ -71,7 +72,7 @@ public final class AriaStarfall {
 			Fx.arcane(level, ground.add(0, 1, 0), 110, 1.5, 0.6);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.RUNE, 40, 2, 0.25);
 			ArcaneFxEntity.spawn(level, Kind.BLAST, ground, 7, 16);
-			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
+			Fx.sound(level, ground, ModSounds.BOOM, 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.LIGHTNING_BOLT_THUNDER, 3, 0.8f);
 			Fx.shake(level, ground, 48, 0.8f, 26);
 			stage.hit(ground, Balance.FINAL_RADIUS, Balance.FINAL_DAMAGE);

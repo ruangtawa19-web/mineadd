@@ -4,8 +4,8 @@ import com.mineadd.Balance;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.KaelThousandCuts;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -30,7 +30,7 @@ public class KaelEntity extends CompanionEntity {
 		Vec3 at = position().add(front.scale(1.6)).add(0, 1.1, 0);
 		Fx.cut(level, at, Element.WIND, 1.7, hit == 0 ? 40 : 140);
 		Fx.hit(level, target.getBoundingBox().getCenter(), hit == 0 ? Element.STEEL : Element.WIND, 0.9);
-		Fx.sound(level, position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1, hit == 0 ? 1.1f : 1.4f);
+		Fx.sound(level, position(), ModSounds.SLASH, 1, hit == 0 ? 1.1f : 1.4f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.2, 1, 3.2),
 				e -> e instanceof Enemy && e.isAlive())) {
 			if (e == target || e.position().subtract(position()).normalize().dot(front) > 0.3) {

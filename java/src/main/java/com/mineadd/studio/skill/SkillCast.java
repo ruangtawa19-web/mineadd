@@ -3,7 +3,6 @@ package com.mineadd.studio.skill;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.showcase.Fx;
-import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -94,8 +93,7 @@ public final class SkillCast {
 
 	private static void tickAll(ServerLevel level) {
 		List<SkillCast> running = RUNNING.get(level);
-		// Adegan ultimate membekukan pemain, jadi skill ikut berhenti sementara.
-		if (running == null || running.isEmpty() || Showcase.isRunning(level)) {
+		if (running == null || running.isEmpty()) {
 			return;
 		}
 		// Disalin karena serangan bisa memicu skill lain.

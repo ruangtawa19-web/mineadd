@@ -55,6 +55,7 @@ import net.minecraft.world.level.block.Block;
  * Paket atau entri yang rusak dilewati dan dilaporkan lewat chat, tidak membuat game gagal dibuka.
  */
 public final class StudioContent {
+	private static final double BOSS_HEALTH = 10_000_000;
 	public static final String FOLDER = "mineadd-studio";
 	private static final int MAX_CHAT_LINES = 5;
 
@@ -116,9 +117,9 @@ public final class StudioContent {
 		} catch (IOException e) {
 			problem(FOLDER, "folder tidak bisa dibaca: " + e.getMessage());
 		}
-		// Batas bawaan Minecraft 1024, sedangkan bos dari Studio bisa sampai 100.000.
-		if (Attributes.MAX_HEALTH.value() instanceof RangedAttribute health && health.getMaxValue() < StudioMobDef.MAX_HEALTH) {
-			((RangedAttributeAccessor) health).mineadd$setMaxValue(StudioMobDef.MAX_HEALTH);
+		// Batas bawaan Minecraft 1024, sedangkan Hydra sampai 1 juta dan bos dari Studio sampai 100.000.
+		if (Attributes.MAX_HEALTH.value() instanceof RangedAttribute health && health.getMaxValue() < BOSS_HEALTH) {
+			((RangedAttributeAccessor) health).mineadd$setMaxValue(BOSS_HEALTH);
 		}
 		for (Path path : found) {
 			String name = path.getFileName().toString();

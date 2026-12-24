@@ -27,6 +27,10 @@ public final class ModParticles {
 
 		public final SimpleParticleType hit = add("hit_" + name().toLowerCase(Locale.ROOT));
 		public final SimpleParticleType shock = name().equals("STEEL") ? null : add("shock_" + name().toLowerCase(Locale.ROOT));
+		/** Percikan panjang yang melesat dari titik kena. */
+		public final SimpleParticleType streak = add("streak_" + name().toLowerCase(Locale.ROOT));
+		/** Bekas menyala yang tertinggal di lantai. */
+		public final SimpleParticleType scar = name().equals("STEEL") ? null : add("scar_" + name().toLowerCase(Locale.ROOT));
 		public final SimpleParticleType cut = switch (name()) {
 			case "STEEL", "WIND", "SHADOW", "RAGE" -> add("cut_" + name().toLowerCase(Locale.ROOT));
 			default -> null;

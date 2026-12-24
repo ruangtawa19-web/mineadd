@@ -3,6 +3,9 @@ package com.mineadd.showcase;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
+import java.util.EnumMap;
+import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +16,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pembantu efek dari sisi server: partikel, suara, guncangan. */
 public final class Fx {
+	/** Tick terakhir suara kena tiap elemen berbunyi: sepuluh musuh yang kena bersamaan cukup satu suara. */
+	private static final Map<Element, Long> HEARD = new EnumMap<>(Element.class);
+
 	private Fx() {}
 
 	public static void burst(ServerLevel level, Vec3 at, ParticleOptions type, int count, double spread, double speed) {
@@ -29,14 +35,26 @@ public final class Fx {
 		level.sendParticles(ModParticles.DUST, at.x, at.y + 0.2, at.z, count / 5 + 1, spread, 0.1, spread, 0.05);
 	}
 
-	/** Benturan khas elemennya, tepat di titik kena; size = setengah lebarnya. */
+	/** Benturan khas elemennya, tepat di titik kena, dengan percikan dan suaranya; size = setengah lebarnya. */
 	public static void hit(ServerLevel level, Vec3 at, Element element, double size) {
 		big(level, at, element.hit, size, 0);
+		burst(level, at, element.streak, (int) Math.min(26, 5 + size * 4), size * 0.12, 0.2 + size * 0.09);
+		if (HEARD.put(element, level.getGameTime()) != Long.valueOf(level.getGameTime())) {
+			sound(level, at, ModSounds.hit(element), (float) Math.min(1.6, 0.35 + size * 0.28), (float) (1.12 - Math.min(5, size) * 0.07));
+		}
+	}
+
+	/** Dentuman besar dengan guncangan, untuk ledakan penutup. */
+	public static void boom(ServerLevel level, Vec3 at, float strength) {
+		sound(level, at, ModSounds.BOOM, 0.8f + strength * 0.5f, 1.15f - strength * 0.15f);
+		shake(level, at, 20 + strength * 10, 0.25f + strength * 0.2f, 8 + (int) (strength * 5));
 	}
 
 	/** Gelombang yang melebar di tanah sampai radius. */
 	public static void shock(ServerLevel level, Vec3 at, Element element, double radius) {
-		big(level, at.add(0, 0.08 + level.getRandom().nextDouble() * 0.04, 0), element.shock, radius * 1.09, 0);
+		double lift = level.getRandom().nextDouble() * 0.03;
+		big(level, at.add(0, 0.09 + lift, 0), element.shock, radius * 1.09, 0);
+		big(level, at.add(0, 0.04 + lift, 0), element.scar, radius * 0.75, 0);
 	}
 
 	/** Sabetan senjata; roll memutar sabitnya dalam derajat, 0 = dari atas ke bawah. */

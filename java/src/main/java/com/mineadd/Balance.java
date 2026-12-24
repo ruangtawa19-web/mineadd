@@ -52,6 +52,30 @@ public final class Balance {
 	public static final double NOVA_RADIUS = 5;
 	public static final float NOVA_DAMAGE = 14;
 
+	// Skill kombo. Angkanya masih tebakan: yang kena banyak musuh lebih mahal daripada yang kena satu.
+	public static final double SPELL_RANGE = 18;
+	public static final float METEOR_DAMAGE = 24;
+	public static final double METEOR_RADIUS = 4;
+	public static final float ICE_DAMAGE = 11;
+	public static final int ICE_STEPS = 9, ICE_SLOW = 70;
+	public static final double WARD_RADIUS = 7;
+	/** Tingkat Absorption: 2 = tiga hati ganda. */
+	public static final int WARD_POWER = 2, WARD_TICKS = 200;
+	public static final float MEND_PLAYER = 8, MEND_COMPANION = 20;
+	public static final double MEND_RADIUS = 12;
+	public static final float STORM_DAMAGE = 15;
+	public static final int STORM_TARGETS = 6;
+	public static final double STORM_RANGE = 13;
+	public static final float VOID_DAMAGE = 20;
+	public static final double VOID_RADIUS = 6.5;
+	public static final int VOID_TICKS = 40;
+	public static final float GALE_DAMAGE = 7;
+	public static final int GALE_WAVES = 3, GALE_REACH = 6;
+	public static final float QUAKE_DAMAGE = 12;
+	public static final float COMET_STAR_DAMAGE = 9, COMET_DAMAGE = 38;
+	public static final double COMET_RADIUS = 6.5;
+	public static final int COMET_STARS = 9;
+
 	// Menghindar
 	public static final int DODGE_ENERGY = 30;
 	public static final int DODGE_COOLDOWN = 12;

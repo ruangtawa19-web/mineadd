@@ -1,6 +1,5 @@
 package com.mineadd.studio.skill;
 
-import com.mineadd.showcase.Showcase;
 import com.mineadd.studio.StudioContent;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -32,9 +31,6 @@ public class SkillWandItem extends Item {
 			return InteractionResultHolder.pass(stack);
 		}
 		if (level instanceof ServerLevel server) {
-			if (Showcase.isRunning(server)) {
-				return InteractionResultHolder.fail(stack);
-			}
 			SkillCast.start(server, player, skill, null);
 		}
 		player.getCooldowns().addCooldown(this, skill.castTicks() + skill.cooldown());

@@ -87,6 +87,13 @@ public final class Vitals {
 		return true;
 	}
 
+	/** Semuanya penuh dan semua skill siap. */
+	public void refill() {
+		mana = energy = MAX;
+		Arrays.fill(cooldown, 0);
+		sent = null;
+	}
+
 	public void gainMana(float amount) {
 		mana = Math.min(MAX, mana + amount);
 	}

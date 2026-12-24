@@ -522,6 +522,81 @@ public class DungeonTests implements FabricGameTest {
 		helper.succeed();
 	}
 
+	/** Tiap skill kombo memotong biayanya, menunggu jedanya, dan memberi damage atau perlindungan yang dijanjikan. */
+	private static void comboSkill(GameTestHelper helper, Skill skill, int high, float want) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Vec3 at = helper.absoluteVec(new Vec3(0, high, 0));
+		for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at.add(-12, -1, -12)), BlockPos.containing(at.add(16, -1, 12)))) {
+			level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+		}
+		player.moveTo(at.x, at.y, at.z, -90, 12);
+		player.getAbilities().instabuild = false;
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
+		player.setHealth(6);
+		Husk husk = EntityType.HUSK.create(level);
+		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+		husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
+		husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
+		husk.setHealth(500);
+		husk.setNoAi(true);
+		husk.moveTo(at.add(4, 0, 0));
+		level.addFreshEntity(husk);
+		boolean cast = Skills.use(player, skill, Vec3.ZERO), again = Skills.use(player, skill, Vec3.ZERO);
+		float mana = Vitals.of(player).mana(), health = player.getHealth();
+		boolean shielded = player.hasEffect(MobEffects.ABSORPTION);
+		helper.runAfterDelay(80, () -> {
+			float lost = 500 - husk.getHealth();
+			husk.discard();
+			player.discard();
+			helper.assertTrue(cast && !again && mana == 100 - skill.mana, skill + " jadi " + cast + ", ulang " + again + ", sisa mana " + mana);
+			helper.assertTrue(lost >= want - 0.1f && lost <= want + (skill == Skill.METEOR ? 4 : 0.1f), skill + " damage " + lost + ", harusnya " + want);
+			helper.assertTrue(shielded == (skill == Skill.WARD), skill + " pelindung " + shielded);
+			helper.assertTrue(health == (skill == Skill.MEND ? 6 + Balance.MEND_PLAYER : 6), skill + " nyawa " + health);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_meteor", timeoutTicks = 120)
+	public void meteorHurts(GameTestHelper helper) {
+		comboSkill(helper, Skill.METEOR, 80, Balance.METEOR_DAMAGE); // ditambah terbakar, paling banyak satu per detik
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_ice", timeoutTicks = 120)
+	public void iceHurtsOnce(GameTestHelper helper) {
+		comboSkill(helper, Skill.ICE, 80, Balance.ICE_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_ward", timeoutTicks = 120)
+	public void wardShields(GameTestHelper helper) {
+		comboSkill(helper, Skill.WARD, 80, 0);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_mend", timeoutTicks = 120)
+	public void mendHeals(GameTestHelper helper) {
+		comboSkill(helper, Skill.MEND, 80, 0);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_storm", timeoutTicks = 120)
+	public void stormHurts(GameTestHelper helper) {
+		comboSkill(helper, Skill.STORM, 80, Balance.STORM_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_void", timeoutTicks = 120)
+	public void voidHurts(GameTestHelper helper) {
+		comboSkill(helper, Skill.VOID, 80, Balance.VOID_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_gale", timeoutTicks = 120)
+	public void galeHurtsThreeTimes(GameTestHelper helper) {
+		comboSkill(helper, Skill.GALE, 80, Balance.GALE_WAVES * Balance.GALE_DAMAGE);
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_quake", timeoutTicks = 120)
+	public void quakeHurtsOnce(GameTestHelper helper) {
+		comboSkill(helper, Skill.QUAKE, 80, Balance.QUAKE_DAMAGE);
+	}
+
 	/** Menghindar mendorong ke arah yang diminta, memakai energi, dan membuat kebal sebentar. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "dodge")
 	public void dodgeGivesShortImmunity(GameTestHelper helper) {

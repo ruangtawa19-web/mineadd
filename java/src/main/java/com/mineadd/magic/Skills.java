@@ -8,15 +8,14 @@ import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
-import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ClipContext;
@@ -32,13 +31,14 @@ public final class Skills {
 	public static boolean use(ServerPlayer player, Skill skill, Vec3 direction) {
 		ServerLevel level = player.serverLevel();
 		boolean wand = player.isHolding(ModItems.WAND_BEGINNER);
-		if (!player.isAlive() || player.isSpectator() || Showcase.isRunning(level) || !Vitals.of(player).ready(player, skill)) {
+		if (!player.isAlive() || player.isSpectator() || !Vitals.of(player).ready(player, skill)) {
 			return false;
 		}
 		return switch (skill) {
 			case LANCE -> false; // lewat menahan klik kanan, lihat BeginnerWandItem
 			case CHAIN -> wand && chain(level, player);
 			case NOVA -> wand && nova(level, player);
+			case METEOR, ICE, WARD, MEND, STORM, VOID, GALE, QUAKE, COMET -> wand && Spells.cast(level, player, skill);
 			case DODGE -> (wand || level.dimension() == Prologue.DIMENSION) && dodge(level, player, direction);
 		};
 	}
@@ -64,7 +64,7 @@ public final class Skills {
 			}
 			Fx.hit(level, to, Element.ARCANE, 1.3);
 			Fx.burst(level, to, ModParticles.RUNE, 6, 0.4, 0.1);
-			Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6f, 1 + done.size() * 0.2f);
+			Fx.sound(level, to, ModSounds.hit(Element.ARCANE), 0.8f, 1 + done.size() * 0.12f);
 			target.invulnerableTime = 0;
 			target.hurt(level.damageSources().indirectMagic(player, player), damage);
 			done.add(target);
@@ -91,8 +91,8 @@ public final class Skills {
 			Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
 			Fx.arc(level, at.add(0, 0.6, 0), at.add(out.scale(Balance.NOVA_RADIUS)).add(0, 0.3, 0), new Vec3(0, 1.3, 0));
 		}
-		Fx.sound(level, at, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.2f, 0.8f);
-		Fx.sound(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.6f, 0.7f);
+		Fx.sound(level, at, ModSounds.hit(Element.ARCANE), 1.2f, 0.8f);
+		Fx.boom(level, at, 0.8f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(Balance.NOVA_RADIUS), BeginnerWandItem::canHurt)) {
 			if (e.distanceTo(player) <= Balance.NOVA_RADIUS + e.getBbWidth() / 2) {
 				e.invulnerableTime = 0;
@@ -101,7 +101,6 @@ public final class Skills {
 				e.knockback(1.5, -away.x, -away.z);
 			}
 		}
-		Fx.shake(level, at, 10, 0.3f, 8);
 		HitPayload.send(player, HitPayload.SKILL);
 		return true;
 	}
@@ -121,7 +120,7 @@ public final class Skills {
 		player.hurtMarked = true; // supaya kecepatannya sampai ke client
 		Fx.burst(level, player.position().add(0, 0.9, 0), ModParticles.ARCANE, 14, 0.3, 0.05);
 		Fx.debris(level, player.position(), 5, 0.3);
-		Fx.sound(level, player.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.7f);
+		Fx.sound(level, player.position(), ModSounds.DODGE, 0.8f, 1);
 		return true;
 	}
 

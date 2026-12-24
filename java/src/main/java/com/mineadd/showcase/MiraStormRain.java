@@ -5,6 +5,7 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,7 +62,7 @@ public final class MiraStormRain {
 			strike(level, ground, 2.6f);
 			ArcaneFxEntity.spawn(level, Kind.STORM_BLAST, ground, 6.5f, 16);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.SPARK, 110, 1.8, 0.8);
-			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.7f);
+			Fx.sound(level, ground, ModSounds.BOOM, 3, 0.7f);
 			Fx.shake(level, ground, 48, 0.9f, 26);
 			stage.hit(ground, Balance.RAIN_RADIUS, Balance.THUNDER_DAMAGE);
 		});

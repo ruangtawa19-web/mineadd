@@ -5,6 +5,7 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -72,7 +73,7 @@ public final class NeshaEternalWinter {
 			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.FLAKE, 70, 2, 0.35);
 			Fx.sound(level, ground, SoundEvents.GLASS_BREAK, 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.GLASS_BREAK, 3, 0.8f);
-			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 2.5f, 0.8f);
+			Fx.sound(level, ground, ModSounds.BOOM, 2.5f, 0.8f);
 			Fx.shake(level, ground, 48, 0.8f, 24);
 			stage.hit(ground, Balance.WINTER_RADIUS, Balance.WINTER_DAMAGE);
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(ground, 24, 12, 24), e -> e instanceof Enemy)) {

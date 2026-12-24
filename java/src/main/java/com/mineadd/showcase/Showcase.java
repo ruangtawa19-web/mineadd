@@ -12,12 +12,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * "Panggung" ultimate: satu NPC tampil beberapa detik dengan kamera, efek, dan suara.
+ * Yang lain tetap bebas bergerak dan bertarung di tempatnya; hanya yang tampil dan sasarannya yang terikat.
  * Maksimal satu per dimensi, supaya ultimate selalu bergiliran dan tidak berat di HP.
  */
 public final class Showcase {
@@ -31,10 +30,13 @@ public final class Showcase {
 
 	private final List<Step> steps;
 	private final int length;
+	private final LivingEntity caster, target;
 	private int tick;
 	private int next;
 
-	private Showcase(Script script) {
+	private Showcase(Script script, LivingEntity caster, LivingEntity target) {
+		this.caster = caster;
+		this.target = target;
 		steps = new ArrayList<>(script.steps());
 		steps.sort(Comparator.comparingInt(Step::tick));
 		length = script.camera().length();
@@ -44,28 +46,40 @@ public final class Showcase {
 		return RUNNING.containsKey(level);
 	}
 
-	public static boolean start(ServerLevel level, Vec3 center, Script script) {
+	/** Sedang tampil, jadi geraknya diatur adegan. */
+	public static boolean performs(LivingEntity entity) {
+		Showcase s = entity.level() instanceof ServerLevel level ? RUNNING.get(level) : null;
+		return s != null && s.caster == entity;
+	}
+
+	/** Sedang ditahan di titik jatuhnya ultimate. */
+	public static boolean holds(LivingEntity entity) {
+		Showcase s = entity.level() instanceof ServerLevel level ? RUNNING.get(level) : null;
+		return s != null && s.target == entity;
+	}
+
+	/** caster dan target boleh null untuk adegan tanpa ultimate. */
+	public static boolean start(ServerLevel level, Vec3 center, Script script, LivingEntity caster, LivingEntity target) {
 		if (isRunning(level)) {
 			return false;
 		}
 		int length = script.camera().length();
-		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
-				AABB.ofSize(center, RANGE * 2, RANGE, RANGE * 2), e -> e instanceof Enemy)) {
-			// Musuh membeku selama adegan karena pemain tidak bisa bergerak.
-			e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, length, 255, false, false));
-			e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, length, 255, false, false));
+		if (target != null) {
+			// Efeknya jatuh di titik tetap, jadi sasarannya tidak boleh berjalan keluar. Musuh lain bebas.
+			target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, length, 255, false, false));
+			target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, length, 255, false, false));
 		}
 		for (ServerPlayer p : level.players()) {
 			if (p.distanceToSqr(center) > RANGE * RANGE) {
 				continue;
 			}
-			// Skeleton masih bisa menembak walau membeku, jadi pemain dibuat kebal.
+			// Dari kamera atas pemain sulit menghindar, jadi selama adegan tidak bisa terluka.
 			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, length, 255, false, false));
 			if (ServerPlayNetworking.canSend(p, CutscenePayload.TYPE)) {
 				ServerPlayNetworking.send(p, script.camera());
 			}
 		}
-		RUNNING.put(level, new Showcase(script));
+		RUNNING.put(level, new Showcase(script, caster, target));
 		return true;
 	}
 
