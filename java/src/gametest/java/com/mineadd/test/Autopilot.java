@@ -16,6 +16,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
@@ -60,6 +61,8 @@ public class Autopilot implements ClientModInitializer {
 	private static final String[] COMBOS = {"WA METEOR", "WS ICE", "AS WARD", "SD MEND", "WAD STORM", "WAS VOID", "WSD GALE", "ASD QUAKE", "WASD COMET"};
 	private Vec3 comboStart;
 	private volatile String failure;
+	/** Skill yang jedanya pernah terlihat berjalan. Hanya disentuh server. */
+	private final EnumSet<Skill> seen = EnumSet.noneOf(Skill.class);
 	private int step;
 	private int wait = 40;
 	private int total;
@@ -293,11 +296,15 @@ public class Autopilot implements ClientModInitializer {
 					if (t == press) {
 						KeyMapping.click(InputConstants.getKey(SKILL_KEYS[i]));
 					}
-					if (t == press + 10) {
+					// Dilihat tiap tick: jeda menghindar hanya 12 tick, dan di 2 fps server bisa melewatinya di antara dua gambar
+					if (t > press && t <= press + 30) {
 						Skill skill = Skill.values()[i + 1];
+						boolean last = t == press + 30;
 						server(mc, p -> {
-							// Jeda menghindar cuma 12 tick dan bisa keburu habis di mesin lambat; energinya pulih lebih lama
-							if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0 && (skill != Skill.DODGE || Vitals.of(p).energy() >= Vitals.MAX)) {
+							if (Vitals.of(p).cooldowns().get(skill.ordinal()) > 0) {
+								seen.add(skill);
+							}
+							if (last && !seen.contains(skill)) {
 								failure = "tombol " + skill + " tidak bekerja";
 							}
 						});
