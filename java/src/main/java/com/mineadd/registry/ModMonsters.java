@@ -15,6 +15,7 @@ import com.mineadd.entity.boss.StormRider;
 import com.mineadd.entity.monster.AzureMobs;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.EmberMobs;
+import com.mineadd.entity.monster.HydraMobs;
 import com.mineadd.entity.monster.UmbraMobs;
 import com.mineadd.entity.monster.VerdantMobs;
 import java.util.LinkedHashMap;
@@ -60,6 +61,14 @@ public final class ModMonsters {
 	public static final EntityType<UmbraMobs.ShadeStalker> SHADE_STALKER = add("shade_stalker", UmbraMobs.ShadeStalker::new, 0.7f, 2.4f, false, 34, 4.5, 0.29, 0, 0x211B33, 0xC890FF);
 	public static final EntityType<UmbraMobs.SoulLantern> SOUL_LANTERN = add("soul_lantern", UmbraMobs.SoulLantern::new, 0.9f, 2.2f, false, 28, 4.5, 0.2, 4, 0x4A4A5C, 0xB98AFF);
 	public static final EntityType<UmbraMobs.Gargoyle> GARGOYLE = add("gargoyle", UmbraMobs.Gargoyle::new, 1.3f, 1.9f, false, 52, 5, 0.23, 10, 0x575069, 0xC890FF);
+
+	/** Penghuni khusus dungeon Hydra. */
+	public static final EntityType<HydraMobs.StonePangolin> STONE_PANGOLIN = add("stone_pangolin", HydraMobs.StonePangolin::new, 1, 1.1f, false, 34, 4, 0.26, 10, 0x8A6640, 0xFFC23D);
+	public static final EntityType<HydraMobs.CoralCrab> CORAL_CRAB = add("coral_crab", HydraMobs.CoralCrab::new, 1.5f, 1.2f, false, 40, 4.5, 0.24, 12, 0x27687C, 0xFF6A6E);
+	public static final EntityType<HydraMobs.PlagueToad> PLAGUE_TOAD = add("plague_toad", HydraMobs.PlagueToad::new, 1.1f, 0.95f, false, 36, 4, 0.27, 0, 0x6E6B38, 0xB4FF48);
+	public static final EntityType<HydraMobs.SnowApe> SNOW_APE = add("snow_ape", HydraMobs.SnowApe::new, 1.2f, 1.9f, false, 48, 5, 0.25, 4, 0xD5E0EA, 0xCC5A58);
+	public static final EntityType<HydraMobs.StormIbex> STORM_IBEX = add("storm_ibex", HydraMobs.StormIbex::new, 1.1f, 1.6f, false, 42, 5, 0.3, 4, 0x56608A, 0xFFF06E);
+	public static final EntityType<HydraMobs.HydraSpawn> HYDRA_SPAWN = add("hydra_spawn", HydraMobs.HydraSpawn::new, 1.1f, 1.9f, false, 54, 5, 0.27, 6, 0x2C6A55, 0xDC5AFF);
 
 	/** Bos kecil dungeon Hydra, satu di lantai terakhir tiap zona. HP dan damage masih dikali menurut lantainya. */
 	public static final Map<String, EntityType<? extends HydraBoss>> BOSSES = new LinkedHashMap<>();

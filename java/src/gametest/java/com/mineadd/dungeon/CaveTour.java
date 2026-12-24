@@ -4,6 +4,7 @@ import com.mineadd.Mineadd;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModEntities;
+import com.mineadd.registry.ModMonsters;
 import com.mineadd.registry.ModItems;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -113,37 +114,46 @@ public class CaveTour implements ClientModInitializer {
 		});
 	}
 
-	/** Tiap monster di lantainya sendiri: diam, serangan biasa, aba-aba jurus, dan jurusnya kena. */
+	/** Tiap monster di lantainya sendiri. MOB=hydra: monster khusus dungeon Hydra, dipotret di lantai 1 dengan nama lantai 9. */
 	private void planMobs(Minecraft mc, String only) {
-		for (int floor : new int[] {0, 2, 5, 7}) {
-			if (only != null && !only.contains(String.valueOf(floor + 1))) {
-				continue;
-			}
-			List<EntityType<? extends Mob>> kinds = DungeonFloors.THEMES[floor].monsters;
-			add(100, () -> server(mc, p -> stage(p, floor)));
-			add(0, () -> {
-				mc.options.hideGui = true;
-				mc.options.fov().set(42);
-			});
-			add(25, () -> server(mc, p -> {
-				for (int i = 0; i < kinds.size(); i++) {
-					cast(p, kinds.get(i), new Vec3((i - (kinds.size() - 1) / 2.0) * 1.6, 0, 0)).setNoAi(true);
+		if (System.getenv("MOB").equals("hydra")) {
+			List<EntityType<? extends Mob>> kinds = List.of(ModMonsters.STONE_PANGOLIN, ModMonsters.CORAL_CRAB, ModMonsters.PLAGUE_TOAD,
+					ModMonsters.SNOW_APE, ModMonsters.STORM_IBEX, ModMonsters.HYDRA_SPAWN);
+			planMobs(mc, 0, "mob-9-", kinds);
+		} else {
+			for (int floor : new int[] {0, 2, 5, 7}) {
+				if (only == null || only.contains(String.valueOf(floor + 1))) {
+					planMobs(mc, floor, "mob-" + (floor + 1) + "-", DungeonFloors.THEMES[floor].monsters);
 				}
-			}));
-			add(2, () -> shot(mc, "mob-" + (floor + 1) + "-0"));
-			for (int i = 0; i < kinds.size(); i++) {
-				EntityType<? extends Mob> kind = kinds.get(i);
-				String name = "mob-" + (floor + 1) + "-" + EntityType.getKey(kind).getPath() + "-";
-				act(mc, kind, mob -> {}, m -> 15, name + "a");
-				act(mc, kind, CaveMob::startAttack, m -> m.attackMove().hit() + 1, name + "b");
-				act(mc, kind, CaveMob::startSpecial, m -> m.specialMove().hit() - 3, name + "c");
-				act(mc, kind, CaveMob::startSpecial, m -> m.specialMove().hit() + 2, name + "d");
 			}
 		}
 		add(20, () -> {
 			Mineadd.LOG.info("[gua] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
+	}
+
+	/** Diam bersama, lalu satu per satu: diam, serangan biasa, aba-aba jurus, dan jurusnya kena. */
+	private void planMobs(Minecraft mc, int floor, String prefix, List<EntityType<? extends Mob>> kinds) {
+		add(100, () -> server(mc, p -> stage(p, floor)));
+		add(0, () -> {
+			mc.options.hideGui = true;
+			mc.options.fov().set(kinds.size() > 5 ? 75 : 42);
+		});
+		add(25, () -> server(mc, p -> {
+			for (int i = 0; i < kinds.size(); i++) {
+				cast(p, kinds.get(i), new Vec3((i - (kinds.size() - 1) / 2.0) * 1.6, 0, 0)).setNoAi(true);
+			}
+		}));
+		add(2, () -> shot(mc, prefix + "0"));
+		add(0, () -> mc.options.fov().set(42));
+		for (EntityType<? extends Mob> kind : kinds) {
+			String name = prefix + EntityType.getKey(kind).getPath() + "-";
+			act(mc, kind, mob -> {}, m -> 15, name + "a");
+			act(mc, kind, CaveMob::startAttack, m -> m.attackMove().hit() + 1, name + "b");
+			act(mc, kind, CaveMob::startSpecial, m -> m.specialMove().hit() - 3, name + "c");
+			act(mc, kind, CaveMob::startSpecial, m -> m.specialMove().hit() + 2, name + "d");
+		}
 	}
 
 	private Vec3 ground, across, toCamera;

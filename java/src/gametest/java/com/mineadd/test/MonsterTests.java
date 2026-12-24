@@ -3,6 +3,7 @@ package com.mineadd.test;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mineadd.entity.monster.CaveMob;
+import com.mineadd.entity.monster.HydraMobs;
 import com.mineadd.entity.monster.UmbraMobs;
 import com.mineadd.registry.ModMonsters;
 import java.io.InputStreamReader;
@@ -80,6 +81,9 @@ public class MonsterTests implements FabricGameTest {
 			if (!name.equals("killer_ant")) {
 				tests.add(test(name, "special_hits", 300, helper -> specialHits(helper, name)));
 			}
+			if (List.of("coral_crab", "plague_toad", "snow_ape", "storm_ibex").contains(name)) {
+				tests.add(test(name, "special_misses", 300, helper -> specialMisses(helper, name)));
+			}
 			if (!name.equals("shard_archer") && !name.equals("soul_lantern")) {
 				tests.add(test(name, "attack_misses", 200, helper -> attackMisses(helper, name)));
 			}
@@ -119,7 +123,7 @@ public class MonsterTests implements FabricGameTest {
 	private static void specialHits(GameTestHelper helper, String name) {
 		arena(helper);
 		CaveMob mob = mob(helper, name, MOB);
-		boolean near = List.of("lost_miner", "spore_creeper", "slag_zombie", "magma_creeper", "ember_hound", "grave_knight", "soul_lantern", "orc").contains(name);
+		boolean near = List.of("lost_miner", "spore_creeper", "slag_zombie", "magma_creeper", "ember_hound", "grave_knight", "soul_lantern", "orc", "coral_crab").contains(name);
 		Mob pig = prey(helper, near ? beside(mob).add(0, 0, 0.6) : PREY);
 		mob.setTarget(pig);
 		mob.startSpecial();
@@ -127,6 +131,53 @@ public class MonsterTests implements FabricGameTest {
 			helper.assertTrue(pig.getHealth() < 400, "jurus tidak kena");
 			intact(helper);
 		});
+	}
+
+	/** Menyingkir ke samping sesudah arahnya terkunci harus cukup. */
+	private static void specialMisses(GameTestHelper helper, String name) {
+		arena(helper);
+		CaveMob mob = mob(helper, name, MOB);
+		Mob pig = prey(helper, new Vec3(1.8, 1, 5));
+		mob.setTarget(pig);
+		mob.startSpecial();
+		helper.runAfterDelay(mob.specialMove().hit() - 1, () -> {
+			mob.setTarget(null);
+			Vec3 away = helper.absoluteVec(new Vec3(6, 1, 5));
+			pig.teleportTo(away.x, away.y, away.z);
+			mob.setTarget(pig);
+		});
+		helper.runAfterDelay(mob.specialMove().length() + 2, () -> {
+			helper.assertTrue(pig.getHealth() == 400, "jurusnya kena padahal sasarannya sudah menyingkir");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void rollingPangolinIsArmoured(GameTestHelper helper) {
+		arena(helper);
+		HydraMobs.StonePangolin roller = (HydraMobs.StonePangolin) mob(helper, "stone_pangolin", MOB);
+		roller.setTarget(prey(helper, PREY));
+		roller.getAttribute(Attributes.ARMOR).setBaseValue(0);
+		roller.startSpecial();
+		helper.runAfterDelay(15, () -> {
+			helper.assertTrue(roller.curled(), "harus sudah menggulung");
+			float before = roller.getHealth();
+			roller.hurt(helper.getLevel().damageSources().mobAttack(prey(helper, new Vec3(1.5, 1, 1.5))), 10);
+			helper.assertTrue(before - roller.getHealth() > 2 && before - roller.getHealth() < 4, "sisiknya harus menahan 70%, hilang " + (before - roller.getHealth()));
+			helper.succeed();
+		});
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	public void tonguePullsItsPrey(GameTestHelper helper) {
+		arena(helper);
+		CaveMob toad = mob(helper, "plague_toad", MOB);
+		LivingEntity pig = helper.spawn(EntityType.PIG, new Vec3(3.5, 1, 4.6));
+		pig.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+		toad.setTarget(pig);
+		toad.startSpecial();
+		double before = pig.distanceTo(toad);
+		helper.succeedWhen(() -> helper.assertTrue(pig.hasEffect(MobEffects.POISON) && pig.distanceTo(toad) < before - 0.8, "mangsanya tidak tertarik, jarak " + pig.distanceTo(toad)));
 	}
 
 	/** Tanpa disuruh: mengejar, memilih serangan, dan melukai. */
@@ -143,7 +194,7 @@ public class MonsterTests implements FabricGameTest {
 
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void everyMobIsComplete(GameTestHelper helper) throws Exception {
-		helper.assertTrue(ModMonsters.ALL.size() == 17, "jumlah monster " + ModMonsters.ALL.size());
+		helper.assertTrue(ModMonsters.ALL.size() == 23, "jumlah monster " + ModMonsters.ALL.size());
 		for (Map.Entry<String, EntityType<? extends CaveMob>> e : ModMonsters.ALL.entrySet()) {
 			String name = e.getKey();
 			JsonObject moves = json("assets/mineadd/animations/" + name + ".animation.json").getAsJsonObject("animations");
