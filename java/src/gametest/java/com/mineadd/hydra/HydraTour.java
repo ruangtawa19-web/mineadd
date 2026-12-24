@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -16,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -29,6 +31,7 @@ public class HydraTour implements ClientModInitializer {
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
 	private volatile String failure;
+	private BlockPos chest;
 
 	@Override
 	public void onInitializeClient() {
@@ -90,6 +93,31 @@ public class HydraTour implements ClientModInitializer {
 			births.alive().forEach(m -> m.discard());
 			p.setGameMode(GameType.CREATIVE);
 			p.serverLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
+		}));
+		add(0, () -> {
+			if (failure != null) {
+				fail(failure);
+			}
+		});
+		// Peti di dunia asli harus punya isi, bukan hanya bloknya
+		int deep = 79;
+		add(100, () -> server(mc, p -> {
+			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
+			BlockPos at = HydraFloors.world(deep, HydraFloors.shape(level, deep).chests().getFirst());
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			p.teleportTo(level, at.getX() - 2.5, at.getY() + 1.5, at.getZ() + 0.5, -90, 40);
+			chest = at;
+		}));
+		add(10, () -> shot(mc, "peti"));
+		add(20, () -> server(mc, p -> {
+			if (!(p.serverLevel().getBlockEntity(chest) instanceof BarrelBlockEntity box)) {
+				failure = "peti di " + chest + " tidak punya isi: " + p.serverLevel().getBlockState(chest);
+				return;
+			}
+			box.unpackLootTable(p);
+			Mineadd.LOG.info("[hydra] peti lantai {}: {}", deep + 1, IntStream.range(0, box.getContainerSize()).mapToObj(box::getItem).filter(i -> !i.isEmpty()).toList());
+			failure = box.isEmpty() ? "peti kosong" : failure;
 		}));
 		add(0, () -> {
 			if (failure != null) {

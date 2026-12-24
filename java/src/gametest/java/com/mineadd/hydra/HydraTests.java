@@ -120,6 +120,24 @@ public class HydraTests implements FabricGameTest {
 		helper.succeed();
 	}
 
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_chest", timeoutTicks = 600)
+	public void everyFloorHidesTreasure(GameTestHelper helper) {
+		for (int floor = 0; floor < HydraFloors.COUNT; floor++) {
+			HydraShape shape = HydraShape.of(5, floor);
+			boolean calm = HydraFloors.isSafe(floor) || floor == HydraFloors.LAIR;
+			int placed = 0;
+			for (BlockPos p : shape.chests()) {
+				BlockState[] blocks = new HydraGenerator.Painter(shape, Math.floorDiv(p.getX(), 16) * 16, Math.floorDiv(p.getZ(), 16) * 16).paint();
+				placed += blocks[p.getY() << 8 | (p.getZ() & 15) << 4 | p.getX() & 15].is(ModBlocks.TREASURE_CHEST) ? 1 : 0;
+			}
+			helper.assertTrue(calm ? placed == 0 : placed >= 1, "lantai " + (floor + 1) + " punya " + placed + " peti dari " + shape.chests().size());
+			if (floor % 20 == 0 || floor == 98) {
+				Mineadd.LOG.info("[hydra] lantai {}: {} peti", floor + 1, placed);
+			}
+		}
+		helper.succeed();
+	}
+
 	private static String walk(long seed, int floor) {
 		HydraShape shape = HydraShape.of(seed, floor);
 		List<BlockPos> route = shape.route();

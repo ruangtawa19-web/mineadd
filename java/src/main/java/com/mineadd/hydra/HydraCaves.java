@@ -6,6 +6,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Random;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -28,6 +30,7 @@ final class HydraCaves extends HydraShape {
 	private final Room[] rooms;
 	private final List<Tunnel> tunnels = new ArrayList<>();
 	private final List<Tunnel> route = new ArrayList<>();
+	private List<BlockPos> chests;
 	/** Lorong route[i] dilalui dari b ke a. */
 	private final List<Boolean> backwards = new ArrayList<>();
 
@@ -142,6 +145,32 @@ final class HydraCaves extends HydraShape {
 	/** Ruangan terluas di jalan utama. */
 	Room widest() {
 		return route.stream().flatMap(t -> Stream.of(rooms[t.a], rooms[t.b])).max(Comparator.comparingDouble(Room::r)).orElseThrow();
+	}
+
+	/** Kebanyakan di ruangan yang tidak dilewati jalan utama, jadi menjelajah ada hasilnya. */
+	@Override
+	synchronized List<BlockPos> chests() {
+		if (chests == null) {
+			chests = new ArrayList<>();
+			Set<Integer> passed = new HashSet<>();
+			route.forEach(t -> passed.addAll(List.of(t.a, t.b)));
+			for (int i = 0; i < rooms.length; i++) {
+				if (hash(i, 980, 0) < (passed.contains(i) ? 0.15 : 0.55)) {
+					Room r = rooms[i];
+					double angle = hash(i, 981, 0) * Math.PI * 2;
+					// Dari tepi ruangan ke tengah, sampai ketemu lantai kering
+					for (double out = 0.85; out > 0.3; out -= 0.1) {
+						int x = (int) (r.x + Math.cos(angle) * r.r * out), z = (int) (r.z + Math.sin(angle) * r.r * out);
+						Column c = area(x, z, x, z).column(x, z);
+						if (c.floor > 0 && c.pool < c.floor && !c.hole && c.isOpen(c.floor + 1) && Math.hypot(x - start.getX(), z - start.getZ()) > 20 && Math.hypot(x - exit.getX(), z - exit.getZ()) > HOLE + 4) {
+							chests.add(new BlockPos(x, c.floor, z));
+							break;
+						}
+					}
+				}
+			}
+		}
+		return chests;
 	}
 
 	@Override

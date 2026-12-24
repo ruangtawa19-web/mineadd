@@ -28,6 +28,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -80,6 +83,9 @@ public final class HydraGenerator extends ChunkGenerator {
 						BlockState state = blocks[s * 4096 + i];
 						if (state != AIR) {
 							section.setBlockState(i & 15, i >> 8, i >> 4 & 15, state, false);
+							if (state.is(ModBlocks.TREASURE_CHEST)) {
+								chunk.setBlockEntityNbt(treasure(floor, x0 + (i & 15), s * 16 + (i >> 8), z0 + (i >> 4 & 15)));
+							}
 						}
 					}
 				} finally {
@@ -89,6 +95,19 @@ public final class HydraGenerator extends ChunkGenerator {
 			Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
 			return chunk;
 		}), Util.backgroundExecutor());
+	}
+
+	/** Isi peti sebagai data tertunda, karena potongan yang sedang dibentuk belum punya blok berisi. */
+	private static CompoundTag treasure(int floor, int x, int y, int z) {
+		CompoundTag tag = new CompoundTag();
+		tag.putString("id", "minecraft:barrel");
+		tag.putInt("x", x);
+		tag.putInt("y", y);
+		tag.putInt("z", z);
+		tag.putString("CustomName", "{\"translate\":\"block.mineadd.treasure_chest\"}");
+		tag.putString("LootTable", Mineadd.id("chests/" + (floor < 30 ? "cave_upper" : floor < 70 ? "cave_deep" : "hydra_abyss")).toString());
+		tag.putLong("LootTableSeed", 0); // 0 = diacak saat dibuka
+		return tag;
 	}
 
 	/** Mengubah bentuk menjadi blok untuk satu potongan. Koordinatnya lokal dari pusat lantai. */
@@ -157,6 +176,13 @@ public final class HydraGenerator extends ChunkGenerator {
 				int y = column(p.getX(), p.getZ()).floor;
 				if (y > 0 && isSolidFloor(p.getX(), y, p.getZ())) {
 					set(p.getX(), y, p.getZ(), ModBlocks.CRYSTAL_CLUSTER.defaultBlockState());
+				}
+			}
+			for (BlockPos p : shape.chests()) {
+				int x = p.getX(), y = p.getY(), z = p.getZ();
+				// Batu besar bisa tumbuh di tempat yang sama; di sana petinya dilewati
+				if (x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16 && isSolidFloor(x, y, z) && get(x, y + 1, z) == AIR) {
+					set(x, y, z, ModBlocks.TREASURE_CHEST.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
 				}
 			}
 			if (HydraFloors.isCheckpoint(shape.floor)) {
