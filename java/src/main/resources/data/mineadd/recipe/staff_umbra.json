@@ -8,12 +8,15 @@
 		"S": {
 			"item": "minecraft:stick"
 		},
+		"s": {
+			"item": "mineadd:soul_flame"
+		},
 		"u": {
 			"item": "mineadd:umbra_essence"
 		}
 	},
 	"pattern": [
-		" uu",
+		" us",
 		" Au",
 		"S  "
 	],

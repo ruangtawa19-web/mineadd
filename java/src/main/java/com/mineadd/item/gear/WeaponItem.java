@@ -138,6 +138,20 @@ public class WeaponItem extends TieredItem {
 		drain(level, at, player, 6 + count * 2);
 	}
 
+	static void cinder(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
+		target.igniteForTicks(GearBalance.CINDER_BURN);
+		Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.CINDER, 8, 0.3, 0.08);
+	}
+
+	static void cleaver(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
+		Fx.cut(level, target.getBoundingBox().getCenter(), Element.RAGE, 1.4, 70);
+	}
+
+	static void grave(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
+		target.addEffect(new MobEffectInstance(MobEffects.WITHER, GearBalance.GRAVE_WITHER, 1), player);
+		Fx.cut(level, target.getBoundingBox().getCenter(), Element.SHADOW, 1.4, 30);
+	}
+
 	/** Butiran jiwa mengalir dari sasaran ke pemain. */
 	static void drain(ServerLevel level, Vec3 from, Player player, int count) {
 		Vec3 path = player.position().add(0, 1, 0).subtract(from);

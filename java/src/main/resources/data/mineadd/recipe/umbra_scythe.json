@@ -8,12 +8,15 @@
 		"S": {
 			"item": "minecraft:stick"
 		},
+		"q": {
+			"item": "mineadd:shade_claw"
+		},
 		"u": {
 			"item": "mineadd:umbra_essence"
 		}
 	},
 	"pattern": [
-		"AAu",
+		"AAq",
 		" Su",
 		"S  "
 	],

@@ -1,8 +1,12 @@
 {
 	"values": [
 		"mineadd:azure_dagger",
+		"mineadd:goblin_knife",
 		"mineadd:thorn_spear",
+		"mineadd:cinder_spear",
 		"mineadd:ember_greatsword",
+		"mineadd:orc_cleaver",
+		"mineadd:grave_blade",
 		"mineadd:umbra_scythe",
 		"mineadd:warden_hammer"
 	]

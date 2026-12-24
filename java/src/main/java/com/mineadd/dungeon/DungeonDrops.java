@@ -4,6 +4,7 @@ import com.mineadd.Mineadd;
 import com.mineadd.entity.GravewardenEntity;
 import java.util.Locale;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -21,7 +22,8 @@ public final class DungeonDrops {
 
 	public static void register() {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-			if (entity instanceof Enemy && entity.level() instanceof ServerLevel level && level.dimension() == Prologue.DIMENSION) {
+			// Monster Mineadd sendiri menjatuhkan bagian tubuh dan bawaannya lewat loot_table/entities; bahan zona hanya untuk monster lain
+			if (entity instanceof Enemy && (entity instanceof GravewardenEntity || !BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace().equals(Mineadd.ID)) && entity.level() instanceof ServerLevel level && level.dimension() == Prologue.DIMENSION) {
 				drop(level, entity, source, table(entity, Prologue.get(level.getServer()).run()));
 			}
 		});

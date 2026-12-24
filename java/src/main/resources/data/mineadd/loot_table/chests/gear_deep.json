@@ -36,6 +36,16 @@
 				},
 				{
 					"type": "minecraft:item",
+					"name": "mineadd:slag_plate",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:grave_iron",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
 					"name": "mineadd:arcane_ingot",
 					"weight": 3,
 					"functions": [

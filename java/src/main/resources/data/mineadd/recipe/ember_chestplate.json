@@ -5,13 +5,13 @@
 		"I": {
 			"item": "minecraft:iron_ingot"
 		},
-		"e": {
-			"item": "mineadd:ember_core"
+		"p": {
+			"item": "mineadd:slag_plate"
 		}
 	},
 	"pattern": [
 		"I I",
-		"IeI",
+		"IpI",
 		"III"
 	],
 	"result": {

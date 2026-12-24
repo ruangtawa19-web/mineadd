@@ -49,7 +49,7 @@ public class GearTour implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * 150) {
+		if (++total > 20 * 200) {
 			Mineadd.LOG.error("[item] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
@@ -81,9 +81,9 @@ public class GearTour implements ClientModInitializer {
 			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
 			p.serverLevel().setDayTime(4000);
 		}));
-		Item[] hands = {Gear.STAFF_FROST, Gear.EMBER_GREATSWORD, Gear.UMBRA_SCYTHE};
-		List<List<GearArmorItem>> sets = List.of(Gear.AZURE_SET, Gear.EMBER_SET, Gear.UMBRA_SET);
-		for (int i = 0; i < 3; i++) {
+		Item[] hands = {Gear.STAFF_FROST, Gear.EMBER_GREATSWORD, Gear.UMBRA_SCYTHE, Gear.GRAVE_BLADE};
+		List<List<GearArmorItem>> sets = List.of(Gear.AZURE_SET, Gear.EMBER_SET, Gear.UMBRA_SET, Gear.GRAVE_SET);
+		for (int i = 0; i < sets.size(); i++) {
 			int n = i;
 			add(12, () -> server(mc, p -> dress(p, sets.get(n), hands[n])));
 			for (int side = 0; side < 3; side++) {
@@ -98,11 +98,13 @@ public class GearTour implements ClientModInitializer {
 			server(mc, p -> dress(p, sets.get(0), Gear.AZURE_DAGGER));
 		});
 		// Tiap senjata dari samping, siang lalu malam (bagian yang menyala harus tetap terang)
-		Item[] all = {Gear.AZURE_DAGGER, Gear.THORN_SPEAR, Gear.EMBER_GREATSWORD, Gear.UMBRA_SCYTHE, Gear.WARDEN_HAMMER, Gear.CRYSTAL_BOW, Gear.STAFF_FROST, Gear.STAFF_EMBER, Gear.STAFF_STORM, Gear.STAFF_UMBRA};
+		Item[] all = {Gear.AZURE_DAGGER, Gear.THORN_SPEAR, Gear.EMBER_GREATSWORD, Gear.UMBRA_SCYTHE, Gear.WARDEN_HAMMER, Gear.CRYSTAL_BOW, Gear.STAFF_FROST, Gear.STAFF_EMBER, Gear.STAFF_STORM, Gear.STAFF_UMBRA,
+				Gear.GOBLIN_KNIFE, Gear.MINER_PICK, Gear.CINDER_SPEAR, Gear.ORC_CLEAVER, Gear.GRAVE_BLADE};
 		add(5, () -> server(mc, p -> {
 			for (EquipmentSlot slot : EquipmentSlot.values()) {
 				p.setItemSlot(slot, ItemStack.EMPTY);
 			}
+			p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Gear.MINER_HELMET));
 		}));
 		for (int i = 0; i < all.length * 2; i++) {
 			int n = i % all.length;
@@ -123,6 +125,27 @@ public class GearTour implements ClientModInitializer {
 				add(1, () -> shot(mc, "mata-%02d".formatted(n)));
 			}
 		}
+		// Perisai: diam, lalu menahan, dari depan dan dari mata pemain
+		add(30, () -> server(mc, p -> {
+			p.serverLevel().setDayTime(4000);
+			p.removeAllEffects();
+			dress(p, Gear.GRAVE_SET, Gear.GRAVE_BLADE);
+			p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Gear.GRAVE_SHIELD));
+		}));
+		for (int i = 0; i < 2; i++) {
+			int n = i;
+			add(8, () -> {
+				mc.options.keyUse.setDown(n == 1);
+				look(STAND.add(1.6, 1.5, 2.6), STAND.add(0, 1.05, 0));
+			});
+			add(1, () -> shot(mc, "perisai-" + n + "-a"));
+			add(8, CutsceneCamera::stop);
+			add(1, () -> shot(mc, "perisai-" + n + "-b"));
+		}
+		add(5, () -> {
+			mc.options.keyUse.setDown(false);
+			server(mc, p -> p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY));
+		});
 		// Sihir dan hantaman ke barisan husk
 		add(5, () -> server(mc, p -> {
 			p.serverLevel().setDayTime(13500);
@@ -159,21 +182,23 @@ public class GearTour implements ClientModInitializer {
 		add(4, () -> server(mc, HammerItem::slam));
 		add(3, () -> shot(mc, "sihir-4-a"));
 		add(25, () -> shot(mc, "sihir-4-b"));
-		// Tas: semua ikon sekaligus
-		add(10, () -> {
-			CutsceneCamera.stop();
-			server(mc, p -> {
-				p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Entity::discard);
-				for (int i = 0; i < Gear.all().size() && i < 36; i++) {
-					p.getInventory().setItem(i, new ItemStack(Gear.all().get(i)));
-				}
+		// Tas: semua ikon, 36 sekali buka
+		for (int page = 0; page * 36 < Gear.all().size(); page++) {
+			int from = page * 36;
+			add(10, () -> {
+				CutsceneCamera.stop();
+				mc.setScreen(null);
+				server(mc, p -> {
+					p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Entity::discard);
+					for (int i = 0; i < 36; i++) {
+						p.getInventory().setItem(i, from + i < Gear.all().size() ? new ItemStack(Gear.all().get(from + i)) : ItemStack.EMPTY);
+					}
+				});
 			});
-		});
-		add(15, () -> {
-			mc.setScreen(new InventoryScreen(mc.player));
-		});
-		add(3, () -> mc.getToasts().clear());
-		add(5, () -> shot(mc, "tas"));
+			add(15, () -> mc.setScreen(new InventoryScreen(mc.player)));
+			add(3, () -> mc.getToasts().clear());
+			add(5, () -> shot(mc, "tas-" + from));
+		}
 		add(20, () -> {
 			Mineadd.LOG.info("[item] SEMUA LANGKAH LULUS");
 			mc.stop();

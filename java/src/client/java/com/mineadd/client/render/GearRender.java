@@ -47,6 +47,8 @@ public final class GearRender {
 				user == null || user.getUseItem() != stack ? 0 : (stack.getUseDuration(user) - user.getUseItemRemainingTicks()) / 20f);
 		ItemProperties.register(Gear.CRYSTAL_BOW, ResourceLocation.withDefaultNamespace("pulling"), (stack, level, user, seed) ->
 				user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
+		ItemProperties.register(Gear.GRAVE_SHIELD, ResourceLocation.withDefaultNamespace("blocking"), (stack, level, user, seed) ->
+				user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
 		ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake().register((model, context) -> {
 			// Model utama item hanya punya topLevelId; model tarikan busur hanya punya resourceId
 			ResourceLocation id = context.topLevelId() == null ? context.resourceId() : context.topLevelId().id();

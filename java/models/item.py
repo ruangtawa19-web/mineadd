@@ -31,6 +31,19 @@ FROST = hexes("163048 2b6690 4fa3cc 8fd6ee ccf4fc ffffff")
 CLOTH = hexes("141b36 22305c 34498a 4d69b4 7494d6 a9c4f0")
 LEATHER = hexes("17141c 2a2530 413a48 5d5463 7c7280 a0969f")
 
+# Masakan
+RAW = hexes("4a1420 8c2c3c c4505a e07c7c f2a8a0 ffd8cc")
+COOKED = hexes("2a120c 54281a 7e4024 a65c30 c98246 eeb878")
+CRUST = hexes("3e220c 744414 a86c22 d29a3c ecc268 fbe8a8")
+LEAF = hexes("142810 27501c 40782a 66a43a 98cc58 d0f090")
+CARROT = hexes("5a2208 9a400c d46a16 f4922c ffbe5c ffe6a8")
+
+# Perlengkapan mob: warnanya sama dengan di models/<nama mob>.py
+BRASS = hexes("3a2012 7a4a24 a86e2c c98a34 f6cf6b fff0b4")
+GRAVE = hexes("15131f 2a2740 3b385c 54517c 8582ae bcb9dc")
+SOUL = hexes("2a1260 5a2cc0 7a3df0 a070ff cbaaff f4ecff")
+CARAPACE = hexes("2c080c 5e1218 8f1c22 b83430 e06a4c ffb890")
+
 
 class Art:
 	"""Kanvas piksel. Tiap piksel menyimpan warna, warna garis tepinya, tebalnya, dan apakah menyala."""
@@ -164,6 +177,12 @@ BOW = {"thirdperson_righthand": {"rotation": [-80, 260, -40], "translation": [-1
 	"firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [-.6, 3.2, .6], "scale": [.7] * 3},
 	"ground": {"translation": [0, 3, 0], "scale": [.7] * 3}, "fixed": {"rotation": [0, 180, 0], "scale": [1.1] * 3}, "gui": {"scale": [1] * 3}}
 
+flat = lambda d: {**d, "ground": {"translation": [0, 3, 0], "scale": [.8] * 3}, "fixed": {"rotation": [0, 180, 0], "scale": [1.1] * 3}, "gui": {"scale": [1] * 3}}
+SHIELD = flat({"thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [1, 3, 1], "scale": [1.3] * 3}, "thirdperson_lefthand": {"rotation": [0, 90, 0], "translation": [1, 3, 1], "scale": [1.3] * 3},
+	"firstperson_righthand": {"rotation": [0, 0, 5], "translation": [3, -1, 0], "scale": [.8] * 3}, "firstperson_lefthand": {"rotation": [0, 0, 5], "translation": [3, -1, 0], "scale": [.8] * 3}})
+SHIELD_UP = flat({"thirdperson_righthand": {"rotation": [45, 155, 0], "translation": [-1, 4, 1], "scale": [1.3] * 3}, "thirdperson_lefthand": {"rotation": [45, 155, 0], "translation": [-1, 4, 1], "scale": [1.3] * 3},
+	"firstperson_righthand": {"rotation": [0, 0, 0], "translation": [-1, 2, 0], "scale": [.85] * 3}, "firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [-1, 2, 0], "scale": [.85] * 3}})
+
 # ---- Senjata ----
 
 
@@ -273,6 +292,93 @@ def warden_hammer():
 		x = (s + d) // 2
 		a.put(x, a.n - 1 - (s - x), GHOST, 4, 5.6, True)
 	return a.outline(4), held(14, 1.7, .8)
+
+
+def goblin_knife():
+	a = Art()
+	a.along(5, 17, 1, 1, LEATHER, wrap(3), 2)
+	a.along(2, 5, 2, 2, BRASS, depth=2.6)
+	a.along(17, 21, 5, 5, BRASS, lambda d, s: 5 if d < -2 else 4 if d < 1 else 2, 2.6)
+	# Bilah bengkok, sisi bawahnya bergerigi
+	a.along(21, 50, lambda t: 3 - 3 * t ** 3, lambda t: 5 - 5 * t ** 2 - (int(t * 29) % 6 < 2) * 2, STEEL, lambda d, s: 5 if d <= -2 else 4 if d < 0 else 2 if d < 2 else 3, 1.2)
+	for s, d in ((28, 0), (35, 1), (41, 0)):
+		a.put((s + d) // 2, a.n - 1 - (s - (s + d) // 2), BRASS, 2, 1.4)
+	return a.outline(), held(12, 1.05, .62)
+
+
+def miner_pick():
+	a = Art()
+	a.along(1, 48, 1, 1, WOOD, lambda d, s: (4 if d < 0 else 3 if d == 0 else 2) - (s % 8 == 0), 1.8)
+	a.along(1, 5, 2, 2, BRASS, depth=2.4)
+	# Mata beliung: busur dari kiri atas ke kanan bawah, ujungnya berlapis es biru seperti punya Penambang Tersesat
+	far = lambda x, y, cx, cy: math.hypot(x - cx, y - cy)
+	inside = lambda x, y: far(x, y, 9, 22) <= 20.5 and far(x, y, 6, 25) > 21.4 and x > 3 and y < 28
+	a.region(inside, STEEL, lambda x, y: 5 if far(x, y, 9, 22) > 19.3 else 4 if far(x, y, 9, 22) > 18 else 2, 2.4)
+	a.region(lambda x, y: inside(x, y) and y > 20, AZURE, lambda x, y: 5 if (x + y) % 3 == 0 else 4, 2.6, True)
+	a.along(38, 47, 3, 3, BRASS, lambda d, s: 5 if d < -1 else 4 if d < 1 else 2, 3.6)
+	return a.outline(), held(16, 1.75, .85)
+
+
+def cinder_spear():
+	a = Art()
+	a.along(1, 44, 1, 1, BASALT, lambda d, s: (5 if d < 0 else 4 if d == 0 else 3) - (s % 10 == 0) * 2, 1.6)
+	a.along(12, 24, 1, 1, LEATHER, wrap(3), 2)
+	a.along(1, 4, 2, 2, BONE, depth=2.2)
+	a.along(40, 44, 3, 3, STEEL, lambda d, s: 5 if d < -1 else 3, 2.8)
+	leaf = lambda t: 4.4 * math.sin(math.pi * min(1, .3 + t * .72))
+	a.along(44, 61, leaf, leaf, LAVA, lambda d, s: 5 if d <= -2 else 4 if d < 1 else 3 if d < 3 else 2, 1.4, True)
+	# Pita sobek di pangkal mata tombak
+	for s, d in ((38, 4), (36, 5), (34, 6), (32, 6), (37, 5), (35, 6), (33, 7), (30, 7)):
+		a.put((s + d) // 2, a.n - 1 - (s - (s + d) // 2), BLOOD, 3 if d < 6 else 2, 1)
+	return a.outline(), held(20, 1.9, .88)
+
+
+def orc_cleaver():
+	a = Art()
+	a.along(1, 24, 1, 1, WOOD, wrap(5), 2.4)
+	a.along(1, 5, 2, 2, STEEL, depth=3)
+	# Bilah jagal lebar: punggung lurus, perut melengkung, lubang gantungan di ujung
+	a.along(24, 56, 4, lambda t: 7 + 3 * math.sin(math.pi * min(1, t * .9 + .1)), STEEL, lambda d, s: 2 if d <= -3 else 3 if d < 5 else 4 if d < 8 else 5, 2)
+	a.along(21, 25, 4, 5, LEATHER, lambda d, s: 4 if d < 0 else 2, 3)
+	for x, y in ((24, 9), (25, 9), (24, 10), (25, 10)):
+		a.px.pop((x, y), None)
+	return a.outline(1), held(11, 1.7, .62)
+
+
+def grave_blade():
+	a = Art()
+	a.along(5, 17, 1, 1, WOOD, wrap(4), 2.2)
+	a.along(1, 5, 2, 2, BRASS, depth=3)
+	# Patah miring di ujung; urat jiwa di tengah
+	a.along(19, 58, 4, 4, GRAVE, lambda d, s: 5 if d <= -3 else 4 if d < -1 else 2 if d < 2 else 3, 1.8)
+	for x in range(a.n):
+		for y in range(a.n):
+			s, d = x + a.n - 1 - y, x - (a.n - 1 - y)
+			if s > 50 + (d * 3 % 7) - d:
+				a.px.pop((x, y), None)
+	a.along(23, 47, 1, 0, SOUL, lambda d, s: 5 if s % 7 < 3 else 4, 2.2, True)
+	a.along(16, 20, 8, 8, BRASS, lambda d, s: 5 if d < -4 else 4 if d < 0 else 3 if d < 5 else 2, 3)
+	gem(a, 9, 22, SOUL, 1, 4)
+	return a.outline(1), held(11, 1.6, .7)
+
+
+def grave_shield():
+	"""Peti mati: lebar di bahu, menyempit ke kaki. Diikat dua pita besi, lambang jiwa di tengah."""
+	a = Art()
+	half = lambda y: 5 + (y - 2) * .75 if y < 9 else 10.2 - (y - 9) * .24
+	inside = lambda x, y: 2 <= y <= 30 and abs(x - 15.5) <= half(y)
+	a.region(inside, WOOD, lambda x, y: (4 if x < 12 else 3 if x < 20 else 2) - (x % 5 == 0), 2.4)
+	a.region(lambda x, y: inside(x, y) and (abs(x - 15.5) > half(y) - 2 or y < 4 or y > 28), GRAVE, lambda x, y: 5 if y < 4 or x < 10 and y < 16 else 4 if x < 15 else 2, 3.4)
+	for top in (9, 22):
+		a.region(lambda x, y: inside(x, y) and top <= y < top + 3, GRAVE, lambda x, y: 5 if y == top else 3 if y == top + 1 else 2, 3.8)
+	for x, y in ((9, 10), (22, 10), (10, 23), (21, 23)):
+		a.put(x, y, BRASS, 5, 4.6)
+	a.text(12, 12, ["...45...", "..4554..", ".4.55.4.", ".44554 4", "...55...", "...55...", "..4..4..", "...44..."], {str(i): (SOUL, i, True) for i in range(6)}, 4.2)
+	return a.outline(2), SHIELD
+
+
+def grave_shield_blocking():
+	return grave_shield()[0], SHIELD_UP
 
 
 def crystal_bow(pull):
@@ -395,6 +501,14 @@ MATERIALS = {
 		".54zy3wyz432..", ".544zyyz4322..", "..4434444321..", "...33332221...", ".....2211....."]),
 	"warden_bone": (BONE, GOLD, GHOST, [".........55...", "........5443..", "....55..54433.", "...5443.55433.", "...54435544...", "....334443....", ".....cz33.....", "....deyb......", "...554dcb.....",
 		".5.5443.......", "555443........", "544433........", ".54332........", "..322........."]),
+	"glow_horn": (BONE, AZURE, AZURE, [".............z", "...........zy.", "..........zy5.", ".........zyx..", "........zyx4..", ".......5yx43..", "......54443...", ".....554433...", "...5554443....", "..55444433....", ".54444333.....", ".ded3332......", "..dcedb.......", "...cbb........"]),
+	"ant_carapace": (CARAPACE, CARAPACE, BRASS, ["....5555......", "..55444455....", ".5445544443...", ".54554444433..", "554544z44433..", "54444yx443332.", "5444443344332.", "44443333343322", "3333ab44333322", ".22ab54433322.", "..ab544433322.", "...b54443322..", "....543332....", "......22......"]),
+	"slag_plate": (BASALT, STEEL, LAVA, ["....5555555...", "..55444444443.", ".5444z44443332", ".544zyx4433332", "5444yx44z43322", "544444xzyx3322", "5434443yx43322", "443343344z3322", "44zy33343yx322", ".4yxz33433w22.", ".33xw33333222.", "..3333w33222..", "....2222222..."]),
+	"hound_fang": (BONE, BASALT, LAVA, ["...eddd.......", "..edcdcb......", ".edwzwcba.....", ".dcxyxcba.....", ".cdcxccba.....", "..554443......", "..554443......", "...554433.....", "...554433.....", "....554433....", ".....554433...", "......554433..", "........55432.", "..........553."]),
+	"grave_iron": (GRAVE, BRASS, SOUL, [".55..555555...", "5445544444433.", "54444zz444433.", ".5444yy44333..", ".444zyyx43332.", "5444.yx.443332", "544444x4433332", "54444yx4433322", ".5444y44333322", ".444444433322.", "44edd4443332..", ".4dcc33332222.", "...33322..22..", "....2........."]),
+	"shade_claw": (UMBRA, LEATHER, SOUL, ["..........zz..", "........zzyy..", "......5zyyx...", ".....54yyx....", "....544yx.....", "...5544x3.....", "..5544433.....", "..544433......", ".5544433......", ".544433.......", ".eddcc3.......", "edccbb........", ".dcbb.........", "..bb.........."]),
+	"soul_flame": (BONE, BRASS, SOUL, ["......z.......", ".....zz...z...", "..z..zyz.zy...", "..yzzyyzzyy...", ".zyyyyyyyyyx..", ".zy5555544yx..", ".y555555443x..", ".y5ww55ww43x..", ".xwx555wx43x..", ".x555aa5443w..", "..x5555443w...", "...5a5a4a3....", "...5a5a4a3....", "..............."][:13]),
+	"gargoyle_core": (GRAVE, STEEL, SOUL, ["...ee....dd...", "..eddcccccbb..", ".edc444433cba.", ".dc44zzyx43ca.", "..44zzyyxx33..", ".c4zzyyyxxw3b.", ".c4zyyyyxxw3b.", ".c4yyyyxxww3b.", "..43yxxxww33..", ".dc33xxww33ba.", ".dcb333333bba.", "..cbbbbbbbba..", "...bb....aa..."]),
 	"arcane_ingot": (UMBRA, GOLD, AZURE, ["..............", "..............", "......555555..", ".....5444443..", "....54yyz4432.", "...54wzyx4332.", "..54444443332.", ".555555543322.", ".44444443332..", ".34444443322...",
 		".333333322....", ".3333333222...", ".222222222...."]),
 }
@@ -407,6 +521,20 @@ POTIONS = {
 	"potion_rage": (LAVA, LAVA, ["....bcb.....", "....cdb.....", "....545.....", "5...535...5.", "55.55355.55.", ".555zyx5555.", ".5zzyyxx335.", ".5z5yyx5w35.", "..5yyyxxw5..", "..5yxxxww5..", "...5xwww5...", "....5ww5....", ".....55....."]),
 	"potion_shadow": (GHOST, UMBRA, [".....bcb....", ".....cdb....", ".....545....", "....5335....", "..553335....", ".53zy35.....", "5zyyx5......", "5zyx5.......", "5yyx5.....5.", "5yyxw5...55.", ".5yxxw55535.", "..5xxwww35..", "...555555..."]),
 }
+
+# Huruf masakan: 0-5 daging, a-e mangkuk atau tusuk kayu, A-E roti dan tepung, P-T tulang atau lemak, w-z daun, K-N wortel
+DISHES = {
+	"orc_meat": (RAW, ["......55555...", "....55444445..", "...5444Q44445.", "..54QRR444433.", ".544RSSR44333.", ".54QSTTSQ4333.", ".544RSSRQ4332.", ".5444QRQ44332.", ".TS4444443322.", "TSRS44433322..", "SRQRS333222...", ".QQQQ2222.....", "..PP.........."]),
+	"orc_steak": (COOKED, ["......55555...", "....55441445..", "...5441Q44145.", "..54QRR441433.", ".541RSSR14333.", ".54QSTTSQ4313.", ".514RSSRQ4132.", ".5441QRQ41332.", ".TS4414413322.", "TSRS44133122..", "SRQRS313222...", ".QQQQ2222.....", "..PP.........."]),
+	"orc_skewer": (COOKED, ["...........ed.", "..........dc..", "........555...", ".......54433..", "......zy4432..", ".....zyx332...", "...555xw22....", "..54433w......", "..544332......", ".zy4322.......", "zyx322........", ".xw22.........", ".dc...........", "dc............"]),
+	"orc_stew": (COOKED, ["..............", ".....T...T....", "....T...T.....", ".....S...S....", "..55555555555.", ".5244N55z22MN5", ".523NMLyx445L5", ".d22ML44x4432d", ".cd2233443wdc.", ".bcdddddddddb.", ".bccccccccccb.", "..bccccccccb..", "...bbbbbbbb...", "....aaaaaa...."]),
+	"orc_katsu": (COOKED, ["..............", "....EEEEE.....", "..EEDDEDDEE...", ".EDDCDDDCDDE..", ".DDED5DED5DDC.", "EDCDD5DDD5DCC.", "DDDCD5CDD5DCB.", "CDDDC4DDC4CCB.", ".CCDD3CDD3CB..", "yz.CCBCCCBB.z.", "xyyzxyzyxzyyz.", "RSSSSSSSSSSSR.", ".QRRRRRRRRRQ..", "..PPPPPPPPP..."]),
+	"orc_burger": (COOKED, ["..............", "....EEEEEE....", "..EEDTDDTDEE..", ".EDTDDDTDDDDC.", ".DDDDDDDDDDDC.", ".DDDDDDDDDCCC.", "zyzzyzzyzzyzyx", "wyxwyxxywxyxw.", ".5544454454332", ".4433343343322", "yzzxyzyyzxyyx.", ".DDDDDDDDDDCC.", ".CCCCCCCCCCBB.", "..BBBBBBBBBB.."]),
+	"rabbit_soup": (AZURE, ["..............", "....5.........", ".........5....", "......4.......", "..55555555555.", ".534443N43TS35", ".543zy4ML4SR45", ".d44yx43344y3d", ".cd334433xwdc.", ".bcdddddddddb.", ".bccccccccccb.", "..bccccccccb..", "...bbbbbbbb...", "....aaaaaa...."]),
+	"hero_feast": (COOKED, ["........5555..", ".......5544433", "TS...55444133.", "SRS.5441444332", ".QRS544441332.", "..Q5414443322.", "z..5444133222.", "yzN5443322zyNM", "xyMN43322yxMLL", "wxLM.zyxzywxLK", "eeeeeeeeeeeeee", ".dccccccccccd.", "..cbbbbbbbbc..", "....aaaaaa...."]),
+}
+DISH_KEY = lambda main: {**DIGITS(main), **LETTERS(WOOD), **{c: (pal, i + low, False) for pal, low, cs in ((CRUST, 1, "ABCDE"), (BONE, 1, "PQRST"), (LEAF, 2, "wxyz"), (CARROT, 1, "KLMN"))
+	for i, c in enumerate(cs)}}
 
 # Separuh kiri ikon zirah, 7 kolom; kolom terakhir di tengah
 ARMOR = {
@@ -425,6 +553,13 @@ ARMOR = {
 		"chestplate": [".......", "..55...", ".5543.5", "55443d5", "5443ed4", "443.3ed", "32..43e", "....54d", "...554y", "...543x", "...bccc", "...5443", "..5543.", "..54..."],
 		"leggings": [".......", "..ddddd", "..ccbyb", "..54433", "..54433", "..5dd3.", "..5443.", "..544..", "..5dd..", "..544..", "..543..", "...3..."],
 		"boots": [".......", ".......", ".......", ".......", "..dcc..", "..543..", "..dcc..", "..543..", "..543..", ".5543..", "55443..", "4xx33..", ".2222.."]}),
+	"grave": (GRAVE, BRASS, SOUL, {
+		"helmet": ["5......", "54.....", ".543...", ".543555", "..54444", "..5444d", "..deeee", "..5444d", "..5..zd", "..544.d", "..5444d", "..4433c", "...333c"],
+		"chestplate": ["...5...", ".5554..", "5ddeedd", "54444d5", "4443e44", "443.544", "32..54z", "....54y", "....54z", "...554y", "...5443", "...eddd", "...5433", "..5443."],
+		"leggings": ["..eeddd", "..dccyc", "..55444", ".555443", ".54443.", ".54443.", ".54433.", ".5443..", ".edcb..", ".5443..", ".4433..", "..33..."],
+		"boots": [".......", ".......", ".......", "..edc..", "..554..", "..543..", "..543..", "..543..", ".5543..", ".55443.", "554443.", "544333.", "222222."]}),
+	"miner": (BRASS, STEEL, LAVA, {
+		"helmet": [".......", ".......", "....555", "..55444", ".554444", ".54444e", ".5444ed", "55444dz", "54444ez", "4443.dy", "5555555", "4444433", ".......", "......."][:12]}),
 }
 
 
@@ -446,7 +581,8 @@ def solid(name, made):
 	return model
 
 
-SOLID = {f.__name__: f for f in (azure_dagger, thorn_spear, ember_greatsword, umbra_scythe, warden_hammer, staff_frost, staff_ember, staff_storm, staff_umbra)}
+SOLID = {f.__name__: f for f in (azure_dagger, thorn_spear, ember_greatsword, umbra_scythe, warden_hammer, staff_frost, staff_ember, staff_storm, staff_umbra,
+	goblin_knife, miner_pick, cinder_spear, orc_cleaver, grave_blade, grave_shield, grave_shield_blocking)}
 
 
 def build():
@@ -457,10 +593,14 @@ def build():
 	bow = solid("crystal_bow", crystal_bow(0))
 	bow["overrides"] = [{"predicate": {"pulling": 1, **({"pull": p} if p else {})}, "model": f"mineadd:item/crystal_bow_{i}"} for i, p in ((1, 0), (2, .65), (3, .9))]
 	mesh("crystal_bow", bow)
+	shield = json.loads((ASSETS / "models/item/grave_shield.json").read_text())
+	mesh("grave_shield", {**shield, "overrides": [{"predicate": {"blocking": 1}, "model": "mineadd:item/grave_shield_blocking"}]})
 	for name, (main, second, light, rows) in MATERIALS.items():
 		icon(name, Art(16).text(1, 1, rows, {**DIGITS(main), **LETTERS(second), **LIGHT(light)}))
 	for name, (glass, juice, rows) in POTIONS.items():
 		icon(name, Art(16).text(2, 1, rows, {**DIGITS(FROST), **LETTERS(WOOD), **LIGHT(glass), "e": (juice, 4, False)}))
+	for name, (main, rows) in DISHES.items():
+		icon(name, Art(16).text(1, 1, rows, DISH_KEY(main)))
 	for set_name, (main, second, light, parts) in ARMOR.items():
 		for part, rows in parts.items():
 			icon(f"{set_name}_{part}", Art(16).text(1, 1, rows, {**DIGITS(main), **LETTERS(second), **LIGHT(light)}, mirror=True))
@@ -470,18 +610,40 @@ def build():
 MC = lambda *names: [f"minecraft:{n}" for n in names]
 KEYS = {"I": "minecraft:iron_ingot", "G": "minecraft:gold_ingot", "S": "minecraft:stick", "L": "minecraft:leather", "T": "minecraft:string", "B": "minecraft:blaze_rod",
 	"D": "minecraft:diamond", "W": "minecraft:white_wool", "N": "minecraft:bone_block", "A": "mineadd:arcane_ingot",
-	"z": "mineadd:azure_shard", "v": "mineadd:venom_fang", "c": "mineadd:crystal_heart", "e": "mineadd:ember_core", "u": "mineadd:umbra_essence", "w": "mineadd:warden_bone"}
+	"z": "mineadd:azure_shard", "v": "mineadd:venom_fang", "c": "mineadd:crystal_heart", "e": "mineadd:ember_core", "u": "mineadd:umbra_essence", "w": "mineadd:warden_bone",
+	"C": "minecraft:copper_ingot", "P": "minecraft:dark_oak_planks", "h": "mineadd:glow_horn", "a": "mineadd:ant_carapace", "p": "mineadd:slag_plate", "f": "mineadd:hound_fang",
+	"k": "mineadd:grave_iron", "q": "mineadd:shade_claw", "s": "mineadd:soul_flame", "g": "mineadd:gargoyle_core"}
 SHAPED = {
-	"azure_dagger": [" z", "A "], "thorn_spear": [" vv", " Av", "S  "], "ember_greatsword": [" eA", "eAe", "Se "], "umbra_scythe": ["AAu", " Su", "S  "],
+	"azure_dagger": [" z", "A "], "thorn_spear": [" va", " Av", "S  "], "ember_greatsword": [" eA", "eAe", "Se "], "umbra_scythe": ["AAq", " Su", "S  "],
 	"warden_hammer": ["wNw", "wAw", " S "], "crystal_bow": [" cT", "A T", " cT"],
-	"staff_frost": [" zD", " Az", "S  "], "staff_ember": [" ee", " Ae", "B  "], "staff_storm": ["GcG", " A ", " S "], "staff_umbra": [" uu", " Au", "S  "],
+	"staff_frost": [" zD", " Az", "S  "], "staff_ember": [" ee", " Ae", "B  "], "staff_storm": ["GcG", " A ", " S "], "staff_umbra": [" us", " Au", "S  "],
+	"goblin_knife": [" I", "G "], "miner_pick": ["zII", " SI", "S z"], "cinder_spear": [" ff", " ef", "I  "], "orc_cleaver": ["II", "IA", "S "], "grave_blade": ["  k", " k ", "S  "],
+	"grave_shield": ["kPk", "PgP", " P "], "miner_helmet": ["CCC", "ChC"],
 }
 PIECES = {"helmet": ["###", "# #"], "chestplate": ["# #", "#o#", "###"], "leggings": ["###", "#o#", "# #"], "boots": ["# #", "#o#"]}
-SETS = {"azure": ("W", "z"), "ember": ("I", "e"), "umbra": ("L", "u")}
+SETS = {"azure": ("W", "z"), "ember": ("I", "p"), "umbra": ("L", "u"), "grave": ("I", "k")}
 BREWS = {"potion_blood": MC("glistering_melon_slice", "sweet_berries"), "potion_mana": ["mineadd:azure_shard", *MC("lapis_lazuli")], "potion_stone": MC("obsidian", "iron_ingot"),
 	"potion_rage": ["mineadd:venom_fang", *MC("blaze_powder")], "potion_shadow": ["mineadd:umbra_essence", *MC("fermented_spider_eye")]}
-MOVES = {"dagger": ["azure_dagger"], "spear": ["thorn_spear"], "greatsword": ["ember_greatsword"], "scythe": ["umbra_scythe"], "hammer": ["warden_hammer"], "bow": ["crystal_bow"],
+MOVES = {"dagger": ["azure_dagger", "goblin_knife"], "spear": ["thorn_spear", "cinder_spear"], "greatsword": ["ember_greatsword", "orc_cleaver", "grave_blade"], "scythe": ["umbra_scythe"], "hammer": ["warden_hammer"], "bow": ["crystal_bow"],
 	"staff": ["staff_frost", "staff_ember", "staff_storm", "staff_umbra"]}
+
+
+# Masakan dirakit di meja kerja dari daging yang sudah dimasak: bahan, jumlah hasil
+MEALS = {"orc_skewer": (["mineadd:orc_steak", *MC("stick", "stick")], 2), "orc_stew": (["mineadd:orc_steak", *MC("carrot", "potato", "bowl")], 1),
+	"orc_katsu": (["mineadd:orc_steak", *MC("wheat", "egg")], 1), "orc_burger": (["mineadd:orc_steak", *MC("bread", "kelp")], 1),
+	"rabbit_soup": (["mineadd:azure_shard", *MC("cooked_rabbit", "brown_mushroom", "bowl")], 1),
+	"hero_feast": (["mineadd:orc_steak", *MC("cooked_rabbit", "golden_carrot", "baked_potato", "bowl")], 1)}
+
+
+def cooking():
+	for kind, suffix, ticks in (("smelting", "", 200), ("smoking", "_smoking", 100), ("campfire_cooking", "_campfire", 600)):
+		write(DATA / f"mineadd/recipe/orc_steak{suffix}.json", {"type": f"minecraft:{kind}", "category": "food", "ingredient": {"item": "mineadd:orc_meat"},
+			"result": {"id": "mineadd:orc_steak"}, "experience": .35, "cookingtime": ticks})
+	for name, (parts, count) in MEALS.items():
+		write(DATA / f"mineadd/recipe/{name}.json", {"type": "minecraft:crafting_shapeless", "category": "misc", "ingredients": [{"item": p} for p in parts],
+			"result": {"id": f"mineadd:{name}", "count": count}})
+	write(DATA / "mineadd/advancement/recipes/cooking.json", {"parent": "minecraft:recipes/root", "criteria": {"daging": {"trigger": "minecraft:inventory_changed",
+		"conditions": {"items": [{"items": ["mineadd:orc_meat", "minecraft:rabbit"]}]}}}, "rewards": {"recipes": [f"mineadd:{n}" for n in ("orc_steak", "orc_steak_smoking", "orc_steak_campfire", *MEALS)]}})
 
 
 def recipes():
@@ -517,22 +679,68 @@ def pool(entries, chance=1, rolls=1):
 	return {"rolls": rolls, "entries": entries, **({"conditions": [{"condition": "minecraft:random_chance", "chance": chance}]} if chance < 1 else {})}
 
 
+def part(name, chance=1, low=1, high=1, cook=False):
+	"""Bagian tubuh atau bawaan mob. Looting menambah jumlahnya. cook: matang kalau mobnya mati terbakar."""
+	made = [{"function": "minecraft:enchanted_count_increase", "enchantment": "minecraft:looting", "count": {"type": "minecraft:uniform", "min": 0, "max": 1}}]
+	if high > 1:
+		made.insert(0, {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}})
+	if cook:
+		made.insert(0, {"function": "minecraft:furnace_smelt", "conditions": [{"condition": "minecraft:entity_properties", "entity": "this", "predicate": {"flags": {"is_on_fire": True}}}]})
+	return pool([{**entry(name), "functions": made}], chance)
+
+
+def worn(chance, *names):
+	"""Perlengkapan yang terlihat dipakai mob: paling banyak satu tiap mob, dan selalu sudah aus."""
+	return pool([{**entry(n), "functions": [{"function": "minecraft:set_damage", "damage": {"type": "minecraft:uniform", "min": .15, "max": .7}}]} for n in names], chance)
+
+
+def butcher(name):
+	"""Golok Jagal memberi satu potong daging lebih."""
+	extra = part(name, cook=True)
+	extra["conditions"] = [{"condition": "minecraft:entity_properties", "entity": "attacker", "predicate": {"equipment": {"mainhand": {"items": "mineadd:orc_cleaver"}}}}]
+	return extra
+
+
+# Hanya yang masuk akal dari tubuh dan bawaan tiap mob; lihat models/<nama>.py
+MOBS = {
+	"lost_miner": [part("azure_shard", .4, 1, 2), part("minecraft:raw_iron", .3), part("minecraft:rotten_flesh", .4), worn(.07, "miner_helmet", "miner_pick")],
+	"shard_archer": [part("minecraft:bone", .7, 1, 2), part("minecraft:arrow", .6, 1, 3), part("azure_shard", .3), worn(.015, "crystal_bow")],
+	"horn_rabbit": [part("minecraft:rabbit", .8, cook=True), butcher("minecraft:rabbit"), part("glow_horn", .3), part("minecraft:rabbit_hide", .3)],
+	"cave_goblin": [part("minecraft:gold_nugget", .7, 1, 4), worn(.07, "goblin_knife")],
+	"moss_spider": [part("minecraft:string", .7, 1, 2), part("venom_fang", .35), part("minecraft:brown_mushroom", .3), part("minecraft:moss_block", .2)],
+	"spore_creeper": [part("minecraft:brown_mushroom", .5, 1, 2), part("minecraft:red_mushroom", .3), part("minecraft:gunpowder", .3)],
+	"root_zombie": [part("minecraft:stick", .6, 1, 3), part("minecraft:hanging_roots", .4), part("minecraft:rotten_flesh", .3)],
+	"killer_ant": [part("ant_carapace", .4, 1, 2)],
+	"orc": [part("orc_meat", 1, 1, 3, cook=True), butcher("orc_meat"), part("minecraft:leather", .3), part("minecraft:iron_nugget", .3, 1, 3), worn(.07, "orc_cleaver")],
+	"slag_zombie": [part("slag_plate", .4), part("minecraft:rotten_flesh", .3), part("ember_core", .1)],
+	"cinder_skeleton": [part("minecraft:bone", .6, 1, 2), part("minecraft:coal", .4), part("ember_core", .25), worn(.06, "cinder_spear")],
+	"magma_creeper": [part("ember_core", .35), part("minecraft:basalt", .5, 1, 2), part("minecraft:gunpowder", .4)],
+	"ember_hound": [part("hound_fang", .4), part("minecraft:bone", .4)],
+	"grave_knight": [part("grave_iron", .4), part("minecraft:bone", .6, 1, 2), worn(.12, *(f"grave_{p}" for p in PIECES), "grave_blade", "grave_shield")],
+	"shade_stalker": [part("shade_claw", .35), part("umbra_essence", .3)],
+	"soul_lantern": [part("soul_flame", .35), part("minecraft:iron_nugget", .5, 1, 4), part("minecraft:gold_nugget", .4, 1, 2), part("umbra_essence", .15)],
+	"gargoyle": [part("gargoyle_core", .3), part("minecraft:cobbled_deepslate", .7, 1, 3)],
+}
+
+
 def loot():
-	"""Drop monster per kelompok lantai (dibaca DungeonDrops) dan isi tambahan peti."""
+	"""Bahan bersama per kelompok lantai (dibaca DungeonDrops, hanya untuk monster tanpa tabel sendiri), drop tiap mob, dan isi tambahan peti."""
 	drops = {
-		"azure": [pool([entry("azure_shard", 1, 1, 2)], .35), pool([entry("potion_blood"), entry("potion_mana")], .05), pool([entry("azure_dagger", 2), *(entry(f"azure_{p}") for p in PIECES)], .015)],
-		"verdant": [pool([entry("venom_fang", 1, 1, 2)], .35), pool([entry("potion_blood"), entry("potion_mana"), entry("potion_rage")], .06), pool([entry("thorn_spear", 2), entry("staff_frost")], .015)],
+		"azure": [pool([entry("azure_shard", 1, 1, 2)], .35)],
+		"verdant": [pool([entry("venom_fang", 1, 1, 2)], .35)],
 		"crystal": [pool([entry("crystal_heart")], .1)],
-		"ember": [pool([entry("ember_core", 1, 1, 2)], .3), pool([entry("potion_rage"), entry("potion_stone")], .06), pool([entry("ember_greatsword", 2), entry("staff_ember", 2), *(entry(f"ember_{p}") for p in PIECES)], .015)],
-		"umbra": [pool([entry("umbra_essence", 1, 1, 2)], .3), pool([entry("potion_shadow"), entry("potion_blood")], .06), pool([entry("umbra_scythe", 2), entry("staff_umbra", 2), *(entry(f"umbra_{p}") for p in PIECES)], .015)],
-		"warden": [pool([entry("warden_bone", 1, 3, 5)]), pool([entry("crystal_heart", 1, 1, 2)]), pool([entry("warden_hammer", 3), entry("umbra_scythe"), entry("staff_storm")], .5)],
+		"ember": [pool([entry("ember_core", 1, 1, 2)], .3)],
+		"umbra": [pool([entry("umbra_essence", 1, 1, 2)], .3)],
+		"warden": [pool([entry("warden_bone", 1, 3, 5)]), pool([entry("crystal_heart", 1, 1, 2)]), pool([entry("warden_hammer")], .5)],
 	}
 	for name, pools in drops.items():
 		write(DATA / f"mineadd/loot_table/dungeon/{name}.json", {"type": "minecraft:entity", "pools": pools})
+	for name, pools in MOBS.items():
+		write(DATA / f"mineadd/loot_table/entities/{name}.json", {"type": "minecraft:entity", "random_sequence": f"mineadd:entities/{name}", "pools": pools})
 	chests = {
-		"gear_upper": [pool([entry("azure_shard", 5, 1, 3), entry("venom_fang", 5, 1, 3), entry("arcane_ingot", 3, 1, 2)], 1, 2), pool([entry("potion_blood", 3), entry("potion_mana", 3), entry("potion_stone"), entry("potion_rage")], .6),
+		"gear_upper": [pool([entry("azure_shard", 5, 1, 3), entry("venom_fang", 5, 1, 3), entry("glow_horn", 2), entry("ant_carapace", 2), entry("arcane_ingot", 3, 1, 2)], 1, 2), pool([entry("potion_blood", 3), entry("potion_mana", 3), entry("potion_stone"), entry("potion_rage")], .6),
 			pool([entry("azure_dagger", 3), entry("thorn_spear", 3), entry("staff_frost", 2), *(entry(f"azure_{p}", 2) for p in PIECES)], .2)],
-		"gear_deep": [pool([entry("ember_core", 5, 1, 3), entry("umbra_essence", 5, 1, 3), entry("arcane_ingot", 3, 1, 3), entry("crystal_heart", 3)], 1, 2), pool([entry("potion_blood", 3, 1, 2), entry("potion_mana", 3, 1, 2), entry("potion_shadow"), entry("potion_rage"), entry("potion_stone")], .7),
+		"gear_deep": [pool([entry("ember_core", 5, 1, 3), entry("umbra_essence", 5, 1, 3), entry("slag_plate", 2), entry("grave_iron", 2), entry("arcane_ingot", 3, 1, 3), entry("crystal_heart", 3)], 1, 2), pool([entry("potion_blood", 3, 1, 2), entry("potion_mana", 3, 1, 2), entry("potion_shadow"), entry("potion_rage"), entry("potion_stone")], .7),
 			pool([entry("ember_greatsword", 2), entry("crystal_bow", 3), entry("staff_ember", 2), entry("staff_storm", 2), entry("staff_umbra"), entry("umbra_scythe"), *(entry(f"ember_{p}") for p in PIECES), *(entry(f"umbra_{p}") for p in PIECES)], .25)],
 	}
 	for name, pools in chests.items():
@@ -551,21 +759,22 @@ def tags():
 	def tag(path, names, space="mineadd"):
 		write(DATA / f"{space}/tags/item/{path}.json", {"values": [n if ":" in n else f"mineadd:{n}" for n in names]})
 	tag("materials", MATERIALS)
+	tag("pickaxes", ["miner_pick"], "minecraft")
 	tag("wands", ["wand_beginner", *MOVES["staff"]])
 	for move, names in MOVES.items():
 		tag(f"gerak/{move}", names)
 	for group in ("sword", "sharp_weapon", "fire_aspect", "weapon"):
 		tag(f"enchantable/{group}", melee, "minecraft")
 	tag("enchantable/bow", ["crystal_bow"], "minecraft")
-	tag("enchantable/durability", [*melee, "crystal_bow"], "minecraft")
+	tag("enchantable/durability", [*melee, "crystal_bow", "grave_shield"], "minecraft")
 	tag("enchantable/vanishing", [*melee, "crystal_bow"], "minecraft")
 	for part, name in (("helmet", "head_armor"), ("chestplate", "chest_armor"), ("leggings", "leg_armor"), ("boots", "foot_armor")):
-		tag(name, [f"{s}_{part}" for s in SETS], "minecraft")
+		tag(name, [f"{s}_{part}" for s in SETS] + ["miner_helmet"] * (part == "helmet"), "minecraft")
 
 
 def sheet(out, zoom=8):
 	"""Semua gambar dalam satu lembar untuk diperiksa."""
-	files = [*SOLID, *(f"crystal_bow{s}" for s in ("", "_1", "_3")), *MATERIALS, *POTIONS, *(f"{s}_{p}" for s in ARMOR for p in ARMOR[s][3])]
+	files = [*SOLID, *(f"crystal_bow{s}" for s in ("", "_1", "_3")), *MATERIALS, *POTIONS, *DISHES, *(f"{s}_{p}" for s in ARMOR for p in ARMOR[s][3])]
 	im = Image.new("RGB", (9 * 270, -(-len(files) // 9) * 270), (139, 139, 139))
 	for i, name in enumerate(files):
 		pic = Image.open(ASSETS / f"textures/item/{name}.png")
@@ -578,6 +787,7 @@ if __name__ == "__main__":
 	import sys
 	build()
 	recipes()
+	cooking()
 	loot()
 	tags()
 	if len(sys.argv) > 1:

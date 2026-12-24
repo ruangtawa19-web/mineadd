@@ -29,6 +29,12 @@ public final class GearBalance {
 	public static final double BOW_SPLASH_RADIUS = 3;
 	public static final float BOW_SPLASH_DAMAGE = 5;
 
+	// Senjata bawaan mob: lebih lemah dari yang dirakit, dan jatuhnya sudah aus
+	public static final float KNIFE_DAMAGE = 4, PICK_DAMAGE = 6, CINDER_DAMAGE = 8, CLEAVER_DAMAGE = 10, GRAVE_DAMAGE = 9;
+	public static final float KNIFE_SPEED = 2.4f, PICK_SPEED = 1.1f, CINDER_SPEED = 1.2f, CLEAVER_SPEED = 0.9f, GRAVE_SPEED = 1.3f;
+	public static final float KNIFE_BACKSTAB = 0.75f, CINDER_REACH = 1.5f;
+	public static final int CINDER_BURN = 80, GRAVE_WITHER = 60;
+
 	// Tongkat: mana (penuh = 100), jeda, dan damage
 	public static final double STAFF_RANGE = 24;
 	public static final int FROST_MANA = 15, EMBER_MANA = 20, STORM_MANA = 22, UMBRA_MANA = 15;
@@ -43,6 +49,15 @@ public final class GearBalance {
 	// Bonus satu set lengkap
 	public static final float AZURE_MANA = 4; // per detik, di atas pemulihan biasa
 	public static final float UMBRA_KILL_HEAL = 3;
+
+	/** Sisa nyawa (bagian dari penuh) saat set Ksatria Makam mulai menahan damage. */
+	public static final float GRAVE_STAND = 0.5f;
+
+	// Masakan: lama efek dalam tick, dan mana dari Sup Kelinci Azura
+	public static final int DISH_TIME = 20 * 90, FEAST_TIME = 20 * 180;
+	public static final float SOUP_MANA = 40;
+	/** Peluang mual dan lapar dari daging mentah. */
+	public static final float RAW_RISK = 0.6f;
 
 	// Ramuan
 	public static final int DRINK_TIME = 24, DRINK_COOLDOWN = 200;

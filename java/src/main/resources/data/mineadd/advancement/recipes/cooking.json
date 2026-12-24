@@ -1,0 +1,31 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"daging": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"mineadd:orc_meat",
+							"minecraft:rabbit"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:orc_steak",
+			"mineadd:orc_steak_smoking",
+			"mineadd:orc_steak_campfire",
+			"mineadd:orc_skewer",
+			"mineadd:orc_stew",
+			"mineadd:orc_katsu",
+			"mineadd:orc_burger",
+			"mineadd:rabbit_soup",
+			"mineadd:hero_feast"
+		]
+	}
+}
