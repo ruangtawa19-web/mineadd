@@ -401,7 +401,11 @@ public final class HydraGenerator extends ChunkGenerator {
 
 	/** Titik muncul pemain di lantai ini, koordinat lokal. */
 	static BlockPos arrival(HydraShape shape) {
-		int x = shape.start.getX(), z = shape.start.getZ();
+		return stand(shape, shape.start.getX(), shape.start.getZ());
+	}
+
+	/** Tempat berpijak di kolom ini. */
+	static BlockPos stand(HydraShape shape, int x, int z) {
 		return new BlockPos(x, shape.area(x, z, x, z).column(x, z).floor, z);
 	}
 

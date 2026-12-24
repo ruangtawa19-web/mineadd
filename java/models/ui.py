@@ -227,6 +227,46 @@ def warden_frame():
 	return im
 
 
+def hydra_frame(name, pal):
+	"""256x52 untuk bos kecil Hydra: potretnya (alat/potret.py) di relung batu warna zonanya, bar di celah batu bergerigi. Rongganya sama dengan bar Gravewarden."""
+	im = new(256, 52)
+	for y in range(4, 52):
+		cut = max(0, 5 - (y - 4), y - 47)
+		box(im, cut, y, 48 - 2 * cut, 1, NIGHT[0])
+		if 5 <= y < 51:
+			box(im, 1 + cut, y, 46 - 2 * cut, 1, pal[4] if y < 7 else pal[2])
+		if 7 <= y < 49:
+			box(im, 3 + cut, y, 42 - 2 * cut, 1, NIGHT[1] if y < 40 else NIGHT[2])
+	# Batang batu: punggungnya bergerigi, ujungnya meruncing seperti ekor
+	for x in range(45, 254):
+		thin = max(0, (x - 226) // 3)
+		top, low = 21 + thin, 41 - thin
+		if low > top:
+			box(im, x, top, 1, low - top, NIGHT[0])
+			box(im, x, top + 1, 1, max(0, low - top - 2), pal[2 if (x // 7) % 3 else 1])
+			box(im, x, top + 1, 1, 1, pal[4])
+			box(im, x, low - 2, 1, 1, pal[1])
+	for i, x in enumerate(range(54, 224, 14)):
+		tall = (4, 7, 5, 8)[i % 4]
+		for k in range(tall):
+			w = max(1, 6 - k * 6 // tall)
+			box(im, x - 1 + (6 - w) // 2, 20 - k, w + 2, 1, NIGHT[0])
+			box(im, x + (6 - w) // 2, 21 - k, w, 1, pal[4 if k > tall - 3 else 3])
+	box(im, 49, 25, 174, 12, NIGHT[0])
+	box(im, 50, 26, 172, 10, NIGHT[2])
+	box(im, 50, 26, 172, 2, NIGHT[1])
+	face = Image.open(OUT / f"portrait/{name}.png").convert("RGBA").crop((9, 6, 55, 52))
+	hold = new(256, 52)
+	hold.alpha_composite(face, (1, 3))
+	box(hold, 0, 49, 48, 3, (0, 0, 0, 0))
+	im.alpha_composite(hold)
+	return im
+
+
+# Palet tiap bos: gelap ke terang, warna zonanya
+HYDRA_BOSSES = {"root_warden": (hexes("0f1c28 26384a 38536c 456480 7f9fb8 bcd6e6"), hexes("0c2440 174a80 2f8fe0 5cb4f4 9cdcff e6faff"))}
+
+
 def ornament():
 	"""Garis emas yang menipis ke tepi dengan permata jiwa di tengah."""
 	im = new(200, 9)
@@ -503,6 +543,9 @@ if __name__ == "__main__":
 	save("boss_fill", bar(200, 8, BLOOD))
 	save("boss/gravewarden", warden_frame())
 	save("boss/gravewarden_fill", bar(172, 10, BLOOD))
+	for name, (stone, light) in HYDRA_BOSSES.items():
+		save(f"boss/{name}", hydra_frame(name, stone))
+		save(f"boss/{name}_fill", bar(172, 10, light))
 	save("boss/phase_on", art(GEM, {"X": NIGHT[0], "h": SOUL[4], "m": SOUL[3], "d": SOUL[1]}))
 	save("boss/phase_off", art(GEM, {"X": NIGHT[0], "h": CRYPT[2], "m": NIGHT[3], "d": NIGHT[1]}))
 	save("ornament", ornament())

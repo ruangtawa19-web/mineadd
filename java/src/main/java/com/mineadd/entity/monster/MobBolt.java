@@ -11,13 +11,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Peluru monster gua. Client menggambarnya sebagai kubus berputar biasa; terbang dan kenanya dihitung server. */
-final class MobBolt extends SkillFxEntity {
+public final class MobBolt extends SkillFxEntity {
 	private static final int LIFE = 90;
 
 	private final CaveMob owner;
@@ -45,8 +47,15 @@ final class MobBolt extends SkillFxEntity {
 		return bolt;
 	}
 
+	/** Bongkahan blok yang dilempar dari satu titik. */
+	public static MobBolt hurl(CaveMob owner, Vec3 from, Vec3 velocity, BlockState block, float size, Element element, ParticleOptions trail) {
+		MobBolt bolt = new MobBolt(owner, velocity, element, trail, 0);
+		bolt.appear(Kind.BOULDER, from, Vec3.ZERO, Block.getId(block), size, 1, LIFE);
+		return bolt;
+	}
+
 	/** Melengkung jatuh. */
-	MobBolt falling(double gravity) {
+	public MobBolt falling(double gravity) {
 		this.gravity = gravity;
 		return this;
 	}
@@ -59,7 +68,7 @@ final class MobBolt extends SkillFxEntity {
 	}
 
 	/** Dijalankan saat kena; korbannya null kalau yang kena dinding. */
-	MobBolt then(BiConsumer<ServerLevel, LivingEntity> effect) {
+	public MobBolt then(BiConsumer<ServerLevel, LivingEntity> effect) {
 		this.effect = effect;
 		return this;
 	}

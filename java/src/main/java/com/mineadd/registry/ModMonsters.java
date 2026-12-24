@@ -1,6 +1,8 @@
 package com.mineadd.registry;
 
 import com.mineadd.Mineadd;
+import com.mineadd.entity.boss.HydraBoss;
+import com.mineadd.entity.boss.RootWarden;
 import com.mineadd.entity.monster.AzureMobs;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.EmberMobs;
@@ -14,6 +16,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -49,18 +52,41 @@ public final class ModMonsters {
 	public static final EntityType<UmbraMobs.SoulLantern> SOUL_LANTERN = add("soul_lantern", UmbraMobs.SoulLantern::new, 0.9f, 2.2f, false, 28, 4.5, 0.2, 4, 0x4A4A5C, 0xB98AFF);
 	public static final EntityType<UmbraMobs.Gargoyle> GARGOYLE = add("gargoyle", UmbraMobs.Gargoyle::new, 1.3f, 1.9f, false, 52, 5, 0.23, 10, 0x575069, 0xC890FF);
 
+	/** Bos kecil dungeon Hydra, satu di lantai terakhir tiap zona. HP dan damage masih dikali menurut lantainya. */
+	public static final Map<String, EntityType<? extends HydraBoss>> BOSSES = new LinkedHashMap<>();
+
+	public static final EntityType<RootWarden> ROOT_WARDEN = boss("root_warden", RootWarden::new, 3, 5.4f, 1.35, false, 620, 7, 0.24, 6, 0x59442F, 0x7CCFFF);
+
 	private ModMonsters() {}
+
+	/** scale membesarkan model dan badannya sekaligus. */
+	private static <T extends HydraBoss> EntityType<T> boss(String name, EntityType.EntityFactory<T> factory, float width, float height, double scale, boolean fireproof,
+			double health, double damage, double speed, double armor, int eggBase, int eggSpots) {
+		EntityType<T> type = create(name, factory, width, height, fireproof, attributes(health, damage, speed, armor)
+				.add(Attributes.FOLLOW_RANGE, 48).add(Attributes.STEP_HEIGHT, 1.6).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.SCALE, scale), eggBase, eggSpots);
+		BOSSES.put(name, type);
+		return type;
+	}
 
 	private static <T extends CaveMob> EntityType<T> add(String name, EntityType.EntityFactory<T> factory, float width, float height, boolean fireproof,
 			double health, double damage, double speed, double armor, int eggBase, int eggSpots) {
+		EntityType<T> type = create(name, factory, width, height, fireproof, attributes(health, damage, speed, armor).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.STEP_HEIGHT, 1), eggBase, eggSpots);
+		ALL.put(name, type);
+		return type;
+	}
+
+	private static AttributeSupplier.Builder attributes(double health, double damage, double speed, double armor) {
+		return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage)
+				.add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.FLYING_SPEED, speed).add(Attributes.ARMOR, armor);
+	}
+
+	private static <T extends CaveMob> EntityType<T> create(String name, EntityType.EntityFactory<T> factory, float width, float height, boolean fireproof,
+			AttributeSupplier.Builder attributes, int eggBase, int eggSpots) {
 		EntityType.Builder<T> builder = EntityType.Builder.of(factory, MobCategory.MONSTER).sized(width, height).eyeHeight(height * 0.85f).clientTrackingRange(8);
 		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, Mineadd.id(name), (fireproof ? builder.fireImmune() : builder).build(name));
-		FabricDefaultAttributeRegistry.register(type, Monster.createMonsterAttributes()
-				.add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage).add(Attributes.MOVEMENT_SPEED, speed)
-				.add(Attributes.FLYING_SPEED, speed).add(Attributes.ARMOR, armor).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.STEP_HEIGHT, 1));
+		FabricDefaultAttributeRegistry.register(type, attributes);
 		Item egg = Registry.register(BuiltInRegistries.ITEM, Mineadd.id(name + "_spawn_egg"), new SpawnEggItem(type, eggBase, eggSpots, new Item.Properties()));
 		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(tab -> tab.accept(egg));
-		ALL.put(name, type);
 		return type;
 	}
 

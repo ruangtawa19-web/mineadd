@@ -45,6 +45,8 @@ public final class HydraRun extends SavedData {
 	/** Sejauh ini dari lubang turun, lantai berikutnya mulai dibentuk. */
 	private static final int PREPARE = 70;
 
+	private static final String GUARDS = "guards";
+
 	/** Tenang sebentar sesudah tiba di lantai baru. */
 	private static final int FIRST_BIRTH = 160;
 
@@ -62,6 +64,7 @@ public final class HydraRun extends SavedData {
 	private final Map<UUID, Visit> visits = new HashMap<>();
 	final HydraBirths births = new HydraBirths();
 	final HydraHazards hazards = new HydraHazards();
+	final HydraGuards guards = new HydraGuards(this::setDirty);
 
 	public static HydraRun get(MinecraftServer server) {
 		return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(HydraRun::new, HydraRun::load, null), "mineadd_hydra");
@@ -75,6 +78,7 @@ public final class HydraRun extends SavedData {
 			if (level != null) {
 				get(server).births.tick(level);
 				get(server).hazards.tick(level);
+				get(server).guards.tick(level);
 				List.copyOf(level.players()).forEach(p -> get(server).tick(level, p));
 			}
 		});
@@ -174,7 +178,7 @@ public final class HydraRun extends SavedData {
 			announce(player, floor);
 		}
 		// Lantai aman dan sarang tidak melahirkan monster dan tidak berbahaya
-		if (!HydraFloors.isSafe(floor) && floor != HydraFloors.LAIR) {
+		if (!HydraFloors.isSafe(floor) && floor != HydraFloors.LAIR && !guards.isFighting(level, player, floor)) {
 			hazards.threaten(level, player, floor);
 			if (--v.birth <= 0) {
 				v.birth = Balance.hydraInterval(floor);
@@ -196,7 +200,11 @@ public final class HydraRun extends SavedData {
 	}
 
 	private void arrive(ServerLevel level, ServerPlayer player, int floor) {
-		Vec3 at = Vec3.atBottomCenterOf(HydraFloors.world(floor, HydraGenerator.arrival(HydraFloors.shape(level, floor))));
+		land(level, player, floor, HydraGenerator.arrival(HydraFloors.shape(level, floor)));
+	}
+
+	private void land(ServerLevel level, ServerPlayer player, int floor, BlockPos local) {
+		Vec3 at = Vec3.atBottomCenterOf(HydraFloors.world(floor, local));
 		player.stopRiding();
 		player.setDeltaMovement(Vec3.ZERO);
 		player.resetFallDistance();
@@ -224,12 +232,18 @@ public final class HydraRun extends SavedData {
 		player.clearFire();
 		player.removeAllEffects();
 		Vitals.of(player).protect(Balance.FALL_SAFE);
-		arrive(level, player, Math.max(0, HydraFloors.floorAt(player.getBlockX())));
+		int floor = Math.max(0, HydraFloors.floorAt(player.getBlockX()));
+		if (guards.isFighting(level, player, floor)) {
+			land(level, player, floor, HydraGuards.mouth(HydraFloors.shape(level, floor)));
+		} else {
+			arrive(level, player, floor);
+		}
 		ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.title.fallen"), Component.translatable("mineadd.title.fallen.floor"), 0xF4715C));
 	}
 
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		tag.put(GUARDS, guards.save());
 		visits.forEach((id, v) -> {
 			CompoundTag t = new CompoundTag();
 			t.putString("level", v.level.location().toString());
@@ -244,7 +258,11 @@ public final class HydraRun extends SavedData {
 
 	static HydraRun load(CompoundTag tag, HolderLookup.Provider registries) {
 		HydraRun run = new HydraRun();
+		run.guards.load(tag.getCompound(GUARDS));
 		for (String id : tag.getAllKeys()) {
+			if (id.equals(GUARDS)) {
+				continue;
+			}
 			CompoundTag t = tag.getCompound(id);
 			Visit v = new Visit();
 			v.level = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("level")));

@@ -6,6 +6,7 @@ import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -97,6 +98,36 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 		return gap >= special.min && gap <= special.max;
 	}
 
+	/** Jurus yang dipakai sekarang, null = belum ada yang cocok. Bos memilih dari daftarnya sendiri. */
+	protected Move pickSpecial(LivingEntity target, double gap) {
+		return wantsSpecial(target, gap) ? special : null;
+	}
+
+	/** Jeda sesudah satu jurus, dalam tick. */
+	protected int restAfter(Move done) {
+		return done.rest;
+	}
+
+	/** Nama animasi untuk gerakan ini. */
+	protected String animation(Move of) {
+		return of == attack ? ATTACK : SPECIAL;
+	}
+
+	/** Bos tidak mengejar keluar dari arenanya. */
+	protected boolean mayChase(LivingEntity target) {
+		return true;
+	}
+
+	/** Gerakan yang sedang berjalan, null kalau tidak ada. */
+	protected Move current() {
+		return move;
+	}
+
+	/** Tick ke berapa di gerakan yang sedang berjalan. */
+	protected int tickInMove() {
+		return moveTick;
+	}
+
 	/** Mundur kalau sasaran lebih dekat dari ini. */
 	protected double keepAway() {
 		return 0;
@@ -141,14 +172,14 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 		}
 	}
 
-	private void begin(Move next) {
+	protected void begin(Move next) {
 		move = next;
 		moveTick = 0;
 		getNavigation().stop();
-		if (next == special) {
-			recharge = special.length + special.rest;
+		if (next != attack) {
+			recharge = next.length + restAfter(next);
 		}
-		triggerAnim(ACT, next == attack ? ATTACK : SPECIAL);
+		triggerAnim(ACT, animation(next));
 	}
 
 	public void startAttack() {
@@ -258,9 +289,14 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 			state.getController().setAnimationSpeed(frozen() && !isDeadOrDying() ? 0 : 1);
 			return state.setAndContinue(isDeadOrDying() ? death : state.getLimbSwingAmount() > 0.05f ? walk : idle);
 		}));
-		controllers.add(new AnimationController<>(this, ACT, 2, state -> PlayState.STOP)
-				.triggerableAnim(ATTACK, RawAnimation.begin().thenPlay(ATTACK))
-				.triggerableAnim(SPECIAL, RawAnimation.begin().thenPlay(SPECIAL)));
+		AnimationController<CaveMob> acts = new AnimationController<>(this, ACT, 2, state -> PlayState.STOP);
+		animations().forEach(name -> acts.triggerableAnim(name, RawAnimation.begin().thenPlay(name)));
+		controllers.add(acts);
+	}
+
+	/** Semua gerakan yang bisa dimainkan sekali. */
+	protected Collection<String> animations() {
+		return List.of(ATTACK, SPECIAL);
 	}
 
 	@Override
@@ -335,8 +371,9 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 			boolean clear = getSensing().hasLineOfSight(target);
 			if (clear && pause == 0 && flee == 0) {
 				boolean level = attack.max > 5 || Math.abs(target.getY() - getY()) < 2.2;
-				if (recharge == 0 && wantsSpecial(target, gap)) {
-					begin(special);
+				Move pick = recharge == 0 ? pickSpecial(target, gap) : null;
+				if (pick != null) {
+					begin(pick);
 					return;
 				} else if (level && gap >= attack.min && gap <= attack.max) {
 					begin(attack);
@@ -354,7 +391,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 				}
 			} else if (clear && gap < attack.max * 0.7) {
 				getNavigation().stop();
-			} else if (repath <= 0) {
+			} else if (repath <= 0 && mayChase(target)) {
 				repath = 4 + random.nextInt(6);
 				getNavigation().moveTo(target, 1);
 			}

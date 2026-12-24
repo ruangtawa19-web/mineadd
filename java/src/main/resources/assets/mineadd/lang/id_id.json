@@ -534,5 +534,10 @@
 	"mineadd.boost.swift": "Cepat",
 	"mineadd.boost.swift.desc": "Jeda dikali 0,75, biaya +20%",
 	"mineadd.boost.lasting": "Awet",
-	"mineadd.boost.lasting.desc": "Efek 60% lebih lama, biaya +15%"
+	"mineadd.boost.lasting.desc": "Efek 60% lebih lama, biaya +15%",
+	"entity.mineadd.root_warden": "Penjaga Akar",
+	"item.mineadd.root_warden_spawn_egg": "Telur Spawn Penjaga Akar",
+	"mineadd.hydra.guard.root_warden": "Ia menduduki satu-satunya jalan turun",
+	"mineadd.hydra.guard.fallen": "%s tumbang",
+	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }

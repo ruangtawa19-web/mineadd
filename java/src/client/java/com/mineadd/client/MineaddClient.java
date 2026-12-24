@@ -69,6 +69,7 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.GUARDIAN, context -> new CompanionRenderer<>(context, "guardian"));
 		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
 		ModMonsters.ALL.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		ModMonsters.BOSSES.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.LUMA_LEAVES);

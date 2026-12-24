@@ -25,6 +25,7 @@ public final class BossBarView {
 	private static final int SHAPE_HEIGHT = 52, SHAPE_X = 50, SHAPE_Y = 26, SHAPE_INNER = 172, SHAPE_BAR = 10, SHAKE = 220;
 	/** Bekas pucat menyusut sekian bagian bar per detik. */
 	private static final float DRAIN = 0.18f;
+	private static final float[] HYDRA_PHASE = {Balance.HYDRA_BOSS_RAGE};
 	private static final Map<UUID, Float> TRAIL = new HashMap<>(), SEEN = new HashMap<>();
 	private static final Map<UUID, Long> HIT = new HashMap<>();
 	/** Kapan terakhir digambar. Tanpa bos, render tidak dipanggil sama sekali. */
@@ -97,7 +98,7 @@ public final class BossBarView {
 		if (sinceHit < SHAKE / 2) {
 			g.fill(left, top, left + full, top + SHAPE_BAR, 0x50FFFFFF);
 		}
-		for (float at : Balance.BOSS_PHASE_AT) {
+		for (float at : shape.equals("gravewarden") ? Balance.BOSS_PHASE_AT : HYDRA_PHASE) {
 			int gem = left + Math.round(SHAPE_INNER * at);
 			g.fill(gem, top, gem + 1, top + SHAPE_BAR, 0x90000000);
 			g.blitSprite(Mineadd.id(health > at ? "boss/phase_on" : "boss/phase_off"), gem - 3, top + SHAPE_BAR + 2, 7, 7);

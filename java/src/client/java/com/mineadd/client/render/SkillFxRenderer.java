@@ -5,6 +5,7 @@ import com.mineadd.entity.SkillFxEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
 
 /** Bentuk balok skill dari Studio. Teksturnya putih, warnanya dari skill. */
 public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
@@ -62,6 +64,17 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 	@Override
 	public void render(SkillFxEntity fx, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
 		float age = fx.tickCount + partial;
+		if (fx.kind() == SkillFxEntity.Kind.THORN || fx.kind() == SkillFxEntity.Kind.BOULDER) {
+			pose.pushPose();
+			if (fx.kind() == SkillFxEntity.Kind.THORN) {
+				thorn(fx, age, pose, buffers, light);
+			} else {
+				boulder(fx, age, pose, buffers, light);
+			}
+			pose.popPose();
+			super.render(fx, yaw, partial, pose, buffers, light);
+			return;
+		}
 		int c = fx.color();
 		// Sedikit diputihkan, karena warna gelap hampir tidak terlihat sebagai cahaya.
 		Brush brush = new Brush(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(getTextureLocation(fx))),
@@ -74,9 +87,46 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 			case BEAM -> beam(fx, age, brush);
 			case PILLAR -> pillar(fx, age, brush);
 			case METEOR -> meteor(fx, age, brush);
+			default -> { }
 		}
 		pose.popPose();
 		super.render(fx, yaw, partial, pose, buffers, light);
+	}
+
+	/** Empat balok blok yang makin mengecil ke atas dan sedikit membengkok, miringnya beda tiap duri. */
+	private static void thorn(SkillFxEntity fx, float age, PoseStack pose, MultiBufferSource buffers, int light) {
+		float up = Mth.clamp(age / 3, 0, 1), down = Mth.clamp((fx.life() - age) / 6, 0, 1);
+		float h = fx.length() / 4, w = fx.size() * 2;
+		int seed = fx.getId() * 37;
+		pose.mulPose(Axis.YP.rotationDegrees(Math.floorMod(seed, 360)));
+		pose.translate(0, (up * down - 1) * fx.length() - 0.05f, 0);
+		for (int i = 0; i < 4; i++) {
+			pose.mulPose(Axis.ZP.rotationDegrees(3 + Math.floorMod(seed, 6)));
+			float s = w * (1 - i * 0.24f);
+			block(fx, pose, buffers, light, s, h * 1.08f);
+			pose.translate(0, h, 0);
+		}
+	}
+
+	private static void boulder(SkillFxEntity fx, float age, PoseStack pose, MultiBufferSource buffers, int light) {
+		pose.mulPose(Axis.YP.rotationDegrees(age * 9));
+		pose.mulPose(Axis.XP.rotationDegrees(age * 16));
+		for (int i = 0; i < 3; i++) {
+			float s = fx.size() * (1.5f - i * 0.22f);
+			pose.mulPose(Axis.ZP.rotationDegrees(i * 38));
+			pose.pushPose();
+			pose.translate(0, -s / 2, 0);
+			block(fx, pose, buffers, light, s, s);
+			pose.popPose();
+		}
+	}
+
+	private static void block(SkillFxEntity fx, PoseStack pose, MultiBufferSource buffers, int light, float width, float height) {
+		pose.pushPose();
+		pose.scale(width, height, width);
+		pose.translate(-0.5f, 0, -0.5f);
+		Minecraft.getInstance().getBlockRenderer().renderSingleBlock(Block.stateById(fx.color()), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+		pose.popPose();
 	}
 
 	private static void orb(float size, float age, Brush b) {

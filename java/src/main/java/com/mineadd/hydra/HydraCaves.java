@@ -133,6 +133,12 @@ final class HydraCaves extends HydraShape {
 				to = i;
 			}
 		}
+		if (HydraFloors.isGuarded(floor)) {
+			// Arena bos: ruangan paling lega di lantai ini, selalu kering
+			Room r = rooms[to];
+			arena = (double) size / cells * 0.42;
+			rooms[to] = new Room(r.x, r.y, r.z, arena, 16 + arena * 0.8, r.lobes, 0);
+		}
 		exit = BlockPos.containing(rooms[to].x, rooms[to].y, rooms[to].z);
 		for (int at = to; at != from; ) {
 			Tunnel t = tunnels.get(before[at]);
@@ -253,7 +259,7 @@ final class HydraCaves extends HydraShape {
 		}
 		sum += nearest;
 		level += nearest == 0 ? 0 : nearest * nearestY;
-		c.clear = path > 1.35 && Math.hypot(x - start.getX(), z - start.getZ()) > 12 && Math.hypot(x - exit.getX(), z - exit.getZ()) > 12;
+		c.clear = path > 1.35 && Math.hypot(x - start.getX(), z - start.getZ()) > 12 && Math.hypot(x - exit.getX(), z - exit.getZ()) > Math.max(12, arena * 0.75);
 		if (sum <= 0) {
 			return c;
 		}

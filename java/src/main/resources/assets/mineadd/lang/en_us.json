@@ -534,5 +534,10 @@
 	"mineadd.boost.swift": "Swift",
 	"mineadd.boost.swift.desc": "Cooldown times 0.75, cost +20%",
 	"mineadd.boost.lasting": "Lasting",
-	"mineadd.boost.lasting.desc": "Effects last 60% longer, cost +15%"
+	"mineadd.boost.lasting.desc": "Effects last 60% longer, cost +15%",
+	"entity.mineadd.root_warden": "Root Warden",
+	"item.mineadd.root_warden_spawn_egg": "Root Warden Spawn Egg",
+	"mineadd.hydra.guard.root_warden": "It sits on the only way down",
+	"mineadd.hydra.guard.fallen": "%s has fallen",
+	"mineadd.hydra.guard.open": "The way down is open"
 }

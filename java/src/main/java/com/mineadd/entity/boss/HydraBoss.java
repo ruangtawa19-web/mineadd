@@ -1,0 +1,316 @@
+package com.mineadd.entity.boss;
+
+import com.mineadd.Balance;
+import com.mineadd.entity.BossBars;
+import com.mineadd.entity.monster.CaveMob;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
+import com.mineadd.showcase.Fx;
+import com.mineadd.showcase.Showcase;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Dasar bos kecil dungeon Hydra: muncul dari lantai, dua fase, raungan di antaranya, dan sekantong jurus yang semuanya
+ * keluar sekali sebelum ada yang terulang. Tiap bos hanya menulis jurusnya sendiri. Animasi wajib di modelnya: idle, walk,
+ * attack, roar, emerge, stagger, death, dan satu untuk tiap jurus dengan nama yang sama.
+ */
+public abstract class HydraBoss extends CaveMob {
+	/** Dipanggil tiap tick jurus, mulai dari 0. */
+	protected interface Act {
+		void tick(ServerLevel level, int tick);
+	}
+
+	/**
+	 * phase = fase pertama jurus ini keluar, 0 = tidak pernah dipilih sendiri. hurts = melukai. wide = berlari menyamping saja
+	 * tidak cukup untuk lolos tanpa luka: harus lewat celahnya, melompat, atau menjauh.
+	 */
+	public record Skill(String name, int phase, Move move, boolean hurts, boolean wide, Act act) {}
+
+	private static final String ROAR = "roar", EMERGE = "emerge", STAGGER = "stagger";
+	private static final int ROAR_OPEN = 13, EMERGE_LENGTH = 60, DEATH_LENGTH = 60;
+
+	private final List<Skill> skills = new ArrayList<>(), bag = new ArrayList<>();
+	private final Skill roar, emerge, stagger;
+	private final ServerBossEvent bar;
+	private Skill last, now;
+	private int phase = 1;
+	/** Pusat arena. null = tidak terikat, misalnya dari telur spawn. */
+	private Vec3 home;
+	private double leash;
+
+	protected HydraBoss(EntityType<? extends HydraBoss> type, Level level, Move attack, Voice voice) {
+		super(type, level, attack, new Move(1, 1, 0, 0, 0), voice);
+		bar = new ServerBossEvent(BossBars.name(getDisplayName(), id()), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+		roar = skill(ROAR, 0, 0, 40, 0, 0, this::roar);
+		emerge = skill(EMERGE, 0, 0, EMERGE_LENGTH, 0, 0, this::emerge);
+		stagger = skill(STAGGER, 0, 0, 60, 0, 0, (server, tick) -> { });
+		xpReward = 200;
+		setPersistenceRequired();
+	}
+
+	private String id() {
+		return BuiltInRegistries.ENTITY_TYPE.getKey(getType()).getPath();
+	}
+
+	/** lock = tick saat arahnya dikunci; near dan far = jarak sasaran yang masuk akal. */
+	protected final Skill skill(String name, int phase, int lock, int length, double near, double far, Act act) {
+		return skill(name, phase, lock, length, near, far, true, false, act);
+	}
+
+	protected final Skill skill(String name, int phase, int lock, int length, double near, double far, boolean hurts, boolean wide, Act act) {
+		Skill s = new Skill(name, phase, new Move(lock + 4, length, near, far, 0), hurts, wide, act);
+		skills.add(s);
+		return s;
+	}
+
+	/** Tick ke berapa di gerakan yang sedang berjalan. */
+	public int actTick() {
+		return tickInMove();
+	}
+
+	public List<Skill> skills() {
+		return skills;
+	}
+
+	/** 1 atau 2. */
+	public int phase() {
+		return phase;
+	}
+
+	/** Jurus yang sedang berjalan, null kalau tidak ada. */
+	public Skill skill() {
+		return current() == null || current() == attack ? null : now;
+	}
+
+	/** Mengikat bos ke arenanya dan memulai kemunculannya. Bos yang terikat tidak ikut disimpan; ia bangkit lagi saat arenanya didatangi. */
+	public void awaken(Vec3 center, double radius) {
+		home = center;
+		leash = radius;
+		start(emerge);
+	}
+
+	public void start(Skill skill) {
+		now = last = skill;
+		begin(skill.move);
+	}
+
+	protected void stun() {
+		start(stagger);
+	}
+
+	/** Selama ini semua serangan mentah: sedang muncul atau meraung. */
+	private boolean guarded() {
+		Skill s = skill();
+		return s == emerge || s == roar;
+	}
+
+	@Override
+	protected Move pickSpecial(LivingEntity target, double gap) {
+		for (int round = 0; round < 2; round++) {
+			for (Skill s : bag) {
+				if (s != last && gap >= s.move.min() && gap <= s.move.max()) {
+					bag.remove(s);
+					now = last = s;
+					return s.move;
+				}
+			}
+			bag.clear();
+			skills.stream().filter(s -> s.phase > 0 && s.phase <= phase).forEach(s -> bag.add(random.nextInt(bag.size() + 1), s));
+		}
+		return null;
+	}
+
+	@Override
+	protected int restAfter(Move done) {
+		return phase == 1 ? Balance.HYDRA_BOSS_REST : Balance.HYDRA_BOSS_REST / 2;
+	}
+
+	@Override
+	protected String animation(Move of) {
+		return of == attack ? super.animation(of) : now.name;
+	}
+
+	@Override
+	protected Collection<String> animations() {
+		return Stream.concat(super.animations().stream().limit(1), skills.stream().map(Skill::name)).toList();
+	}
+
+	@Override
+	protected final void special(ServerLevel server, int tick) {
+		now.act.tick(server, tick);
+	}
+
+	@Override
+	protected void customServerAiStep() {
+		bar.setProgress(getHealth() / getMaxHealth());
+		if (phase == 1 && getHealth() <= getMaxHealth() * Balance.HYDRA_BOSS_RAGE && !guarded() && !Showcase.holds(this)) {
+			phase = 2;
+			bag.clear();
+			start(roar);
+		}
+		super.customServerAiStep();
+		if (home != null && current() == null && horizontal(position()) > leash) {
+			getNavigation().moveTo(home.x, home.y, home.z, 1);
+		}
+	}
+
+	@Override
+	protected boolean mayChase(LivingEntity target) {
+		return home == null || horizontal(target.position()) < leash;
+	}
+
+	private double horizontal(Vec3 at) {
+		return at.subtract(home).horizontalDistance();
+	}
+
+	private void roar(ServerLevel server, int tick) {
+		if (tick == 2) {
+			Fx.sound(server, position(), SoundEvents.WARDEN_SONIC_CHARGE, 2, 0.5f);
+		} else if (tick == ROAR_OPEN) {
+			Fx.sound(server, position(), SoundEvents.WARDEN_ROAR, 3, 0.6f);
+			Fx.shake(server, position(), 40, 0.7f, 24);
+			enrage(server);
+			for (LivingEntity e : victims(position(), 9)) {
+				push(e, position(), 1.6);
+			}
+		}
+		if (tick >= ROAR_OPEN && tick < ROAR_OPEN + 16 && (tick - ROAR_OPEN) % 5 == 0) {
+			Fx.shock(server, position(), element(), 9);
+		}
+	}
+
+	private void emerge(ServerLevel server, int tick) {
+		if (tick < 40 && tick % 4 == 0) {
+			Fx.debris(server, position(), 30, getBbWidth() * 0.6);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.4f + tick * 0.005f);
+		}
+		if (tick == 18) {
+			Fx.boom(server, position(), 1);
+			Fx.shock(server, position(), Element.STONE, 6);
+		} else if (tick == 44) {
+			Fx.sound(server, position(), SoundEvents.WARDEN_ROAR, 3, 0.6f);
+			Fx.shake(server, position(), 40, 0.6f, 20);
+			Fx.shock(server, position(), element(), 10);
+		}
+	}
+
+	/** Elemen efek bos ini. */
+	protected abstract Element element();
+
+	/** Yang khas dari bos ini saat masuk fase dua. */
+	protected void enrage(ServerLevel server) {}
+
+	/** Damage yang masuk dikali angka ini, misalnya saat titik lemahnya terbuka. */
+	protected float weakness() {
+		return skill() == stagger ? 2 : 1;
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? super.hurt(source, amount) : !guarded() && super.hurt(source, amount * weakness());
+	}
+
+	/** Titik di depan, setinggi kaki. */
+	protected Vec3 ahead(double distance) {
+		return position().add(forward().scale(distance));
+	}
+
+	/** Tepat di pusat sasaran, atau di depan kalau tidak ada. */
+	protected Vec3 targetSpot(double otherwise) {
+		return getTarget() == null ? ahead(otherwise) : new Vec3(getTarget().getX(), getTarget().onGround() ? getTarget().getY() : Math.min(getTarget().getY(), getY() + 1), getTarget().getZ());
+	}
+
+	/** Damage dan lontaran ke atas untuk semua yang ada di lingkaran ini. */
+	protected void blast(ServerLevel server, Vec3 at, double radius, double factor, double lift) {
+		Fx.shock(server, at, element(), radius);
+		Fx.debris(server, at, (int) (radius * 12), radius * 0.4);
+		Fx.sound(server, at, ModSounds.BOOM, 1.2f, 0.8f);
+		for (LivingEntity e : victims(at, radius)) {
+			if (Math.abs(e.getY() - at.y) < 3 && harm(e, factor)) {
+				e.setDeltaMovement(e.getDeltaMovement().add(0, lift, 0));
+				e.hurtMarked = true;
+			}
+		}
+	}
+
+	@Override
+	public boolean causeFallDamage(float distance, float factor, DamageSource source) {
+		return false;
+	}
+
+	/** Robohnya lebih lama dari satu detik bawaan Minecraft. */
+	@Override
+	protected void tickDeath() {
+		if (++deathTime >= DEATH_LENGTH && !level().isClientSide && !isRemoved()) {
+			level().broadcastEntityEvent(this, (byte) 60);
+			remove(RemovalReason.KILLED);
+		}
+	}
+
+	@Override
+	public boolean shouldBeSaved() {
+		return home == null && super.shouldBeSaved();
+	}
+
+	@Override
+	protected boolean shouldDespawnInPeaceful() {
+		return false;
+	}
+
+	@Override
+	public boolean isPushable() {
+		return false;
+	}
+
+	@Override
+	public boolean canChangeDimensions(Level from, Level to) {
+		return false;
+	}
+
+	@Override
+	public AABB getBoundingBoxForCulling() {
+		return super.getBoundingBoxForCulling().inflate(4);
+	}
+
+	@Override
+	public void startSeenByPlayer(ServerPlayer player) {
+		super.startSeenByPlayer(player);
+		bar.addPlayer(player);
+	}
+
+	@Override
+	public void stopSeenByPlayer(ServerPlayer player) {
+		super.stopSeenByPlayer(player);
+		bar.removePlayer(player);
+	}
+
+	@Override
+	public void setCustomName(Component name) {
+		super.setCustomName(name);
+		bar.setName(BossBars.name(getDisplayName(), id()));
+	}
+
+	@Override
+	public void remove(Entity.RemovalReason reason) {
+		bar.removeAllPlayers();
+		super.remove(reason);
+	}
+}

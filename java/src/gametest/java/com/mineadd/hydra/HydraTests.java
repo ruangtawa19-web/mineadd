@@ -2,8 +2,12 @@ package com.mineadd.hydra;
 
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.registry.ModBlocks;
+import com.mineadd.registry.ModMonsters;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -13,12 +17,17 @@ import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -134,6 +143,161 @@ public class HydraTests implements FabricGameTest {
 			if (floor % 20 == 0 || floor == 98) {
 				Mineadd.LOG.info("[hydra] lantai {}: {} peti", floor + 1, placed);
 			}
+		}
+		helper.succeed();
+	}
+
+	/** Tiap jurus bos harus kena yang diam dan meleset dari yang pergi begitu tandanya muncul. */
+	@GameTestGenerator
+	public Collection<TestFunction> everyBossSkill() {
+		List<TestFunction> tests = new ArrayList<>();
+		ModMonsters.BOSSES.forEach((name, type) -> {
+			for (int i = 0; i < SKILLS; i++) {
+				int index = i;
+				tests.add(new TestFunction("hydra_boss_" + name + "_" + i, "hydra_boss_" + name + "_" + i, EMPTY_STRUCTURE, 400, 0, true, helper -> bossSkill(helper, type, index)));
+			}
+		});
+		return tests;
+	}
+
+	private static final int SKILLS = 8;
+
+	private static void bossSkill(GameTestHelper helper, EntityType<? extends HydraBoss> type, int index) {
+		ServerLevel level = helper.getLevel();
+		BlockPos center = helper.absolutePos(new BlockPos(0, 40, 0));
+		HydraBoss boss = type.create(level);
+		List<HydraBoss.Skill> skills = boss.skills().stream().filter(s -> s.phase() > 0 && s.hurts()).toList();
+		if (index >= skills.size()) {
+			helper.succeed();
+			return;
+		}
+		HydraBoss.Skill skill = skills.get(index);
+		List<BlockPos> slab = BlockPos.betweenClosedStream(center.offset(-22, -1, -22), center.offset(22, -1, 22)).map(BlockPos::immutable).toList();
+		slab.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
+		boss.setPersistenceRequired();
+		Vec3 at = Vec3.atBottomCenterOf(center);
+		boss.moveTo(at.x, at.y, at.z, 0, 0);
+		level.addFreshEntity(boss);
+		double far = Mth.clamp(9, skill.move().min() + 1, skill.move().max() - 1) + boss.getBbWidth() / 2;
+		Mob pig = EntityType.PIG.create(level);
+		pig.setNoAi(true);
+		pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		pig.setHealth(1000);
+		pig.moveTo(at.x, at.y, at.z + far, 180, 0);
+		level.addFreshEntity(pig);
+		int length = skill.move().length() + 30;
+		helper.startSequence()
+				.thenExecute(() -> {
+					boss.setTarget(pig);
+					boss.start(skill);
+				})
+				.thenExecuteFor(length, () -> {
+					// Hanya jurus ini yang diuji, bukan pukulan sesudahnya
+					if (boss.skill() == null) {
+						boss.setNoAi(true);
+					}
+				})
+				.thenExecute(() -> {
+					helper.assertTrue(pig.getHealth() < 1000, type.toShortString() + "." + skill.name() + " tidak mengenai yang diam sejauh " + far);
+					float lost = 1000 - pig.getHealth();
+					helper.assertTrue(lost < 60, type.toShortString() + "." + skill.name() + " terlalu sakit: " + lost);
+					Mineadd.LOG.info("[hydra] {}.{} melukai {}", type.toShortString(), skill.name(), lost);
+					slab.forEach(p -> helper.assertTrue(level.getBlockState(p).is(Blocks.STONE), "lantai arena rusak di " + p));
+					pig.setHealth(1000);
+					pig.moveTo(at.x, at.y, at.z + far, 180, 0);
+					pig.setDeltaMovement(Vec3.ZERO);
+					boss.moveTo(at.x, at.y, at.z, 0, 0);
+					boss.setNoAi(false);
+					boss.setTarget(pig);
+					boss.start(skill);
+				})
+				.thenExecuteFor(length, () -> {
+					if (boss.skill() == null) {
+						boss.setNoAi(true);
+					} else {
+						// Berlari serong secepat pemain, mulai seperempat detik sesudah tandanya terlihat
+						if (boss.actTick() > skill.move().hit() + 1) {
+							pig.setPos(pig.getX() + 0.2, at.y, pig.getZ() + 0.2);
+						}
+					}
+				})
+				.thenExecute(() -> {
+					helper.assertTrue(pig.getHealth() > 1000 - 60 && (skill.wide() || pig.getHealth() == 1000), type.toShortString() + "." + skill.name() + " tetap mengenai yang berlari: " + (1000 - pig.getHealth()));
+					boss.discard();
+					pig.discard();
+					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+				})
+				.thenSucceed();
+	}
+
+	/** Setengah nyawa: meraung, kebal selama itu, lalu jurus fase dua ikut dipakai. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_boss_phase", timeoutTicks = 200)
+	public void bossesRageAtHalf(GameTestHelper helper) {
+		List<HydraBoss> all = new ArrayList<>();
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		ModMonsters.BOSSES.values().forEach(type -> {
+			HydraBoss boss = type.create(helper.getLevel());
+			boss.setNoGravity(true);
+			boss.moveTo(at.getX() + all.size() * 8, at.getY(), at.getZ());
+			helper.getLevel().addFreshEntity(boss);
+			boss.setHealth(boss.getMaxHealth() * 0.45f);
+			all.add(boss);
+		});
+		helper.runAfterDelay(5, () -> all.forEach(b -> {
+			helper.assertTrue(b.phase() == 2 && b.skill() != null && b.skill().name().equals("roar"), b.getType() + " tidak meraung di setengah nyawa");
+			float before = b.getHealth();
+			b.hurt(b.damageSources().generic(), 50);
+			helper.assertTrue(b.getHealth() == before, b.getType() + " terluka saat meraung");
+		}));
+		helper.runAfterDelay(60, () -> {
+			all.forEach(b -> {
+				float before = b.getHealth();
+				b.hurt(b.damageSources().generic(), 50);
+				helper.assertTrue(b.getHealth() < before, b.getType() + " masih kebal sesudah meraung");
+				b.discard();
+			});
+			helper.succeed();
+		});
+	}
+
+	/** Arena bos lega dan rata, lubangnya tertutup rapat, dan yang tumbang bangkit di luar arena. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_arena", timeoutTicks = 1200)
+	public void arenasAreReady(GameTestHelper helper) {
+		for (int i = 0; i < 27; i++) {
+			int floor = i % 9 * 10 + 9;
+			HydraShape shape = HydraShape.of(i / 9 * 977 + 3, floor);
+			String where = "lantai " + (floor + 1) + " denah " + i / 9;
+			int cx = shape.exit.getX(), cz = shape.exit.getZ(), r = (int) (shape.arena * 0.65), closed = 0, all = 0;
+			helper.assertTrue(shape.arena > 24, where + " arenanya hanya " + shape.arena);
+			BlockState[] blocks = null;
+			Map<Long, BlockState[]> chunks = new HashMap<>();
+			for (int x = cx - r; x <= cx + r; x++) {
+				for (int z = cz - r; z <= cz + r; z++) {
+					int bx = Math.floorDiv(x, 16) * 16, bz = Math.floorDiv(z, 16) * 16;
+					blocks = chunks.computeIfAbsent(key(bx, bz), k -> new HydraGenerator.Painter(shape, bx, bz).paint());
+					HydraShape.Column c = shape.area(x, z, x, z).column(x, z);
+					if (Math.hypot(x - cx, z - cz) < r && !c.hole) {
+						all++;
+						for (int y = c.floor; c.floor > 0 && y < c.floor + 6; y++) {
+							if (!blocks[y << 8 | (z & 15) << 4 | x & 15].isAir()) {
+								closed++;
+								break;
+							}
+						}
+						closed += c.floor <= 0 ? 1 : 0;
+					}
+				}
+			}
+			helper.assertTrue(closed < all * 0.06, where + " arenanya terhalang " + closed + " dari " + all);
+			Set<Long> covered = new HashSet<>();
+			HydraGuards.lid(shape, floor, (p, state) -> covered.add(key(p.getX() - HydraFloors.centerX(floor), p.getZ())));
+			for (int x = cx - 12; x <= cx + 12; x++) {
+				for (int z = cz - 12; z <= cz + 12; z++) {
+					helper.assertTrue(!shape.area(x, z, x, z).column(x, z).hole || covered.contains(key(x, z)), where + " lubangnya bocor di " + x + " " + z);
+				}
+			}
+			BlockPos mouth = HydraGuards.mouth(shape);
+			helper.assertTrue(mouth.getY() > 0 && Math.hypot(mouth.getX() - cx, mouth.getZ() - cz) > shape.arena, where + " titik bangkitnya di dalam arena");
 		}
 		helper.succeed();
 	}

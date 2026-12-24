@@ -257,6 +257,13 @@ public final class Balance {
 	/** Monster hidup paling banyak di seluruh dungeon, dan jarak dari semua pemain sampai ia kembali menjadi batu. */
 	public static final int HYDRA_ALIVE = 60, HYDRA_FORGET = 72;
 
+	/** Bos kecil Hydra: jeda antar jurus di fase satu dalam tick, sisa nyawa saat fase dua mulai, tambahan nyawa untuk tiap pemain sesudah yang pertama. */
+	public static final int HYDRA_BOSS_REST = 46;
+	public static final float HYDRA_BOSS_RAGE = 0.5f;
+	public static final double HYDRA_BOSS_CROWD = 0.6;
+	/** Bos bangkit lagi sesudah satu jam bermain, dan kembali tidur kalau arenanya kosong selama ini, dalam tick. */
+	public static final int HYDRA_BOSS_RETURN = 72000, HYDRA_BOSS_SLEEP = 200;
+
 	/** Bahaya zona: damage dasar sebelum dikali HYDRA_DAMAGE, jari-jari, lama tandanya terlihat, dan jedanya dalam tick. */
 	public static final double HYDRA_STRIKE = 5, HYDRA_STRIKE_RADIUS = 2.4;
 	public static final int HYDRA_WARNING = 30, HYDRA_STRIKE_EVERY = 200;

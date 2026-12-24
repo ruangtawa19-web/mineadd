@@ -9,6 +9,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -27,7 +29,11 @@ public class SkillFxEntity extends Entity {
 		/** Tiang yang tumbuh dari tanah setinggi length. */
 		PILLAR,
 		/** Batu yang jatuh dari ketinggian length dan mendarat tepat di akhir umurnya. */
-		METEOR
+		METEOR,
+		/** Duri dari blok sungguhan yang menyembul dari tanah setinggi length; color = nomor bloknya. */
+		THORN,
+		/** Bongkahan blok yang berputar, dipindahkan server tiap tick; color = nomor bloknya. */
+		BOULDER
 	}
 
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(SkillFxEntity.class, EntityDataSerializers.INT);
@@ -50,6 +56,11 @@ public class SkillFxEntity extends Entity {
 	public static SkillFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, Vec3 facing, int color, float size,
 			float length, int life) {
 		return new SkillFxEntity(ModEntities.SKILL_FX, level).appear(kind, pos, facing, color, size, length, life);
+	}
+
+	/** Duri dari blok zona, dipakai jurus bos. */
+	public static void thorn(ServerLevel level, BlockState block, Vec3 at, float width, float height, int life) {
+		spawn(level, Kind.THORN, at, Block.getId(block), width, height, life);
 	}
 
 	/** Mengisi bentuknya lalu memunculkannya; dipakai juga oleh turunan yang menambah tingkah di server. */
