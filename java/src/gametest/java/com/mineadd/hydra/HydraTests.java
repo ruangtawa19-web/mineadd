@@ -3,6 +3,7 @@ package com.mineadd.hydra;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.EmberKing;
+import com.mineadd.entity.boss.FacelessShade;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.boss.SpiderQueen;
 import com.mineadd.entity.boss.SporeQueen;
@@ -17,7 +18,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -312,6 +312,75 @@ public class HydraTests implements FabricGameTest {
 				.thenSucceed();
 	}
 
+	/** Tatapan Bayangan Tanpa Wajah hanya melukai yang menatapnya, dan sesudahnya ia terbuka. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_gaze", timeoutTicks = 200)
+	public void gazeSparesWhoLooksAway(GameTestHelper helper) {
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		FacelessShade shade = shade(helper, at);
+		List<Player> players = new ArrayList<>();
+		for (float yaw : new float[] {180, 0}) {
+			Player p = helper.makeMockPlayer(GameType.SURVIVAL);
+			p.setNoGravity(true);
+			p.moveTo(at.getX(), at.getY(), at.getZ() + 8, yaw, 0);
+			helper.getLevel().addFreshEntity(p);
+			players.add(p);
+		}
+		act(shade, "gaze");
+		helper.startSequence()
+				.thenExecuteAfter(60, () -> {
+					helper.assertTrue(players.get(0).getHealth() < 20, "yang menatap tidak terluka");
+					helper.assertTrue(players.get(1).getHealth() == 20, "yang berpaling ikut terluka");
+				})
+				.thenExecuteAfter(15, () -> {
+					shade.hurt(shade.damageSources().generic(), 50);
+					helper.assertTrue(shade.getMaxHealth() - shade.getHealth() > 60, "tidak padam: " + (shade.getMaxHealth() - shade.getHealth()));
+					shade.discard();
+					players.forEach(Entity::discard);
+				})
+				.thenSucceed();
+	}
+
+	/** Gema pecah sekali pukul, dan memukul yang asli membubarkan semuanya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_mirror", timeoutTicks = 200)
+	public void strikingTheTrueShadeScattersItsEchoes(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		// Ia berpindah ke lingkaran di sekitar sasarannya, jadi chunk sekelilingnya harus aktif juga
+		List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(at), 1).toList();
+		chunks.forEach(c -> level.setChunkForced(c.x, c.z, true));
+		FacelessShade shade = shade(helper, at);
+		List<FacelessShade> echoes = new ArrayList<>();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenExecute(() -> act(shade, "mirror"))
+				.thenExecuteAfter(16, () -> {
+					echoes.addAll(shade.echoes());
+					helper.assertTrue(echoes.size() == 4, "gema: " + echoes.size());
+					echoes.get(0).hurt(shade.damageSources().generic(), 1);
+					helper.assertTrue(echoes.get(0).isRemoved() && !echoes.get(1).isRemoved(), "gema tidak pecah satu per satu");
+					shade.hurt(shade.damageSources().generic(), 200);
+				})
+				.thenExecuteAfter(4, () -> {
+					helper.assertTrue(echoes.stream().allMatch(Entity::isRemoved), "gemanya masih ada");
+					helper.assertTrue(shade.skill() != null && shade.skill().name().equals("stagger"), "tidak terhuyung");
+					shade.discard();
+					chunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
+				})
+				.thenSucceed();
+	}
+
+	private static FacelessShade shade(GameTestHelper helper, BlockPos at) {
+		FacelessShade shade = ModMonsters.FACELESS_SHADE.create(helper.getLevel());
+		shade.setNoGravity(true);
+		shade.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+		helper.getLevel().addFreshEntity(shade);
+		return shade;
+	}
+
+	private static void act(HydraBoss boss, String name) {
+		boss.start(boss.skills().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow());
+	}
+
 	/** Pengawal Raja Bara ikut padam bersamanya, dan ia terbuka saat mendingin sesudah tanurnya meledak. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_ember", timeoutTicks = 300)
 	public void kingCoolsAndHisCourtFalls(GameTestHelper helper) {
@@ -320,12 +389,11 @@ public class HydraTests implements FabricGameTest {
 		king.setNoGravity(true);
 		king.moveTo(at.getX(), at.getY(), at.getZ());
 		helper.getLevel().addFreshEntity(king);
-		Consumer<String> act = name -> king.start(king.skills().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow());
-		act.accept("court");
+		act(king, "court");
 		helper.startSequence()
 				.thenExecuteAfter(24, () -> {
 					helper.assertTrue(king.hounds().size() == 3, "pengawal: " + king.hounds().size());
-					act.accept("kiln");
+					act(king, "kiln");
 				})
 				.thenExecuteAfter(80, () -> {
 					king.hurt(king.damageSources().generic(), 50);

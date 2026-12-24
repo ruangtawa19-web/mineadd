@@ -223,6 +223,11 @@ public abstract class HydraBoss extends CaveMob {
 		}
 	}
 
+	/** Hanya bayangan dari bos yang asli: tanpa bar, tidak disimpan. */
+	protected boolean isEcho() {
+		return false;
+	}
+
 	/** Elemen efek bos ini. */
 	protected abstract Element element();
 
@@ -341,7 +346,7 @@ public abstract class HydraBoss extends CaveMob {
 
 	@Override
 	public boolean shouldBeSaved() {
-		return home == null && super.shouldBeSaved();
+		return home == null && !isEcho() && super.shouldBeSaved();
 	}
 
 	@Override
@@ -367,7 +372,9 @@ public abstract class HydraBoss extends CaveMob {
 	@Override
 	public void startSeenByPlayer(ServerPlayer player) {
 		super.startSeenByPlayer(player);
-		bar.addPlayer(player);
+		if (!isEcho()) {
+			bar.addPlayer(player);
+		}
 	}
 
 	@Override

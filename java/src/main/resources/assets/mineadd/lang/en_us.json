@@ -559,6 +559,10 @@
 	"entity.mineadd.ember_king": "Ember King",
 	"item.mineadd.ember_king_spawn_egg": "Ember King Spawn Egg",
 	"mineadd.hydra.guard.ember_king": "His throne still burns",
+	"entity.mineadd.faceless_shade": "Faceless Shade",
+	"item.mineadd.faceless_shade_spawn_egg": "Faceless Shade Spawn Egg",
+	"mineadd.hydra.guard.faceless_shade": "Do not meet its gaze",
+	"mineadd.hydra.gaze": "Look away, do not meet its gaze!",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"
 }

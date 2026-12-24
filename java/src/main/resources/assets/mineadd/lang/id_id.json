@@ -559,6 +559,10 @@
 	"entity.mineadd.ember_king": "Raja Bara",
 	"item.mineadd.ember_king_spawn_egg": "Telur Spawn Raja Bara",
 	"mineadd.hydra.guard.ember_king": "Takhtanya masih menyala",
+	"entity.mineadd.faceless_shade": "Bayangan Tanpa Wajah",
+	"item.mineadd.faceless_shade_spawn_egg": "Telur Spawn Bayangan Tanpa Wajah",
+	"mineadd.hydra.guard.faceless_shade": "Jangan balas tatapannya",
+	"mineadd.hydra.gaze": "Berpaling, jangan menatapnya!",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }

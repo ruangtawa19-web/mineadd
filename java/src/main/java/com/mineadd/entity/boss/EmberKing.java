@@ -117,18 +117,17 @@ public class EmberKing extends HydraBoss {
 			from = position();
 			Vec3 side = spot.yRot((float) Math.PI / 2);
 			rows.clear();
-			int gap = random.nextInt(COLUMNS);
+			int[] gaps = gaps((int) Math.round((targetSpot(8).subtract(from).horizontalDistance() - 3) / ROW_STEP));
 			for (int row = 0; row < ROWS; row++) {
 				List<Vec3> columns = new ArrayList<>();
 				Vec3 middle = from.add(spot.scale(3 + row * ROW_STEP));
 				for (int c = 0; c < COLUMNS; c++) {
-					if (c != gap) {
+					if (c != gaps[row]) {
 						columns.add(middle.add(side.scale((c - COLUMNS / 2) * COLUMN_STEP)));
 					}
 				}
 				rows.add(columns);
 				columns.forEach(at -> warn(server, at, COLUMN_RADIUS, RISE - 6, SIGN));
-				gap = Mth.clamp(gap + (random.nextBoolean() ? 1 : -1), 0, COLUMNS - 1);
 			}
 			playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 4, 0.5f);
 		} else if (tick == RISE) {
@@ -151,6 +150,18 @@ public class EmberKing extends HydraBoss {
 			}
 		}
 		Fx.sound(server, from.add(spot.scale(3 + row * ROW_STEP)), SoundEvents.NOTE_BLOCK_BASS.value(), 3, 0.5f + row * 0.12f);
+	}
+
+	/** Lajur kosong tiap baris. Di baris tempat sasaran berdiri celahnya tidak pernah lurus di depannya, jadi diam saja tidak selamat. */
+	private int[] gaps(int near) {
+		int[] gaps = new int[ROWS];
+		do {
+			gaps[0] = random.nextInt(COLUMNS);
+			for (int i = 1; i < ROWS; i++) {
+				gaps[i] = Mth.clamp(gaps[i - 1] + (random.nextBoolean() ? 1 : -1), 0, COLUMNS - 1);
+			}
+		} while (gaps[Mth.clamp(near, 0, ROWS - 1)] == COLUMNS / 2);
+		return gaps;
 	}
 
 	/** Tiga genggam bara dari perutnya sendiri; tempat jatuhnya tetap panas beberapa detik. */

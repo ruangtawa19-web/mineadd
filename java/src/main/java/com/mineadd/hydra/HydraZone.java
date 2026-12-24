@@ -31,7 +31,7 @@ enum HydraZone {
 	EMBER(0xFF8C28, new CaveMood(0x3A150A, 14, 140), ModBlocks.EMBER_ROCK, ModBlocks.EMBER_CRACKED, ModBlocks.EMBER_FLOOR, ModBlocks.EMBER_GLOW, ModBlocks.EMBER_SPIKE, Blocks.LAVA, 0.85, false,
 			List.of(ModMonsters.SLAG_ZOMBIE, ModMonsters.CINDER_SKELETON, ModMonsters.MAGMA_CREEPER, ModMonsters.EMBER_HOUND), List.of(Strike.ERUPTION), ModMonsters.EMBER_KING),
 	UMBRA(0x6EF0DC, new CaveMood(0x0B0814, 4, 80), ModBlocks.UMBRA_ROCK, ModBlocks.UMBRA_CRACKED, ModBlocks.UMBRA_FLOOR, ModBlocks.UMBRA_GLOW, ModBlocks.UMBRA_SPIKE, null, 0, false,
-			List.of(ModMonsters.GRAVE_KNIGHT, ModMonsters.SHADE_STALKER, ModMonsters.SOUL_LANTERN, ModMonsters.GARGOYLE), List.of(), null),
+			List.of(ModMonsters.GRAVE_KNIGHT, ModMonsters.SHADE_STALKER, ModMonsters.SOUL_LANTERN, ModMonsters.GARGOYLE), List.of(), ModMonsters.FACELESS_SHADE),
 	SCALES(0xDC5AFF, new CaveMood(0x1F0C2C, 16, 150), ModBlocks.HYDRA_ROCK, ModBlocks.HYDRA_CRACKED, ModBlocks.HYDRA_FLOOR, ModBlocks.HYDRA_GLOW, ModBlocks.HYDRA_SPIKE, null, 0, false,
 			List.of(ModMonsters.GRAVE_KNIGHT, ModMonsters.SHADE_STALKER, ModMonsters.EMBER_HOUND, ModMonsters.KILLER_ANT, ModMonsters.GARGOYLE), List.of(Strike.values()), null);
 
