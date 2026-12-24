@@ -8,6 +8,7 @@ import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.PixelParticle;
 import com.mineadd.client.render.CompanionRenderer;
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.render.LioShadowRenderer;
 import com.mineadd.client.render.SkillFxRenderer;
@@ -70,6 +71,7 @@ public final class MineaddClient implements ClientModInitializer {
 		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
+		GearRender.register();
 		PixelParticle.registerAll();
 		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
 

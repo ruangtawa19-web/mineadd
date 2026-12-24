@@ -58,6 +58,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=gua"
 			runDir "build/autopilot-gua"
 		}
+		// Memotret semua senjata, zirah, dan sihir tongkat: java/models/alat/item.sh
+		autopilotItem {
+			client()
+			name "Autopilot Item"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=item"
+			runDir "build/autopilot-item"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()

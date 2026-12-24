@@ -1,0 +1,93 @@
+{
+	"type": "minecraft:entity",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_core",
+					"weight": 1,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 2
+							}
+						}
+					]
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.3
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_rage",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_stone",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.06
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_greatsword",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:staff_ember",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_helmet",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_chestplate",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_leggings",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_boots",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.015
+				}
+			]
+		}
+	]
+}

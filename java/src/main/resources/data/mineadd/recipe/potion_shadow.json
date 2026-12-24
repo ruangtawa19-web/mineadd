@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "minecraft:glass_bottle"
+		},
+		{
+			"item": "minecraft:glass_bottle"
+		},
+		{
+			"item": "mineadd:umbra_essence"
+		},
+		{
+			"item": "minecraft:fermented_spider_eye"
+		}
+	],
+	"result": {
+		"id": "mineadd:potion_shadow",
+		"count": 2
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"u": {
+			"item": "mineadd:umbra_essence"
+		}
+	},
+	"pattern": [
+		"AAu",
+		" Su",
+		"S  "
+	],
+	"result": {
+		"id": "mineadd:umbra_scythe",
+		"count": 1
+	}
+}
