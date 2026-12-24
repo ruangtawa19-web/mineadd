@@ -2,6 +2,7 @@ package com.mineadd.hydra;
 
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.entity.boss.EmberKing;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.boss.SpiderQueen;
 import com.mineadd.entity.boss.SporeQueen;
@@ -16,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -307,6 +309,30 @@ public class HydraTests implements FabricGameTest {
 					queen.discard();
 					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
+				.thenSucceed();
+	}
+
+	/** Pengawal Raja Bara ikut padam bersamanya, dan ia terbuka saat mendingin sesudah tanurnya meledak. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_ember", timeoutTicks = 300)
+	public void kingCoolsAndHisCourtFalls(GameTestHelper helper) {
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		EmberKing king = ModMonsters.EMBER_KING.create(helper.getLevel());
+		king.setNoGravity(true);
+		king.moveTo(at.getX(), at.getY(), at.getZ());
+		helper.getLevel().addFreshEntity(king);
+		Consumer<String> act = name -> king.start(king.skills().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow());
+		act.accept("court");
+		helper.startSequence()
+				.thenExecuteAfter(24, () -> {
+					helper.assertTrue(king.hounds().size() == 3, "pengawal: " + king.hounds().size());
+					act.accept("kiln");
+				})
+				.thenExecuteAfter(80, () -> {
+					king.hurt(king.damageSources().generic(), 50);
+					helper.assertTrue(king.getMaxHealth() - king.getHealth() > 60, "tidak mendingin: " + (king.getMaxHealth() - king.getHealth()));
+					king.kill();
+				})
+				.thenExecuteAfter(70, () -> helper.assertTrue(king.isRemoved() && king.hounds().stream().noneMatch(Entity::isAlive), "pengawalnya masih hidup"))
 				.thenSucceed();
 	}
 

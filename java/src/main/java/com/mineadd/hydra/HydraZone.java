@@ -29,7 +29,7 @@ enum HydraZone {
 	STORM(0xFFF06E, new CaveMood(0x262C48, 16, 150), ModBlocks.STORM_ROCK, ModBlocks.STORM_CRACKED, ModBlocks.STORM_FLOOR, ModBlocks.STORM_GLOW, ModBlocks.STORM_SPIKE, null, 0, false,
 			List.of(ModMonsters.SHARD_ARCHER, ModMonsters.GARGOYLE, ModMonsters.SHADE_STALKER, ModMonsters.ORC), List.of(Strike.LIGHTNING), ModMonsters.STORM_RIDER),
 	EMBER(0xFF8C28, new CaveMood(0x3A150A, 14, 140), ModBlocks.EMBER_ROCK, ModBlocks.EMBER_CRACKED, ModBlocks.EMBER_FLOOR, ModBlocks.EMBER_GLOW, ModBlocks.EMBER_SPIKE, Blocks.LAVA, 0.85, false,
-			List.of(ModMonsters.SLAG_ZOMBIE, ModMonsters.CINDER_SKELETON, ModMonsters.MAGMA_CREEPER, ModMonsters.EMBER_HOUND), List.of(Strike.ERUPTION), null),
+			List.of(ModMonsters.SLAG_ZOMBIE, ModMonsters.CINDER_SKELETON, ModMonsters.MAGMA_CREEPER, ModMonsters.EMBER_HOUND), List.of(Strike.ERUPTION), ModMonsters.EMBER_KING),
 	UMBRA(0x6EF0DC, new CaveMood(0x0B0814, 4, 80), ModBlocks.UMBRA_ROCK, ModBlocks.UMBRA_CRACKED, ModBlocks.UMBRA_FLOOR, ModBlocks.UMBRA_GLOW, ModBlocks.UMBRA_SPIKE, null, 0, false,
 			List.of(ModMonsters.GRAVE_KNIGHT, ModMonsters.SHADE_STALKER, ModMonsters.SOUL_LANTERN, ModMonsters.GARGOYLE), List.of(), null),
 	SCALES(0xDC5AFF, new CaveMood(0x1F0C2C, 16, 150), ModBlocks.HYDRA_ROCK, ModBlocks.HYDRA_CRACKED, ModBlocks.HYDRA_FLOOR, ModBlocks.HYDRA_GLOW, ModBlocks.HYDRA_SPIKE, null, 0, false,

@@ -556,6 +556,9 @@
 	"entity.mineadd.storm_rider": "Penunggang Badai",
 	"item.mineadd.storm_rider_spawn_egg": "Telur Spawn Penunggang Badai",
 	"mineadd.hydra.guard.storm_rider": "Petir mengikuti tombaknya",
+	"entity.mineadd.ember_king": "Raja Bara",
+	"item.mineadd.ember_king_spawn_egg": "Telur Spawn Raja Bara",
+	"mineadd.hydra.guard.ember_king": "Takhtanya masih menyala",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }

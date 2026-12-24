@@ -556,6 +556,9 @@
 	"entity.mineadd.storm_rider": "Storm Rider",
 	"item.mineadd.storm_rider_spawn_egg": "Storm Rider Spawn Egg",
 	"mineadd.hydra.guard.storm_rider": "Lightning follows its lance",
+	"entity.mineadd.ember_king": "Ember King",
+	"item.mineadd.ember_king_spawn_egg": "Ember King Spawn Egg",
+	"mineadd.hydra.guard.ember_king": "His throne still burns",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"
 }
