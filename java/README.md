@@ -6,7 +6,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Dungeon** di dimensi sendiri, jadi world kamu tidak tertimpa. Delapan lantai gua 320x320 blok dengan bentuk baru tiap masuk, lalu aula dan arena bos. Ikuti kristal biru untuk turun. Monster lahir dari dinding, maksimal 18 hidup. Lantai 5 aman, dan sesudah dicapai batu pulang di pintu masuk langsung mengantar ke sana.
 - **Dungeon Hydra** (tahap 1, dunianya saja): seratus lantai di dimensi `mineadd:hydra`, dari 240 blok di lantai 1 sampai 2000 di lantai 99, lalu sarang 3000 blok. Tiap potongan dibentuk saat pemain mendekat. Masuk dengan `/hydra` atau `/hydra <lantai>`, keluar dengan `/hydra keluar` atau batu pulang (perlu izin perintah). Monster, bahaya, dan Hydranya belum ada.
 - **Aria** ikut bertarung. Kalau tumbang, dia kembali setelah 30 detik.
-- **Gravewarden** (minibos): saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
+- **Gravewarden** (minibos): sebelas jurus yang terbuka per fase (4, 8, lalu 11), semuanya bertanda di lantai dan tidak pernah sama dua kali berturut-turut. Saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
@@ -60,7 +60,9 @@ Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, ata
 | `./gradlew prodAutopilot -Ptur -PmodLain=<folder>` | Memotret tempat yang sama dengan tiap shader di `build/autopilot/shaderpacks` (folder berisi Iris dan Sodium) |
 | `models/alat/dunia.sh` | Terbang keliling dunia biasa memakai semua contoh tab Skill dan Dunia, lalu menyusun fotonya di `/tmp`. `DUNIA=skill` (atau `bioma`, `struktur`, `ore`) untuk satu bagian saja |
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu |
+| `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
 | `models/alat/gua.sh` | Menuruni delapan lantai gua dan menyusun fotonya di `/tmp`. `GUA=13` hanya lantai 1 dan 3, `RAMAI=1` dengan HUD dan pendamping |
+| `models/alat/mob.sh` | Memotret semua monster gua di game asli: diam, serangan, aba-aba, dan jurusnya kena |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |
 
 Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request. Paket contoh untuk tes ada di `src/gametest/studio`; `tes-studio.zip` adalah hasil ekspor asli Studio.

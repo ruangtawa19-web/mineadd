@@ -15,6 +15,10 @@
 6. Potret untuk panel tim: `alat/potret.py <nama> <naik> <putar> <zoom>` (hasilnya `gui/sprites/portrait/<nama>.png`).
 7. Tes di `DungeonTests`, `./gradlew build runGametest`, lalu `alat/autopilot.sh` dan LIHAT fotonya.
 
+## Monster gua
+Model: `<nama>.py` dengan pembantu `monster.py`; animasi wajib `idle`, `walk`, `attack`, `special`, `death`. Tingkah: turunan `CaveMob` di `entity/monster/`, tick kena harus sama
+dengan animasinya. Angka dan pendaftaran: satu baris di `ModMonsters`, lalu nama di dua berkas lang, model telur spawn, dan daftar monster di `FloorTheme`. Tes: `MonsterTests`. Foto: `alat/mob.sh`.
+
 ## Pelajaran
 - Tekstur batu yang diulang di dinding besar: pakai beberapa variasi (`rocks` di `blok.py`) dan hindari baris gelap mendatar, hasilnya mirip papan kayu. Cek dengan `alat/gua.sh`.
 - Satu bentuk dominan per tokoh (perisai, pedang panjang, topi). Zirah: tengah terang, tepi gelap. Senjata sekitar 1,5 kali badan.

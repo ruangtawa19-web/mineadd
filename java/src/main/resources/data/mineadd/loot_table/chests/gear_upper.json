@@ -1,0 +1,142 @@
+{
+	"type": "minecraft:chest",
+	"pools": [
+		{
+			"rolls": 2,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_shard",
+					"weight": 5,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 3
+							}
+						}
+					]
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:venom_fang",
+					"weight": 5,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 3
+							}
+						}
+					]
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:glow_horn",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ant_carapace",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:arcane_ingot",
+					"weight": 3,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 2
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_blood",
+					"weight": 3
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_mana",
+					"weight": 3
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_stone",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_rage",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.6
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_dagger",
+					"weight": 3
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:thorn_spear",
+					"weight": 3
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:staff_frost",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_helmet",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_chestplate",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_leggings",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_boots",
+					"weight": 2
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.2
+				}
+			]
+		}
+	]
+}

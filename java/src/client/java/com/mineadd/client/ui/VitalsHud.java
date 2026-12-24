@@ -20,8 +20,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -46,6 +49,8 @@ public final class VitalsHud {
 
 	/** Yang selalu tampil di samping bar tombol. Sisanya ada di daftar kombo. */
 	private static final List<Skill> SHOWN = List.of(Skill.LANCE, Skill.CHAIN, Skill.NOVA, Skill.DODGE);
+	/** Tongkat lain yang memakai mana. */
+	private static final TagKey<Item> WANDS = TagKey.create(Registries.ITEM, Mineadd.id("wands"));
 	private static final ResourceLocation FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
 	private static final int LENGTH = 71, SLOT_SIZE = 22, HOTBAR = 91, FLASH = 12;
 
@@ -83,7 +88,7 @@ public final class VitalsHud {
 
 	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat. */
 	static boolean visible(LocalPlayer player) {
-		return player != null && !player.isSpectator() && (Skin.inDungeon() || player.isHolding(ModItems.WAND_BEGINNER));
+		return player != null && !player.isSpectator() && (Skin.inDungeon() || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS)));
 	}
 
 	public static void tick(Minecraft mc) {

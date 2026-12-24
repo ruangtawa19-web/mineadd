@@ -1,7 +1,9 @@
 package com.mineadd;
 
+import com.mineadd.dungeon.DungeonDrops;
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.hydra.HydraRun;
+import com.mineadd.item.gear.Gear;
 import com.mineadd.net.ModPayloads;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
@@ -30,9 +32,11 @@ public final class Mineadd implements ModInitializer {
 		ModBlocks.register();
 		ModEntities.register();
 		ModItems.register();
+		Gear.register();
 		ModPayloads.register();
 		DungeonEvents.register();
 		HydraRun.register();
+		DungeonDrops.register();
 		SkillCast.register();
 		StudioContent.register();
 	}
