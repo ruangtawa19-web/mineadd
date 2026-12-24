@@ -58,6 +58,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=gua"
 			runDir "build/autopilot-gua"
 		}
+		// Mendatangi beberapa lantai dungeon Hydra: java/models/alat/hydra.sh
+		autopilotHydra {
+			client()
+			name "Autopilot Hydra"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=hydra"
+			runDir "build/autopilot-hydra"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()

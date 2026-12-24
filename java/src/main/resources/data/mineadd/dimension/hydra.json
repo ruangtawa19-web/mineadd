@@ -1,0 +1,7 @@
+{
+	"type": "mineadd:hydra",
+	"generator": {
+		"type": "mineadd:hydra",
+		"biome": "minecraft:the_void"
+	}
+}

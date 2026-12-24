@@ -1,6 +1,7 @@
 package com.mineadd;
 
 import com.mineadd.dungeon.DungeonEvents;
+import com.mineadd.hydra.HydraRun;
 import com.mineadd.net.ModPayloads;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
@@ -31,6 +32,7 @@ public final class Mineadd implements ModInitializer {
 		ModItems.register();
 		ModPayloads.register();
 		DungeonEvents.register();
+		HydraRun.register();
 		SkillCast.register();
 		StudioContent.register();
 	}
