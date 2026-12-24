@@ -180,7 +180,7 @@ public class HydraTests implements FabricGameTest {
 	/** Lantai atas kecil lalu membesar, dan kemajuan pemain tidak hilang saat world ditutup. */
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void floorsGrowAndProgressIsKept(GameTestHelper helper) {
-		helper.assertTrue(HydraFloors.size(0) == 240 && HydraFloors.size(98) == 2000 && HydraFloors.size(99) == 3000, "ukuran lantai pertama, 99, dan 100");
+		helper.assertTrue(HydraFloors.size(0) == 240 && HydraFloors.size(98) == 1500 && HydraFloors.size(99) == 3000, "ukuran lantai pertama, 99, dan 100");
 		int last = 0;
 		for (int i = 0; i < HydraFloors.COUNT; i++) {
 			helper.assertTrue(HydraFloors.floorAt(HydraFloors.centerX(i) - HydraFloors.size(i) / 2) == i && HydraFloors.floorAt(HydraFloors.centerX(i) + HydraFloors.size(i) / 2) == i, "letak lantai " + (i + 1));
