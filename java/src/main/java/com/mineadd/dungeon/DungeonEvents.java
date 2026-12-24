@@ -1,6 +1,7 @@
 package com.mineadd.dungeon;
 
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Later;
 import com.mineadd.magic.Skills;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
@@ -20,6 +21,7 @@ public final class DungeonEvents {
 
 	public static void register() {
 		ServerTickEvents.END_WORLD_TICK.register(Showcase::tick);
+		ServerTickEvents.END_WORLD_TICK.register(Later::tick);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Prologue.get(server).tick(server);
 			Vitals.tickAll(server);
@@ -28,6 +30,7 @@ public final class DungeonEvents {
 				Skills.use(context.player(), payload.skill(), new Vec3(payload.x(), 0, payload.z())));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Showcase.clearAll();
+			Later.clearAll();
 			BeginnerWandItem.clearAll();
 			Vitals.clearAll();
 		});

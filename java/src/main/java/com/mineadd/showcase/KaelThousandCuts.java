@@ -5,6 +5,7 @@ import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,7 +46,7 @@ public final class KaelThousandCuts {
 				ArcaneFxEntity.spawn(level, Kind.SLASH, body.add(0, (index % 3 - 1) * 0.5, 0), 4.2f, SHEATH - FIRST - index * GAP + 6);
 				Fx.cut(level, body, Element.WIND, 2.4, index * 67);
 				Fx.hit(level, body.add(side.scale(-0.2)), Element.STEEL, 1);
-				Fx.sound(level, body, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6f, 1.1f + index * 0.06f);
+				Fx.sound(level, body, ModSounds.SLASH, 1.6f, 1.1f + index * 0.06f);
 				Fx.shake(level, body, 48, 0.15f, 4);
 			});
 		}

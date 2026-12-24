@@ -1,0 +1,178 @@
+{
+	"cast": {
+		"subtitle": "mineadd.sound.cast",
+		"sounds": [
+			"mineadd:cast_1",
+			"mineadd:cast_2",
+			"mineadd:cast_3"
+		]
+	},
+	"swing": {
+		"subtitle": "mineadd.sound.swing",
+		"sounds": [
+			"mineadd:swing_1",
+			"mineadd:swing_2",
+			"mineadd:swing_3"
+		]
+	},
+	"slash": {
+		"subtitle": "mineadd.sound.slash",
+		"sounds": [
+			"mineadd:slash_1",
+			"mineadd:slash_2",
+			"mineadd:slash_3"
+		]
+	},
+	"fall": {
+		"subtitle": "mineadd.sound.fall",
+		"sounds": [
+			"mineadd:fall"
+		]
+	},
+	"boom": {
+		"subtitle": "mineadd.sound.boom",
+		"sounds": [
+			"mineadd:boom_1",
+			"mineadd:boom_2",
+			"mineadd:boom_3"
+		]
+	},
+	"ward": {
+		"subtitle": "mineadd.sound.ward",
+		"sounds": [
+			"mineadd:ward"
+		]
+	},
+	"mend": {
+		"subtitle": "mineadd.sound.mend",
+		"sounds": [
+			"mineadd:mend"
+		]
+	},
+	"pull": {
+		"subtitle": "mineadd.sound.pull",
+		"sounds": [
+			"mineadd:pull"
+		]
+	},
+	"dodge": {
+		"subtitle": "mineadd.sound.dodge",
+		"sounds": [
+			"mineadd:dodge"
+		]
+	},
+	"ready": {
+		"subtitle": "mineadd.sound.ready",
+		"sounds": [
+			"mineadd:ready"
+		]
+	},
+	"key": {
+		"subtitle": "mineadd.sound.key",
+		"sounds": [
+			"mineadd:key"
+		]
+	},
+	"denied": {
+		"subtitle": "mineadd.sound.denied",
+		"sounds": [
+			"mineadd:denied"
+		]
+	},
+	"hit_arcane": {
+		"subtitle": "mineadd.sound.hit_arcane",
+		"sounds": [
+			"mineadd:hit_arcane_1",
+			"mineadd:hit_arcane_2",
+			"mineadd:hit_arcane_3"
+		]
+	},
+	"hit_fire": {
+		"subtitle": "mineadd.sound.hit_fire",
+		"sounds": [
+			"mineadd:hit_fire_1",
+			"mineadd:hit_fire_2",
+			"mineadd:hit_fire_3"
+		]
+	},
+	"hit_soul": {
+		"subtitle": "mineadd.sound.hit_soul",
+		"sounds": [
+			"mineadd:hit_soul_1",
+			"mineadd:hit_soul_2",
+			"mineadd:hit_soul_3"
+		]
+	},
+	"hit_wind": {
+		"subtitle": "mineadd.sound.hit_wind",
+		"sounds": [
+			"mineadd:hit_wind_1",
+			"mineadd:hit_wind_2",
+			"mineadd:hit_wind_3"
+		]
+	},
+	"hit_steel": {
+		"subtitle": "mineadd.sound.hit_steel",
+		"sounds": [
+			"mineadd:hit_steel_1",
+			"mineadd:hit_steel_2",
+			"mineadd:hit_steel_3"
+		]
+	},
+	"hit_holy": {
+		"subtitle": "mineadd.sound.hit_holy",
+		"sounds": [
+			"mineadd:hit_holy_1",
+			"mineadd:hit_holy_2",
+			"mineadd:hit_holy_3"
+		]
+	},
+	"hit_storm": {
+		"subtitle": "mineadd.sound.hit_storm",
+		"sounds": [
+			"mineadd:hit_storm_1",
+			"mineadd:hit_storm_2",
+			"mineadd:hit_storm_3"
+		]
+	},
+	"hit_frost": {
+		"subtitle": "mineadd.sound.hit_frost",
+		"sounds": [
+			"mineadd:hit_frost_1",
+			"mineadd:hit_frost_2",
+			"mineadd:hit_frost_3"
+		]
+	},
+	"hit_shadow": {
+		"subtitle": "mineadd.sound.hit_shadow",
+		"sounds": [
+			"mineadd:hit_shadow_1",
+			"mineadd:hit_shadow_2",
+			"mineadd:hit_shadow_3"
+		]
+	},
+	"hit_spirit": {
+		"subtitle": "mineadd.sound.hit_spirit",
+		"sounds": [
+			"mineadd:hit_spirit_1",
+			"mineadd:hit_spirit_2",
+			"mineadd:hit_spirit_3"
+		]
+	},
+	"hit_rage": {
+		"subtitle": "mineadd.sound.hit_rage",
+		"sounds": [
+			"mineadd:hit_rage_1",
+			"mineadd:hit_rage_2",
+			"mineadd:hit_rage_3"
+		]
+	},
+	"hit_stone": {
+		"subtitle": "mineadd.sound.hit_stone",
+		"sounds": [
+			"mineadd:hit_stone_1",
+			"mineadd:hit_stone_2",
+			"mineadd:hit_stone_3"
+		]
+	}
+}

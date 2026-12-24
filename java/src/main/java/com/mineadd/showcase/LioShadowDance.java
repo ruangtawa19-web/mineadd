@@ -7,6 +7,7 @@ import com.mineadd.entity.LioEntity;
 import com.mineadd.entity.LioShadowEntity;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,7 +62,7 @@ public final class LioShadowDance {
 				ArcaneFxEntity.spawn(level, Kind.SHADOW_SLASH, body.add(0, (index % 3 - 1) * 0.5, 0), 3.8f, FINALE - strike + 6);
 				Fx.cut(level, body, Element.SHADOW, 2.6, index * 72);
 				Fx.burst(level, body, ModParticles.SMOKE, 8, 0.5, 0.1);
-				Fx.sound(level, body, SoundEvents.PLAYER_ATTACK_SWEEP, 1.8f, 1.1f + index * 0.12f);
+				Fx.sound(level, body, ModSounds.SLASH, 1.8f, 1.1f + index * 0.12f);
 				Fx.shake(level, body, 48, 0.2f, 5);
 				stage.hit(ground, Balance.DANCE_RADIUS, Balance.DANCE_DAMAGE);
 			});

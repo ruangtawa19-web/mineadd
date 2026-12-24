@@ -8,6 +8,7 @@ import com.mineadd.entity.GuardianEntity;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -92,7 +93,7 @@ public final class EldwynGuardianGate {
 			Fx.shock(level, ground, Element.SPIRIT, Balance.GATE_RADIUS);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.LEAF, 60, 1.8, 0.25);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.SPIRIT, 50, 1.8, 0.2);
-			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 3, 0.5f);
+			Fx.sound(level, ground, ModSounds.BOOM, 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.IRON_GOLEM_DAMAGE, 3, 0.5f);
 			Fx.shake(level, ground, 48, 0.9f, 24);
 			stage.hit(ground, Balance.GATE_RADIUS, Balance.GATE_DAMAGE);

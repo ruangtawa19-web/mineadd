@@ -7,6 +7,7 @@ import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.SelinEntity;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,7 +56,7 @@ public final class SelinSacredBloom {
 			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.MOTE, 70, 1.5, 0.35);
 			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.PETAL, 60, 1.5, 0.3);
 			Fx.sound(level, ground, SoundEvents.TOTEM_USE, 1.4f, 1.2f);
-			Fx.sound(level, ground, SoundEvents.GENERIC_EXPLODE.value(), 2.5f, 1.2f);
+			Fx.sound(level, ground, ModSounds.BOOM, 2.5f, 1.2f);
 			Fx.sound(level, ground, SoundEvents.BELL_RESONATE, 3, 1);
 			Fx.shake(level, ground, 48, 0.6f, 24);
 			stage.hit(ground, Balance.BLOOM_RADIUS, Balance.BLOOM_DAMAGE, SelinEntity::undead);

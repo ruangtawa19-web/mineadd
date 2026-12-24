@@ -1,7 +1,6 @@
 package com.mineadd.showcase;
 
 import com.mineadd.entity.CompanionEntity;
-import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.CutscenePayload.Fade;
 import com.mineadd.net.CutscenePayload.Shot;
@@ -17,7 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Bagian yang sama di semua ultimate: menghadapkan tokohnya, memilih sudut kamera, dan memberi damage area. */
+/** Bagian yang sama di semua ultimate: menghadapkan tokohnya, memilih sudut kamera, dan memberi damage area. Tidak ada tokoh lain yang dipindah. */
 final class Stage {
 	/** Kamera pindah dari tokoh ke sasaran di tick ini. */
 	static final int CUT = 42;
@@ -46,8 +45,6 @@ final class Stage {
 		Stage stage = new Stage(level, caster, target);
 		stage.face(stage.facing);
 		stage.at(0, () -> {
-			stage.clearCrowd();
-			stage.lineUp();
 			if (caster instanceof CompanionEntity companion) {
 				companion.playUltimate();
 			}
@@ -79,7 +76,7 @@ final class Stage {
 		return Showcase.start(level, ground, new Showcase.Script(new CutscenePayload(length, caster.getDisplayName(),
 				Component.translatable("mineadd.ultimate." + name),
 				new CutscenePayload.Caption(10, false), List.of(new Shot(6, 0, closeUp, chest), new Shot(7, 34, pushIn, chest), new Shot(CUT, 0, low, look), new Shot(CUT + 1, 50, wide, look.add(0, -0.6, 0))),
-				List.of(new Fade(0, 0x000000, 5, 2, 6), new Fade(finale, flash, 1, 1, 7), new Fade(length - 7, 0x000000, 5, 2, 6))), steps));
+				List.of(new Fade(0, 0x000000, 5, 2, 6), new Fade(finale, flash, 1, 1, 7), new Fade(length - 7, 0x000000, 5, 2, 6))), steps), caster, target);
 	}
 
 	/** Sudut di depan tokoh yang tidak terhalang badan sasaran maupun dinding. */
@@ -122,33 +119,6 @@ final class Stage {
 		}
 		double dist = Math.max(0.5, hit.getLocation().distanceTo(from) - 0.6);
 		return from.add(wanted.subtract(from).normalize().scale(dist));
-	}
-
-	/** Dorong monster kecil menjauh supaya tidak menutupi tokohnya di kamera. */
-	private void clearCrowd() {
-		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, caster.getBoundingBox().inflate(5),
-				e -> e instanceof Enemy && !(e instanceof GravewardenEntity))) {
-			Vec3 away = e.position().subtract(caster.position()).multiply(1, 0, 1);
-			Vec3 push = away.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : away.normalize();
-			e.setDeltaMovement(push.scale(1.3).add(0, 0.3, 0));
-			e.hurtMarked = true;
-		}
-	}
-
-	/** Pendamping lain berdiri di belakang tokohnya, jadi latar yang bagus dan tidak menghalangi kamera. */
-	private void lineUp() {
-		int place = 0;
-		Vec3 side = new Vec3(-facing.z, 0, facing.x);
-		for (CompanionEntity c : level.getEntitiesOfClass(CompanionEntity.class, caster.getBoundingBox().inflate(7), c -> c != caster && c.isAlive())) {
-			Vec3 spot = caster.position().add(facing.scale(-2.6 - place % 2 * 0.8)).add(side.scale((place + 1) / 2 * (place % 2 == 0 ? 2 : -2)));
-			place++;
-			AABB body = c.getDimensions(c.getPose()).makeBoundingBox(spot);
-			// Harus berlantai dan sisi dinding yang sama. Di balik dinding hanya ada kehampaan.
-			if (level.noCollision(c, body) && !level.noCollision(c, body.move(0, -0.5, 0)) && level.clip(new ClipContext(caster.getEyePosition(),
-					spot.add(0, 1, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, c)).getType() == HitResult.Type.MISS) {
-				c.teleportTo(spot.x, spot.y, spot.z);
-			}
-		}
 	}
 
 	void hit(Vec3 at, double radius, float damage) {
