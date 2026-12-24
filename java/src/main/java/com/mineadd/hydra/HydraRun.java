@@ -101,7 +101,7 @@ public final class HydraRun extends SavedData {
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !isInside(level) || player.isCreative());
 		// Untuk mencoba tanpa mencari gerbangnya
-		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("hydra")
+		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurang")
 				.requires(s -> s.hasPermission(2))
 				.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), -1))
 				.then(Commands.literal("keluar").executes(c -> get(c.getSource().getServer()).leave(c.getSource().getPlayerOrException())))

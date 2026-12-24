@@ -33,7 +33,7 @@ ZONES = {
 	"venom": (hexes("1c1a28 302a40 463c59 5f5175 7d6c93 a293b3"), hexes("3a6b14 6cb01f a6e83a d8ff86 f7ffdc"), 221),
 	"frost": (hexes("2b4260 47668a 6a8db0 93b5d0 bcd8e8 e6f6fc"), hexes("5fa8d8 8fd0f0 b8ebff def9ff ffffff"), 231),
 	"storm": (hexes("161a2e 262c48 3a4265 525b84 717ba6 9da6c9"), hexes("8a6a14 d0a520 ffd83f fff08c fffbd8"), 241),
-	"hydra": (hexes("150c1c 26162f 3b2347 543361 734a82 9b6fab"), hexes("5a1478 9a28c2 d64cf0 f29cff ffe6ff"), 251)}
+	"abyss": (hexes("150c1c 26162f 3b2347 543361 734a82 9b6fab"), hexes("5a1478 9a28c2 d64cf0 f29cff ffe6ff"), 251)}
 VOID = (0, 0, 0, 0)
 
 
@@ -447,7 +447,7 @@ if __name__ == "__main__":
 			leaves.px[k] = SKY[3]
 	cube("luma_leaves", leaves)
 	for name, (pal, glow, seed) in ZONES.items():
-		scaly = name == "hydra"
+		scaly = name == "abyss"
 		cube(f"{name}_rock", scales(seed, pal) if scaly else rocks(seed, pal), not scaly)
 		cube(f"{name}_cracked", rock(seed + 1, pal, 10).crack(pal, (3, 0), 11).crack(pal, (11, 5), 9), True)
 		cube(f"{name}_floor", ground(seed + 2, pal, pal[3:5] if name == "frost" else pal[1:3], 8), True)

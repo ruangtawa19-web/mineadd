@@ -55,7 +55,7 @@ public final class HydraGenerator extends ChunkGenerator {
 	}
 
 	public static void register() {
-		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Mineadd.id("hydra"), CODEC);
+		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Mineadd.id("abyss"), CODEC);
 	}
 
 	@Override
@@ -447,7 +447,7 @@ public final class HydraGenerator extends ChunkGenerator {
 	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
 		int floor = HydraFloors.floorAt(pos.getX());
 		if (floor >= 0) {
-			info.add("Hydra: lantai " + (floor + 1) + ", " + HydraFloors.size(floor) + " blok");
+			info.add("Jurang: lantai " + (floor + 1) + ", " + HydraFloors.size(floor) + " blok");
 		}
 	}
 }

@@ -96,7 +96,7 @@ public class HydraTour implements ClientModInitializer {
 			});
 			return;
 		}
-		add(100, () -> mc.player.connection.sendCommand("hydra"));
+		add(100, () -> mc.player.connection.sendCommand("jurang"));
 		add(0, () -> shot(mc, "hydra-000-masuk"));
 		// Terjun sungguhan: lubang turun harus membawa pemain ke lantai berikutnya
 		add(100, () -> server(mc, p -> {
@@ -182,7 +182,7 @@ public class HydraTour implements ClientModInitializer {
 				add(2, () -> shot(mc, "hydra-%03d-%d".formatted(number, i + 1)));
 			}
 		}
-		add(40, () -> mc.player.connection.sendCommand("hydra keluar"));
+		add(40, () -> mc.player.connection.sendCommand("jurang keluar"));
 		add(0, () -> {
 			if (HydraRun.isInside(mc.level)) {
 				fail("tidak bisa keluar");
@@ -196,7 +196,7 @@ public class HydraTour implements ClientModInitializer {
 	private void gate(Minecraft mc) {
 		add(300, () -> server(mc, p -> {
 			ServerLevel level = p.serverLevel();
-			var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, Mineadd.id("hydra_gate")));
+			var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, Mineadd.id("abyss_gate")));
 			for (int i = 0; i < 3; i++) {
 				var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), p.blockPosition().offset(i * 1500, 0, 0), 60, false);
 				if (found == null) {

@@ -109,14 +109,14 @@ public final class ModBlocks {
 	public static final Block STORM_FLOOR = stone("storm_floor", MapColor.COLOR_BLUE, 0);
 	public static final Block STORM_GLOW = stone("storm_glow", MapColor.COLOR_BLUE, 13);
 	public static final Block STORM_SPIKE = spike("storm_spike", MapColor.COLOR_BLUE);
-	public static final Block HYDRA_ROCK = stone("hydra_rock", MapColor.COLOR_MAGENTA, 0);
-	public static final Block HYDRA_CRACKED = stone("hydra_cracked", MapColor.COLOR_MAGENTA, 0);
-	public static final Block HYDRA_FLOOR = stone("hydra_floor", MapColor.COLOR_MAGENTA, 0);
-	public static final Block HYDRA_GLOW = stone("hydra_glow", MapColor.COLOR_MAGENTA, 13);
-	public static final Block HYDRA_SPIKE = spike("hydra_spike", MapColor.COLOR_MAGENTA);
+	public static final Block HYDRA_ROCK = stone("abyss_rock", MapColor.COLOR_MAGENTA, 0);
+	public static final Block HYDRA_CRACKED = stone("abyss_cracked", MapColor.COLOR_MAGENTA, 0);
+	public static final Block HYDRA_FLOOR = stone("abyss_floor", MapColor.COLOR_MAGENTA, 0);
+	public static final Block HYDRA_GLOW = stone("abyss_glow", MapColor.COLOR_MAGENTA, 13);
+	public static final Block HYDRA_SPIKE = spike("abyss_spike", MapColor.COLOR_MAGENTA);
 
 	/** Dasar lubang gerbang Hydra. Tidak bisa dihancurkan, supaya gerbangnya tidak hilang. */
-	public static final Block HYDRA_PORTAL = add("hydra_portal", props(MapColor.COLOR_MAGENTA, 13).strength(-1, 3600000).noLootTable().noCollission(), HydraPortalBlock::new);
+	public static final Block HYDRA_PORTAL = add("abyss_portal", props(MapColor.COLOR_MAGENTA, 13).strength(-1, 3600000).noLootTable().noCollission(), HydraPortalBlock::new);
 
 	private ModBlocks() {}
 
