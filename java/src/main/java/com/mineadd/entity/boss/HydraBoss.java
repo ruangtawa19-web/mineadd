@@ -117,7 +117,7 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	/** Selama ini semua serangan mentah: sedang muncul atau meraung. */
-	private boolean guarded() {
+	protected boolean guarded() {
 		Skill s = skill();
 		return s == emerge || s == roar;
 	}
@@ -197,7 +197,7 @@ public abstract class HydraBoss extends CaveMob {
 		}
 	}
 
-	private void emerge(ServerLevel server, int tick) {
+	protected void emerge(ServerLevel server, int tick) {
 		if (tick < 40 && tick % 4 == 0) {
 			Fx.debris(server, position(), 30, getBbWidth() * 0.6);
 			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.4f + tick * 0.005f);

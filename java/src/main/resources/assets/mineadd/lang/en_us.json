@@ -538,6 +538,9 @@
 	"entity.mineadd.root_warden": "Root Warden",
 	"item.mineadd.root_warden_spawn_egg": "Root Warden Spawn Egg",
 	"mineadd.hydra.guard.root_warden": "It sits on the only way down",
+	"entity.mineadd.spider_queen": "Spider Queen",
+	"item.mineadd.spider_queen_spawn_egg": "Spider Queen Spawn Egg",
+	"mineadd.hydra.guard.spider_queen": "Her nest covers the way down",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"
 }

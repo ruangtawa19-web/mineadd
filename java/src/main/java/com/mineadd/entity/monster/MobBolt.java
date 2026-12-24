@@ -54,6 +54,13 @@ public final class MobBolt extends SkillFxEntity {
 		return bolt;
 	}
 
+	/** Gumpalan berwarna yang disembur dari satu titik. */
+	public static MobBolt spit(CaveMob owner, Vec3 from, Vec3 velocity, int color, float size, Element element, ParticleOptions trail) {
+		MobBolt bolt = new MobBolt(owner, velocity, element, trail, 0);
+		bolt.appear(Kind.ORB, from, Vec3.ZERO, color, size, 1, LIFE);
+		return bolt;
+	}
+
 	/** Melengkung jatuh. */
 	public MobBolt falling(double gravity) {
 		this.gravity = gravity;

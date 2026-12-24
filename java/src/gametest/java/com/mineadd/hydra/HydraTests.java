@@ -3,6 +3,8 @@ package com.mineadd.hydra;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.HydraBoss;
+import com.mineadd.entity.boss.SpiderQueen;
+import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModMonsters;
 import java.util.ArrayDeque;
@@ -29,6 +31,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -154,7 +157,7 @@ public class HydraTests implements FabricGameTest {
 		ModMonsters.BOSSES.forEach((name, type) -> {
 			for (int i = 0; i < SKILLS; i++) {
 				int index = i;
-				tests.add(new TestFunction("hydra_boss_" + name + "_" + i, "hydra_boss_" + name + "_" + i, EMPTY_STRUCTURE, 400, 0, true, helper -> bossSkill(helper, type, index)));
+				tests.add(new TestFunction("hydra_boss_" + name + "_" + i, "hydra_boss_" + name + "_" + i, EMPTY_STRUCTURE, 6000, 0, true, helper -> bossSkill(helper, type, index)));
 			}
 		});
 		return tests;
@@ -172,22 +175,25 @@ public class HydraTests implements FabricGameTest {
 			return;
 		}
 		HydraBoss.Skill skill = skills.get(index);
+		ChunkPos from = new ChunkPos(center.offset(-22, 0, -22)), to = new ChunkPos(center.offset(22, 0, 22));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
 		List<BlockPos> slab = BlockPos.betweenClosedStream(center.offset(-22, -1, -22), center.offset(22, -1, 22)).map(BlockPos::immutable).toList();
 		slab.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
 		boss.setPersistenceRequired();
 		Vec3 at = Vec3.atBottomCenterOf(center);
 		boss.moveTo(at.x, at.y, at.z, 0, 0);
-		level.addFreshEntity(boss);
 		double far = Mth.clamp(9, skill.move().min() + 1, skill.move().max() - 1) + boss.getBbWidth() / 2;
 		Mob pig = EntityType.PIG.create(level);
 		pig.setNoAi(true);
 		pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 		pig.setHealth(1000);
 		pig.moveTo(at.x, at.y, at.z + far, 180, 0);
-		level.addFreshEntity(pig);
 		int length = skill.move().length() + 30;
 		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
 				.thenExecute(() -> {
+					level.addFreshEntity(boss);
+					level.addFreshEntity(pig);
 					boss.setTarget(pig);
 					boss.start(skill);
 				})
@@ -226,6 +232,45 @@ public class HydraTests implements FabricGameTest {
 					boss.discard();
 					pig.discard();
 					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
+				})
+				.thenSucceed();
+	}
+
+	/** Ratu bertelur, terhuyung kalau perutnya dipukul, dan anaknya ikut mati bersamanya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_queen_brood", timeoutTicks = 6000)
+	public void queenLaysAndFalls(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		SpiderQueen queen = ModMonsters.SPIDER_QUEEN.create(level);
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		HydraBoss.Skill brood = queen.skills().stream().filter(s -> s.name().equals("brood")).findFirst().orElseThrow();
+		List<BlockPos> slab = BlockPos.betweenClosedStream(at.offset(-9, -1, -9), at.offset(9, -1, 9)).map(BlockPos::immutable).toList();
+		List<CaveMob> children = new ArrayList<>();
+		ChunkPos from = new ChunkPos(at.offset(-9, 0, -9)), to = new ChunkPos(at.offset(9, 0, 9));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenExecute(() -> {
+					slab.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
+					queen.moveTo(at.getX(), at.getY(), at.getZ());
+					level.addFreshEntity(queen);
+					queen.start(brood);
+				})
+				.thenExecuteAfter(75, () -> {
+					helper.assertTrue(queen.children().size() == 3, "baru menetas " + queen.children().size());
+					children.addAll(queen.children());
+					float before = queen.getHealth();
+					queen.hurt(queen.damageSources().generic(), queen.getMaxHealth() * 0.06f);
+					helper.assertTrue(before - queen.getHealth() > queen.getMaxHealth() * 0.08, "perutnya bukan titik lemah: " + (before - queen.getHealth()));
+				})
+				.thenExecuteAfter(3, () -> {
+					helper.assertTrue(queen.skill() != null && queen.skill().name().equals("stagger"), "tidak terhuyung");
+					queen.kill();
+				})
+				.thenExecuteAfter(90, () -> {
+					helper.assertTrue(queen.isRemoved() && children.stream().noneMatch(CaveMob::isAlive), "anaknya masih hidup");
+					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
 				.thenSucceed();
 	}

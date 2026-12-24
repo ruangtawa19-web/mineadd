@@ -3,6 +3,7 @@ package com.mineadd.registry;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.boss.RootWarden;
+import com.mineadd.entity.boss.SpiderQueen;
 import com.mineadd.entity.monster.AzureMobs;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.EmberMobs;
@@ -56,6 +57,8 @@ public final class ModMonsters {
 	public static final Map<String, EntityType<? extends HydraBoss>> BOSSES = new LinkedHashMap<>();
 
 	public static final EntityType<RootWarden> ROOT_WARDEN = boss("root_warden", RootWarden::new, 3, 5.4f, 1.35, false, 620, 7, 0.24, 6, 0x59442F, 0x7CCFFF);
+	public static final double SPIDER_QUEEN_DAMAGE = 8;
+	public static final EntityType<SpiderQueen> SPIDER_QUEEN = boss("spider_queen", SpiderQueen::new, 3.4f, 2.8f, 1.3, false, 780, SPIDER_QUEEN_DAMAGE, 0.3, 8, 0x33283A, 0x9BE83C);
 
 	private ModMonsters() {}
 

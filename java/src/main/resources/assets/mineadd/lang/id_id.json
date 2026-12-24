@@ -538,6 +538,9 @@
 	"entity.mineadd.root_warden": "Penjaga Akar",
 	"item.mineadd.root_warden_spawn_egg": "Telur Spawn Penjaga Akar",
 	"mineadd.hydra.guard.root_warden": "Ia menduduki satu-satunya jalan turun",
+	"entity.mineadd.spider_queen": "Ratu Laba-laba",
+	"item.mineadd.spider_queen_spawn_egg": "Telur Spawn Ratu Laba-laba",
+	"mineadd.hydra.guard.spider_queen": "Sarangnya menutup jalan turun",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }

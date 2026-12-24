@@ -53,11 +53,11 @@ REAR = {**BASE, **spread(m, 28, lift={0: 46, 1: 22}), "hips.position": (0, 1, 3)
 BITE = {**BASE, **spread(m, 14, lift={0: 10}), "hips.position": (0, 1, -6), "hips": (12, 0, 0), "head": (16, 0, 0), "tail": (0, 0, 0)}
 # Gigitan: kena di 0,45 detik (tick 9)
 act(m, "attack", .9, BASE, [(.3, "ease_in", REAR), (.45, "ease_out", BITE), (.6, "ease_in_out", BITE)])
-# Semprot jaring: perut ditekuk ke depan lewat atas, lepas di 0,75 detik (tick 15)
+# Semprot jaring: perut ditekuk ke depan lewat bawah badan, lepas di 0,75 detik (tick 15)
 CURL = {**BASE, **spread(m, 40), "hips.position": (0, 3, 0), "hips": (14, 0, 0), "head": (10, 0, 0), "tail": (-64, 0, 0)}
 act(m, "special", 1.4, BASE, [(.35, "ease_in_out", {**BASE, **spread(m, 16), "hips.position": (0, -2, 0), "tail": (24, 0, 0)}), (.65, "ease_in", {**CURL, "tail": (-72, 0, 0)}), (.75, "ease_out", CURL), (1, "ease_in_out", {**CURL, "tail": (-52, 0, 0)})])
-CURLED = {**spread(m, 74, 120), "hips": (0, 0, 180), "hips.position": (0, 4, 0), "tail": (20, 0, 0), "head": (20, 0, 0)}
-die(m, BASE, [(.35, "ease_in", {**BASE, **spread(m, 50, 20), "hips.position": (0, 7, 0), "hips": (0, 0, 80)}), (.6, "ease_out", CURLED), (1, "linear", {**CURLED, **spread(m, 84, 134)})])
+CURLED = {**spread(m, -46, -64), "hips": (0, 0, 180), "hips.position": (0, 4, 0), "tail": (20, 0, 0), "head": (20, 0, 0)}
+die(m, BASE, [(.35, "ease_in", {**BASE, **spread(m, 50, 20), "hips.position": (0, 7, 0), "hips": (0, 0, 80)}), (.6, "ease_out", CURLED), (1, "linear", {**CURLED, **spread(m, -52, -78)})])
 
 raised(m, 2)
 

@@ -122,13 +122,13 @@ def crawler(name, palette, materials, stamps, height, hips, pairs, upper, lower)
 
 
 def spread(m, rise=24, fold=0, lift=None):
-	"""Sikap kaki: kipas menurut pairs, ruas atas naik setinggi rise, ruas bawah tetap tegak. lift: {nomor kaki: tambahan naik}"""
+	"""Sikap kaki: kipas menurut pairs, ruas atas naik setinggi rise (negatif = turun ke arah perut), ruas bawah tegak dan condong ke luar sebesar fold. lift: {nomor kaki: tambahan naik}"""
 	pose = {}
 	for i, (_, fan) in enumerate(m.pairs):
 		up = rise + (lift or {}).get(i, 0)
 		for s, k in (("r", 1), ("l", -1)):
-			pose[f"{s}_leg{i}"] = (0, fan * k, up * k)
-			pose[f"{s}_shin{i}"] = (0, 0, (fold - up) * k)
+			pose[f"{s}_leg{i}"] = (0, fan * k, -up * k)
+			pose[f"{s}_shin{i}"] = (0, 0, (up - fold) * k)
 	return pose
 
 
@@ -139,7 +139,7 @@ def scuttle(m, stance, seconds, swing=16, hop=14):
 		for s, k in (("r", 1), ("l", -1)):
 			phase = .5 if (i + (s == "l")) % 2 else 0
 			leg, shin = stance[f"{s}_leg{i}"], stance[f"{s}_shin{i}"]
-			tracks[f"{s}_leg{i}"] = [(round(seconds * j / 8, 3), (0, leg[1] + k * swing * a, leg[2] + k * hop * b), "linear") for j in range(9)
+			tracks[f"{s}_leg{i}"] = [(round(seconds * j / 8, 3), (0, leg[1] + k * swing * a, leg[2] - k * hop * b), "linear") for j in range(9)
 				for a, b in [WALK[(j + int(phase * 8)) % 8]]]
 			tracks[f"{s}_shin{i}"] = hold(shin)
 	return tracks

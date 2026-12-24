@@ -158,6 +158,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 		}
 		getNavigation().stop();
 		int tick = moveTick++;
+		Move running = move;
 		if (getTarget() != null && tick < move.hit - LOCK) {
 			face(getTarget().position());
 		}
@@ -166,7 +167,8 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 		} else {
 			special(server, tick);
 		}
-		if (move != null && tick >= move.length) {
+		// Jurusnya bisa memulai gerakan lain di tengah jalan, misalnya terhuyung
+		if (move == running && tick >= move.length) {
 			pause = move == attack ? attack.rest : 12;
 			move = null;
 		}

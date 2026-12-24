@@ -77,7 +77,7 @@ act(m, "attack", .9, BASE, [(.28, "ease_in", OPEN), (.45, "ease_out", SNAP), (.6
 CALL = {**BASE, **spread(m, 40, lift={0: 10}), "hips.position": (0, 3, 0), "chest": (-26, 0, 0), "head": (-22, 0, 0), "tail": (-44, 0, 0), "r_claw": (-110, 0, -40), "l_claw": (-110, 0, 40), "r_fang": (0, -36, 0), "l_fang": (0, 36, 0)}
 shake = lambda k: {**CALL, "head": (-22, 0, 8 * k), "r_feeler": (0, 0, 30 * k), "l_feeler": (0, 0, 30 * k), "tail": (-44, 6 * k, 0)}
 act(m, "special", 1.8, BASE, [(.4, "ease_in_out", CALL)] + [(round(.55 + .15 * i, 2), "linear", shake(1 if i % 2 else -1)) for i in range(6)])
-DEAD = {**spread(m, 80, 130), "hips": (0, 0, 176), "hips.position": (0, 5, 0), "chest": (-30, 0, 0), "head": (30, 0, 0), "tail": (10, 0, 0), "r_claw": (-60, 0, 0), "l_claw": (-60, 0, 0)}
+DEAD = {**spread(m, -50, -72), "hips": (0, 0, 176), "hips.position": (0, 5, 0), "chest": (10, 0, 0), "head": (-10, 0, 0), "tail": (10, 0, 0), "r_claw": (-60, 0, 0), "l_claw": (-60, 0, 0)}
 die(m, BASE, [(.35, "ease_in", {**BASE, "hips.position": (0, 6, 0), "hips": (0, 0, 80), "chest": (-20, 0, 0)}), (.6, "ease_out", DEAD), (1, "linear", DEAD)])
 
 raised(m, 2)
