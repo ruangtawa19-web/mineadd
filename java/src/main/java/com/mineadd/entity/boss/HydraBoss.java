@@ -14,7 +14,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
-import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -28,10 +27,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -65,7 +61,7 @@ public abstract class HydraBoss extends CaveMob {
 	private int phase = 1;
 	/** Pusat arena. null = tidak terikat, misalnya dari telur spawn. */
 	private Vec3 home;
-	private double leash;
+	private double leash, depth;
 
 	protected HydraBoss(EntityType<? extends HydraBoss> type, Level level, Move attack, Voice voice) {
 		super(type, level, attack, new Move(1, 1, 0, 0, 0), voice);
@@ -111,8 +107,9 @@ public abstract class HydraBoss extends CaveMob {
 		return current() == null || current() == attack ? null : now;
 	}
 
-	/** Mengikat bos ke arenanya dan memulai kemunculannya. Bos yang terikat tidak ikut disimpan; ia bangkit lagi saat arenanya didatangi. */
-	public void awaken(Vec3 center, double radius) {
+	/** Mengikat bos ke arenanya dan memulai kemunculannya. depth = 0 di lantai 1, 1 di lantai 99: sekuat apa pengikutnya. Bos yang terikat tidak ikut disimpan; ia bangkit lagi saat arenanya didatangi. */
+	public void awaken(Vec3 center, double radius, double depth) {
+		this.depth = depth;
 		home = center;
 		leash = radius;
 		start(emerge);
@@ -305,7 +302,7 @@ public abstract class HydraBoss extends CaveMob {
 		}
 	}
 
-	/** Pengikut yang ikut sekuat lantainya, seperti bosnya. health = nyawa dasarnya, 0 = bawaan. */
+	/** Pengikut yang ikut sekuat monster lain di lantainya. health = nyawa dasarnya, 0 = bawaan. */
 	protected CaveMob minion(ServerLevel server, EntityType<? extends CaveMob> type, Vec3 at, double health) {
 		CaveMob child = type.create(server);
 		if (child == null) {
@@ -314,10 +311,8 @@ public abstract class HydraBoss extends CaveMob {
 		if (health > 0) {
 			child.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
 		}
-		AttributeSupplier plain = DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) getType());
-		for (Holder<Attribute> a : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
-			child.getAttribute(a).setBaseValue(child.getAttributeBaseValue(a) * getAttributeBaseValue(a) / plain.getBaseValue(a));
-		}
+		child.getAttribute(Attributes.MAX_HEALTH).setBaseValue(child.getAttributeBaseValue(Attributes.MAX_HEALTH) * (1 + Balance.HYDRA_HEALTH * depth));
+		child.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(child.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * (1 + Balance.HYDRA_DAMAGE * depth));
 		child.setHealth(child.getMaxHealth());
 		child.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
 		child.setTarget(getTarget());

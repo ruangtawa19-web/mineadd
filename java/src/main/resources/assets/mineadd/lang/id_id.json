@@ -562,6 +562,9 @@
 	"entity.mineadd.faceless_shade": "Bayangan Tanpa Wajah",
 	"item.mineadd.faceless_shade_spawn_egg": "Telur Spawn Bayangan Tanpa Wajah",
 	"mineadd.hydra.guard.faceless_shade": "Jangan balas tatapannya",
+	"entity.mineadd.hydra_head": "Kepala Hydra",
+	"item.mineadd.hydra_head_spawn_egg": "Telur Spawn Kepala Hydra",
+	"mineadd.hydra.guard.hydra_head": "Satu leher saja sudah setinggi ini",
 	"mineadd.hydra.gaze": "Berpaling, jangan menatapnya!",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"

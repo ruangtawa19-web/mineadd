@@ -562,6 +562,9 @@
 	"entity.mineadd.faceless_shade": "Faceless Shade",
 	"item.mineadd.faceless_shade_spawn_egg": "Faceless Shade Spawn Egg",
 	"mineadd.hydra.guard.faceless_shade": "Do not meet its gaze",
+	"entity.mineadd.hydra_head": "Hydra Head",
+	"item.mineadd.hydra_head_spawn_egg": "Hydra Head Spawn Egg",
+	"mineadd.hydra.guard.hydra_head": "And this is only one neck",
 	"mineadd.hydra.gaze": "Look away, do not meet its gaze!",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"

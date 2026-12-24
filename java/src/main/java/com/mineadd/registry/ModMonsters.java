@@ -7,6 +7,7 @@ import com.mineadd.entity.boss.EmberKing;
 import com.mineadd.entity.boss.FacelessShade;
 import com.mineadd.entity.boss.FrostKnight;
 import com.mineadd.entity.boss.HydraBoss;
+import com.mineadd.entity.boss.HydraHead;
 import com.mineadd.entity.boss.RootWarden;
 import com.mineadd.entity.boss.SpiderQueen;
 import com.mineadd.entity.boss.SporeQueen;
@@ -72,6 +73,7 @@ public final class ModMonsters {
 	public static final EntityType<StormRider> STORM_RIDER = boss("storm_rider", StormRider::new, 2.2f, 5.2f, 1.25, false, 1950, 13, 0.34, 10, 0x7388BD, 0xFFE964);
 	public static final EntityType<EmberKing> EMBER_KING = boss("ember_king", EmberKing::new, 2.6f, 5.4f, 1.45, true, 2300, 14, 0.28, 16, 0x4D474B, 0xFFA02C);
 	public static final EntityType<FacelessShade> FACELESS_SHADE = boss("faceless_shade", FacelessShade::new, 1.8f, 4.8f, 1.5, true, 2700, 15, 0.36, 10, 0x2C2350, 0x6EF0DC);
+	public static final EntityType<HydraHead> HYDRA_HEAD = boss("hydra_head", HydraHead::new, 2, 5, 2.2, true, 3200, 16, 0, 14, 0x2C6A55, 0xDC5AFF);
 
 	private ModMonsters() {}
 

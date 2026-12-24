@@ -5,6 +5,7 @@ import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.EmberKing;
 import com.mineadd.entity.boss.FacelessShade;
 import com.mineadd.entity.boss.HydraBoss;
+import com.mineadd.entity.boss.HydraHead;
 import com.mineadd.entity.boss.SpiderQueen;
 import com.mineadd.entity.boss.SporeQueen;
 import com.mineadd.entity.monster.CaveMob;
@@ -312,6 +313,35 @@ public class HydraTests implements FabricGameTest {
 				.thenSucceed();
 	}
 
+	/** Kepala kedua tumbuh di fase dua, berbagi nyawa dengan yang pertama, dan rebah bersamanya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_twin", timeoutTicks = 400)
+	public void secondHeadSharesOneLife(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(at), 2).toList();
+		chunks.forEach(c -> level.setChunkForced(c.x, c.z, true));
+		HydraHead head = ModMonsters.HYDRA_HEAD.create(level);
+		head.setNoGravity(true);
+		head.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+		level.addFreshEntity(head);
+		float[] before = new float[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenExecute(() -> head.hurt(head.damageSources().generic(), head.getMaxHealth() * 0.55f))
+				.thenExecuteAfter(100, () -> {
+					helper.assertTrue(head.twin() != null && head.twin().isAlive(), "kepala kedua tidak tumbuh");
+					before[0] = head.getHealth();
+					head.twin().hurt(head.damageSources().generic(), 50);
+					helper.assertTrue(head.getHealth() < before[0] && head.twin().getHealth() == head.twin().getMaxHealth(), "nyawanya tidak berbagi");
+					head.kill();
+				})
+				.thenExecuteAfter(70, () -> {
+					helper.assertTrue(head.isRemoved() && head.twin().isRemoved(), "kepala kedua tidak ikut rebah");
+					chunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
+				})
+				.thenSucceed();
+	}
+
 	/** Tatapan Bayangan Tanpa Wajah hanya melukai yang menatapnya, dan sesudahnya ia terbuka. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_gaze", timeoutTicks = 200)
 	public void gazeSparesWhoLooksAway(GameTestHelper helper) {
@@ -494,10 +524,10 @@ public class HydraTests implements FabricGameTest {
 	/** Arena bos lega dan rata, lubangnya tertutup rapat, dan yang tumbang bangkit di luar arena. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_arena", timeoutTicks = 1200)
 	public void arenasAreReady(GameTestHelper helper) {
-		for (int i = 0; i < 27; i++) {
-			int floor = i % 9 * 10 + 9;
-			HydraShape shape = HydraShape.of(i / 9 * 977 + 3, floor);
-			String where = "lantai " + (floor + 1) + " denah " + i / 9;
+		for (int i = 0; i < 30; i++) {
+			int floor = Math.min(i % 10 * 10 + 9, HydraFloors.LAIR - 1);
+			HydraShape shape = HydraShape.of(i / 10 * 977 + 3, floor);
+			String where = "lantai " + (floor + 1) + " denah " + i / 10;
 			int cx = shape.exit.getX(), cz = shape.exit.getZ(), r = (int) (shape.arena * 0.65), closed = 0, all = 0;
 			helper.assertTrue(shape.arena > 24, where + " arenanya hanya " + shape.arena);
 			BlockState[] blocks = null;
