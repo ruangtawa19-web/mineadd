@@ -4,6 +4,7 @@ import com.mineadd.dungeon.Prologue;
 import com.mineadd.magic.Vitals;
 import com.mineadd.Balance;
 import com.mineadd.net.BannerPayload;
+import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -32,6 +34,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 
@@ -42,6 +45,9 @@ public final class HydraRun extends SavedData {
 	/** Sejauh ini dari lubang turun, lantai berikutnya mulai dibentuk. */
 	private static final int PREPARE = 70;
 
+	/** Tenang sebentar sesudah tiba di lantai baru. */
+	private static final int FIRST_BIRTH = 160;
+
 	private static final class Visit {
 		ResourceKey<Level> level = Level.OVERWORLD;
 		Vec3 pos = Vec3.ZERO;
@@ -49,9 +55,13 @@ public final class HydraRun extends SavedData {
 		int checkpoint;
 		/** Lantai yang judulnya terakhir ditampilkan. Tidak disimpan. */
 		int shown = -1;
+		/** Tick sampai dinding berikutnya retak. Tidak disimpan. */
+		int birth;
 	}
 
 	private final Map<UUID, Visit> visits = new HashMap<>();
+	final HydraBirths births = new HydraBirths();
+	final HydraHazards hazards = new HydraHazards();
 
 	public static HydraRun get(MinecraftServer server) {
 		return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(HydraRun::new, HydraRun::load, null), "mineadd_hydra");
@@ -59,10 +69,20 @@ public final class HydraRun extends SavedData {
 
 	public static void register() {
 		HydraGenerator.register();
+		HydraGate.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ServerLevel level = server.getLevel(HydraFloors.DIMENSION);
 			if (level != null) {
+				get(server).births.tick(level);
+				get(server).hazards.tick(level);
 				List.copyOf(level.players()).forEach(p -> get(server).tick(level, p));
+			}
+		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			ServerLevel level = server.getLevel(HydraFloors.DIMENSION);
+			if (level != null) {
+				get(server).births.healAll(level);
+				get(server).hazards.healAll(level);
 			}
 		});
 		// Tumbang di sini mengembalikan pemain ke awal lantai, bukan menghilangkan barangnya
@@ -74,7 +94,7 @@ public final class HydraRun extends SavedData {
 			return false;
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !isInside(level) || player.isCreative());
-		// Pintu masuknya di cerita belum ditentukan, jadi untuk sementara hanya lewat perintah
+		// Untuk mencoba tanpa mencari gerbangnya
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("hydra")
 				.requires(s -> s.hasPermission(2))
 				.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), -1))
@@ -105,6 +125,21 @@ public final class HydraRun extends SavedData {
 		return 1;
 	}
 
+	/** Masuk lewat lubang gerbang. Pulangnya ke tanah di samping gerbang, bukan kembali ke dalam lubangnya. */
+	public void enterGate(ServerPlayer player, BlockPos portal) {
+		ServerLevel from = player.serverLevel();
+		enter(player, -1);
+		if (!isInside(player.level())) {
+			return;
+		}
+		Visit v = visits.get(player.getUUID());
+		int reach = (int) HydraGate.HOLE * 2;
+		List<BlockPos> hole = BlockPos.betweenClosedStream(portal.offset(-reach, 0, -reach), portal.offset(reach, 0, reach)).filter(p -> from.getBlockState(p).is(ModBlocks.HYDRA_PORTAL)).map(BlockPos::immutable).toList();
+		// Di antara dua cakar, bukan di atasnya
+		BlockPos side = new BlockPos((int) hole.stream().mapToInt(BlockPos::getX).average().orElse(portal.getX()) + 12, portal.getY(), (int) hole.stream().mapToInt(BlockPos::getZ).average().orElse(portal.getZ()) + 6);
+		v.pos = Vec3.atBottomCenterOf(from.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, side));
+	}
+
 	public int leave(ServerPlayer player) {
 		if (!isInside(player.level())) {
 			return 0;
@@ -130,11 +165,21 @@ public final class HydraRun extends SavedData {
 		Visit v = visits.computeIfAbsent(player.getUUID(), id -> new Visit());
 		if (v.shown != floor) {
 			v.shown = floor;
+			v.birth = FIRST_BIRTH;
+			hazards.reset(player);
 			if (HydraFloors.isCheckpoint(floor) && floor > v.checkpoint) {
 				v.checkpoint = floor;
 				setDirty();
 			}
 			announce(player, floor);
+		}
+		// Lantai aman dan sarang tidak melahirkan monster dan tidak berbahaya
+		if (!HydraFloors.isSafe(floor) && floor != HydraFloors.LAIR) {
+			hazards.threaten(level, player, floor);
+			if (--v.birth <= 0) {
+				v.birth = Balance.hydraInterval(floor);
+				births.hunt(level, player, floor);
+			}
 		}
 		BlockPos exit = HydraFloors.shape(level, floor).exit;
 		if (exit == null) {

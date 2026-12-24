@@ -251,6 +251,33 @@ public final class Balance {
 	public static final int BIRTH_HEAL = 80;
 	/** HP dan damage monster bertambah sebesar ini tiap lantai lebih dalam. */
 	public static final double FLOOR_POWER = 0.12;
+	// Dungeon Hydra: semua angka ini tebakan, dan bertambah dari lantai 1 ke lantai 99
+	/** Tambahan di lantai 99: HP jadi 1 + 7 kali, damage 1 + 2,5 kali, kecepatan 1 + 0,2 kali. */
+	public static final double HYDRA_HEALTH = 7, HYDRA_DAMAGE = 2.5, HYDRA_SPEED = 0.2;
+	/** Monster hidup paling banyak di seluruh dungeon, dan jarak dari semua pemain sampai ia kembali menjadi batu. */
+	public static final int HYDRA_ALIVE = 60, HYDRA_FORGET = 72;
+
+	/** Bahaya zona: damage dasar sebelum dikali HYDRA_DAMAGE, jari-jari, lama tandanya terlihat, dan jedanya dalam tick. */
+	public static final double HYDRA_STRIKE = 5, HYDRA_STRIKE_RADIUS = 2.4;
+	public static final int HYDRA_WARNING = 30, HYDRA_STRIKE_EVERY = 200;
+	/** Detik sampai kabut racun melukai tanpa udara bersih, dan detik diam sampai mulai membeku. */
+	public static final int HYDRA_BREATH = 15, HYDRA_STILL = 4;
+
+	/** Monster yang lahir sekaligus: 2 di lantai 1, 8 di lantai 99. */
+	public static int hydraGroup(int floor) {
+		return 2 + floor / 15;
+	}
+
+	/** Monster paling banyak di sekitar satu pemain: 6 di lantai 1, 22 di lantai 99. */
+	public static int hydraCrowd(int floor) {
+		return 6 + floor / 6;
+	}
+
+	/** Jeda antar kelahiran dalam tick: 13 detik di lantai 1, 7 detik di lantai 99. */
+	public static int hydraInterval(int floor) {
+		return 260 - floor * 6 / 5;
+	}
+
 	/** Waktu paling lama per tick untuk membangun lantai, dalam milidetik (satu tick = 50). */
 	public static final int BUILD_MILLIS = 8;
 }

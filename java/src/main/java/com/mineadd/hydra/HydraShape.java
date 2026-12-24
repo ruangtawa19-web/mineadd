@@ -78,6 +78,11 @@ abstract class HydraShape {
 	/** Jalan dari titik masuk ke lubang turun, tiap titik berjarak satu atau dua blok. */
 	abstract List<BlockPos> route();
 
+	/** Tempat peti harta, y = tempat berpijak. Kosong di lantai aman dan sarang. */
+	List<BlockPos> chests() {
+		return List.of();
+	}
+
 	/** Pahat lubang turun di kolom yang sudah jadi. */
 	void dig(Column c, int x, int z) {
 		double d = exit == null ? 99 : Math.hypot(x + 0.5 - exit.getX(), z + 0.5 - exit.getZ()) + (noise(x, 3, z, 3) - 0.5) * 1.6;

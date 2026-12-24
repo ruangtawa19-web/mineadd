@@ -1,6 +1,6 @@
 #!/bin/bash
 # Datangi beberapa lantai dungeon Hydra di game asli, lalu susun fotonya: /tmp/hydra-<n>.jpg, tiga foto per baris.
-# LANTAI="1 100" hanya memotret lantai itu.
+# LANTAI="1 100" hanya memotret lantai itu. BAHAYA=1 menambah foto bahaya zona. GERBANG=1 hanya mencari dan mencoba gerbangnya di dunia biasa.
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot-hydra; mkdir -p build/autopilot-hydra
 printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\n' > build/autopilot-hydra/options.txt
 JAVA_HOME=${JDK25:-/usr/lib/jvm/java-25-openjdk-amd64} LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \

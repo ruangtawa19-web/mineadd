@@ -1,21 +1,27 @@
 package com.mineadd.hydra;
 
 import com.mineadd.Mineadd;
+import com.mineadd.registry.ModBlocks;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -28,6 +34,8 @@ public class HydraTour implements ClientModInitializer {
 	private static final int SHOTS = 3;
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
+	private volatile String failure;
+	private volatile BlockPos chest;
 
 	@Override
 	public void onInitializeClient() {
@@ -49,7 +57,7 @@ public class HydraTour implements ClientModInitializer {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(12);
 				mc.createWorldOpenFlows().createFreshLevel("hydra", new LevelSettings("hydra", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, System.getenv("GERBANG") != null, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(System.getenv("GERBANG") == null ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -62,6 +70,10 @@ public class HydraTour implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		mc.options.hideGui = true;
+		if (System.getenv("GERBANG") != null) {
+			gate(mc);
+			return;
+		}
 		add(100, () -> mc.player.connection.sendCommand("hydra"));
 		add(0, () -> shot(mc, "hydra-000-masuk"));
 		// Terjun sungguhan: lubang turun harus membawa pemain ke lantai berikutnya
@@ -78,6 +90,67 @@ public class HydraTour implements ClientModInitializer {
 			}
 			Mineadd.LOG.info("[hydra] terjun ke lantai 2 berhasil");
 		});
+		// Dinding di sekitar pemain harus melahirkan monster dengan sendirinya
+		add(420, () -> server(mc, p -> p.setGameMode(GameType.SURVIVAL)));
+		add(20, () -> server(mc, p -> {
+			var births = HydraRun.get(p.server).births;
+			if (births.alive().isEmpty()) {
+				failure = "tidak ada monster yang lahir di lantai 2";
+			}
+			Mineadd.LOG.info("[hydra] lahir {}", births.alive().stream().map(m -> m.getType().getDescriptionId() + " HP " + m.getMaxHealth()).toList());
+			births.alive().forEach(m -> m.discard());
+			p.setGameMode(GameType.CREATIVE);
+			p.serverLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
+		}));
+		add(0, () -> {
+			if (failure != null) {
+				fail(failure);
+			}
+		});
+		// Peti di dunia asli harus punya isi, bukan hanya bloknya
+		int deep = 79;
+		add(100, () -> server(mc, p -> {
+			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
+			BlockPos at = HydraFloors.world(deep, HydraFloors.shape(level, deep).chests().getFirst());
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			p.teleportTo(level, at.getX() - 2.5, at.getY() + 1.5, at.getZ() + 0.5, -90, 40);
+			chest = at;
+		}));
+		add(10, () -> shot(mc, "peti"));
+		add(20, () -> server(mc, p -> {
+			if (!(p.serverLevel().getBlockEntity(chest) instanceof BarrelBlockEntity box)) {
+				failure = "peti di " + chest + " tidak punya isi: " + p.serverLevel().getBlockState(chest);
+				return;
+			}
+			box.unpackLootTable(p);
+			Mineadd.LOG.info("[hydra] peti lantai {}: {}", deep + 1, IntStream.range(0, box.getContainerSize()).mapToObj(box::getItem).filter(i -> !i.isEmpty()).toList());
+			failure = box.isEmpty() ? "peti kosong" : failure;
+		}));
+		add(0, () -> {
+			if (failure != null) {
+				fail(failure);
+			}
+		});
+		if (System.getenv("BAHAYA") != null) {
+			int[] zones = {15, 25, 35, 65, 75};
+			for (HydraHazards.Strike strike : HydraHazards.Strike.values()) {
+				int floor = zones[strike.ordinal()] - 2;
+				add(100, () -> server(mc, p -> view(p, floor, 1)));
+				add(22, () -> server(mc, p -> {
+					// Di lantai ruangan, delapan blok di depan kamera
+					Vec3 ahead = p.position().add(16, 0, 0);
+					BlockPos at = BlockPos.containing(ahead);
+					while (at.getY() > 5 && p.serverLevel().getBlockState(at.below()).isAir()) {
+						at = at.below();
+					}
+					p.teleportTo(p.serverLevel(), at.getX() - 7.5, at.getY() + 3.5, at.getZ() + 0.5, -90, 25);
+					HydraRun.get(p.server).hazards.warn(Vec3.atBottomCenterOf(at), strike, floor);
+				}));
+				add(12, () -> shot(mc, "bahaya-" + strike.ordinal() + "-1"));
+				add(20, () -> shot(mc, "bahaya-" + strike.ordinal() + "-2"));
+			}
+		}
 		String only = System.getenv("LANTAI");
 		for (String word : (only == null ? "1 5 14 24 34 44 54 64 74 84 95 99 100" : only).split(" ")) {
 			int number = Integer.parseInt(word);
@@ -95,6 +168,66 @@ public class HydraTour implements ClientModInitializer {
 			Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
+	}
+
+	/** Cari gerbang di dunia biasa, potret, lompat ke lubangnya, lalu pastikan pulangnya di luar lubang. */
+	private void gate(Minecraft mc) {
+		add(300, () -> server(mc, p -> {
+			ServerLevel level = p.serverLevel();
+			var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, Mineadd.id("hydra_gate")));
+			for (int i = 0; i < 3; i++) {
+				var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), p.blockPosition().offset(i * 1500, 0, 0), 60, false);
+				if (found == null) {
+					fail("gerbang tidak ditemukan");
+				}
+				Mineadd.LOG.info("[hydra] gerbang di {}", found.getFirst());
+				chest = i == 0 ? found.getFirst() : chest;
+			}
+			// Tepat di tengah potongan ada lubangnya, jadi yang ketemu di sana adalah portal di dasarnya
+			BlockPos portal = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, level.getChunk(chest).getPos().getMiddleBlockPosition(0));
+			if (!level.getBlockState(portal).is(ModBlocks.HYDRA_PORTAL)) {
+				fail("tidak ada portal di dasar gerbang " + portal);
+			}
+			chest = portal.above(HydraGate.DEPTH);
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			p.teleportTo(level, chest.getX() - 30, chest.getY() + 20, chest.getZ() + 0.5, -90, 26);
+		}));
+		steps.add(() -> settle(mc, 160));
+		add(4, () -> shot(mc, "gerbang-1"));
+		add(100, () -> server(mc, p -> p.teleportTo(p.serverLevel(), chest.getX() - 7, chest.getY() + 9, chest.getZ() + 7, -135, 48)));
+		add(4, () -> shot(mc, "gerbang-2"));
+		add(160, () -> server(mc, p -> {
+			p.setGameMode(GameType.SURVIVAL);
+			p.teleportTo(p.serverLevel(), chest.getX() + 0.5, chest.getY() + 1, chest.getZ() + 0.5, 0, 0);
+		}));
+		add(100, () -> server(mc, p -> {
+			if (!HydraRun.isInside(p.level()) || p.getHealth() < p.getMaxHealth()) {
+				fail("lompat ke gerbang berakhir di " + p.level().dimension().location() + " " + p.blockPosition() + ", HP " + p.getHealth());
+			}
+			HydraRun.get(p.server).leave(p);
+		}));
+		add(10, () -> server(mc, p -> {
+			if (HydraRun.isInside(p.level()) || Math.abs(p.getY() - chest.getY()) > 8 || p.isInWall()) {
+				fail("pulang dari gerbang berakhir di " + p.level().dimension().location() + " " + p.blockPosition());
+			}
+			Mineadd.LOG.info("[hydra] masuk dan pulang lewat gerbang berhasil, di {}", p.blockPosition());
+		}));
+		add(0, () -> {
+			Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+			mc.stop();
+		});
+	}
+
+	/** Tunggu layar memuat dunia hilang, lalu beri waktu potongan di sekitarnya tergambar. */
+	private void settle(Minecraft mc, int after) {
+		boolean near = mc.player.blockPosition().closerThan(chest == null ? BlockPos.ZERO : chest, 60);
+		if (mc.screen != null || !near) {
+			steps.addFirst(() -> settle(mc, after));
+			wait = 10;
+			return;
+		}
+		wait = after;
 	}
 
 	private static void fail(String why) {
