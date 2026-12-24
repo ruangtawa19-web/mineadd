@@ -4,6 +4,7 @@ import com.mineadd.cooking.Cooking;
 import com.mineadd.dungeon.DungeonDrops;
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.item.gear.Gear;
+import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.net.ModPayloads;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
@@ -34,6 +35,7 @@ public final class Mineadd implements ModInitializer {
 		ModItems.register();
 		Gear.register();
 		Cooking.register();
+		CraftContent.register();
 		ModPayloads.register();
 		DungeonEvents.register();
 		DungeonDrops.register();

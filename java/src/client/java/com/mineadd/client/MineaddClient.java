@@ -18,6 +18,7 @@ import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
@@ -96,6 +97,7 @@ public final class MineaddClient implements ClientModInitializer {
 				PlayerMoves.play(player, payload.move());
 			}
 		});
+		CraftHud.register();
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
 		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
@@ -111,6 +113,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonHud.clear();
 			WandHud.clear();
 			VitalsHud.clear();
+			CraftHud.clear();
 			DamageNumbers.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

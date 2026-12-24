@@ -1,0 +1,29 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"aBa",
+		"LAL",
+		"P P"
+	],
+	"result": {
+		"id": "mineadd:spell_bench"
+	},
+	"key": {
+		"a": {
+			"item": "minecraft:amethyst_shard"
+		},
+		"B": {
+			"item": "minecraft:book"
+		},
+		"L": {
+			"item": "minecraft:lapis_lazuli"
+		},
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"P": {
+			"tag": "minecraft:planks"
+		}
+	}
+}

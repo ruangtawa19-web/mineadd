@@ -23,6 +23,7 @@ final class ComboHud {
 		int width = perRow * CARD + 8, height = rows * TALL + 6;
 		int left = (g.guiWidth() - width) / 2, top = Math.max(16, g.guiHeight() - VitalsHud.height(mc) - height - 2);
 		Skill match = Combo.match(chord);
+		CraftHud.renderBeside(g, mc, left, top, height, chord);
 		g.fill(left, top, left + width, top + height, 0xB00B0C12);
 		g.renderOutline(left, top, width, height, 0xFF8A5A2B);
 		for (int i = 0; i < all.size(); i++) {

@@ -72,6 +72,9 @@ public final class ComboScreen extends Screen {
 		super.render(g, mouseX, mouseY, partial);
 		g.drawCenteredString(font, Fonts.name(title), width / 2, top() - 26, 0xFFF7DC84);
 		g.drawCenteredString(font, Component.translatable("mineadd.combo.help", VitalsHud.HOLD.getTranslatedKeyMessage()), width / 2, top() - 13, 0xFF9AA2B8);
+		if (top() + rows() * ROW + 50 < height) {
+			g.drawCenteredString(font, Component.translatable("mineadd.craft.combo", VitalsHud.HOLD.getTranslatedKeyMessage()), width / 2, top() + rows() * ROW + 40, 0xFFB9A2E8);
+		}
 		boolean wrong = false;
 		for (int i = 0; i < Combo.SKILLS.size(); i++) {
 			Skill skill = Combo.SKILLS.get(i);

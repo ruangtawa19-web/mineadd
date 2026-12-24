@@ -42,6 +42,8 @@ public final class Combo {
 
 	private static boolean holding, used;
 	private static int age, idle, chord;
+	/** Huruf yang ditekan pada tick sebelumnya, untuk mengenali ketukan kedua huruf yang sama. */
+	private static int before;
 	/** Arah yang sudah ditekan sebelum tombol kombo: tetap untuk berjalan sampai dilepas. */
 	private static int walking;
 	/** Huruf kombo yang belum dilepas sesudah skillnya keluar. */
@@ -64,6 +66,8 @@ public final class Combo {
 			down |= keys[i].isDown() ? 1 << i : 0;
 		}
 		muted &= down;
+		int again = fresh & ~before; // tekanan baru, bukan ulangan dari sistem operasi karena ditahan
+		before = down;
 		if (mc.screen != null || !VitalsHud.visible(mc.player) || !mc.player.isAlive()) {
 			holding = false;
 			chord = 0;
@@ -79,6 +83,13 @@ public final class Combo {
 			walking = down & ~fresh;
 		}
 		age++;
+		if (Integer.bitCount(chord) == 1 && again == chord) { // huruf yang sama dua kali = slot racikan
+			CraftHud.press(mc.player, Integer.numberOfTrailingZeros(chord));
+			muted |= chord & down;
+			chord = 0;
+			used = true;
+			fresh = 0;
+		}
 		fresh &= ~walking; // tombol yang ditahan berulang sendiri dari sistem operasi, bukan tekanan baru
 		walking &= down;
 		if ((fresh & ~chord) != 0) {
