@@ -18,7 +18,7 @@ public final class HydraFloors {
 	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, Mineadd.id("hydra"));
 	static final int COUNT = 100, LAIR = COUNT - 1;
 	/** Lebar lantai pertama, lantai 99, dan sarang Hydra. Di antaranya membesar sedikit demi sedikit. */
-	static final int FIRST_SIZE = 240, LAST_SIZE = 2000, LAIR_SIZE = 3000;
+	static final int FIRST_SIZE = 240, LAST_SIZE = 1500, LAIR_SIZE = 3000;
 	/** Lantai aman tidak perlu lebih luas dari ini, karena isinya hanya untuk istirahat. */
 	private static final int SAFE_LIMIT = 800;
 	/** Jarak antar pusat lantai. Harus kelipatan 16 dan lebih lebar dari sarang ditambah jarak pandang. */
@@ -52,7 +52,7 @@ public final class HydraFloors {
 	}
 
 	static int size(int floor) {
-		int size = FIRST_SIZE + (int) ((LAST_SIZE - FIRST_SIZE) * depth(floor));
+		int size = (int) (FIRST_SIZE * Math.pow((double) LAST_SIZE / FIRST_SIZE, depth(floor))); // pelan di atas, cepat di bawah
 		return floor == LAIR ? LAIR_SIZE : isSafe(floor) ? Math.min(SAFE_LIMIT, size) : size;
 	}
 
