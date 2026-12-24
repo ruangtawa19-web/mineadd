@@ -17,7 +17,7 @@
 
 ## Monster gua
 Model: `<nama>.py` dengan pembantu `monster.py`; animasi wajib `idle`, `walk`, `attack`, `special`, `death`. Tingkah: turunan `CaveMob` di `entity/monster/`, tick kena harus sama
-dengan animasinya. Angka dan pendaftaran: satu baris di `ModMonsters`, lalu nama di dua berkas lang, model telur spawn, dan daftar monster di `FloorTheme`. Tes: `MonsterTests`. Foto: `alat/mob.sh`.
+dengan animasinya. Angka dan pendaftaran: satu baris di `ModMonsters`, lalu nama di dua berkas lang, model telur spawn, drop di `MOBS` (`item.py`), dan daftar monster di `FloorTheme` atau `HydraZone`. Tes: `MonsterTests`. Foto: `alat/mob.sh`.
 
 ## Racikan spell dan skill
 Semua di `magic/craft/`. Elemen, efek, atau penguat baru: tambah di AKHIR enum (`Extra`, `Boost`), perilakunya di `CraftCast.apply` atau `Formula`, ikon di `racik.py`, teks di dua berkas lang.

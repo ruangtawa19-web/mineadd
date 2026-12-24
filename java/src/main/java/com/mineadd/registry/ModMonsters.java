@@ -1,11 +1,22 @@
 package com.mineadd.registry;
 
 import com.mineadd.Mineadd;
+import com.mineadd.entity.boss.AncientEel;
+import com.mineadd.entity.boss.CrackedGolem;
+import com.mineadd.entity.boss.EmberKing;
+import com.mineadd.entity.boss.FacelessShade;
+import com.mineadd.entity.boss.FrostKnight;
+import com.mineadd.entity.boss.Hydra;
 import com.mineadd.entity.boss.HydraBoss;
+import com.mineadd.entity.boss.HydraHead;
 import com.mineadd.entity.boss.RootWarden;
+import com.mineadd.entity.boss.SpiderQueen;
+import com.mineadd.entity.boss.SporeQueen;
+import com.mineadd.entity.boss.StormRider;
 import com.mineadd.entity.monster.AzureMobs;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.EmberMobs;
+import com.mineadd.entity.monster.HydraMobs;
 import com.mineadd.entity.monster.UmbraMobs;
 import com.mineadd.entity.monster.VerdantMobs;
 import java.util.LinkedHashMap;
@@ -52,10 +63,31 @@ public final class ModMonsters {
 	public static final EntityType<UmbraMobs.SoulLantern> SOUL_LANTERN = add("soul_lantern", UmbraMobs.SoulLantern::new, 0.9f, 2.2f, false, 28, 4.5, 0.2, 4, 0x4A4A5C, 0xB98AFF);
 	public static final EntityType<UmbraMobs.Gargoyle> GARGOYLE = add("gargoyle", UmbraMobs.Gargoyle::new, 1.3f, 1.9f, false, 52, 5, 0.23, 10, 0x575069, 0xC890FF);
 
+	/** Penghuni khusus dungeon Hydra. */
+	public static final EntityType<HydraMobs.StonePangolin> STONE_PANGOLIN = add("stone_pangolin", HydraMobs.StonePangolin::new, 1, 1.1f, false, 34, 4, 0.26, 10, 0x8A6640, 0xFFC23D);
+	public static final EntityType<HydraMobs.CoralCrab> CORAL_CRAB = add("coral_crab", HydraMobs.CoralCrab::new, 1.5f, 1.2f, false, 40, 4.5, 0.24, 12, 0x27687C, 0xFF6A6E);
+	public static final EntityType<HydraMobs.PlagueToad> PLAGUE_TOAD = add("plague_toad", HydraMobs.PlagueToad::new, 1.1f, 0.95f, false, 36, 4, 0.27, 0, 0x6E6B38, 0xB4FF48);
+	public static final EntityType<HydraMobs.SnowApe> SNOW_APE = add("snow_ape", HydraMobs.SnowApe::new, 1.2f, 1.9f, false, 48, 5, 0.25, 4, 0xD5E0EA, 0xCC5A58);
+	public static final EntityType<HydraMobs.StormIbex> STORM_IBEX = add("storm_ibex", HydraMobs.StormIbex::new, 1.1f, 1.6f, false, 42, 5, 0.3, 4, 0x56608A, 0xFFF06E);
+	public static final EntityType<HydraMobs.HydraSpawn> HYDRA_SPAWN = add("hydra_spawn", HydraMobs.HydraSpawn::new, 1.1f, 1.9f, false, 54, 5, 0.27, 6, 0x2C6A55, 0xDC5AFF);
+
 	/** Bos kecil dungeon Hydra, satu di lantai terakhir tiap zona. HP dan damage masih dikali menurut lantainya. */
 	public static final Map<String, EntityType<? extends HydraBoss>> BOSSES = new LinkedHashMap<>();
 
 	public static final EntityType<RootWarden> ROOT_WARDEN = boss("root_warden", RootWarden::new, 3, 5.4f, 1.35, false, 620, 7, 0.24, 6, 0x59442F, 0x7CCFFF);
+	public static final EntityType<SpiderQueen> SPIDER_QUEEN = boss("spider_queen", SpiderQueen::new, 3.4f, 2.8f, 1.3, false, 780, 8, 0.3, 8, 0x33283A, 0x9BE83C);
+	public static final EntityType<CrackedGolem> CRACKED_GOLEM = boss("cracked_golem", CrackedGolem::new, 3.2f, 4.6f, 1.4, false, 980, 9, 0.21, 12, 0x8D877D, 0xFFC83D);
+	public static final EntityType<AncientEel> ANCIENT_EEL = boss("ancient_eel", AncientEel::new, 2.4f, 2.8f, 1.6, false, 1180, 10, 0.29, 9, 0x41303D, 0x52E4EF);
+	public static final EntityType<SporeQueen> SPORE_QUEEN = boss("spore_queen", SporeQueen::new, 2.4f, 5, 1.3, false, 1400, 11, 0.27, 8, 0xDDD2B4, 0xB8203A);
+	public static final EntityType<FrostKnight> FROST_KNIGHT = boss("frost_knight", FrostKnight::new, 1.6f, 3.5f, 1.35, false, 1650, 12, 0.32, 14, 0x8EA4B8, 0xA6E4FA);
+	public static final EntityType<StormRider> STORM_RIDER = boss("storm_rider", StormRider::new, 2.2f, 5.2f, 1.25, false, 1950, 13, 0.34, 10, 0x7388BD, 0xFFE964);
+	public static final EntityType<EmberKing> EMBER_KING = boss("ember_king", EmberKing::new, 2.6f, 5.4f, 1.45, true, 2300, 14, 0.28, 16, 0x4D474B, 0xFFA02C);
+	public static final EntityType<FacelessShade> FACELESS_SHADE = boss("faceless_shade", FacelessShade::new, 1.8f, 4.8f, 1.5, true, 2700, 15, 0.36, 10, 0x2C2350, 0x6EF0DC);
+	public static final EntityType<HydraHead> HYDRA_HEAD = boss("hydra_head", HydraHead::new, 2, 5, 2.2, true, 3200, 16, 0, 14, 0x2C6A55, 0xDC5AFF);
+
+	/** Penghuni lantai 100. Nyawanya hanya angka di bar; yang dipukul adalah HydraPart, dengan angka di Balance. */
+	public static final EntityType<Hydra> HYDRA = create("hydra", Hydra::new, 2.6f, 2.2f, true, attributes(1_000_000, 18, 0, 0)
+			.add(Attributes.FOLLOW_RANGE, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.SCALE, 6), 0x28604E, 0xDC5AFF);
 
 	private ModMonsters() {}
 

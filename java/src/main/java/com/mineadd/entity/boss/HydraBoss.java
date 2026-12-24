@@ -2,7 +2,9 @@ package com.mineadd.entity.boss;
 
 import com.mineadd.Balance;
 import com.mineadd.entity.BossBars;
+import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.entity.monster.CaveMob;
+import com.mineadd.entity.monster.MobBolt;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
@@ -10,7 +12,9 @@ import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -23,7 +27,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -46,6 +52,7 @@ public abstract class HydraBoss extends CaveMob {
 
 	private static final String ROAR = "roar", EMERGE = "emerge", STAGGER = "stagger";
 	private static final int ROAR_OPEN = 13, EMERGE_LENGTH = 60, DEATH_LENGTH = 60;
+	private static final double LOB_GRAVITY = 0.06;
 
 	private final List<Skill> skills = new ArrayList<>(), bag = new ArrayList<>();
 	private final Skill roar, emerge, stagger;
@@ -54,7 +61,7 @@ public abstract class HydraBoss extends CaveMob {
 	private int phase = 1;
 	/** Pusat arena. null = tidak terikat, misalnya dari telur spawn. */
 	private Vec3 home;
-	private double leash;
+	private double leash, depth;
 
 	protected HydraBoss(EntityType<? extends HydraBoss> type, Level level, Move attack, Voice voice) {
 		super(type, level, attack, new Move(1, 1, 0, 0, 0), voice);
@@ -100,8 +107,9 @@ public abstract class HydraBoss extends CaveMob {
 		return current() == null || current() == attack ? null : now;
 	}
 
-	/** Mengikat bos ke arenanya dan memulai kemunculannya. Bos yang terikat tidak ikut disimpan; ia bangkit lagi saat arenanya didatangi. */
-	public void awaken(Vec3 center, double radius) {
+	/** Mengikat bos ke arenanya dan memulai kemunculannya. depth = 0 di lantai 1, 1 di lantai 99: sekuat apa pengikutnya. Bos yang terikat tidak ikut disimpan; ia bangkit lagi saat arenanya didatangi. */
+	public void awaken(Vec3 center, double radius, double depth) {
+		this.depth = depth;
 		home = center;
 		leash = radius;
 		start(emerge);
@@ -117,7 +125,7 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	/** Selama ini semua serangan mentah: sedang muncul atau meraung. */
-	private boolean guarded() {
+	protected boolean guarded() {
 		Skill s = skill();
 		return s == emerge || s == roar;
 	}
@@ -126,7 +134,7 @@ public abstract class HydraBoss extends CaveMob {
 	protected Move pickSpecial(LivingEntity target, double gap) {
 		for (int round = 0; round < 2; round++) {
 			for (Skill s : bag) {
-				if (s != last && gap >= s.move.min() && gap <= s.move.max()) {
+				if (s != last && ready(s, target) && gap >= s.move.min() && gap <= s.move.max()) {
 					bag.remove(s);
 					now = last = s;
 					return s.move;
@@ -136,6 +144,16 @@ public abstract class HydraBoss extends CaveMob {
 			skills.stream().filter(s -> s.phase > 0 && s.phase <= phase).forEach(s -> bag.add(random.nextInt(bag.size() + 1), s));
 		}
 		return null;
+	}
+
+	/** Boleh dipakai sekarang, selain soal fase dan jaraknya. */
+	protected boolean ready(Skill skill, LivingEntity target) {
+		return true;
+	}
+
+	/** Meraung di luar pergantian fase. */
+	protected void bellow() {
+		start(roar);
 	}
 
 	@Override
@@ -197,7 +215,7 @@ public abstract class HydraBoss extends CaveMob {
 		}
 	}
 
-	private void emerge(ServerLevel server, int tick) {
+	protected void emerge(ServerLevel server, int tick) {
 		if (tick < 40 && tick % 4 == 0) {
 			Fx.debris(server, position(), 30, getBbWidth() * 0.6);
 			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.4f + tick * 0.005f);
@@ -210,6 +228,11 @@ public abstract class HydraBoss extends CaveMob {
 			Fx.shake(server, position(), 40, 0.6f, 20);
 			Fx.shock(server, position(), element(), 10);
 		}
+	}
+
+	/** Hanya bayangan dari bos yang asli: tanpa bar, tidak disimpan. */
+	protected boolean isEcho() {
+		return false;
 	}
 
 	/** Elemen efek bos ini. */
@@ -238,6 +261,17 @@ public abstract class HydraBoss extends CaveMob {
 		return getTarget() == null ? ahead(otherwise) : new Vec3(getTarget().getX(), getTarget().onGround() ? getTarget().getY() : Math.min(getTarget().getY(), getY() + 1), getTarget().getZ());
 	}
 
+	/** Semua yang berdiri di jalur lurus dari from sepanjang length, selebar width ke tiap sisi. */
+	protected List<LivingEntity> along(Vec3 from, Vec3 way, double length, double width) {
+		List<LivingEntity> found = victims(from.add(way.scale(length / 2)), length / 2 + width);
+		found.removeIf(e -> {
+			Vec3 to = e.position().subtract(from).multiply(1, 0, 1);
+			double d = to.dot(way);
+			return d < 0 || d > length || to.subtract(way.scale(d)).length() > width + e.getBbWidth() / 2;
+		});
+		return found;
+	}
+
 	/** Damage dan lontaran ke atas untuk semua yang ada di lingkaran ini. */
 	protected void blast(ServerLevel server, Vec3 at, double radius, double factor, double lift) {
 		Fx.shock(server, at, element(), radius);
@@ -249,6 +283,56 @@ public abstract class HydraBoss extends CaveMob {
 				e.hurtMarked = true;
 			}
 		}
+	}
+
+	/** Lemparan blok melengkung yang mendarat di at tepat sesudah time tick, kalau tidak ada yang menghalangi. splash menerima titik jatuhnya. */
+	protected void lob(Vec3 at, Vec3 from, BlockState block, float size, int time, ParticleOptions trail, Consumer<Vec3> splash) {
+		land(MobBolt.hurl(this, from, arc(at, from, time), block, size, element(), trail), at, splash);
+	}
+
+	/** Seperti di atas, tapi gumpalan berwarna. */
+	protected void lob(Vec3 at, Vec3 from, int color, float size, int time, ParticleOptions trail, Consumer<Vec3> splash) {
+		land(MobBolt.spit(this, from, arc(at, from, time), color, size, element(), trail), at, splash);
+	}
+
+	private static Vec3 arc(Vec3 at, Vec3 from, int time) {
+		return at.subtract(from).scale(1.0 / time).add(0, LOB_GRAVITY * (time - 1) / 2, 0);
+	}
+
+	private static void land(MobBolt bolt, Vec3 at, Consumer<Vec3> splash) {
+		bolt.falling(LOB_GRAVITY).then((level, victim) -> splash.accept(victim == null ? at : new Vec3(victim.getX(), at.y, victim.getZ())));
+	}
+
+	/** Lingkaran duri yang menyembul; hiasan saja, damage-nya diatur jurus. Tiap duri ketiga memakai blok aksen. */
+	protected void thorns(ServerLevel server, Vec3 at, double radius, int count, float width, float height, BlockState main, BlockState accent) {
+		double turn = random.nextDouble();
+		for (int i = 0; i < count; i++) {
+			double a = Math.PI * 2 * (i + turn) / count;
+			SkillFxEntity.thorn(server, i % 3 == 0 ? accent : main, at.add(Math.cos(a) * radius, 0, Math.sin(a) * radius), width, height * (0.8f + random.nextFloat() * 0.4f), 18);
+		}
+	}
+
+	/** Pengikut yang ikut sekuat monster lain di lantainya. health = nyawa dasarnya, 0 = bawaan. */
+	protected CaveMob minion(ServerLevel server, EntityType<? extends CaveMob> type, Vec3 at, double health) {
+		CaveMob child = type.create(server);
+		if (child == null) {
+			return null;
+		}
+		if (health > 0) {
+			child.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+		}
+		child.getAttribute(Attributes.MAX_HEALTH).setBaseValue(child.getAttributeBaseValue(Attributes.MAX_HEALTH) * (1 + Balance.HYDRA_HEALTH * depth));
+		child.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(child.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * (1 + Balance.HYDRA_DAMAGE * depth));
+		child.setHealth(child.getMaxHealth());
+		child.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
+		child.setTarget(getTarget());
+		server.addFreshEntity(child);
+		return child;
+	}
+
+	/** Satu duri dengan blok utama atau aksen. */
+	protected void stab(ServerLevel server, Vec3 at, float width, float height, BlockState main, BlockState accent) {
+		SkillFxEntity.thorn(server, random.nextInt(3) == 0 ? accent : main, at, width, height, 18);
 	}
 
 	@Override
@@ -267,7 +351,7 @@ public abstract class HydraBoss extends CaveMob {
 
 	@Override
 	public boolean shouldBeSaved() {
-		return home == null && super.shouldBeSaved();
+		return home == null && !isEcho() && super.shouldBeSaved();
 	}
 
 	@Override
@@ -293,7 +377,9 @@ public abstract class HydraBoss extends CaveMob {
 	@Override
 	public void startSeenByPlayer(ServerPlayer player) {
 		super.startSeenByPlayer(player);
-		bar.addPlayer(player);
+		if (!isEcho()) {
+			bar.addPlayer(player);
+		}
 	}
 
 	@Override

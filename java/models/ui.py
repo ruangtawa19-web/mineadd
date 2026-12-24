@@ -264,7 +264,17 @@ def hydra_frame(name, pal):
 
 
 # Palet tiap bos: gelap ke terang, warna zonanya
-HYDRA_BOSSES = {"root_warden": (hexes("0f1c28 26384a 38536c 456480 7f9fb8 bcd6e6"), hexes("0c2440 174a80 2f8fe0 5cb4f4 9cdcff e6faff"))}
+HYDRA_BOSSES = {"root_warden": (hexes("0f1c28 26384a 38536c 456480 7f9fb8 bcd6e6"), hexes("0c2440 174a80 2f8fe0 5cb4f4 9cdcff e6faff")),
+	"spider_queen": (hexes("17131c 33283a 57263a 8f4356 b3a98a ece4c6"), hexes("16300c 2f6414 4f9a1e 74c42c 9be83c eaffb0")),
+	"cracked_golem": (hexes("241f1d 57534f 54351f 8d877d c2bba9 fff3b0"), hexes("3a1e08 8a4e10 d98a1a f2ab2c ffc83d fff3b0")),
+	"ancient_eel": (hexes("1d1722 41303d 4c5560 8b98a0 c43444 c9d3d2"), hexes("08303c 0f6478 1fa3c4 38c4da 52e4ef dcffff")),
+	"spore_queen": (hexes("201f12 34321a 5c5828 8c8640 b8203a e8e6c4"), hexes("1f3408 4a7a14 86c81e a8dc2c c8f23c f4ffa8")),
+	"frost_knight": (hexes("18202c 4c5f76 6d8297 8ea4b8 a4946a dbe8f0"), hexes("1c4a68 3a86b0 5fb4dc 84d0ee a6e4fa f2fdff")),
+	"storm_rider": (hexes("1c2440 46568a 7388bd b0c0e6 dcc994 f4f6fa"), hexes("5c4408 a87c14 dcae20 f4d24a ffe964 fffbd0")),
+	"ember_king": (hexes("1c1614 4d474b 6b605d 9c8f88 d8962a ffd86a"), hexes("5c1420 b03018 ee5a16 ff8424 ffa02c ffea8a")),
+	"faceless_shade": (hexes("0d0a16 2c2350 493c7c 7363ac b6b2d0 ebe8fa"), hexes("0c4440 188c80 28c8b4 4adcc8 6ef0dc dcfff8")),
+	"hydra_head": (hexes("0b1512 173d34 2c6a55 56a07c c9b678 f0e4b0"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff")),
+	"hydra": (hexes("0b1512 143830 28604e 4e9672 c2ae72 ecdfaa"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff"))}
 
 
 def ornament():

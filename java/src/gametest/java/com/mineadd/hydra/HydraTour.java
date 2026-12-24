@@ -1,7 +1,9 @@
 package com.mineadd.hydra;
 
 import com.mineadd.Mineadd;
+import com.mineadd.entity.boss.Hydra;
 import com.mineadd.entity.boss.HydraBoss;
+import com.mineadd.entity.boss.HydraPart;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModMonsters;
@@ -82,7 +84,11 @@ public class HydraTour implements ClientModInitializer {
 		}
 		if (System.getenv("BOS") != null) {
 			for (String floor : System.getenv("BOS").split(" ")) {
-				boss(mc, Integer.parseInt(floor) - 1);
+				if (floor.equals("100")) {
+					lair(mc);
+				} else {
+					boss(mc, Integer.parseInt(floor) - 1);
+				}
 			}
 			add(0, () -> {
 				Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
@@ -296,6 +302,108 @@ public class HydraTour implements ClientModInitializer {
 			Mineadd.LOG.info("[hydra] bos lantai {} kalah, jalannya terbuka, HP pemain sisa {}", floor + 1, p.getHealth());
 			p.setGameMode(GameType.CREATIVE);
 		}));
+	}
+
+	/** Turun ke sarang lantai seratus: Hydra bangkit, tiap jurus dipotret, kepalanya diputus satu per satu, lalu ia dikalahkan. */
+	private void lair(Minecraft mc) {
+		int[] n = {0};
+		Consumer<String> photo = name -> shot(mc, "bos-100-%02d-%s".formatted(n[0], name));
+		add(200, () -> server(mc, p -> {
+			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
+			p.serverLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			BlockPos at = HydraFloors.world(HydraFloors.LAIR, HydraLair.mouth(HydraFloors.shape(level, HydraFloors.LAIR)));
+			p.teleportTo(level, at.getX() + 0.5, at.getY() + 2, at.getZ() + 0.5, -90, 0);
+		}));
+		add(20, () -> {
+			mc.options.hideGui = false;
+			photo.accept("bibir-0");
+			server(mc, p -> stand(p, 62, 6, -14));
+		});
+		for (int i = 0; i < 4; i++) {
+			int k = i;
+			add(14, () -> photo.accept("muncul-" + k));
+		}
+		add(1, () -> server(mc, p -> {
+			if (HydraRun.get(p.server).lair.boss() == null) {
+				fail("Hydra tidak bangkit");
+				return;
+			}
+			p.setGameMode(GameType.SURVIVAL);
+			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20000, 4, false, false));
+		}));
+		for (HydraBoss.Skill skill : ModMonsters.HYDRA.create(mc.level).skills()) {
+			String name = skill.name();
+			if (name.equals("emerge")) {
+				continue;
+			}
+			add(12, () -> server(mc, p -> {
+				n[0]++;
+				Hydra hydra = HydraRun.get(p.server).lair.boss();
+				Vec3 nest = HydraLair.nest(p.serverLevel());
+				hydra.moveTo(nest.x, nest.y, nest.z, name.equals("tail") ? -90 : 90, 0);
+				hydra.setYBodyRot(hydra.getYRot());
+				stand(p, 50, 3, -14);
+				hydra.setTarget(p);
+				hydra.start(skill(hydra, name));
+			}));
+			for (int i = 0; i < 4; i++) {
+				int k = i;
+				add(i == 3 ? 4 : 13, () -> photo.accept(name + "-" + k));
+			}
+		}
+		// Kepala kiri dan kanan putus bergantian; yang ketiga dibiarkan supaya jantungnya terlihat
+		for (int neck = 1; neck < Hydra.NECKS.length; neck++) {
+			int which = neck;
+			add(16, () -> server(mc, p -> {
+				n[0]++;
+				Hydra hydra = HydraRun.get(p.server).lair.boss();
+				stand(p, 50, 3, -10);
+				hydra.setTarget(p);
+				hydra.start(skill(hydra, "topple"));
+			}));
+			add(10, () -> server(mc, p -> strike(HydraRun.get(p.server).lair.boss().head(which), p)));
+			add(6, () -> photo.accept("putus-" + which + "-0"));
+			add(24, () -> photo.accept("putus-" + which + "-1"));
+			add(4, () -> server(mc, p -> strike(HydraRun.get(p.server).lair.boss().head(which), p)));
+		}
+		add(100, () -> photo.accept("raja-0"));
+		add(30, () -> server(mc, p -> {
+			Hydra hydra = HydraRun.get(p.server).lair.boss();
+			if (!hydra.exposed()) {
+				fail("raja masih kebal");
+			}
+			hydra.start(skill(hydra, "topple"));
+		}));
+		add(4, () -> photo.accept("raja-1"));
+		add(10, () -> server(mc, p -> strike(HydraRun.get(p.server).lair.boss().head(0), p)));
+		for (int i = 0; i < 4; i++) {
+			int k = i;
+			add(16, () -> photo.accept("kalah-" + k));
+		}
+		add(1, () -> server(mc, p -> {
+			if (HydraRun.get(p.server).lair.boss() != null || HydraRun.get(p.server).lair.returns <= p.serverLevel().getGameTime()) {
+				fail("Hydra belum tercatat kalah");
+			}
+			Mineadd.LOG.info("[hydra] Hydra kalah, HP pemain sisa {}", p.getHealth());
+		}));
+	}
+
+	private static HydraBoss.Skill skill(HydraBoss boss, String name) {
+		return boss.skills().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow();
+	}
+
+	private static void strike(HydraPart part, ServerPlayer p) {
+		part.invulnerableTime = 0;
+		part.hurt(p.damageSources().playerAttack(p), 1e6f);
+	}
+
+	/** Agak menyerong dari jalan masuk sarang, supaya leher yang rebah tidak menutupi kamera. */
+	private static void stand(ServerPlayer p, int far, double up, float pitch) {
+		HydraShape shape = HydraFloors.shape(p.server.getLevel(HydraFloors.DIMENSION), HydraFloors.LAIR);
+		BlockPos at = HydraFloors.world(HydraFloors.LAIR, HydraGenerator.stand(shape, -far, far / 3));
+		p.teleportTo(p.server.getLevel(HydraFloors.DIMENSION), at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, -108, pitch);
 	}
 
 	/** Berdiri di arena sejauh share dari pusatnya, menghadap bos. */

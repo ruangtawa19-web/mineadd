@@ -106,13 +106,13 @@ final class HydraGuards {
 		boss.moveTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
 		boss.setYBodyRot(boss.getYRot());
 		boss.setYHeadRot(boss.getYRot());
-		HydraBirths.strengthen(boss, floor);
+		// Angka tiap bos sudah ditulis untuk lantainya sendiri, jadi tidak dikali kedalaman lagi seperti monster biasa
 		long crowd = players.stream().filter(p -> far(shape, floor, p) < SEAL).count();
 		boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(boss.getMaxHealth() * (1 + Balance.HYDRA_BOSS_CROWD * (crowd - 1)));
 		boss.setHealth(boss.getMaxHealth());
 		boss.setTarget(first);
 		level.addFreshEntity(boss);
-		boss.awaken(at, shape.arena);
+		boss.awaken(at, shape.arena, HydraFloors.depth(floor));
 		g.boss = boss;
 		g.lonely = 0;
 		banner(players, boss.getDisplayName(), Component.translatable("mineadd.hydra.guard." + type.toShortString()), floor);

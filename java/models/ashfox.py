@@ -38,6 +38,8 @@ class Model:
 	def motion(self, name, seconds, tracks, loop="loop"):
 		"""tracks: {"tulang" atau "tulang.position": [(detik, (x, y, z), kurva)]}"""
 		tracks = {k: v if len(v) > 1 else [*v, (seconds, *v[0][1:])] for k, v in tracks.items()}
+		# Kunci yang nilainya sama dengan kedua tetangganya tidak mengubah apa pun, hanya memperpanjang berkas
+		tracks = {k: [key for i, key in enumerate(v) if i in (0, len(v) - 1) or not v[i - 1][1] == key[1] == v[i + 1][1]] for k, v in tracks.items()}
 		self.motions[name] = (seconds, tracks, loop)
 
 	def sources(self):
@@ -89,7 +91,7 @@ class Model:
 		for j, (_, parent, _) in self.joints.items():
 			if not parent:
 				bone(j, "    ")
-		files["badan"] = body + ["  }", "}"]
+		files["badan"] = [re.sub(r" ?([=;,{]) ?", r"\1", line.strip()) for line in body] + ["}", "}"]
 		link = {"rangka": "", "kulit": 'import "std/model/grain" as grains;', **{k: f'import "./{n}_rangka.ashfox" as r;' for k in self.motions},
 				"badan": f'import "./{n}_rangka.ashfox" as r;\nimport "./{n}_kulit.ashfox" as k;'}
 		out = {f"{n}_{part}.ashfox": "\n".join(["ashfox 1", f"module {n}_{part} {{", link[part], *lines, "}", ""]) for part, lines in files.items()}
@@ -129,13 +131,17 @@ class Model:
 					capture_output=True, text=True)
 			result = json.loads(run.stdout)
 			# Dua sisi yang tepat sebidang akan berkedip di game. Salah satunya digembungkan sedikit, seperti lapisan luar skin Minecraft.
-			clash = next((re.search(r"between \S+/c(\d+)m?\.\w+ and \S+/c(\d+)m?\.", d["message"]) for d in result["diagnostics"]
-					if d["code"] == "asset.invalid-surface-overlap"), None)
-			if not clash:
+			pairs = [(int(a), int(b)) for d in result["diagnostics"] if d["code"] == "asset.invalid-surface-overlap"
+					for a, b in re.findall(r"between \S+/c(\d+)m?\.\w+ and \S+/c(\d+)m?\.", d["message"])]
+			for a, b in pairs:
+				if a == b:
+					raise SystemExit(f"Kubus {a} {self.cubes[a][:3]} bertabrakan dengan cerminnya sendiri; geser atau jadikan satu kubus di tengah")
+			clashes = {max(pair) for pair in pairs}
+			if not clashes:
 				break
-			i, more = max(map(int, clash.groups())), None
-			more = self.cubes[i][-1]
-			more["inflate"] = f"{float(more.get('inflate', '0u')[:-1]) + 0.03:.2f}u"
+			for i in clashes:
+				more = self.cubes[i][-1]
+				more["inflate"] = f"{float(more.get('inflate', '0u')[:-1]) + 0.03:.2f}u"
 		for d in result["diagnostics"]:
 			print(d["severity"], d["code"], d["message"])
 		print("berhasil" if result["ok"] else "GAGAL", len(self.cubes), "kubus,", sum(1 for c in self.cubes if "inflate" in c[-1]), "digembungkan")

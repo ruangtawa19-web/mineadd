@@ -46,9 +46,9 @@ public final class HydraFloors {
 		return floor % 10 == 4;
 	}
 
-	/** Lantai terakhir tiap zona: lubang turunnya dijaga bos kecil. */
+	/** Lantai terakhir tiap zona, dan lantai tepat sebelum sarang: lubang turunnya dijaga bos kecil. */
 	static boolean isGuarded(int floor) {
-		return floor % 10 == 9 && floor != LAIR;
+		return floor == LAIR - 1 || floor % 10 == 9 && floor != LAIR;
 	}
 
 	/** Lantai tempat pemain bisa mulai lagi: awal tiap zona, lantai aman, dan sarang. */

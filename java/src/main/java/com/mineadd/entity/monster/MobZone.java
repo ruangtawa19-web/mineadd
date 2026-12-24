@@ -10,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Genangan berbahaya yang tertinggal di lantai: awan racun, lava, debu. Tetap ada walau pembuatnya sudah mati. */
-final class MobZone extends SkillFxEntity {
+public final class MobZone extends SkillFxEntity {
 	private static final int INTERVAL = 10;
 
 	private final CaveMob owner;
@@ -26,7 +26,7 @@ final class MobZone extends SkillFxEntity {
 		this.effect = effect;
 	}
 
-	static void spawn(CaveMob owner, Vec3 at, double radius, int life, int color, ParticleOptions particle, Consumer<LivingEntity> effect) {
+	public static void spawn(CaveMob owner, Vec3 at, double radius, int life, int color, ParticleOptions particle, Consumer<LivingEntity> effect) {
 		new MobZone(owner, radius, particle, effect).appear(Kind.CIRCLE, at.add(0, 0.08, 0), Vec3.ZERO, color, (float) radius, 1, life);
 	}
 
