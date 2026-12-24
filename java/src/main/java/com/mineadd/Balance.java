@@ -196,4 +196,18 @@ public final class Balance {
 	public static final float STAR_DAMAGE = 12;
 	public static final double FINAL_RADIUS = 8;
 	public static final float FINAL_DAMAGE = 30;
+
+	// Lantai labirin sebelum aula bos
+	/** Jeda antar kelahiran monster dari dinding di sekitar pemain, dan jumlahnya sekali lahir (bertambah tiap tiga lantai). */
+	public static final int BIRTH_INTERVAL = 260;
+	public static final int BIRTH_GROUP = 3;
+	/** Monster yang lahir sekaligus saat pemain masuk ruang sarang. */
+	public static final int NEST_GROUP = 7;
+	/** Lama dinding retak sebelum monsternya keluar, dan lama lubangnya sebelum menutup lagi. */
+	public static final int BIRTH_CRACK = 30;
+	public static final int BIRTH_HEAL = 80;
+	/** HP dan damage monster bertambah sebesar ini tiap lantai lebih dalam. */
+	public static final double FLOOR_POWER = 0.12;
+	/** Waktu paling lama per tick untuk membangun lantai, dalam milidetik (satu tick = 50). */
+	public static final int BUILD_MILLIS = 8;
 }

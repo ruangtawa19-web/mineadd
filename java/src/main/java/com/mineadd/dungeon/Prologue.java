@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Prologue extends SavedData {
 	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, Mineadd.id("dungeon"));
-	private static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
+	static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
 	private static final int CONFIRM_TICKS = 100;
 	private static final int EMPTY_LIMIT = 200;
 
@@ -64,6 +64,11 @@ public final class Prologue extends SavedData {
 	}
 
 	public void enter(ServerPlayer player) {
+		enter(player, true);
+	}
+
+	/** @param fromTop false = lewati lantai gua dan langsung ke aula, untuk mencoba bosnya */
+	public void enter(ServerPlayer player, boolean fromTop) {
 		ServerLevel dungeon = player.server.getLevel(DIMENSION);
 		if (dungeon == null) {
 			player.sendSystemMessage(Component.translatable("mineadd.error.no_dimension").withStyle(ChatFormatting.RED));
@@ -71,11 +76,15 @@ public final class Prologue extends SavedData {
 		}
 		// Kalau teman masih di dalam, ikut bergabung. Kalau kosong, mulai dari awal.
 		if (run.phase() == DungeonRun.Phase.IDLE || inside(dungeon).isEmpty()) {
-			run.begin(dungeon);
+			if (fromTop) {
+				run.beginFromTop(dungeon);
+			} else {
+				run.begin(dungeon);
+			}
 		}
 		returns.put(player.getUUID(), new Return(player.level().dimension(), player.position(), player.getYRot()));
 		setDirty();
-		Vec3 start = DungeonLayout.at(ORIGIN, DungeonLayout.PLAYER_START);
+		Vec3 start = run.playerStart();
 		player.stopRiding();
 		player.teleportTo(dungeon, start.x, start.y, start.z, -90, 0); // -90 = menghadap +X
 		run.welcome(player);

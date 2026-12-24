@@ -3,6 +3,8 @@ package com.mineadd.registry;
 import com.mineadd.Mineadd;
 import com.mineadd.block.FacingBlock;
 import com.mineadd.block.PropBlock;
+import com.mineadd.block.SpikeBlock;
+import com.mineadd.block.WaystoneBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -49,7 +51,42 @@ public final class ModBlocks {
 	/** Isi dan cara membukanya memakai barrel bawaan, karena blok itu punya keadaan "terbuka" tanpa perlu gambar khusus. */
 	public static final Block TREASURE_CHEST = add("treasure_chest", metal(6).sound(SoundType.WOOD), BarrelBlock::new);
 
+	// Lantai labirin
+	public static final Block AZURE_ROCK = stone("azure_rock", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block AZURE_CRACKED = stone("azure_cracked", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block AZURE_FLOOR = stone("azure_floor", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block AZURE_GLOW = stone("azure_glow", MapColor.COLOR_LIGHT_BLUE, 13);
+	public static final Block VERDANT_ROCK = stone("verdant_rock", MapColor.COLOR_GREEN, 0);
+	public static final Block VERDANT_MOSSY = stone("verdant_mossy", MapColor.COLOR_GREEN, 0);
+	public static final Block VERDANT_FLOOR = stone("verdant_floor", MapColor.COLOR_GREEN, 0);
+	public static final Block VERDANT_GLOW = stone("verdant_glow", MapColor.COLOR_GREEN, 13);
+	public static final Block EMBER_ROCK = stone("ember_rock", MapColor.TERRACOTTA_BROWN, 0);
+	public static final Block EMBER_CRACKED = stone("ember_cracked", MapColor.TERRACOTTA_BROWN, 0);
+	public static final Block EMBER_FLOOR = stone("ember_floor", MapColor.TERRACOTTA_BROWN, 0);
+	public static final Block EMBER_GLOW = stone("ember_glow", MapColor.TERRACOTTA_BROWN, 13);
+	public static final Block CRYSTAL_ROCK = stone("crystal_rock", MapColor.COLOR_LIGHT_BLUE, 0);
+	public static final Block CRYSTAL_BLOCK = add("crystal_block", props(MapColor.DIAMOND, 15).sound(SoundType.AMETHYST), Block::new);
+	public static final Block MEADOW = add("meadow", props(MapColor.GRASS, 0).sound(SoundType.MOSS), Block::new);
+	public static final Block CRYSTAL_CLUSTER = add("crystal_cluster", plant(12).sound(SoundType.AMETHYST_CLUSTER), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 14, 14), false));
+	public static final Block GLOW_FERN = add("glow_fern", plant(8).sound(SoundType.GRASS), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 12, 14), false));
+	public static final Block HANGING_MOSS = add("hanging_moss", plant(0).sound(SoundType.VINE), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 16, 14), false));
+	public static final Block UMBRA_ROCK = stone("umbra_rock", MapColor.COLOR_PURPLE, 0);
+	public static final Block UMBRA_CRACKED = stone("umbra_cracked", MapColor.COLOR_PURPLE, 0);
+	public static final Block UMBRA_FLOOR = stone("umbra_floor", MapColor.COLOR_PURPLE, 0);
+	public static final Block UMBRA_GLOW = stone("umbra_glow", MapColor.COLOR_PURPLE, 13);
+	public static final Block LUMA_LOG = add("luma_log", props(MapColor.COLOR_BLUE, 0).sound(SoundType.WOOD), Block::new);
+	public static final Block LUMA_LEAVES = add("luma_leaves", props(MapColor.PLANT, 7).sound(SoundType.AZALEA_LEAVES).noOcclusion(), Block::new);
+	public static final Block AZURE_SPIKE = spike("azure_spike", MapColor.COLOR_LIGHT_BLUE);
+	public static final Block VERDANT_SPIKE = spike("verdant_spike", MapColor.COLOR_GREEN);
+	public static final Block EMBER_SPIKE = spike("ember_spike", MapColor.TERRACOTTA_BROWN);
+	public static final Block UMBRA_SPIKE = spike("umbra_spike", MapColor.COLOR_PURPLE);
+	public static final Block WAYSTONE = add("waystone", metal(15).sound(SoundType.AMETHYST), WaystoneBlock::new);
+
 	private ModBlocks() {}
+
+	private static BlockBehaviour.Properties plant(int light) {
+		return props(MapColor.PLANT, light).noOcclusion().noCollission().instabreak();
+	}
 
 	private static BlockBehaviour.Properties props(MapColor color, int light) {
 		return BlockBehaviour.Properties.of().mapColor(color).strength(2.5f, 8).requiresCorrectToolForDrops()
@@ -58,6 +95,10 @@ public final class ModBlocks {
 
 	private static BlockBehaviour.Properties metal(int light) {
 		return props(MapColor.METAL, light).sound(SoundType.CHAIN).noOcclusion();
+	}
+
+	private static Block spike(String id, MapColor color) {
+		return add(id, props(color, 0).noOcclusion(), SpikeBlock::new);
 	}
 
 	private static Block stone(String id, MapColor color, int light) {

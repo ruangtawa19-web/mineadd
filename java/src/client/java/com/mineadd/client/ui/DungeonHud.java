@@ -162,7 +162,7 @@ public final class DungeonHud {
 		}
 		int right = x + width - 9;
 		String time = String.format("%d:%02d", hud.nextWave() / 60, hud.nextWave() % 60);
-		g.drawString(font, Component.translatable("mineadd.hud.wave"), x + 10, y + 19, DIM, true);
+		g.drawString(font, Component.translatable(hud.objective().startsWith("floor_") ? "mineadd.hud.birth" : "mineadd.hud.wave"), x + 10, y + 19, DIM, true);
 		g.drawString(font, time, right - font.width(time), y + 19, hud.nextWave() <= 10 ? 0xFFF4715C : TEXT, true);
 		bar(g, MONSTER, x + 11, y + 32, BAR, hud.monsters() / (float) hud.maxMonsters());
 		String count = hud.monsters() + "/" + hud.maxMonsters();

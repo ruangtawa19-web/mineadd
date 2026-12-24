@@ -50,6 +50,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=dunia"
 			runDir "build/autopilot-dunia"
 		}
+		// Menuruni delapan lantai gua: java/models/alat/gua.sh
+		autopilotGua {
+			client()
+			name "Autopilot Gua"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=gua"
+			runDir "build/autopilot-gua"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()
