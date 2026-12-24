@@ -110,29 +110,32 @@ public final class DamageNumbers {
 		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
 		Vec3 eye = context.camera().getPosition();
 		float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
-		for (Popup p : WORLD) {
-			float t = p.age + partial;
-			int alpha = alpha(t);
-			if (alpha < 8) { // di bawah ini Minecraft menggambarnya penuh
-				continue;
+		for (boolean edge : new boolean[] {true, false}) { // semua tepi gelap dulu, supaya tidak menimpa angkanya
+			for (Popup p : WORLD) {
+				float t = p.age + partial;
+				if (alpha(t) >= 8) { // di bawah ini Minecraft menggambarnya penuh
+					draw(p, t, edge, context, eye, font, buffers);
+				}
 			}
-			Vec3 at = place(p, t).subtract(eye);
-			// Mengecil lebih lambat daripada jaraknya, supaya tetap terbaca dari jauh
-			float scale = 0.026f * p.size * pop(t) * (float) Math.max(1, Math.sqrt(at.length() / 6));
-			pose.pushPose();
-			pose.translate(at.x, at.y, at.z);
-			pose.mulPose(context.camera().rotation());
-			pose.scale(scale, -scale, scale);
-			float x = -font.width(p.text) / 2f;
-			for (int side = 0; side < 4; side++) {
-				font.drawInBatch(p.text, x + (side == 0 ? -1 : side == 1 ? 1 : 0), side == 2 ? -1 : side == 3 ? 1 : 0, alpha << 24 | 0x0B0C12, false, pose.last().pose(), buffers,
-						Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-			}
-			pose.translate(0, 0, 0.03f);
-			font.drawInBatch(p.text, x, 0, alpha << 24 | p.rgb, false, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-			pose.popPose();
+			buffers.endBatch();
 		}
-		buffers.endBatch();
+	}
+
+	private static void draw(Popup p, float t, boolean edge, WorldRenderContext context, Vec3 eye, Font font, MultiBufferSource buffers) {
+		PoseStack pose = context.matrixStack();
+		int alpha = alpha(t);
+		Vec3 at = place(p, t).subtract(eye);
+		// Mengecil lebih lambat daripada jaraknya, supaya tetap terbaca dari jauh
+		float scale = 0.026f * p.size * pop(t) * (float) Math.max(1, Math.sqrt(at.length() / 6)), x = -font.width(p.text) / 2f;
+		pose.pushPose();
+		pose.translate(at.x, at.y, at.z);
+		pose.mulPose(context.camera().rotation());
+		pose.scale(scale, -scale, scale);
+		for (int side = 0; side < (edge ? 4 : 1); side++) {
+			float dx = !edge ? 0 : side == 0 ? -1 : side == 1 ? 1 : 0, dy = !edge ? 0 : side == 2 ? -1 : side == 3 ? 1 : 0;
+			font.drawInBatch(p.text, x + dx, dy, alpha << 24 | (edge ? 0x0B0C12 : p.rgb), false, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+		}
+		pose.popPose();
 	}
 
 	public static void renderSelf(GuiGraphics g, float partial) {

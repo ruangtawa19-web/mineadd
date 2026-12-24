@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"v": {
+			"item": "mineadd:venom_fang"
+		}
+	},
+	"pattern": [
+		" vv",
+		" Av",
+		"S  "
+	],
+	"result": {
+		"id": "mineadd:thorn_spear",
+		"count": 1
+	}
+}

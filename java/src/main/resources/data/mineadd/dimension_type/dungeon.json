@@ -10,11 +10,11 @@
 	"coordinate_scale": 1.0,
 	"ambient_light": 0.42,
 	"fixed_time": 18000,
-	"logical_height": 512,
+	"logical_height": 640,
 	"effects": "minecraft:the_end",
 	"infiniburn": "#minecraft:infiniburn_overworld",
 	"min_y": 0,
-	"height": 512,
+	"height": 640,
 	"monster_spawn_light_level": 0,
 	"monster_spawn_block_light_limit": 0
 }

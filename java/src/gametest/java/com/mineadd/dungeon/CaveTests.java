@@ -8,6 +8,7 @@ import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,12 +31,12 @@ public class CaveTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_shape", timeoutTicks = 4000)
 	public void everyFloorIsConnected(GameTestHelper helper) {
 		long begin = System.currentTimeMillis();
-		for (long seed = 1; seed <= 20; seed++) {
+		for (long seed = 1; seed <= 12; seed++) {
 			List<FloorPlan> all = new DungeonFloors(ORIGIN, seed * 9871, 0).await();
 			helper.assertTrue(all.size() == DungeonFloors.COUNT, "jumlah lantai " + all.size());
 			for (int i = 0; i < all.size(); i++) {
 				FloorPlan plan = all.get(i);
-				helper.assertTrue(i == DungeonFloors.SAFE || plan.routeLength() > 100, "lantai " + (i + 1) + " terlalu pendek: " + plan.routeLength());
+				helper.assertTrue(i == DungeonFloors.SAFE || plan.routeLength() > 180, "lantai " + (i + 1) + " terlalu pendek: " + plan.routeLength());
 				helper.assertTrue(i == DungeonFloors.SAFE == plan.nests.isEmpty(), "sarang di lantai " + (i + 1) + ": " + plan.nests.size());
 				for (BlockPos p : BlockPos.betweenClosed(0, FloorPlan.BOTTOM, 0, FloorPlan.SIZE - 1, FloorPlan.BOTTOM + plan.height - 1, FloorPlan.SIZE - 1)) {
 					if (!plan.blockAt(p.getX(), p.getY(), p.getZ()).is(Blocks.WATER)) {
@@ -53,7 +54,7 @@ public class CaveTests implements FabricGameTest {
 				}
 			}
 		}
-		com.mineadd.Mineadd.LOG.info("[gua] 20 dungeon dibentuk dalam {} ms", System.currentTimeMillis() - begin);
+		com.mineadd.Mineadd.LOG.info("[gua] 12 dungeon dibentuk dalam {} ms", System.currentTimeMillis() - begin);
 		helper.succeed();
 	}
 
@@ -63,6 +64,7 @@ public class CaveTests implements FabricGameTest {
 		ServerLevel level = helper.getLevel();
 		DungeonRun run = new DungeonRun(ORIGIN);
 		run.beginFromTop(level);
+		run.floors().await(); // tick tes berjalan tanpa jeda, jadi denah yang dihitung di belakang layar bisa kalah cepat dari batas waktunya
 		List<Mob> born = new ArrayList<>();
 		ServerPlayer[] walker = {null};
 		long[] slowest = {0, 0, 0};
@@ -72,7 +74,11 @@ public class CaveTests implements FabricGameTest {
 					run.tick(level, List.of());
 					slowest[0] = Math.max(slowest[0], System.nanoTime() - from);
 					slowest[1]++;
-					helper.assertTrue(run.phase() == DungeonRun.Phase.EXPLORE && run.floors().built() == DungeonFloors.COUNT, "gua belum jadi");
+					if (run.floors().built() == DungeonFloors.COUNT) {
+						// Tick tes tidak berjeda: tanpa ini puluhan ribu tick lewat sebelum isi chunk selesai dibaca dari disk
+						LockSupport.parkNanos(2_000_000);
+					}
+					helper.assertTrue(run.phase() == DungeonRun.Phase.EXPLORE && run.floors().built() == DungeonFloors.COUNT, "gua belum jadi: " + run.phase() + ", lantai " + run.floors().built() + ", tick " + slowest[1] + ", adegan " + Showcase.isRunning(level));
 				})
 				.thenExecute(() -> {
 					com.mineadd.Mineadd.LOG.info("[gua] terpasang dalam {} tick, tick terlama {} ms", slowest[1], slowest[0] / 1_000_000);

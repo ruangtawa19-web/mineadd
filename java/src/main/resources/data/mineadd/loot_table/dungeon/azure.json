@@ -1,0 +1,88 @@
+{
+	"type": "minecraft:entity",
+	"pools": [
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_shard",
+					"weight": 1,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 2
+							}
+						}
+					]
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.35
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_blood",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_mana",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.05
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_dagger",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_helmet",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_chestplate",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_leggings",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:azure_boots",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.015
+				}
+			]
+		}
+	]
+}

@@ -1,5 +1,6 @@
 package com.mineadd.client;
 
+import com.mineadd.client.anim.PlayerMoves;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
 import com.mineadd.client.cutscene.ShoulderCamera;
@@ -8,6 +9,7 @@ import com.mineadd.client.render.PixelParticle;
 import com.mineadd.client.render.CaveMobRenderer;
 import com.mineadd.client.render.CompanionRenderer;
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.render.LioShadowRenderer;
 import com.mineadd.client.render.SkillFxRenderer;
@@ -23,6 +25,7 @@ import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.DamagePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
+import com.mineadd.net.MovePayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.TalkPayload;
 import com.mineadd.net.VitalsPayload;
@@ -43,6 +46,7 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
 
@@ -70,6 +74,7 @@ public final class MineaddClient implements ClientModInitializer {
 		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
+		GearRender.register();
 		PixelParticle.registerAll();
 		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
 
@@ -84,6 +89,11 @@ public final class MineaddClient implements ClientModInitializer {
 			WandHud.cast(payload.kind());
 		});
 		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) -> {
+			if (context.player().level().getEntity(payload.player()) instanceof AbstractClientPlayer player) {
+				PlayerMoves.play(player, payload.move());
+			}
+		});
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
 		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);

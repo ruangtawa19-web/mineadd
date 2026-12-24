@@ -51,7 +51,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public class GravewardenEntity extends Monster implements GeoEntity {
 	private static final String SHAPE = "gravewarden";
-	private static final String ATTACK = "attack", SWING = "attack_swing", SLAM = "attack_slam", CALL = "attack_call", ROAR = "attack_roar", ARRIVE = "emerge";
+	private static final String ATTACK = "attack", SWING = "attack_swing", ROAR = "attack_roar", ARRIVE = "emerge";
 	/** Saat palu lewat di depan badan dan panjang gerakan ayunannya, dalam tick. */
 	private static final int SWING_HIT = 11, SWING_LENGTH = 24;
 	private static final double SWING_REACH = 4.2;
@@ -62,14 +62,51 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	/** Jarak antar duri nisan, dan duri pertama dari badannya. */
 	private static final double SPIKE_STEP = 1.15, SPIKE_START = 2.2;
 
-	/** SLAM: hantaman melingkar. SPIKES: deretan duri nisan ke arah sasaran. GRAVES: kubur meletus di bawah kaki. */
-	public enum Special { SLAM, SPIKES, GRAVES }
+	/** Tendangan dipakai kalau sasarannya terlalu dekat untuk palu. Ikut gerakan "attack_kick". */
+	private static final String KICK = "attack_kick";
+	private static final int KICK_HIT = 10;
+	private static final double KICK_REACH = 3;
 
-	/** Urutan jurus tiap fase, berputar terus supaya bisa dihafal. */
-	private static final List<List<Special>> PATTERN = List.of(
-			List.of(Special.SLAM, Special.SPIKES),
-			List.of(Special.SPIKES, Special.GRAVES, Special.SLAM),
-			List.of(Special.GRAVES, Special.SPIKES, Special.SLAM, Special.SPIKES));
+	/** Jurus, gerakannya, jarak sasaran yang masuk akal (blok), dan fase pertama jurus itu keluar. Tiga yang pertama di sini, sisanya di GravewardenMoves. */
+	public enum Special {
+		/** Hantaman melingkar. */
+		SLAM("attack_slam", 0, 7, 1),
+		/** Deretan duri nisan ke arah sasaran. */
+		SPIKES("attack_slam", 0, 20, 1),
+		/** Kubur meletus di bawah kaki. */
+		GRAVES("attack_call", 0, 26, 2),
+		/** Dua sapuan lebar ke depan sambil melangkah. */
+		SWEEP("attack_sweep", 0, 6.5, 1),
+		/** Melompat ke tempat sasaran berdiri. */
+		LEAP("attack_leap", 5, 18, 1),
+		/** Seruduk lurus, lalu terhuyung: saatnya menyerang balik. */
+		CHARGE("attack_charge", 5, 18, 2),
+		/** Berputar tiga kali sambil mengejar pelan, lalu pusing. */
+		SPIN("attack_spin", 0, 8, 2),
+		/** Api jiwa menyapu dari kiri bos ke kanannya; tiang melindungi. */
+		BREATH("attack_breath", 0, 8.5, 2),
+		/** Dua gelombang nisan jatuh dari langit-langit. */
+		RAIN("attack_rain", 0, 26, 3),
+		/** Duri ke empat arah, lalu ke empat arah di antaranya. */
+		CROSS("attack_cross", 0, 13, 3),
+		/** Lingkaran nisan yang mengecil, dengan celah aman di belakang bos. */
+		BURIAL("attack_burial", 0, 11, 3);
+
+		private final String animation;
+		private final double near, far;
+		private final int phase;
+
+		Special(String animation, double near, double far, int phase) {
+			this.animation = animation;
+			this.near = near;
+			this.far = far;
+			this.phase = phase;
+		}
+
+		public boolean fits(int phase, double distance) {
+			return phase >= this.phase && distance >= near && distance <= far;
+		}
+	}
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
 	private final ServerBossEvent bar =
@@ -79,7 +116,10 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	private int roar;
 	private boolean summons;
 	private int rest = Balance.BOSS_REST[0];
-	private int next;
+	/** Kantong jurus: semuanya keluar sekali sebelum ada yang terulang. */
+	private final List<Special> bag = new ArrayList<>();
+	private final GravewardenMoves moves = new GravewardenMoves(this);
+	private Special last;
 	private Special special;
 	private int specialTick;
 	private final List<Vec3> marks = new ArrayList<>();
@@ -139,19 +179,30 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 			return;
 		}
 		if (getTarget() != null && --rest <= 0) {
-			startSpecial(choose());
+			Special pick = choose(distanceTo(getTarget()));
+			if (pick == null) {
+				rest = 10; // terlalu jauh untuk semua jurus, mendekat dulu
+			} else {
+				startSpecial(pick);
+			}
 		}
 	}
 
 	private void enter(int to) {
 		phase = to;
-		next = 0;
+		fillBag();
+		bag.sort(Comparator.comparing(s -> s.phase != to)); // jurus baru fase ini keluar lebih dulu
 		getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(Balance.BOSS_SPEED[to - 1]);
 	}
 
 	/** Fase 1 sampai 3. */
 	public int phase() {
 		return Math.max(1, phase);
+	}
+
+	/** Jurus yang sedang berjalan, null kalau tidak ada. */
+	public Special special() {
+		return special;
 	}
 
 	public boolean isRoaring() {
@@ -197,17 +248,32 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		}
 	}
 
-	private Special choose() {
-		List<Special> pattern = PATTERN.get(phase() - 1);
-		Special pick = pattern.get(next++ % pattern.size());
-		LivingEntity target = getTarget();
-		// Hantaman ke sasaran yang jauh tidak akan mengenai siapa pun
-		return pick == Special.SLAM && target != null && distanceTo(target) > Balance.SLAM_RADIUS + 2 ? Special.SPIKES : pick;
+	private void fillBag() {
+		bag.clear();
+		for (Special s : Special.values()) {
+			if (s.phase <= phase()) {
+				bag.add(random.nextInt(bag.size() + 1), s);
+			}
+		}
+	}
+
+	/** Jurus berikutnya untuk sasaran sejauh ini, tidak pernah sama dengan yang terakhir. null kalau tidak ada yang cocok. */
+	public Special choose(double distance) {
+		for (int round = 0; round < 2; round++) {
+			for (Special s : bag) {
+				if (s != last && s.fits(phase(), distance)) {
+					bag.remove(s);
+					return s;
+				}
+			}
+			fillBag(); // sisanya tidak cocok dengan jarak ini
+		}
+		return null;
 	}
 
 	/** Mulai satu jurus sekarang. */
 	public void startSpecial(Special kind) {
-		special = kind;
+		special = last = kind;
 		specialTick = 0;
 		marks.clear();
 		struck.clear();
@@ -217,7 +283,8 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		if (player != null) {
 			setTarget(player);
 		}
-		triggerAnim(ATTACK, kind == Special.GRAVES ? CALL : SLAM);
+		moves.start();
+		triggerAnim(ATTACK, kind.animation);
 	}
 
 	private void endSpecial() {
@@ -235,6 +302,11 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 			case SLAM -> tickSlam(server, tick);
 			case SPIKES -> tickSpikes(server, tick, target);
 			case GRAVES -> tickGraves(server, tick, target);
+			default -> {
+				if (moves.tick(server, special, tick, target)) {
+					endSpecial();
+				}
+			}
 		}
 	}
 
@@ -378,12 +450,12 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		}
 	}
 
-	private List<LivingEntity> victims(Vec3 at, double radius) {
+	List<LivingEntity> victims(Vec3 at, double radius) {
 		return level().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, radius * 2, 6, radius * 2),
 				e -> !(e instanceof Enemy) && e.isAlive() && !e.isSpectator() && e.position().distanceToSqr(at) <= radius * radius);
 	}
 
-	private static void push(LivingEntity e, Vec3 from, double strength) {
+	static void push(LivingEntity e, Vec3 from, double strength) {
 		Vec3 away = e.position().subtract(from);
 		e.knockback(strength, -away.x, -away.z);
 		e.hurtMarked = true;
@@ -418,18 +490,35 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		}
 	}
 
+	/** Hanya yang tepat di depan; sakitnya sedikit, tapi terpental jauh. */
+	private void kickHit() {
+		Vec3 front = Vec3.directionFromRotation(0, yBodyRot);
+		for (LivingEntity e : victims(position(), KICK_REACH)) {
+			Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
+			if ((to.length() < 1 || to.normalize().dot(front) > 0.5) && e.hurt(damageSources().mobAttack(this), Balance.KICK_DAMAGE)) {
+				push(e, position(), 1.5);
+				if (level() instanceof ServerLevel server) {
+					Fx.hit(server, e.getBoundingBox().getCenter(), Element.STONE, 0.8);
+				}
+			}
+		}
+	}
+
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 		RawAnimation idle = RawAnimation.begin().thenLoop("idle"), walk = RawAnimation.begin().thenLoop("walk");
 		RawAnimation death = RawAnimation.begin().thenPlayAndHold("death");
 		controllers.add(new AnimationController<>(this, "move", 5, state ->
 				state.setAndContinue(isDeadOrDying() ? death : state.getLimbSwingAmount() > 0.05f ? walk : idle)));
-		controllers.add(new AnimationController<>(this, ATTACK, 3, state -> PlayState.STOP)
+		AnimationController<GravewardenEntity> attacks = new AnimationController<>(this, ATTACK, 3, state -> PlayState.STOP);
+		for (Special s : Special.values()) {
+			attacks.triggerableAnim(s.animation, RawAnimation.begin().thenPlay(s.animation));
+		}
+		controllers.add(attacks
 				.triggerableAnim(SWING, RawAnimation.begin().thenPlay(SWING))
 				.triggerableAnim(ARRIVE, RawAnimation.begin().thenPlay(ARRIVE))
-				.triggerableAnim(CALL, RawAnimation.begin().thenPlay(CALL))
-				.triggerableAnim(ROAR, RawAnimation.begin().thenPlay(ROAR))
-				.triggerableAnim(SLAM, RawAnimation.begin().thenPlay(SLAM)));
+				.triggerableAnim(KICK, RawAnimation.begin().thenPlay(KICK))
+				.triggerableAnim(ROAR, RawAnimation.begin().thenPlay(ROAR)));
 	}
 
 	@Override
@@ -437,10 +526,10 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 		return animationCache;
 	}
 
-	/** Palu dan peti mati keluar jauh dari hitbox. */
+	/** Palu dan peti mati keluar jauh dari hitbox, dan saat melompat badannya naik di atasnya. */
 	@Override
 	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(2.5);
+		return super.getBoundingBoxForCulling().inflate(3.5);
 	}
 
 	@Override
@@ -469,6 +558,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	/** Kena di tengah ayunan, bukan di awal, jadi pemain sempat mundur menghindar. */
 	private class SwingGoal extends MeleeAttackGoal {
 		private int tick;
+		private boolean kick;
 
 		SwingGoal() {
 			super(GravewardenEntity.this, 1, true);
@@ -486,7 +576,9 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				tick = 0;
 			} else if (tick > 0) {
 				tick++;
-				if (tick == SWING_HIT) {
+				if (kick && tick == KICK_HIT) {
+					kickHit();
+				} else if (!kick && tick == SWING_HIT) {
 					swingHit();
 				} else if (tick > SWING_LENGTH) {
 					tick = 0;
@@ -494,7 +586,8 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 			} else if (rest > SWING_LENGTH && rest < Balance.BOSS_REST[phase() - 1] - 12
 					&& distanceTo(target) < SWING_REACH - 0.6 && getSensing().hasLineOfSight(target)) {
 				tick = 1;
-				triggerAnim(ATTACK, SWING);
+				kick = !kick && distanceTo(target) < KICK_REACH - 0.3 && random.nextBoolean();
+				triggerAnim(ATTACK, kick ? KICK : SWING);
 			}
 		}
 	}

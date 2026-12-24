@@ -20,6 +20,7 @@ class Model:
 	def __init__(self, name, palette, materials, stamps=()):
 		self.name, self.palette, self.materials, self.stamps = name, palette, materials, stamps
 		self.joints, self.cubes, self.motions = {}, [], {}
+		self.profile = "creature"  # tolok ukur gerbang mutu Ashfox; "prop" untuk benda yang tidak hidup, seperti zirah
 
 	def joint(self, name, at, parent=None, extra=""):
 		self.joints[name] = (at, parent, extra)
@@ -94,7 +95,7 @@ class Model:
 		out = {f"{n}_{part}.ashfox": "\n".join(["ashfox 1", f"module {n}_{part} {{", link[part], *lines, "}", ""]) for part, lines in files.items()}
 		out[f"{n}.ashfox"] = "\n".join(["ashfox 1", f"model {n} {{"] + [f'import "./{n}_{p}.ashfox" as {dict(rangka="r", kulit="k", badan="b").get(p, p)};' for p in files] + [
 				'waive no_disconnected_floating_parts = "Bagian yang menempel pada tulang lain dinilai lewat gambar";', f'outputs {{ bedrock namespace = "mineadd" path = "entity/{n}"; }}',
-				"settings { density = 16; forward = north; profile = creature; }", "skeleton = r.Frame;",
+				f"settings {{ density = 16; forward = north; profile = {self.profile}; }}", "skeleton = r.Frame;",
 				f"motions = [{', '.join(f'{k}.{k}' for k in self.motions)}];", "use body : b.Body { rig = r.Rig; skin = k.Skin; }", "}", ""])
 		return out
 

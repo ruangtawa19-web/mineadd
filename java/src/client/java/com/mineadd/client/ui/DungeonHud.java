@@ -34,6 +34,7 @@ public final class DungeonHud {
 	private static int bannerAge;
 	private static TalkPayload talk;
 	private static int talkAge;
+	private static int objectiveBottom;
 
 	private DungeonHud() {}
 
@@ -149,6 +150,11 @@ public final class DungeonHud {
 		}
 	}
 
+	/** Tepi bawah papan tujuan di kanan atas, 0 kalau tidak ada. */
+	public static int objectiveBottom() {
+		return hud == null ? 0 : objectiveBottom;
+	}
+
 	private static void renderObjective(GuiGraphics g, Font font) {
 		Component goal = Fonts.name(Component.translatable("mineadd.objective." + hud.objective()));
 		boolean waves = hud.nextWave() >= 0;
@@ -156,6 +162,7 @@ public final class DungeonHud {
 		int x = g.guiWidth() - width - 5;
 		int y = x < (g.guiWidth() + BossBarView.WIDTH) / 2 + 4 ? BossBarView.bottom() : 5;
 		g.blitSprite(PANEL, x, y, width, waves ? 46 : 22);
+		objectiveBottom = y + (waves ? 46 : 22) + 2;
 		Fonts.outlined(g, font, goal, x + 10, y + 15, GOLD);
 		if (!waves) {
 			return;

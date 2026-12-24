@@ -76,7 +76,7 @@ public class Autopilot implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 340)) {
+		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 350)) {
 			finish(mc, "waktu habis di langkah " + step);
 			return;
 		}
@@ -104,7 +104,7 @@ public class Autopilot implements ClientModInitializer {
 
 	/** Semua kombo bawaan lewat tombol keyboard yang sebenarnya: tahan Alt, tekan hurufnya, lepas. @return true kalau sudah semua */
 	private boolean combos(Minecraft mc, int t) {
-		int each = 70, i = t / each, now = t % each;
+		int each = 84, i = t / each, now = t % each;
 		if (i == COMBOS.length) {
 			if (now == 0) {
 				KeyMapping.click(InputConstants.getKey("key.keyboard.j"));
@@ -135,6 +135,7 @@ public class Autopilot implements ClientModInitializer {
 				}
 			});
 			comboStart = mc.player.position();
+			mc.options.setCameraType(i % 4 == 1 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK); // dari kedua kamera, supaya gerakan tangannya juga terlihat
 		}
 		hold("key.keyboard.left.alt", now, 4, 16);
 		for (int k = 0; k < letters.length(); k++) {
@@ -153,7 +154,7 @@ public class Autopilot implements ClientModInitializer {
 				}
 			});
 		}
-		for (int after : skill == Skill.COMET ? new int[] {30, 46, 58, 64} : skill == Skill.VOID ? new int[] {24, 40, 58, 62} : new int[] {19, 25, 36, 40}) {
+		for (int after : skill == Skill.COMET ? new int[] {30, 60, 72, 78} : skill == Skill.VOID ? new int[] {24, 40, 58, 62} : new int[] {19, 25, 36, 40}) {
 			if (now == after) {
 				shot(mc, "022-kombo-%02d-%s-%d".formatted(i, skill.id(), after));
 			}
@@ -239,7 +240,7 @@ public class Autopilot implements ClientModInitializer {
 			}
 			case 3 -> {
 				if (System.getenv("MINEADD_KATALOG") != null) {
-					if (FxCatalog.done(mc)) {
+					if (System.getenv("MINEADD_KATALOG").equals("gerak") ? MoveCatalog.done(mc) : FxCatalog.done(mc)) {
 						finish(mc, null); // katalog menghapus semua pendamping, jadi ceritanya tidak bisa dilanjutkan
 					}
 					return;
@@ -295,7 +296,8 @@ public class Autopilot implements ClientModInitializer {
 					if (t == press + 10) {
 						Skill skill = Skill.values()[i + 1];
 						server(mc, p -> {
-							if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0) {
+							// Jeda menghindar cuma 12 tick dan bisa keburu habis di mesin lambat; energinya pulih lebih lama
+							if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0 && (skill != Skill.DODGE || Vitals.of(p).energy() >= Vitals.MAX)) {
 								failure = "tombol " + skill + " tidak bekerja";
 							}
 						});

@@ -33,7 +33,7 @@ public class HeightAutopilot implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		if ("tinggi".equals(System.getProperty("mineadd.autopilot"))) {
+		if ("tinggi".equals(System.getProperty("mineadd.autopilot")) && System.getenv("TINGGI") != null) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}
