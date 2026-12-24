@@ -48,7 +48,7 @@ public class CaveTour implements ClientModInitializer {
 
 	private void tick(Minecraft mc) {
 		if (++total > 20 * 400) {
-			Mineadd.LOG.error("[gua] GAGAL: waktu habis");
+			Mineadd.LOG.error("[gua] GAGAL: waktu habis. {}", state(mc));
 			Runtime.getRuntime().halt(1);
 		}
 		if (wait-- > 0 || mc.getOverlay() != null) {
@@ -235,6 +235,22 @@ public class CaveTour implements ClientModInitializer {
 			shot(mc, name);
 			wait = 2;
 		}
+	}
+
+	/** Untuk laporan macet: siapa yang berhenti, servernya, pemainnya, atau pemasangannya. */
+	private static String state(Minecraft mc) {
+		var server = mc.getSingleplayerServer();
+		if (server == null || server.getPlayerList().getPlayers().isEmpty()) {
+			return "belum ada pemain di world, layar " + mc.screen;
+		}
+		ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+		DungeonRun run = Prologue.get(server).run();
+		StringBuilder out = new StringBuilder("tahap " + run.phase() + ", lantai jadi " + (run.floors() == null ? "-" : run.floors().built()) + ", tick server " + server.getTickCount() + ", jeda " + mc.isPaused()
+				+ ", layar " + mc.screen + ", pemain di " + p.level().dimension().location() + " " + p.blockPosition().toShortString() + (p.isAlive() ? "" : " (mati)") + ", server sedang:");
+		for (StackTraceElement at : server.getRunningThread().getStackTrace()) {
+			out.append("\n\t").append(at);
+		}
+		return out.toString();
 	}
 
 	private void waitBuilt(Minecraft mc) {
