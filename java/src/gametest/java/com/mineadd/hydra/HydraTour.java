@@ -182,6 +182,18 @@ public class HydraTour implements ClientModInitializer {
 				add(2, () -> shot(mc, "hydra-%03d-%d".formatted(number, i + 1)));
 			}
 		}
+		// Perintah lompat lantai, seperti yang diketik pemain: harus berdiri di lantai yang diminta, bukan jatuh ke jurang
+		for (int number : new int[] {1, 10, 50, 99, 100}) {
+			add(200, () -> mc.player.connection.sendCommand("hydra " + number));
+			add(2, () -> shot(mc, "perintah-%03d".formatted(number)));
+			add(0, () -> {
+				int floor = HydraFloors.floorAt(mc.player.getBlockX()) + 1;
+				Mineadd.LOG.info("[hydra] /hydra {} sampai di lantai {} tinggi {} berdiri {}", number, floor, mc.player.getBlockY(), mc.player.onGround());
+				if (floor != number || !mc.player.isAlive() || mc.player.getBlockY() < 5) {
+					fail("/hydra " + number + " sampai di lantai " + floor + " tinggi " + mc.player.getBlockY());
+				}
+			});
+		}
 		add(40, () -> mc.player.connection.sendCommand("hydra keluar"));
 		add(0, () -> {
 			if (HydraRun.isInside(mc.level)) {
