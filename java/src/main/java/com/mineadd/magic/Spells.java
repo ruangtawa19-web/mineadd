@@ -31,7 +31,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Sembilan skill kombo, satu untuk tiap elemen. Biayanya di {@link Skill}, angkanya di {@link Balance}. */
-final class Spells {
+public final class Spells {
 	private Spells() {}
 
 	/** @return false kalau tidak jadi, tanpa biaya */
@@ -306,7 +306,7 @@ final class Spells {
 
 	// Pembantu
 
-	private static List<LivingEntity> enemies(ServerLevel level, Vec3 at, double radius) {
+	public static List<LivingEntity> enemies(ServerLevel level, Vec3 at, double radius) {
 		return level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, radius * 2, radius * 2, radius * 2),
 				e -> e instanceof Enemy && e.isAlive() && e.getBoundingBox().distanceToSqr(at) <= radius * radius);
 	}
@@ -335,7 +335,7 @@ final class Spells {
 		e.hurt(level.damageSources().indirectMagic(player, player), damage);
 	}
 
-	private static void toss(LivingEntity e, double up) {
+	public static void toss(LivingEntity e, double up) {
 		double weight = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 		if (weight > 0) {
 			e.setDeltaMovement(e.getDeltaMovement().add(0, up * weight, 0));
@@ -344,7 +344,7 @@ final class Spells {
 	}
 
 	/** Kaki musuh yang dibidik, atau lantai di titik yang dilihat. */
-	private static Vec3 aim(ServerLevel level, ServerPlayer player) {
+	public static Vec3 aim(ServerLevel level, ServerPlayer player) {
 		LivingEntity target = BeginnerWandItem.aimed(level, player);
 		if (target != null) {
 			return floor(level, player, target.position());
@@ -355,12 +355,12 @@ final class Spells {
 	}
 
 	/** Lantai di sekitar titik itu: naik satu setengah blok, turun sampai enam belas. */
-	private static Vec3 floor(ServerLevel level, ServerPlayer player, Vec3 at) {
+	public static Vec3 floor(ServerLevel level, ServerPlayer player, Vec3 at) {
 		BlockHitResult hit = level.clip(new ClipContext(at.add(0, 1.5, 0), at.add(0, -16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		return hit.getType() == HitResult.Type.MISS || hit.isInside() ? at : hit.getLocation();
 	}
 
-	private static boolean blocked(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
+	public static boolean blocked(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
 		return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.BLOCK;
 	}
 }

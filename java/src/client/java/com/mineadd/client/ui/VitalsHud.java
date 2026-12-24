@@ -64,6 +64,7 @@ public final class VitalsHud {
 	public static List<KeyMapping> keys() {
 		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN));
 		all.addAll(KEYS.values());
+		all.addAll(CraftHud.KEYS);
 		return all;
 	}
 
@@ -88,7 +89,7 @@ public final class VitalsHud {
 
 	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat. */
 	static boolean visible(LocalPlayer player) {
-		return player != null && !player.isSpectator() && (Skin.inDungeon() || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS)));
+		return player != null && !player.isSpectator() && (Skin.inDungeon() || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS)) || CraftHud.usable(player));
 	}
 
 	public static void tick(Minecraft mc) {
@@ -108,6 +109,7 @@ public final class VitalsHud {
 				}
 			}
 		});
+		CraftHud.tick(mc);
 		Combo.tick(mc);
 		while (ComboScreen.OPEN.consumeClick()) {
 			if (mc.screen == null) {
@@ -129,11 +131,19 @@ public final class VitalsHud {
 		}
 	}
 
+	static boolean affords(LocalPlayer player, int manaCost, int energyCost) {
+		return player.getAbilities().instabuild || mana >= manaCost && energy >= energyCost;
+	}
+
 	private static void denied(LocalPlayer player, Skill skill) {
-		if (mana < skill.mana) {
+		denied(player, skill.mana, skill.energy);
+	}
+
+	static void denied(LocalPlayer player, int manaCost, int energyCost) {
+		if (mana < manaCost) {
 			manaFlash = FLASH;
 		}
-		if (energy < skill.energy) {
+		if (energy < energyCost) {
 			energyFlash = FLASH;
 		}
 		player.playSound(ModSounds.DENIED, 0.5f, 1);

@@ -82,6 +82,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=bos"
 			runDir "build/autopilot-bos"
 		}
+		// Meja racik dan semua bentuk racikan: java/models/alat/racik.sh
+		autopilotRacik {
+			client()
+			name "Autopilot Racik"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=racik"
+			runDir "build/autopilot-racik"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()

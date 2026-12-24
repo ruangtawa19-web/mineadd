@@ -87,6 +87,23 @@ public final class Vitals {
 		return true;
 	}
 
+	/** Bayar tanpa jeda skill, untuk racikan yang menghitung jedanya sendiri. @return false kalau kurang; tidak ada yang terpotong */
+	public boolean pay(ServerPlayer player, int manaCost, int energyCost) {
+		if (player.getAbilities().instabuild) {
+			return true;
+		}
+		if (mana < manaCost || energy < energyCost) {
+			return false;
+		}
+		mana -= manaCost;
+		energy -= energyCost;
+		if (energyCost > 0) {
+			tired = Balance.ENERGY_REST;
+		}
+		sync(player);
+		return true;
+	}
+
 	/** Semuanya penuh dan semua skill siap. */
 	public void refill() {
 		mana = energy = MAX;
