@@ -200,7 +200,7 @@ public final class Balance {
 	/** Sisa HP (0 sampai 1) saat fase 2 dan fase 3 mulai. */
 	public static final float[] BOSS_PHASE_AT = {0.7f, 0.4f};
 	/** Per fase: jeda antar jurus dalam tick, dan kecepatan jalan. */
-	public static final int[] BOSS_REST = {110, 80, 55};
+	public static final int[] BOSS_REST = {100, 70, 50};
 	public static final double[] BOSS_SPEED = {0.26, 0.29, 0.32};
 	public static final double ROAR_RADIUS = 9;
 	public static final int SLAM_WINDUP = 20;
@@ -213,6 +213,25 @@ public final class Balance {
 	public static final int GRAVE_COUNT = 5;
 	public static final double GRAVE_RADIUS = 2.2;
 	public static final float GRAVE_DAMAGE = 8;
+	public static final double SWEEP_RADIUS = 5;
+	public static final float SWEEP_DAMAGE = 10; // tiap sapuan, ada dua
+	public static final float KICK_DAMAGE = 6;
+	public static final double LEAP_RANGE = 14, LEAP_RADIUS = 3.6;
+	public static final float LEAP_DAMAGE = 13;
+	public static final double CHARGE_RANGE = 12;
+	public static final float CHARGE_DAMAGE = 13;
+	public static final double SPIN_RADIUS = 4.4, SPIN_SPEED = 0.17; // blok per tick, lebih pelan dari pemain yang berjalan
+	public static final float SPIN_DAMAGE = 7; // tiap putaran, ada tiga
+	public static final double BREATH_RANGE = 9;
+	public static final float BREATH_DAMAGE = 11;
+	public static final double TOMB_RADIUS = 1.8;
+	public static final float TOMB_DAMAGE = 9;
+	public static final int CROSS_COUNT = 10; // duri tiap lengan salib
+	public static final float CROSS_DAMAGE = 10;
+	/** Jari-jari lingkaran nisan Liang Lahat, dari yang pertama meletus. */
+	public static final double[] BURIAL_RINGS = {10, 7.5, 5, 2.5};
+	public static final double BURIAL_GAP = 40; // setengah lebar celah aman di belakang bos, derajat
+	public static final float BURIAL_DAMAGE = 11;
 
 	// Ultimate Aria
 	public static final int STAR_COUNT = 7;

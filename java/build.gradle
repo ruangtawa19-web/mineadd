@@ -58,6 +58,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=gua"
 			runDir "build/autopilot-gua"
 		}
+		// Semua jurus Gravewarden dari samping: java/models/alat/bos.sh
+		autopilotBos {
+			client()
+			name "Autopilot Bos"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=bos"
+			runDir "build/autopilot-bos"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()
