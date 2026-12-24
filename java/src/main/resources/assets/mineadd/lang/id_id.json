@@ -550,6 +550,9 @@
 	"entity.mineadd.spore_queen": "Ratu Spora",
 	"item.mineadd.spore_queen_spawn_egg": "Telur Spawn Ratu Spora",
 	"mineadd.hydra.guard.spore_queen": "Napasmu adalah kebunnya",
+	"entity.mineadd.frost_knight": "Ksatria Beku",
+	"item.mineadd.frost_knight_spawn_egg": "Telur Spawn Ksatria Beku",
+	"mineadd.hydra.guard.frost_knight": "Ia menunggu lawan yang sabar",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }

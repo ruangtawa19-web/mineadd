@@ -550,6 +550,9 @@
 	"entity.mineadd.spore_queen": "Spore Queen",
 	"item.mineadd.spore_queen_spawn_egg": "Spore Queen Spawn Egg",
 	"mineadd.hydra.guard.spore_queen": "Your breath is her garden",
+	"entity.mineadd.frost_knight": "Frost Knight",
+	"item.mineadd.frost_knight_spawn_egg": "Frost Knight Spawn Egg",
+	"mineadd.hydra.guard.frost_knight": "It awaits a patient rival",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"
 }

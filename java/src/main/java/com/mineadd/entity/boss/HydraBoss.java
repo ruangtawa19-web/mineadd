@@ -249,6 +249,17 @@ public abstract class HydraBoss extends CaveMob {
 		return getTarget() == null ? ahead(otherwise) : new Vec3(getTarget().getX(), getTarget().onGround() ? getTarget().getY() : Math.min(getTarget().getY(), getY() + 1), getTarget().getZ());
 	}
 
+	/** Semua yang berdiri di jalur lurus dari from sepanjang length, selebar width ke tiap sisi. */
+	protected List<LivingEntity> along(Vec3 from, Vec3 way, double length, double width) {
+		List<LivingEntity> found = victims(from.add(way.scale(length / 2)), length / 2 + width);
+		found.removeIf(e -> {
+			Vec3 to = e.position().subtract(from).multiply(1, 0, 1);
+			double d = to.dot(way);
+			return d < 0 || d > length || to.subtract(way.scale(d)).length() > width + e.getBbWidth() / 2;
+		});
+		return found;
+	}
+
 	/** Damage dan lontaran ke atas untuk semua yang ada di lingkaran ini. */
 	protected void blast(ServerLevel server, Vec3 at, double radius, double factor, double lift) {
 		Fx.shock(server, at, element(), radius);

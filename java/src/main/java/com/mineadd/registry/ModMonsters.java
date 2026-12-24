@@ -3,6 +3,7 @@ package com.mineadd.registry;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.AncientEel;
 import com.mineadd.entity.boss.CrackedGolem;
+import com.mineadd.entity.boss.FrostKnight;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.boss.RootWarden;
 import com.mineadd.entity.boss.SpiderQueen;
@@ -64,6 +65,7 @@ public final class ModMonsters {
 	public static final EntityType<CrackedGolem> CRACKED_GOLEM = boss("cracked_golem", CrackedGolem::new, 3.2f, 4.6f, 1.4, false, 980, 9, 0.21, 12, 0x8D877D, 0xFFC83D);
 	public static final EntityType<AncientEel> ANCIENT_EEL = boss("ancient_eel", AncientEel::new, 2.4f, 2.8f, 1.6, false, 1180, 10, 0.29, 9, 0x41303D, 0x52E4EF);
 	public static final EntityType<SporeQueen> SPORE_QUEEN = boss("spore_queen", SporeQueen::new, 2.4f, 5, 1.3, false, 1400, 11, 0.27, 8, 0xDDD2B4, 0xB8203A);
+	public static final EntityType<FrostKnight> FROST_KNIGHT = boss("frost_knight", FrostKnight::new, 1.6f, 3.5f, 1.35, false, 1650, 12, 0.32, 14, 0x8EA4B8, 0xA6E4FA);
 
 	private ModMonsters() {}
 

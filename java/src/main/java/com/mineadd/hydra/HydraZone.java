@@ -25,7 +25,7 @@ enum HydraZone {
 	VENOM(0xAAFF50, new CaveMood(0x34402A, 6, 95), ModBlocks.VENOM_ROCK, ModBlocks.VENOM_CRACKED, ModBlocks.VENOM_FLOOR, ModBlocks.VENOM_GLOW, ModBlocks.VENOM_SPIKE, null, 0, true,
 			List.of(ModMonsters.MOSS_SPIDER, ModMonsters.SPORE_CREEPER, ModMonsters.KILLER_ANT, ModMonsters.ROOT_ZOMBIE), List.of(), ModMonsters.SPORE_QUEEN),
 	FROST(0xD7FAFF, new CaveMood(0x7FA3C0, 14, 140), ModBlocks.FROST_ROCK, ModBlocks.FROST_CRACKED, ModBlocks.FROST_FLOOR, ModBlocks.FROST_GLOW, ModBlocks.FROST_SPIKE, null, 0, false,
-			List.of(ModMonsters.SHARD_ARCHER, ModMonsters.GRAVE_KNIGHT, ModMonsters.HORN_RABBIT, ModMonsters.GARGOYLE), List.of(), null),
+			List.of(ModMonsters.SHARD_ARCHER, ModMonsters.GRAVE_KNIGHT, ModMonsters.HORN_RABBIT, ModMonsters.GARGOYLE), List.of(), ModMonsters.FROST_KNIGHT),
 	STORM(0xFFF06E, new CaveMood(0x262C48, 16, 150), ModBlocks.STORM_ROCK, ModBlocks.STORM_CRACKED, ModBlocks.STORM_FLOOR, ModBlocks.STORM_GLOW, ModBlocks.STORM_SPIKE, null, 0, false,
 			List.of(ModMonsters.SHARD_ARCHER, ModMonsters.GARGOYLE, ModMonsters.SHADE_STALKER, ModMonsters.ORC), List.of(Strike.LIGHTNING), null),
 	EMBER(0xFF8C28, new CaveMood(0x3A150A, 14, 140), ModBlocks.EMBER_ROCK, ModBlocks.EMBER_CRACKED, ModBlocks.EMBER_FLOOR, ModBlocks.EMBER_GLOW, ModBlocks.EMBER_SPIKE, Blocks.LAVA, 0.85, false,

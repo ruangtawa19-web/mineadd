@@ -33,6 +33,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -304,6 +306,36 @@ public class HydraTests implements FabricGameTest {
 					helper.assertTrue(queen.skill() != null && queen.skill().name().equals("stagger"), "tidak terhuyung");
 					queen.discard();
 					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
+				})
+				.thenSucceed();
+	}
+
+	/** Memukul Ksatria Beku saat kuda-kudanya terpasang tidak melukainya dan memicu balasan; sesudah kuda-kuda ia terbuka. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_counter", timeoutTicks = 400)
+	public void knightCounters(GameTestHelper helper) {
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		List<HydraBoss> knights = new ArrayList<>();
+		for (int i = 0; i < 2; i++) {
+			HydraBoss knight = ModMonsters.FROST_KNIGHT.create(helper.getLevel());
+			knight.setNoGravity(true);
+			knight.moveTo(at.getX(), at.getY(), at.getZ());
+			helper.getLevel().addFreshEntity(knight);
+			knights.add(knight);
+		}
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.moveTo(at.getX() + 3, at.getY(), at.getZ());
+		HydraBoss hasty = knights.get(0), patient = knights.get(1);
+		knights.forEach(k -> k.start(k.skills().stream().filter(s -> s.name().equals("counter")).findFirst().orElseThrow()));
+		helper.startSequence()
+				.thenExecuteAfter(20, () -> {
+					hasty.hurt(hasty.damageSources().playerAttack(player), 50);
+					helper.assertTrue(hasty.getHealth() == hasty.getMaxHealth(), "tidak menangkis");
+					helper.assertTrue(hasty.skill() != null && hasty.skill().name().equals("riposte"), "tidak membalas");
+				})
+				.thenExecuteAfter(35, () -> {
+					patient.hurt(patient.damageSources().generic(), 50);
+					helper.assertTrue(patient.getMaxHealth() - patient.getHealth() > 60, "tidak terbuka: " + (patient.getMaxHealth() - patient.getHealth()));
+					knights.forEach(Entity::discard);
 				})
 				.thenSucceed();
 	}

@@ -133,10 +133,8 @@ public class AncientEel extends HydraBoss {
 		if (tick % 4 == 0) {
 			playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.6f, 0.7f);
 		}
-		for (LivingEntity e : victims(position(), SPEW_LENGTH)) {
-			Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
-			double along = to.dot(way);
-			if (along > 0 && e.getY() < getY() + 1 && to.subtract(way.scale(along)).length() < 0.8 + e.getBbWidth() / 2 && struck.get(0).add(e) && harm(e, 1.4)) {
+		for (LivingEntity e : along(position(), way, SPEW_LENGTH, 0.8)) {
+			if (e.getY() < getY() + 1 && struck.get(0).add(e) && harm(e, 1.4)) {
 				push(e, position(), 1.4);
 			}
 		}
