@@ -159,6 +159,11 @@ public final class VitalsHud {
 		return visible(mc.player) && mc.gameMode.canHurtPlayer() ? left(mc.player) + 4 - 40 : 0;
 	}
 
+	/** Nama benda di tangan berakhir 50 piksel dari bawah. */
+	public static int textLift(Minecraft mc) {
+		return visible(mc.player) && mc.gameMode.canHurtPlayer() ? Math.max(0, height(mc) - 50) : 0;
+	}
+
 	/** Baris mana, dihitung dari bawah layar: di atas semua baris nyawa dan zirah. */
 	private static int left(LocalPlayer player) {
 		int rows = Mth.positiveCeilDiv(Mth.ceil(player.getMaxHealth() + player.getAbsorptionAmount()), 20);

@@ -51,6 +51,18 @@ abstract class GuiMixin {
 		graphics.pose().popPose();
 	}
 
+	/** Nama benda di tangan dan pesan di atas hotbar naik ke atas bar mana dan energi. */
+	@Inject(method = {"renderSelectedItemName", "renderOverlayMessage"}, at = @At("HEAD"))
+	private void mineadd$raiseText(GuiGraphics graphics, CallbackInfo ci) {
+		graphics.pose().pushPose();
+		graphics.pose().translate(0, -VitalsHud.textLift(Minecraft.getInstance()), 0);
+	}
+
+	@Inject(method = {"renderSelectedItemName", "renderOverlayMessage"}, at = @At("RETURN"))
+	private void mineadd$restoreText(GuiGraphics graphics, CallbackInfo ci) {
+		graphics.pose().popPose();
+	}
+
 	/** Minecraft hanya menggambar bidikan di sudut pandang mata; kamera bahu juga membutuhkannya. */
 	@Redirect(method = "renderCrosshair", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
 	private boolean mineadd$shoulderCrosshair(CameraType type) {
