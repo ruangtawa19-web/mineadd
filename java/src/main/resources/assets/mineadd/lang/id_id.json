@@ -544,6 +544,9 @@
 	"entity.mineadd.cracked_golem": "Golem Retak",
 	"item.mineadd.cracked_golem_spawn_egg": "Telur Spawn Golem Retak",
 	"mineadd.hydra.guard.cracked_golem": "Tubuhnya nyaris tidak menyatu",
+	"entity.mineadd.ancient_eel": "Belut Purba",
+	"item.mineadd.ancient_eel_spawn_egg": "Telur Spawn Belut Purba",
+	"mineadd.hydra.guard.ancient_eel": "Batu pun ia renangi",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }
