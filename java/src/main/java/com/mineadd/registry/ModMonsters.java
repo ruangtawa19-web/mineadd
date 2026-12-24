@@ -37,6 +37,7 @@ public final class ModMonsters {
 	public static final EntityType<VerdantMobs.SporeCreeper> SPORE_CREEPER = add("spore_creeper", VerdantMobs.SporeCreeper::new, 0.7f, 2.1f, false, 22, 3, 0.25, 0, 0x4C8C46, 0x9C2F74);
 	public static final EntityType<VerdantMobs.RootZombie> ROOT_ZOMBIE = add("root_zombie", VerdantMobs.RootZombie::new, 0.7f, 2, false, 32, 3.5, 0.22, 3, 0x5B4630, 0x8FBF4D);
 	public static final EntityType<VerdantMobs.KillerAnt> KILLER_ANT = add("killer_ant", VerdantMobs.KillerAnt::new, 1.2f, 1.3f, false, 26, 3.5, 0.29, 5, 0xA8242A, 0xE0A860);
+	public static final EntityType<VerdantMobs.Orc> ORC = add("orc", VerdantMobs.Orc::new, 1.1f, 2.1f, false, 44, 4, 0.22, 4, 0xA86A58, 0x4C302A);
 
 	public static final EntityType<EmberMobs.SlagZombie> SLAG_ZOMBIE = add("slag_zombie", EmberMobs.SlagZombie::new, 0.9f, 2.1f, true, 38, 4, 0.2, 12, 0x2C2628, 0xFF8A2A);
 	public static final EntityType<EmberMobs.CinderSkeleton> CINDER_SKELETON = add("cinder_skeleton", EmberMobs.CinderSkeleton::new, 0.6f, 2, true, 28, 4, 0.25, 0, 0x4A3A36, 0xFFB03A);

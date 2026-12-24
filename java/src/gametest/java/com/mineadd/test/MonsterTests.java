@@ -119,7 +119,7 @@ public class MonsterTests implements FabricGameTest {
 	private static void specialHits(GameTestHelper helper, String name) {
 		arena(helper);
 		CaveMob mob = mob(helper, name, MOB);
-		boolean near = List.of("lost_miner", "spore_creeper", "slag_zombie", "magma_creeper", "ember_hound", "grave_knight", "soul_lantern").contains(name);
+		boolean near = List.of("lost_miner", "spore_creeper", "slag_zombie", "magma_creeper", "ember_hound", "grave_knight", "soul_lantern", "orc").contains(name);
 		Mob pig = prey(helper, near ? beside(mob).add(0, 0, 0.6) : PREY);
 		mob.setTarget(pig);
 		mob.startSpecial();
@@ -143,7 +143,7 @@ public class MonsterTests implements FabricGameTest {
 
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void everyMobIsComplete(GameTestHelper helper) throws Exception {
-		helper.assertTrue(ModMonsters.ALL.size() == 16, "jumlah monster " + ModMonsters.ALL.size());
+		helper.assertTrue(ModMonsters.ALL.size() == 17, "jumlah monster " + ModMonsters.ALL.size());
 		for (Map.Entry<String, EntityType<? extends CaveMob>> e : ModMonsters.ALL.entrySet()) {
 			String name = e.getKey();
 			JsonObject moves = json("assets/mineadd/animations/" + name + ".animation.json").getAsJsonObject("animations");

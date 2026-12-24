@@ -22,7 +22,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -122,10 +121,13 @@ public class CaveTour implements ClientModInitializer {
 			}
 			List<EntityType<? extends Mob>> kinds = DungeonFloors.THEMES[floor].monsters;
 			add(100, () -> server(mc, p -> stage(p, floor)));
-			add(0, () -> mc.options.hideGui = true);
+			add(0, () -> {
+				mc.options.hideGui = true;
+				mc.options.fov().set(42);
+			});
 			add(25, () -> server(mc, p -> {
 				for (int i = 0; i < kinds.size(); i++) {
-					cast(p, kinds.get(i), new Vec3(i * 1.9 - 2.85, 0, 0)).setNoAi(true);
+					cast(p, kinds.get(i), new Vec3((i - (kinds.size() - 1) / 2.0) * 1.6, 0, 0)).setNoAi(true);
 				}
 			}));
 			add(2, () -> shot(mc, "mob-" + (floor + 1) + "-0"));
@@ -180,12 +182,12 @@ public class CaveTour implements ClientModInitializer {
 	}
 
 	private void look(ServerPlayer p) {
-		Vec3 at = ground.add(toCamera.scale(5.6)).add(0, 0.9, 0), look = ground.add(0, 1, 0).subtract(at.add(0, p.getEyeHeight(), 0));
+		Vec3 at = ground.add(toCamera.scale(5.4)).add(0, 0.9, 0), look = ground.add(0, 1, 0).subtract(at.add(0, p.getEyeHeight(), 0));
 		p.teleportTo(p.serverLevel(), at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
 	}
 
 	private void clear(ServerPlayer p) {
-		p.serverLevel().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(ground, 60, 40, 60), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
+		p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, AABB.ofSize(ground, 60, 40, 60), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
 	}
 
 	/** at: x sepanjang across, z ke arah kamera. */
@@ -207,9 +209,9 @@ public class CaveTour implements ClientModInitializer {
 			actor = null;
 		}));
 		add(6, () -> server(mc, p -> {
-			Mob mob = cast(p, kind, new Vec3(still ? 0 : -2, 0, 0));
+			Mob mob = cast(p, kind, new Vec3(still ? 0 : -1.4, 0, 0));
 			mob.setNoAi(true);
-			prey = still ? null : cast(p, ModEntities.ARIA, new Vec3(name.endsWith("b") ? -0.2 : 1.6, 0, 0));
+			prey = still ? null : cast(p, ModEntities.ARIA, new Vec3(name.endsWith("b") ? 0.4 : 1.6, 0, 0));
 			if (prey != null) {
 				prey.setNoAi(true);
 			}

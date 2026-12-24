@@ -246,5 +246,7 @@
 	"entity.mineadd.soul_lantern": "Soul Lantern",
 	"item.mineadd.soul_lantern_spawn_egg": "Soul Lantern Spawn Egg",
 	"entity.mineadd.gargoyle": "Gargoyle",
-	"item.mineadd.gargoyle_spawn_egg": "Gargoyle Spawn Egg"
+	"item.mineadd.gargoyle_spawn_egg": "Gargoyle Spawn Egg",
+	"entity.mineadd.orc": "Orc",
+	"item.mineadd.orc_spawn_egg": "Orc Spawn Egg"
 }

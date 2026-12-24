@@ -246,5 +246,7 @@
 	"entity.mineadd.soul_lantern": "Lentera Arwah",
 	"item.mineadd.soul_lantern_spawn_egg": "Telur Spawn Lentera Arwah",
 	"entity.mineadd.gargoyle": "Gargoyle",
-	"item.mineadd.gargoyle_spawn_egg": "Telur Spawn Gargoyle"
+	"item.mineadd.gargoyle_spawn_egg": "Telur Spawn Gargoyle",
+	"entity.mineadd.orc": "Orc",
+	"item.mineadd.orc_spawn_egg": "Telur Spawn Orc"
 }

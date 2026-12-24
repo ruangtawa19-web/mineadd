@@ -14,7 +14,7 @@ enum FloorTheme {
 			10, 16, 11, true, List.of(ModMonsters.LOST_MINER, ModMonsters.SHARD_ARCHER, ModMonsters.HORN_RABBIT, ModMonsters.CAVE_GOBLIN)),
 	/** Gua berlumut: ruangan lebih besar, sulur menggantung, kolam. */
 	VERDANT(0xA8E08A, new CaveMood(0x2C4A3A, 8, 68), ModBlocks.VERDANT_ROCK, ModBlocks.VERDANT_MOSSY, ModBlocks.VERDANT_FLOOR, ModBlocks.VERDANT_GLOW, ModBlocks.VERDANT_SPIKE,
-			13, 21, 10, true, List.of(ModMonsters.MOSS_SPIDER, ModMonsters.SPORE_CREEPER, ModMonsters.ROOT_ZOMBIE, ModMonsters.KILLER_ANT)),
+			13, 21, 10, true, List.of(ModMonsters.MOSS_SPIDER, ModMonsters.SPORE_CREEPER, ModMonsters.ROOT_ZOMBIE, ModMonsters.KILLER_ANT, ModMonsters.ORC)),
 	/** Padang kristal: satu gua raksasa tanpa monster. */
 	CRYSTAL(0xB4E6FF, new CaveMood(0x5F86B8, 40, 230), ModBlocks.CRYSTAL_ROCK, ModBlocks.CRYSTAL_ROCK, ModBlocks.MEADOW, ModBlocks.CRYSTAL_BLOCK, ModBlocks.AZURE_SPIKE,
 			0, 0, 0, true, List.of()),

@@ -137,4 +137,37 @@ public final class VerdantMobs {
 			}
 		}
 	}
+
+	/** Orc: berputar tiga kali dengan golok jagalnya sambil mendekat, lalu pusing. Tunggu putarannya habis, baru pukul. */
+	public static final class Orc extends CaveMob {
+		private static final int GAP = 8, SPINS = 3;
+		private static final double REACH = 1.7;
+
+		public Orc(EntityType<? extends Orc> type, Level level) {
+			super(type, level, new Move(11, 22, 0, 1.4, 16), new Move(18, 60, 0, 3.5, 150),
+					new Voice(SoundEvents.HOGLIN_AMBIENT, SoundEvents.HOGLIN_HURT, SoundEvents.HOGLIN_DEATH, 0.8f));
+		}
+
+		@Override
+		protected void special(ServerLevel server, int tick) {
+			int since = tick - special.hit();
+			if (tick == 2) {
+				playSound(SoundEvents.HOGLIN_ANGRY, 1.3f, 0.7f);
+			}
+			if (since >= -2 && since <= GAP * (SPINS - 1)) {
+				if (getTarget() != null) {
+					Vec3 to = getTarget().position().subtract(position()).multiply(1, 0, 1);
+					Vec3 step = gap(getTarget()) > 0.3 ? to.normalize().scale(0.2) : Vec3.ZERO;
+					setDeltaMovement(step.x, getDeltaMovement().y, step.z);
+				}
+				if (since >= 0 && since % GAP == 0) {
+					playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.6f);
+					Fx.ring(server, position().add(0, 1, 0), REACH + 0.5, 14, ModParticles.DUST);
+					strike(server, REACH, -1, 1.1, Element.STEEL);
+				}
+			} else if (since > GAP * SPINS && tick % 6 == 0) {
+				Fx.burst(server, getEyePosition().add(0, 0.5, 0), ModParticles.SPARK, 2, 0.3, 0);
+			}
+		}
+	}
 }
