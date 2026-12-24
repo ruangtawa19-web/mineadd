@@ -2,11 +2,14 @@ package com.mineadd.dungeon;
 
 import com.mineadd.Mineadd;
 import com.mineadd.entity.CompanionEntity;
+import com.mineadd.entity.monster.CaveMob;
+import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
@@ -18,13 +21,18 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Menuruni semua lantai gua di game asli dan memotretnya: models/alat/gua.sh. Aktif hanya dengan -Dmineadd.autopilot=gua. */
@@ -72,6 +80,10 @@ public class CaveTour implements ClientModInitializer {
 		add(0, () -> shot(mc, "gua-1-00-masuk"));
 		steps.add(() -> waitBuilt(mc));
 		String only = System.getenv("GUA");
+		if (System.getenv("MOB") != null) {
+			planMobs(mc, only);
+			return;
+		}
 		for (int floor = 0; floor < DungeonFloors.COUNT; floor++) {
 			int f = floor;
 			if (only != null && !only.contains(String.valueOf(f + 1))) {
@@ -100,6 +112,127 @@ public class CaveTour implements ClientModInitializer {
 			Mineadd.LOG.info("[gua] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
+	}
+
+	/** Tiap monster di lantainya sendiri: diam, serangan biasa, aba-aba jurus, dan jurusnya kena. */
+	private void planMobs(Minecraft mc, String only) {
+		for (int floor : new int[] {0, 2, 5, 7}) {
+			if (only != null && !only.contains(String.valueOf(floor + 1))) {
+				continue;
+			}
+			List<EntityType<? extends Mob>> kinds = DungeonFloors.THEMES[floor].monsters;
+			add(100, () -> server(mc, p -> stage(p, floor)));
+			add(0, () -> mc.options.hideGui = true);
+			add(25, () -> server(mc, p -> {
+				for (int i = 0; i < kinds.size(); i++) {
+					cast(p, kinds.get(i), new Vec3(i * 1.9 - 2.85, 0, 0)).setNoAi(true);
+				}
+			}));
+			add(2, () -> shot(mc, "mob-" + (floor + 1) + "-0"));
+			for (int i = 0; i < kinds.size(); i++) {
+				EntityType<? extends Mob> kind = kinds.get(i);
+				String name = "mob-" + (floor + 1) + "-" + EntityType.getKey(kind).getPath() + "-";
+				act(mc, kind, mob -> {}, m -> 15, name + "a");
+				act(mc, kind, CaveMob::startAttack, m -> m.attackMove().hit() + 1, name + "b");
+				act(mc, kind, CaveMob::startSpecial, m -> m.specialMove().hit() - 3, name + "c");
+				act(mc, kind, CaveMob::startSpecial, m -> m.specialMove().hit() + 2, name + "d");
+			}
+		}
+		add(20, () -> {
+			Mineadd.LOG.info("[gua] SEMUA LANGKAH LULUS");
+			mc.stop();
+		});
+	}
+
+	private Vec3 ground, across, toCamera;
+	private Mob actor, prey;
+
+	/** Cari tempat lapang di ruang sarang: across arah monster ke sasarannya, toCamera arah ke kamera. */
+	private void stage(ServerPlayer p, int floor) {
+		DungeonFloors floors = Prologue.get(p.server).run().floors();
+		p.setGameMode(GameType.SPECTATOR);
+		Vec3 first = floors.start(floor);
+		p.teleportTo(p.serverLevel(), first.x, first.y, first.z, 0, 0);
+		double best = -1;
+		for (BlockPos spot : floors.await().get(floor).tour(4)) {
+			Vec3 at = Vec3.atBottomCenterOf(floors.world(floor, spot));
+			for (int a = 0; a < 8; a++) {
+				Vec3 side = Vec3.directionFromRotation(0, a * 45), cam = side.yRot((float) Math.PI / 2);
+				double room = Double.MAX_VALUE;
+				for (Vec3 way : List.of(cam.scale(6.5), side.scale(5), side.scale(-5), cam.scale(-3), side.scale(3).add(cam.scale(3)), side.scale(-3).add(cam.scale(3)))) {
+					Vec3 from = at.add(0, 1.2, 0);
+					room = Math.min(room, p.serverLevel().clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)).getLocation().distanceTo(from) / way.length());
+					BlockPos under = BlockPos.containing(at.add(way.scale(0.6)).subtract(0, 0.5, 0));
+					if (p.serverLevel().getBlockState(under).isAir()) {
+						room -= 0.3;
+					}
+				}
+				if (room > best + 0.01) {
+					best = room;
+					ground = at;
+					across = side;
+					toCamera = cam;
+				}
+			}
+		}
+		Mineadd.LOG.info("[gua] panggung lantai {} lapang {}", floor + 1, best);
+		look(p);
+	}
+
+	private void look(ServerPlayer p) {
+		Vec3 at = ground.add(toCamera.scale(5.6)).add(0, 0.9, 0), look = ground.add(0, 1, 0).subtract(at.add(0, p.getEyeHeight(), 0));
+		p.teleportTo(p.serverLevel(), at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
+	}
+
+	private void clear(ServerPlayer p) {
+		p.serverLevel().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(ground, 60, 40, 60), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
+	}
+
+	/** at: x sepanjang across, z ke arah kamera. */
+	private Mob cast(ServerPlayer p, EntityType<? extends Mob> kind, Vec3 at) {
+		Mob mob = kind.create(p.serverLevel());
+		Vec3 spot = ground.add(across.scale(at.x)).add(toCamera.scale(at.z)), face = kind == ModEntities.ARIA ? across.scale(-1) : toCamera;
+		mob.moveTo(spot.x, spot.y, spot.z, (float) Math.toDegrees(Math.atan2(-face.x, face.z)) + 20, 0);
+		mob.yBodyRot = mob.yHeadRot = mob.getYRot();
+		mob.setPersistenceRequired();
+		p.serverLevel().addFreshEntity(mob);
+		return mob;
+	}
+
+	private void act(Minecraft mc, EntityType<? extends Mob> kind, Consumer<CaveMob> action, ToIntFunction<CaveMob> when, String name) {
+		boolean still = name.endsWith("a");
+		add(6, () -> server(mc, p -> {
+			clear(p);
+			look(p);
+			actor = null;
+		}));
+		add(6, () -> server(mc, p -> {
+			Mob mob = cast(p, kind, new Vec3(still ? 0 : -2, 0, 0));
+			mob.setNoAi(true);
+			prey = still ? null : cast(p, ModEntities.ARIA, new Vec3(name.endsWith("b") ? -0.2 : 1.6, 0, 0));
+			if (prey != null) {
+				prey.setNoAi(true);
+			}
+			actor = mob;
+		}));
+		add(0, () -> server(mc, p -> {
+			if (!still) {
+				actor.setNoAi(false);
+				actor.setTarget(prey);
+				action.accept((CaveMob) actor);
+			}
+			actor.tickCount = 0;
+		}));
+		steps.add(() -> await(mc, when, name));
+	}
+
+	private void await(Minecraft mc, ToIntFunction<CaveMob> when, String name) {
+		if (!actor.isRemoved() && (actor.tickCount > 1000 || actor.tickCount < when.applyAsInt((CaveMob) actor))) {
+			steps.addFirst(() -> await(mc, when, name));
+		} else {
+			shot(mc, name);
+			wait = 2;
+		}
 	}
 
 	private void waitBuilt(Minecraft mc) {

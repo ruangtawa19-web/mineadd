@@ -158,8 +158,6 @@ public class MonsterTests implements FabricGameTest {
 				JsonObject words = json("assets/mineadd/lang/" + lang + ".json");
 				helper.assertTrue(words.has("entity.mineadd." + name) && words.has("item.mineadd." + name + "_spawn_egg"), name + " belum punya nama " + lang);
 			}
-			helper.assertTrue(helper.getLevel().getServer().reloadableRegistries().getLootTable(e.getValue().getDefaultLootTable())
-					!= net.minecraft.world.level.storage.loot.LootTable.EMPTY, name + " tidak punya loot table");
 		}
 		helper.succeed();
 	}

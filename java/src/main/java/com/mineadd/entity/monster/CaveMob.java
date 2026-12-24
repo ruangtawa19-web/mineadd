@@ -159,6 +159,14 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 		begin(special);
 	}
 
+	public Move attackMove() {
+		return attack;
+	}
+
+	public Move specialMove() {
+		return special;
+	}
+
 	public boolean isActing() {
 		return move != null;
 	}
