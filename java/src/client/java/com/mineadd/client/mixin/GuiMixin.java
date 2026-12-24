@@ -2,6 +2,7 @@ package com.mineadd.client.mixin;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ShoulderCamera;
+import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.VitalsHud;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
@@ -35,6 +36,18 @@ abstract class GuiMixin {
 
 	@Inject(method = "renderChat", at = @At("RETURN"))
 	private void mineadd$restoreChat(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+		graphics.pose().popPose();
+	}
+
+	/** Ikon efek turun ke bawah papan tujuan dungeon. */
+	@Inject(method = "renderEffects", at = @At("HEAD"))
+	private void mineadd$lowerEffects(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+		graphics.pose().pushPose();
+		graphics.pose().translate(0, DungeonHud.objectiveBottom(), 0);
+	}
+
+	@Inject(method = "renderEffects", at = @At("RETURN"))
+	private void mineadd$restoreEffects(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
 		graphics.pose().popPose();
 	}
 

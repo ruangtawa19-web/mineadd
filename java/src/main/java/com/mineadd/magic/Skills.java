@@ -5,6 +5,7 @@ import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.net.HitPayload;
+import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -34,13 +35,17 @@ public final class Skills {
 		if (!player.isAlive() || player.isSpectator() || !Vitals.of(player).ready(player, skill)) {
 			return false;
 		}
-		return switch (skill) {
+		boolean cast = switch (skill) {
 			case LANCE -> false; // lewat menahan klik kanan, lihat BeginnerWandItem
 			case CHAIN -> wand && chain(level, player);
 			case NOVA -> wand && nova(level, player);
 			case METEOR, ICE, WARD, MEND, STORM, VOID, GALE, QUAKE, COMET -> wand && Spells.cast(level, player, skill);
 			case DODGE -> (wand || level.dimension() == Prologue.DIMENSION) && dodge(level, player, direction);
 		};
+		if (cast) {
+			MovePayload.send(player, skill, direction);
+		}
+		return cast;
 	}
 
 	/** Rantai Bintang: musuh yang dibidik, lalu melompat ke yang terdekat berturut-turut, makin lemah. */

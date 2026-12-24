@@ -239,7 +239,7 @@ public class Autopilot implements ClientModInitializer {
 			}
 			case 3 -> {
 				if (System.getenv("MINEADD_KATALOG") != null) {
-					if (FxCatalog.done(mc)) {
+					if (System.getenv("MINEADD_KATALOG").equals("gerak") ? MoveCatalog.done(mc) : FxCatalog.done(mc)) {
 						finish(mc, null); // katalog menghapus semua pendamping, jadi ceritanya tidak bisa dilanjutkan
 					}
 					return;

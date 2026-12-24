@@ -4,9 +4,12 @@ import com.mineadd.Mineadd;
 import com.mineadd.client.render.DamageNumbers;
 import com.mineadd.magic.Skill;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -44,13 +47,12 @@ public final class ComboScreen extends Screen {
 			for (int k = 0; k < Combo.LETTERS.length(); k++) {
 				int bit = 1 << k;
 				boolean on = (Combo.of(skill) & bit) != 0;
-				String letter = String.valueOf(Combo.LETTERS.charAt(k));
-				Component label = Component.literal(letter).withStyle(s -> s.withColor(on ? 0xF7DC84 : 0x5A6078));
-				addRenderableWidget(Button.builder(label, b -> {
+				Key key = new Key(left(i) + 204 - (4 - k) * (KEY + 1), y(i) + 2, String.valueOf(Combo.LETTERS.charAt(k)), on, () -> {
 					Combo.set(skill, Combo.of(skill) ^ bit);
 					rebuildWidgets();
-				}).bounds(left(i) + 204 - (4 - k) * (KEY + 1), y(i) + 2, KEY, KEY)
-						.tooltip(Tooltip.create(Component.translatable("mineadd.skill." + skill.id() + ".desc"))).build());
+				});
+				key.setTooltip(Tooltip.create(Component.translatable("mineadd.skill." + skill.id() + ".desc")));
+				addRenderableWidget(key);
 			}
 		}
 		int bottom = top() + rows() * ROW + 16;
@@ -81,6 +83,37 @@ public final class ComboScreen extends Screen {
 		}
 		if (wrong) {
 			g.drawCenteredString(font, Component.translatable("mineadd.combo.wrong"), width / 2, top() + rows() * ROW + 3, 0xFFF4715C);
+		}
+	}
+
+	/** Satu tutup tombol keyboard: emas = bagian dari kombonya. */
+	private static final class Key extends AbstractButton {
+		private final boolean on;
+		private final Runnable press;
+
+		Key(int x, int y, String letter, boolean on, Runnable press) {
+			super(x, y, KEY, KEY, Component.literal(letter));
+			this.on = on;
+			this.press = press;
+		}
+
+		@Override
+		public void onPress() {
+			press.run();
+		}
+
+		@Override
+		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+			int x = getX(), y = getY();
+			g.fill(x, y, x + KEY, y + KEY, isHoveredOrFocused() ? 0xFFFFFFFF : 0xFF0B0C12);
+			g.fill(x + 1, y + 1, x + KEY - 1, y + KEY - 1, on ? 0xFF8A5A2B : 0xFF171A26);
+			g.fill(x + 1, y + 1, x + KEY - 1, y + KEY - 3, on ? 0xFFE0B04E : 0xFF262A39);
+			g.drawString(Minecraft.getInstance().font, getMessage(), x + 6, y + 4, on ? 0xFF2A1A08 : 0xFF6A7090, false);
+		}
+
+		@Override
+		protected void updateWidgetNarration(NarrationElementOutput out) {
+			defaultButtonNarrationText(out);
 		}
 	}
 

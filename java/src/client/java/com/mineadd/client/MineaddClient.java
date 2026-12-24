@@ -1,5 +1,6 @@
 package com.mineadd.client;
 
+import com.mineadd.client.anim.PlayerMoves;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
 import com.mineadd.client.cutscene.ShoulderCamera;
@@ -22,6 +23,7 @@ import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.DamagePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
+import com.mineadd.net.MovePayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.TalkPayload;
 import com.mineadd.net.VitalsPayload;
@@ -41,6 +43,7 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EntityType;
 
@@ -81,6 +84,11 @@ public final class MineaddClient implements ClientModInitializer {
 			WandHud.cast(payload.kind());
 		});
 		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) -> {
+			if (context.player().level().getEntity(payload.player()) instanceof AbstractClientPlayer player) {
+				PlayerMoves.play(player, payload.move());
+			}
+		});
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
 		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);

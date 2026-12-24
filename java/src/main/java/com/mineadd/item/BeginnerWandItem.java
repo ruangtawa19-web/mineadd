@@ -6,6 +6,7 @@ import com.mineadd.entity.CompanionEntity;
 import com.mineadd.magic.Skill;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
+import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -92,6 +93,7 @@ public class BeginnerWandItem extends Item {
 		long now = level.getGameTime();
 		chain.step = now - chain.last <= Balance.COMBO_WINDOW && chain.step < HitPayload.FINISHER ? chain.step + 1 : 1;
 		chain.last = now;
+		MovePayload.send(player, "staff" + chain.step);
 		boolean finisher = chain.step == HitPayload.FINISHER;
 		if (finisher) {
 			player.getCooldowns().addCooldown(ModItems.WAND_BEGINNER, Balance.COMBO_END_COOLDOWN);
@@ -180,6 +182,7 @@ public class BeginnerWandItem extends Item {
 		if (!Vitals.of(player).spend(player, Skill.LANCE)) {
 			return -1;
 		}
+		MovePayload.send(player, Skill.LANCE.id());
 		CHAINS.computeIfAbsent(player, p -> new Chain()).step = 0;
 		player.getCooldowns().addCooldown(ModItems.WAND_BEGINNER, Balance.COMBO_END_COOLDOWN);
 		Vec3 eye = player.getEyePosition(), dir = player.getLookAngle(), end = wall(level, player, eye, dir), tip = tip(player);
