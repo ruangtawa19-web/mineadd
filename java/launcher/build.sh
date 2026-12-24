@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Membuat Mineadd.exe untuk Windows 10/11 (memakai .NET Framework 4.8 bawaan Windows).
 # Tampilannya halaman web di folder ui, dibuka dengan WebView2 (sudah ada di Windows 11 dan hampir semua Windows 10).
+# UJI=1 membuat versi uji coba: folder game, profil, dan pintasannya terpisah, tanpa pembaruan otomatis.
 # Butuh: mono-mcs, mono-runtime, unzip, python3 dengan Pillow, dan jar dari ./gradlew build
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -37,6 +38,16 @@ PY
 
 cd "$out"
 args=(-langversion:5 -optimize -nostdlib -lib:net48 -r:mscorlib,System,System.Core,System.Web.Extensions,System.IO.Compression,System.IO.Compression.FileSystem,Microsoft.CSharp,Microsoft.VisualBasic)
+if [ -n "${UJI:-}" ]; then
+	args+=(-define:UJI)
+	sed -i 's#<span>Mineadd</span>#<span>Mineadd Uji</span>#' index.html
+	python3 - <<'PY'
+import json
+notes = json.load(open("notes.json"))
+notes.insert(0, {"title": "Versi uji coba", "points": ["Buat world baru dengan perintah (cheat) menyala", "Ketik /hydra 1 untuk masuk, /hydra 10 untuk loncat ke lantai 10, /hydra keluar untuk pulang", "Terpisah dari Mineadd biasa: world lamamu tidak muncul dan tidak disentuh"]})
+json.dump(notes, open("notes.json", "w"), ensure_ascii=False)
+PY
+fi
 for f in "$mod" "fabric-api-$api.jar" fabric.json icon.png; do args+=("-resource:$f,$f"); done
 mcs "${args[@]}" -out:Tests.exe ../../launcher/{Core,Library,Net,Tests}.cs
 mono Tests.exe ../../src/gametest/studio/tes-studio.zip

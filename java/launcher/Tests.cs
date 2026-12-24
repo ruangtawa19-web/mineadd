@@ -54,7 +54,7 @@ namespace Mineadd {
 				var mine = (Dictionary<string, object>) all["abc"];
 				Check((string) mine["name"] == "Punya Zero é" && (string) mine["javaArgs"] == "-Xmx4G" && (string) mine["lastUsed"] == "2026-01-02T03:04:05.678Z"
 					&& (int) json["version"] == 3 && (bool) ((Dictionary<string, object>) json["settings"])["keepLauncherOpen"], "profil lain tetap utuh");
-				var added = (Dictionary<string, object>) all["mineadd"];
+				var added = (Dictionary<string, object>) all[Core.ProfileId];
 				Check((string) added["gameDir"] == core.Game && File.Exists(Path.Combine(minecraft, "versions", (string) added["lastVersionId"], added["lastVersionId"] + ".json")), "profil Mineadd benar");
 				Check(core.Memory == Core.SuggestedMemory, "RAM awal sesuai komputer");
 				core.SetMemory(2);

@@ -16,7 +16,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Mineadd")]
 [assembly: AssemblyProduct("Mineadd")]
-[assembly: AssemblyVersion("3.7.0.0")]
+[assembly: AssemblyVersion("3.7.9.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Mineadd {
@@ -42,7 +42,7 @@ namespace Mineadd {
 		public Window(Core core) {
 			this.core = core;
 			library = new Library(core.Game);
-			Text = "Mineadd";
+			Text = Core.Name;
 			AutoScaleDimensions = new SizeF(96, 96);
 			AutoScaleMode = AutoScaleMode.Dpi;
 			ClientSize = new Size(1200, 760);
@@ -192,8 +192,12 @@ namespace Mineadd {
 
 		object Slow(string action, object value, object id) {
 			if (action == "check-update") {
+#if UJI
+				return null;
+#else
 				update = Net.FindUpdate(UpdateFeed, Assembly.GetExecutingAssembly().GetName().Version);
 				return update == null ? null : new { version = update.Version, notes = update.Notes };
+#endif
 			}
 			if (action == "report") {
 				return library.ReadReport("crash".Equals(value));
@@ -387,7 +391,7 @@ namespace Mineadd {
 	}
 
 	static class Program {
-		public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mineadd");
+		public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Core.Name);
 
 		[DllImport("user32.dll")]
 		static extern bool SetProcessDPIAware();
@@ -452,13 +456,13 @@ namespace Mineadd {
 
 		/// <summary>Aplikasi disalin dari Unduhan ke tempat tetap, supaya pintasannya tidak putus saat Unduhan dibersihkan.</summary>
 		public static void CreateShortcut() {
-			string home = Path.Combine(Data, "Mineadd.exe");
+			string home = Path.Combine(Data, Core.Name + ".exe");
 			if (!string.Equals(home, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase)) {
 				File.Copy(Application.ExecutablePath, home, true);
 			}
 			dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
 			foreach (var place in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Programs }) {
-				dynamic link = shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(place), "Mineadd.lnk"));
+				dynamic link = shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(place), Core.Name + ".lnk"));
 				link.TargetPath = home;
 				link.WorkingDirectory = Data;
 				link.Save();
