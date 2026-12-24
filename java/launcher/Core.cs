@@ -38,7 +38,12 @@ namespace Mineadd {
 	/// Minecraft Launcher resmi; aplikasi ini hanya menambah satu profil di sana.
 	/// </summary>
 	public class Core {
-		const string ProfileId = "mineadd";
+		// Versi uji coba (UJI=1 bash launcher/build.sh) memakai folder dan profil sendiri, supaya world biasa tidak pernah dibuka olehnya.
+#if UJI
+		public const string ProfileId = "mineadd-uji", Name = "Mineadd Uji Coba";
+#else
+		public const string ProfileId = "mineadd", Name = "Mineadd";
+#endif
 		static readonly string[] ProfileFiles = { "launcher_profiles.json", "launcher_profiles_microsoft_store.json" };
 		static readonly Regex Content = new Regex(@"^([^/]+/)?data/([a-z0-9_.-]+)/mineadd/content\.json$");
 		const int MaxContent = 32 * 1024 * 1024;
@@ -49,7 +54,7 @@ namespace Mineadd {
 
 		public Core(string appData, string downloads) {
 			minecraft = Path.Combine(appData, ".minecraft");
-			Game = Path.Combine(appData, ".mineadd");
+			Game = Path.Combine(appData, "." + ProfileId);
 			this.downloads = downloads;
 		}
 
@@ -160,7 +165,7 @@ namespace Mineadd {
 			if (!profile.ContainsKey("javaArgs")) {
 				profile["javaArgs"] = DefaultJavaArgs.Replace("-Xmx2G", "-Xmx" + SuggestedMemory + "G");
 			}
-			profile["name"] = "Mineadd";
+			profile["name"] = Name;
 			profile["type"] = "custom";
 			profile["icon"] = "data:image/png;base64," + Convert.ToBase64String(Resource("icon.png"));
 			profile["gameDir"] = Game;
