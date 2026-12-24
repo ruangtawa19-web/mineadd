@@ -1,0 +1,27 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"G": {
+			"item": "minecraft:gold_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"c": {
+			"item": "mineadd:crystal_heart"
+		}
+	},
+	"pattern": [
+		"GcG",
+		" A ",
+		" S "
+	],
+	"result": {
+		"id": "mineadd:staff_storm",
+		"count": 1
+	}
+}
