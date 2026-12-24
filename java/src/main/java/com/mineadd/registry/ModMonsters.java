@@ -1,0 +1,69 @@
+package com.mineadd.registry;
+
+import com.mineadd.Mineadd;
+import com.mineadd.entity.monster.AzureMobs;
+import com.mineadd.entity.monster.CaveMob;
+import com.mineadd.entity.monster.EmberMobs;
+import com.mineadd.entity.monster.UmbraMobs;
+import com.mineadd.entity.monster.VerdantMobs;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SpawnEggItem;
+
+/**
+ * Monster gua dan semua angkanya: HP, damage, kecepatan, armor. Di dungeon, HP dan damage masih dikali Balance.FLOOR_POWER tiap lantai.
+ * Tingkahnya di entity/monster, modelnya di java/models dengan nama yang sama.
+ */
+public final class ModMonsters {
+	/** Semua monster menurut namanya, juga untuk didaftarkan di client. */
+	public static final Map<String, EntityType<? extends CaveMob>> ALL = new LinkedHashMap<>();
+
+	public static final EntityType<AzureMobs.LostMiner> LOST_MINER = add("lost_miner", AzureMobs.LostMiner::new, 0.7f, 1.95f, false, 24, 3, 0.23, 2, 0x3F6E86, 0xF2C14E);
+	public static final EntityType<AzureMobs.ShardArcher> SHARD_ARCHER = add("shard_archer", AzureMobs.ShardArcher::new, 0.6f, 2, false, 18, 3, 0.25, 0, 0xC8D4DA, 0x5FC8FF);
+	public static final EntityType<AzureMobs.HornRabbit> HORN_RABBIT = add("horn_rabbit", AzureMobs.HornRabbit::new, 0.8f, 1, false, 16, 3, 0.3, 0, 0xE6E2DA, 0x4A8FC0);
+	public static final EntityType<AzureMobs.CaveGoblin> CAVE_GOBLIN = add("cave_goblin", AzureMobs.CaveGoblin::new, 0.6f, 1.35f, false, 16, 3, 0.31, 0, 0x6E8F4A, 0x6B4A2E);
+
+	public static final EntityType<VerdantMobs.MossSpider> MOSS_SPIDER = add("moss_spider", VerdantMobs.MossSpider::new, 1.3f, 1, false, 24, 3, 0.3, 0, 0x3E5A2C, 0xB6F04A);
+	public static final EntityType<VerdantMobs.SporeCreeper> SPORE_CREEPER = add("spore_creeper", VerdantMobs.SporeCreeper::new, 0.7f, 2.1f, false, 22, 3, 0.25, 0, 0x4C8C46, 0x9C2F74);
+	public static final EntityType<VerdantMobs.RootZombie> ROOT_ZOMBIE = add("root_zombie", VerdantMobs.RootZombie::new, 0.7f, 2, false, 32, 3.5, 0.22, 3, 0x5B4630, 0x8FBF4D);
+	public static final EntityType<VerdantMobs.KillerAnt> KILLER_ANT = add("killer_ant", VerdantMobs.KillerAnt::new, 1.2f, 1.3f, false, 26, 3.5, 0.29, 5, 0xA8242A, 0xE0A860);
+	public static final EntityType<VerdantMobs.Orc> ORC = add("orc", VerdantMobs.Orc::new, 1.1f, 2.1f, false, 44, 4, 0.22, 4, 0xA86A58, 0x4C302A);
+
+	public static final EntityType<EmberMobs.SlagZombie> SLAG_ZOMBIE = add("slag_zombie", EmberMobs.SlagZombie::new, 0.9f, 2.1f, true, 38, 4, 0.2, 12, 0x2C2628, 0xFF8A2A);
+	public static final EntityType<EmberMobs.CinderSkeleton> CINDER_SKELETON = add("cinder_skeleton", EmberMobs.CinderSkeleton::new, 0.6f, 2, true, 28, 4, 0.25, 0, 0x4A3A36, 0xFFB03A);
+	public static final EntityType<EmberMobs.MagmaCreeper> MAGMA_CREEPER = add("magma_creeper", EmberMobs.MagmaCreeper::new, 0.7f, 1.85f, true, 28, 3.5, 0.26, 2, 0x3A2A28, 0xFF5A1E);
+	public static final EntityType<EmberMobs.EmberHound> EMBER_HOUND = add("ember_hound", EmberMobs.EmberHound::new, 1, 1.3f, true, 30, 4, 0.33, 0, 0x2A2024, 0xFF9A3C);
+
+	public static final EntityType<UmbraMobs.GraveKnight> GRAVE_KNIGHT = add("grave_knight", UmbraMobs.GraveKnight::new, 0.8f, 2.2f, false, 46, 5, 0.21, 8, 0x4B4870, 0xA08748);
+	public static final EntityType<UmbraMobs.ShadeStalker> SHADE_STALKER = add("shade_stalker", UmbraMobs.ShadeStalker::new, 0.7f, 2.4f, false, 34, 4.5, 0.29, 0, 0x211B33, 0xC890FF);
+	public static final EntityType<UmbraMobs.SoulLantern> SOUL_LANTERN = add("soul_lantern", UmbraMobs.SoulLantern::new, 0.9f, 2.2f, false, 28, 4.5, 0.2, 4, 0x4A4A5C, 0xB98AFF);
+	public static final EntityType<UmbraMobs.Gargoyle> GARGOYLE = add("gargoyle", UmbraMobs.Gargoyle::new, 1.3f, 1.9f, false, 52, 5, 0.23, 10, 0x575069, 0xC890FF);
+
+	private ModMonsters() {}
+
+	private static <T extends CaveMob> EntityType<T> add(String name, EntityType.EntityFactory<T> factory, float width, float height, boolean fireproof,
+			double health, double damage, double speed, double armor, int eggBase, int eggSpots) {
+		EntityType.Builder<T> builder = EntityType.Builder.of(factory, MobCategory.MONSTER).sized(width, height).eyeHeight(height * 0.85f).clientTrackingRange(8);
+		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, Mineadd.id(name), (fireproof ? builder.fireImmune() : builder).build(name));
+		FabricDefaultAttributeRegistry.register(type, Monster.createMonsterAttributes()
+				.add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, damage).add(Attributes.MOVEMENT_SPEED, speed)
+				.add(Attributes.FLYING_SPEED, speed).add(Attributes.ARMOR, armor).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.STEP_HEIGHT, 1));
+		Item egg = Registry.register(BuiltInRegistries.ITEM, Mineadd.id(name + "_spawn_egg"), new SpawnEggItem(type, eggBase, eggSpots, new Item.Properties()));
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(tab -> tab.accept(egg));
+		ALL.put(name, type);
+		return type;
+	}
+
+	/** Memanggilnya cukup untuk mendaftarkan semuanya. */
+	public static void register() {}
+}

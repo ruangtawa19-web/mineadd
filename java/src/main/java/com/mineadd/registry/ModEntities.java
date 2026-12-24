@@ -80,5 +80,6 @@ public final class ModEntities {
 		FabricDefaultAttributeRegistry.register(LIO_SHADOW, LioShadowEntity.attributes());
 		FabricDefaultAttributeRegistry.register(GUARDIAN, GuardianEntity.attributes());
 		FabricDefaultAttributeRegistry.register(GRAVEWARDEN, GravewardenEntity.attributes());
+		ModMonsters.register();
 	}
 }
