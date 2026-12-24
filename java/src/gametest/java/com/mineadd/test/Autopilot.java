@@ -295,7 +295,8 @@ public class Autopilot implements ClientModInitializer {
 					if (t == press + 10) {
 						Skill skill = Skill.values()[i + 1];
 						server(mc, p -> {
-							if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0) {
+							// Jeda menghindar cuma 12 tick dan bisa keburu habis di mesin lambat; energinya pulih lebih lama
+							if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0 && (skill != Skill.DODGE || Vitals.of(p).energy() >= Vitals.MAX)) {
 								failure = "tombol " + skill + " tidak bekerja";
 							}
 						});
