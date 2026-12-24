@@ -547,6 +547,9 @@
 	"entity.mineadd.ancient_eel": "Belut Purba",
 	"item.mineadd.ancient_eel_spawn_egg": "Telur Spawn Belut Purba",
 	"mineadd.hydra.guard.ancient_eel": "Batu pun ia renangi",
+	"entity.mineadd.spore_queen": "Ratu Spora",
+	"item.mineadd.spore_queen_spawn_egg": "Telur Spawn Ratu Spora",
+	"mineadd.hydra.guard.spore_queen": "Napasmu adalah kebunnya",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }

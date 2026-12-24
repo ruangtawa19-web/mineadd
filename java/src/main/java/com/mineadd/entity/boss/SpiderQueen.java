@@ -16,7 +16,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -207,17 +206,11 @@ public class SpiderQueen extends HydraBoss {
 	}
 
 	private void hatch(ServerLevel server, Vec3 at) {
-		CaveMob child = ModMonsters.MOSS_SPIDER.create(server);
+		CaveMob child = minion(server, ModMonsters.MOSS_SPIDER, at.add(0, 0.5, 0), 0);
 		if (child == null) {
 			return;
 		}
-		// Ikut sekuat lantainya, karena ibunya sudah dikuatkan
-		double grown = getAttributeBaseValue(Attributes.ATTACK_DAMAGE) / ModMonsters.SPIDER_QUEEN_DAMAGE;
-		child.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(child.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * grown);
-		child.moveTo(at.x, at.y + 0.5, at.z, getYRot() + 180, 0);
 		child.setDeltaMovement(random.nextGaussian() * 0.2, 0.35, random.nextGaussian() * 0.2);
-		child.setTarget(getTarget());
-		server.addFreshEntity(child);
 		children.add(child);
 		Fx.burst(server, at.add(0, 0.8, 0), ModParticles.LEAF, 20, 0.5, 0.1);
 		Fx.sound(server, at, SoundEvents.TURTLE_EGG_HATCH, 2, 0.6f);

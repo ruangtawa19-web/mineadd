@@ -1,4 +1,4 @@
-"""Wajah tokoh 64x64 untuk dialog dan panel tim, difoto dari model aslinya. python3 alat/potret.py garran 9 [putar] [perbesar] [maju]
+"""Wajah tokoh 64x64 untuk dialog dan panel tim, difoto dari model aslinya. python3 alat/potret.py garran 9 [putar] [perbesar] [maju] [animasi@detik]
 Angka kedua = seberapa tinggi kamera dinaikkan sampai kepalanya di tengah; maju = seberapa jauh kepalanya di depan badan."""
 import pathlib, subprocess, sys
 
@@ -7,11 +7,11 @@ from PIL import Image, ImageChops
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "src/main/resources/assets/mineadd/textures/gui/sprites/portrait"
 name, up, yaw, zoom = sys.argv[1], sys.argv[2], (sys.argv[3:] or ["25"])[0], (sys.argv[4:] or ["9"])[0]
-ahead = (sys.argv[5:] or ["0"])[0]
+ahead, pose = (sys.argv[5:] or ["0"])[0], (sys.argv[6:] or ["idle@0"])[0]
 bundle = next(pathlib.Path(f"/tmp/ashfox/{name}/dist/{name}/exports/bundles").iterdir())
 shot = f"/tmp/potret-{name}.png"
 subprocess.run(["node", HERE / "lihat.cjs", bundle / f"models/entity/entity/{name}.geo.json", bundle / f"textures/entity/entity/{name}.png",
-	bundle / f"animations/entity/{name}.animation.json", shot, f"idle@0@{yaw}@4@{up}@{ahead}", "1", zoom], check=True)
+	bundle / f"animations/entity/{name}.animation.json", shot, f"{pose}@{yaw}@4@{up}@{ahead}", "1", zoom], check=True)
 im = Image.open(shot).convert("RGBA")
 clear = (0x8A, 0x93, 0xA3)
 back = Image.new("RGBA", im.size, clear + (255,))

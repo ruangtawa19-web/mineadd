@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -27,6 +28,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -282,6 +287,26 @@ public abstract class HydraBoss extends CaveMob {
 			double a = Math.PI * 2 * (i + turn) / count;
 			SkillFxEntity.thorn(server, i % 3 == 0 ? accent : main, at.add(Math.cos(a) * radius, 0, Math.sin(a) * radius), width, height * (0.8f + random.nextFloat() * 0.4f), 18);
 		}
+	}
+
+	/** Pengikut yang ikut sekuat lantainya, seperti bosnya. health = nyawa dasarnya, 0 = bawaan. */
+	protected CaveMob minion(ServerLevel server, EntityType<? extends CaveMob> type, Vec3 at, double health) {
+		CaveMob child = type.create(server);
+		if (child == null) {
+			return null;
+		}
+		if (health > 0) {
+			child.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+		}
+		AttributeSupplier plain = DefaultAttributes.getSupplier((EntityType<? extends LivingEntity>) getType());
+		for (Holder<Attribute> a : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
+			child.getAttribute(a).setBaseValue(child.getAttributeBaseValue(a) * getAttributeBaseValue(a) / plain.getBaseValue(a));
+		}
+		child.setHealth(child.getMaxHealth());
+		child.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
+		child.setTarget(getTarget());
+		server.addFreshEntity(child);
+		return child;
 	}
 
 	/** Satu duri dengan blok utama atau aksen. */

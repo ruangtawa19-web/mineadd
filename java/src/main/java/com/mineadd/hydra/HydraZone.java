@@ -23,7 +23,7 @@ enum HydraZone {
 	TIDE(0x5ADCFF, new CaveMood(0x123E52, 14, 125), ModBlocks.TIDE_ROCK, ModBlocks.TIDE_CRACKED, ModBlocks.TIDE_FLOOR, ModBlocks.TIDE_GLOW, ModBlocks.TIDE_SPIKE, Blocks.WATER, 1, false,
 			List.of(ModMonsters.LOST_MINER, ModMonsters.SHARD_ARCHER, ModMonsters.MOSS_SPIDER, ModMonsters.SOUL_LANTERN), List.of(Strike.GEYSER), ModMonsters.ANCIENT_EEL),
 	VENOM(0xAAFF50, new CaveMood(0x34402A, 6, 95), ModBlocks.VENOM_ROCK, ModBlocks.VENOM_CRACKED, ModBlocks.VENOM_FLOOR, ModBlocks.VENOM_GLOW, ModBlocks.VENOM_SPIKE, null, 0, true,
-			List.of(ModMonsters.MOSS_SPIDER, ModMonsters.SPORE_CREEPER, ModMonsters.KILLER_ANT, ModMonsters.ROOT_ZOMBIE), List.of(), null),
+			List.of(ModMonsters.MOSS_SPIDER, ModMonsters.SPORE_CREEPER, ModMonsters.KILLER_ANT, ModMonsters.ROOT_ZOMBIE), List.of(), ModMonsters.SPORE_QUEEN),
 	FROST(0xD7FAFF, new CaveMood(0x7FA3C0, 14, 140), ModBlocks.FROST_ROCK, ModBlocks.FROST_CRACKED, ModBlocks.FROST_FLOOR, ModBlocks.FROST_GLOW, ModBlocks.FROST_SPIKE, null, 0, false,
 			List.of(ModMonsters.SHARD_ARCHER, ModMonsters.GRAVE_KNIGHT, ModMonsters.HORN_RABBIT, ModMonsters.GARGOYLE), List.of(), null),
 	STORM(0xFFF06E, new CaveMood(0x262C48, 16, 150), ModBlocks.STORM_ROCK, ModBlocks.STORM_CRACKED, ModBlocks.STORM_FLOOR, ModBlocks.STORM_GLOW, ModBlocks.STORM_SPIKE, null, 0, false,

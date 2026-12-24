@@ -38,6 +38,8 @@ class Model:
 	def motion(self, name, seconds, tracks, loop="loop"):
 		"""tracks: {"tulang" atau "tulang.position": [(detik, (x, y, z), kurva)]}"""
 		tracks = {k: v if len(v) > 1 else [*v, (seconds, *v[0][1:])] for k, v in tracks.items()}
+		# Kunci yang nilainya sama dengan kedua tetangganya tidak mengubah apa pun, hanya memperpanjang berkas
+		tracks = {k: [key for i, key in enumerate(v) if i in (0, len(v) - 1) or not v[i - 1][1] == key[1] == v[i + 1][1]] for k, v in tracks.items()}
 		self.motions[name] = (seconds, tracks, loop)
 
 	def sources(self):
@@ -89,7 +91,7 @@ class Model:
 		for j, (_, parent, _) in self.joints.items():
 			if not parent:
 				bone(j, "    ")
-		files["badan"] = body + ["  }", "}"]
+		files["badan"] = [re.sub(r" ?([=;,{]) ?", r"\1", line.strip()) for line in body] + ["}", "}"]
 		link = {"rangka": "", "kulit": 'import "std/model/grain" as grains;', **{k: f'import "./{n}_rangka.ashfox" as r;' for k in self.motions},
 				"badan": f'import "./{n}_rangka.ashfox" as r;\nimport "./{n}_kulit.ashfox" as k;'}
 		out = {f"{n}_{part}.ashfox": "\n".join(["ashfox 1", f"module {n}_{part} {{", link[part], *lines, "}", ""]) for part, lines in files.items()}

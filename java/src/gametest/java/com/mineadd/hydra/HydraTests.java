@@ -4,6 +4,7 @@ import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.boss.SpiderQueen;
+import com.mineadd.entity.boss.SporeQueen;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModMonsters;
@@ -270,6 +271,38 @@ public class HydraTests implements FabricGameTest {
 				.thenExecuteAfter(90, () -> {
 					helper.assertTrue(queen.isRemoved() && children.stream().noneMatch(CaveMob::isAlive), "anaknya masih hidup");
 					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
+				})
+				.thenSucceed();
+	}
+
+	/** Taman jamur memulihkan Ratu Spora; kalau semuanya dicabut ia terhuyung. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_garden", timeoutTicks = 6000)
+	public void gardenFeedsTheQueen(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		SporeQueen queen = ModMonsters.SPORE_QUEEN.create(level);
+		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
+		ChunkPos from = new ChunkPos(at.offset(-9, 0, -9)), to = new ChunkPos(at.offset(9, 0, 9));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
+		float[] before = new float[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenExecute(() -> {
+					queen.setNoGravity(true);
+					queen.moveTo(at.getX(), at.getY(), at.getZ());
+					queen.setHealth(queen.getMaxHealth() * 0.7f);
+					level.addFreshEntity(queen);
+					queen.start(queen.skills().stream().filter(s -> s.name().equals("garden")).findFirst().orElseThrow());
+					before[0] = queen.getHealth();
+				})
+				.thenExecuteAfter(70, () -> {
+					helper.assertTrue(queen.pods().size() == 4, "jamurnya " + queen.pods().size());
+					helper.assertTrue(queen.getHealth() > before[0], "nyawanya tidak pulih");
+					List.copyOf(queen.pods()).forEach(CaveMob::kill);
+				})
+				.thenExecuteAfter(3, () -> {
+					helper.assertTrue(queen.skill() != null && queen.skill().name().equals("stagger"), "tidak terhuyung");
+					queen.discard();
 					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
 				.thenSucceed();

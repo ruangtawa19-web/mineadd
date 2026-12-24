@@ -547,6 +547,9 @@
 	"entity.mineadd.ancient_eel": "Ancient Eel",
 	"item.mineadd.ancient_eel_spawn_egg": "Ancient Eel Spawn Egg",
 	"mineadd.hydra.guard.ancient_eel": "Even stone is water to it",
+	"entity.mineadd.spore_queen": "Spore Queen",
+	"item.mineadd.spore_queen_spawn_egg": "Spore Queen Spawn Egg",
+	"mineadd.hydra.guard.spore_queen": "Your breath is her garden",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"
 }
