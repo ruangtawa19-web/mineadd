@@ -59,6 +59,7 @@ public final class HydraRun extends SavedData {
 
 	private final Map<UUID, Visit> visits = new HashMap<>();
 	final HydraBirths births = new HydraBirths();
+	final HydraHazards hazards = new HydraHazards();
 
 	public static HydraRun get(MinecraftServer server) {
 		return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(HydraRun::new, HydraRun::load, null), "mineadd_hydra");
@@ -70,6 +71,7 @@ public final class HydraRun extends SavedData {
 			ServerLevel level = server.getLevel(HydraFloors.DIMENSION);
 			if (level != null) {
 				get(server).births.tick(level);
+				get(server).hazards.tick(level);
 				List.copyOf(level.players()).forEach(p -> get(server).tick(level, p));
 			}
 		});
@@ -77,6 +79,7 @@ public final class HydraRun extends SavedData {
 			ServerLevel level = server.getLevel(HydraFloors.DIMENSION);
 			if (level != null) {
 				get(server).births.healAll(level);
+				get(server).hazards.healAll(level);
 			}
 		});
 		// Tumbang di sini mengembalikan pemain ke awal lantai, bukan menghilangkan barangnya
@@ -145,16 +148,20 @@ public final class HydraRun extends SavedData {
 		if (v.shown != floor) {
 			v.shown = floor;
 			v.birth = FIRST_BIRTH;
+			hazards.reset(player);
 			if (HydraFloors.isCheckpoint(floor) && floor > v.checkpoint) {
 				v.checkpoint = floor;
 				setDirty();
 			}
 			announce(player, floor);
 		}
-		// Lantai aman dan sarang tidak melahirkan monster
-		if (!HydraFloors.isSafe(floor) && floor != HydraFloors.LAIR && --v.birth <= 0) {
-			v.birth = Balance.hydraInterval(floor);
-			births.hunt(level, player, floor);
+		// Lantai aman dan sarang tidak melahirkan monster dan tidak berbahaya
+		if (!HydraFloors.isSafe(floor) && floor != HydraFloors.LAIR) {
+			hazards.threaten(level, player, floor);
+			if (--v.birth <= 0) {
+				v.birth = Balance.hydraInterval(floor);
+				births.hunt(level, player, floor);
+			}
 		}
 		BlockPos exit = HydraFloors.shape(level, floor).exit;
 		if (exit == null) {

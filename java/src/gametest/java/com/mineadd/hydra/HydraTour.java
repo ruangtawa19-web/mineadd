@@ -96,6 +96,25 @@ public class HydraTour implements ClientModInitializer {
 				fail(failure);
 			}
 		});
+		if (System.getenv("BAHAYA") != null) {
+			int[] zones = {15, 25, 35, 65, 75};
+			for (HydraHazards.Strike strike : HydraHazards.Strike.values()) {
+				int floor = zones[strike.ordinal()] - 2;
+				add(100, () -> server(mc, p -> view(p, floor, 1)));
+				add(22, () -> server(mc, p -> {
+					// Di lantai ruangan, delapan blok di depan kamera
+					Vec3 ahead = p.position().add(16, 0, 0);
+					BlockPos at = BlockPos.containing(ahead);
+					while (at.getY() > 5 && p.serverLevel().getBlockState(at.below()).isAir()) {
+						at = at.below();
+					}
+					p.teleportTo(p.serverLevel(), at.getX() - 7.5, at.getY() + 3.5, at.getZ() + 0.5, -90, 25);
+					HydraRun.get(p.server).hazards.warn(Vec3.atBottomCenterOf(at), strike, floor);
+				}));
+				add(12, () -> shot(mc, "bahaya-" + strike.ordinal() + "-1"));
+				add(20, () -> shot(mc, "bahaya-" + strike.ordinal() + "-2"));
+			}
+		}
 		String only = System.getenv("LANTAI");
 		for (String word : (only == null ? "1 5 14 24 34 44 54 64 74 84 95 99 100" : only).split(" ")) {
 			int number = Integer.parseInt(word);

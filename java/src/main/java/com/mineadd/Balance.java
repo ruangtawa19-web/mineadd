@@ -257,6 +257,12 @@ public final class Balance {
 	/** Monster hidup paling banyak di seluruh dungeon, dan jarak dari semua pemain sampai ia kembali menjadi batu. */
 	public static final int HYDRA_ALIVE = 60, HYDRA_FORGET = 72;
 
+	/** Bahaya zona: damage dasar sebelum dikali HYDRA_DAMAGE, jari-jari, lama tandanya terlihat, dan jedanya dalam tick. */
+	public static final double HYDRA_STRIKE = 5, HYDRA_STRIKE_RADIUS = 2.4;
+	public static final int HYDRA_WARNING = 30, HYDRA_STRIKE_EVERY = 200;
+	/** Detik sampai kabut racun melukai tanpa udara bersih, dan detik diam sampai mulai membeku. */
+	public static final int HYDRA_BREATH = 15, HYDRA_STILL = 4;
+
 	/** Monster yang lahir sekaligus: 2 di lantai 1, 8 di lantai 99. */
 	public static int hydraGroup(int floor) {
 		return 2 + floor / 15;

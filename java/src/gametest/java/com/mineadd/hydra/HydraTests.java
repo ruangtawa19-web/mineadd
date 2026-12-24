@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.registry.ModBlocks;
 import java.util.ArrayDeque;
@@ -16,9 +17,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /** Rumus bentuk lantai dungeon Hydra. Server tes tidak punya dimensinya, jadi pembentukan di dunia asli diuji HydraTour. */
 public class HydraTests implements FabricGameTest {
@@ -47,7 +51,6 @@ public class HydraTests implements FabricGameTest {
 		player.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
 		HydraBirths births = new HydraBirths();
 		int count = births.crack(level, player, 98, 4);
-		player.discard();
 		helper.assertTrue(count == 4, "hanya " + count + " dinding yang retak");
 		int[] seen = {0};
 		helper.startSequence()
@@ -64,11 +67,57 @@ public class HydraTests implements FabricGameTest {
 					helper.assertTrue(births.open() == 0, "lubang belum menutup");
 				})
 				.thenExecute(() -> {
+					player.discard();
 					helper.assertTrue(seen[0] == 4, "yang lahir " + seen[0]);
 					before.forEach((p, state) -> helper.assertTrue(level.getBlockState(p) == state, "dinding tidak pulih di " + p));
 					before.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
 				})
 				.thenSucceed();
+	}
+
+	/** Tiap serangan zona mengenai yang diam di tandanya, tidak yang sudah pindah, dan lantai yang runtuh pulih tanpa mengubur. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_hazard", timeoutTicks = 600)
+	public void hazardsCanBeDodged(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos center = helper.absolutePos(new BlockPos(0, 90, 0));
+		Iterable<BlockPos> slab = List.copyOf(BlockPos.betweenClosedStream(center.offset(-12, -5, -12), center.offset(12, -1, 12)).map(BlockPos::immutable).toList());
+		slab.forEach(p -> level.setBlock(p, ModBlocks.TERRA_ROCK.defaultBlockState(), 2));
+		Vec3 at = Vec3.atBottomCenterOf(center);
+		for (HydraHazards.Strike strike : HydraHazards.Strike.values()) {
+			ServerPlayer still = helper.makeMockServerPlayerInLevel(), moved = helper.makeMockServerPlayerInLevel();
+			for (ServerPlayer p : List.of(still, moved)) {
+				p.setGameMode(GameType.SURVIVAL);
+				p.setInvulnerable(false);
+			}
+			still.moveTo(at);
+			moved.moveTo(at.add(4, 0, 0));
+			HydraHazards hazards = new HydraHazards();
+			hazards.warn(at, strike, 50);
+			for (int i = 0; i < Balance.HYDRA_WARNING; i++) {
+				hazards.tick(level);
+			}
+			helper.assertTrue(still.getActiveEffects().isEmpty() && level.getBlockState(center.below()).is(ModBlocks.TERRA_ROCK), strike + " menyambar sebelum tandanya habis");
+			hazards.tick(level);
+			boolean felt = switch (strike) {
+				case SNARE -> still.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				case COLLAPSE -> level.getBlockState(center.below(3)).isAir() && !level.getBlockState(center.below(4)).isAir();
+				case GEYSER -> still.getDeltaMovement().y > 0.8;
+				case LIGHTNING -> true;
+				case ERUPTION -> still.isOnFire();
+			};
+			helper.assertTrue(felt, strike + " tidak terasa");
+			helper.assertTrue(moved.getActiveEffects().isEmpty() && !moved.isOnFire() && moved.getDeltaMovement().y < 0.5, strike + " mengenai yang sudah pindah");
+			if (strike == HydraHazards.Strike.COLLAPSE) {
+				still.moveTo(at.add(0, -3, 0));
+			}
+			hazards.healAll(level);
+			helper.assertTrue(still.getY() >= center.getY(), strike + " mengubur pemain");
+			slab.forEach(p -> helper.assertTrue(level.getBlockState(p).is(ModBlocks.TERRA_ROCK), strike + " meninggalkan lubang di " + p));
+			still.discard();
+			moved.discard();
+		}
+		slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+		helper.succeed();
 	}
 
 	private static String walk(long seed, int floor) {
