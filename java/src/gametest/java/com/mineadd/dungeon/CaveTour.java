@@ -254,7 +254,12 @@ public class CaveTour implements ClientModInitializer {
 	}
 
 	private void waitBuilt(Minecraft mc) {
-		if (Prologue.get(mc.getSingleplayerServer()).run().floors().built() < DungeonFloors.COUNT) {
+		DungeonRun run = Prologue.get(mc.getSingleplayerServer()).run();
+		if (run.phase() == DungeonRun.Phase.IDLE) {
+			Mineadd.LOG.error("[gua] GAGAL: permainan berhenti sebelum gua selesai. {}", state(mc));
+			Runtime.getRuntime().halt(1);
+		}
+		if (run.floors().built() < DungeonFloors.COUNT) {
 			steps.addFirst(() -> waitBuilt(mc));
 			wait = 10;
 		} else {
