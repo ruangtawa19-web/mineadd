@@ -1,64 +1,104 @@
-"""Hydra, penghuni sarang di lantai 100. Badan buaya raksasa bersirip punggung, ekor bercabang dua seperti di guci Yunani kuno, dan tujuh leher.
+"""Hydra, penghuni sarang di lantai 100. Acuannya tiga gambar kiriman Zero (2026-12-24): naga kristal hitam berkepala tujuh, bertepi terang, dengan retakan ungu menyala.
 
-Kepala tengah yang bermahkota memimpin; enam lainnya membawa warna dan unsur zona yang sudah dilewati pemain: bara, es, badai, air, racun, dan bayang.
+Kepala tengah yang bermahkota memimpin; enam lainnya membawa unsur zona yang sudah dilewati pemain. Badan semuanya hitam ungu, warna unsur hanya di mata dan mulut.
 Dibuat kecil lalu dibesarkan Attributes.SCALE. Detik gerakannya dipakai com.mineadd.entity.boss.Hydra."""
-import math
+import math, random
 
 from ashfox import Model
 from gerak import frames, hold, sway
-from monster import AO, act, bone, flesh, glow
+from monster import AO, act
 
 GLOWS = {
 	"king": "(#a834d8, #dc5aff, #f8c8ff)", "ember": "(#e8581a, #ff9a30, #ffe08a)", "frost": "(#78c8f0, #b4ecff, #f2feff)", "storm": "(#e8b820, #ffee64, #fffcc8)",
 	"tide": "(#189cd0, #46dcf4, #c0fcff)", "venom": "(#6cc020, #aaff50, #e8ffb4)", "umbra": "(#1cb0a0, #6ef0dc, #d0fff4)",
 }
+VEIN, CRYSTAL, RIM = "(#5a1fd0, #7c3cff, #a878ff)", "(#4a1cae, #7a3aea, #c6a2ff)", "(#3a3250, #5c5278, #8076a4)"
 m = Model("hydra", {
-	"ink": "(#0b1512, #17261f, #26392e)", "black": "#0a0d0c",
-	"scale": "(#143830, #28604e, #4e9672)", "dark": "(#0e2426, #1a3c3c, #305c5a)", "belly": "(#86744a, #c2ae72, #ecdfaa)",
-	"horn": "(#443630, #84705e, #d0bca0)", **GLOWS,
+	"ink": "(#08070d, #110f19, #1c1828)", "black": "#08070d", "rim": RIM,
+	"coal": "(#0f0d16, #1b1826, #2c273b)", "slate": "(#1c1927, #332d44, #575070)", "vein": VEIN, "crystal": CRYSTAL, **GLOWS, **{k + "_pale": f"({v[1:-1].split(', ')[1]}, {v[1:-1].split(', ')[2]}, #ffffff)" for k, v in GLOWS.items()},
 }, {
-	"scale": f"fill = scale; grain = grains.clustered; pattern blotch {{ paint = fill.shadow; scale = (2px, 3px, 2px); density = .26; phase = 2; }} pattern border {{ paint = fill.light; width = 1px; edges = top; }} {AO}",
-	"dark": flesh("dark"), "belly": bone("belly"), "horn": bone("horn"), **{k: glow(k) for k in GLOWS},
+	"coal": f"fill = coal; grain = grains.clustered; pattern blotch {{ paint = fill.light; scale = (3px, 3px, 3px); density = .2; phase = 4; }} pattern border {{ paint = rim; width = 1px; edges = top; }} {AO}",
+	"slate": f"fill = slate; grain = grains.clustered; pattern blotch {{ paint = fill.shadow; scale = (3px, 2px, 3px); density = .28; phase = 2; }} pattern border {{ paint = rim; width = 1px; edges = top; }} {AO}",
+	"cracked": f"fill = coal; grain = grains.clustered; pattern blotch {{ paint = vein; scale = (2px, 5px, 2px); density = .24; phase = 7; }} pattern border {{ paint = rim; width = 1px; edges = top; }} {AO}",
+	"vein": "fill = vein; grain = grains.clustered;",
+	"crystal": "fill = crystal; grain = grains.clustered; pattern border { paint = fill.light; width = 1px; edges = top; }",
+	**{k: f"fill = {k}; grain = grains.clustered;" for k in GLOWS},
+	**{k + "_tooth": f"fill = {k}_pale; grain = grains.clustered;" for k in GLOWS},
 })
+dice = random.Random(100)
 m.joint("root", (0, 0, 0))
 m.joint("body", (0, 22, 8), "root", "role = hips;")
 m.joint("chest", (0, 26, -6), "body")
 for i in range(4):
 	m.joint(f"tail{i + 1}", (0, 18 - 3 * i, 34 + 18 * i), f"tail{i}" if i else "body")
 for s, x in (("r", 1), ("l", -1)):
-	m.joint(s + "_fork", (3 * x, 8, 104), "tail4")
 	for part, z in (("fore", -14), ("hind", 22)):
 		m.joint(f"{s}_{part}", (20 * x, 22, z), "chest" if part == "fore" else "body")
 		m.joint(f"{s}_{part}_shin", (32 * x, 16, z), f"{s}_{part}")
 
-# Badan: perut rendah dan lebar, punggung berpunuk dengan baris lempeng tulang
-m.cube("body", (-21, 8, -6), (42, 26, 40), "scale")
-m.cube("body", (-16, 32, -4), (32, 6, 32), "scale")
-m.cube("body", (-17, 5, -8), (34, 5, 40), "belly")
-m.cube("chest", (-23, 9, -28), (46, 27, 26), "scale")
-m.cube("chest", (-17, 34, -24), (34, 7, 24), "scale")
-for y, w, z in ((6, 30, -31), (14, 34, -33), (22, 28, -31)):
-	m.cube("chest", (-w / 2, y, z), (w, 7, 8), "belly", (-8, 0, 0))
-m.cube("chest", (-12, 12, -31.5), (24, 11, 3), "king")
-m.cube("chest", (17, 26, -30), (9, 10, 12), "scale", (0, 0, -20), mirror=True)
-for z, h in ((-4, 12), (6, 15), (16, 13), (26, 9)):
-	m.cube("body", (-2, 34, z), (4, h, 7), "horn", (-26, 0, 0))
-	m.cube("body", (10, 34 - h // 5, z + 1), (4, h - 4, 6), "horn", (-24, 0, -18), mirror=True)
-	m.cube("body", (-1, 34, z + 5), (2, h - 3, 3), "king", (-26, 0, 0))
-for i, (w, h) in enumerate(((30, 20), (23, 16), (16, 12), (11, 9))):
-	z, y = 32 + 18 * i, max(1, 6 - 2 * i)
-	m.cube(f"tail{i + 1}", (-w / 2, y, z), (w, h, 20), "scale")
-	m.cube(f"tail{i + 1}", (-w / 2 + 3, y - 1, z + 1), (w - 6, 3, 18), "belly")
-	m.cube(f"tail{i + 1}", (-1.5, y + h - 2, z + 4), (3, 9 - i, 5), "horn", (-34, 0, 0))
-	m.cube(f"tail{i + 1}", (-1.5, y + h - 2, z + 13), (3, 8 - i, 5), "horn", (-34, 0, 0))
-m.limb("fork", (.4, 2, 102), (5, 5, 20), "scale", (0, 14, 0))
-m.limb("fork", (4.6, 2.6, 119), (3, 4, 13), "king", (0, 14, 0))
-# Kaki mengangkang seperti buaya
+def plates(bone, x, ys, zs, thick=3):
+	"""Sisi badan dari balok-balok yang menonjol tidak rata, sesekali diselingi kristal yang menyala dari dalam."""
+	for y0, y1 in zip(ys, ys[1:]):
+		for z0, z1 in zip(zs, zs[1:]):
+			lit = dice.random() < .2
+			out = dice.uniform(0, 1.2) if lit else dice.uniform(1, thick + 1.5)
+			m.cube(bone, (x - 2, y0 + .3, z0 + .3), (2 + round(out, 1), y1 - y0 - .6, z1 - z0 - .6), "vein" if lit else dice.choice(("coal", "slate", "slate", "cracked")), mirror=True)
+
+# Badan: inti gelap, dilapisi balok kristal hitam yang patah-patah
+m.cube("body", (-19, 8, -6), (38, 26, 40), "cracked")
+m.cube("body", (-15, 32, -4), (30, 6, 34), "coal")
+m.cube("body", (-14, 5, -8), (28, 5, 38), "slate")
+plates("body", 19, (9, 17, 25, 33), (-3, 7, 17, 26, 34))
+for z, w in ((-6, 22), (6, 18), (18, 22), (29, 15)):
+	m.cube("body", (-w / 2, 3 + z % 3, z), (w, 5, 9), "coal")
+m.cube("chest", (-21, 9, -28), (42, 27, 26), "cracked")
+m.cube("chest", (-16, 34, -24), (32, 7, 24), "coal")
+plates("chest", 21, (10, 19, 28, 36), (-27, -18, -9, -2))
+# Dada: pelat bertumpuk dengan inti yang membara di sela-selanya
+m.cube("chest", (-11, 12, -30.5), (22, 20, 3), "vein")
+for y, h, w, d in ((8, 5, 24, 4), (14.5, 6, 11, 5), (22, 6, 13, 5.6), (30, 6, 20, 5)):
+	m.cube("chest", (-w / 2, y, -28 - d), (w, h, d + 1), "slate", (-6, 0, 0))
+for x, y, h, d in ((8, 14, 7, 4), (9, 23, 6, 4.6), (15, 10, 8, 3), (15, 20, 9, 3.6)):
+	m.cube("chest", (x, y, -28 - d), (5.4, h, d + 1), "coal", (-4, -8, 0), mirror=True)
+m.cube("chest", (17, 27, -30), (9, 10, 13), "slate", (0, 0, -20), mirror=True)
+# Punggung: gerombol kristal di antara duri hitam
+for z, h, lean in ((-5, 13, -20), (4, 18, -24), (14, 15, -28), (24, 11, -32)):
+	m.cube("body", (-2.5, 35, z), (5, h, 5), "crystal", (lean, 0, 0))
+	m.cube("body", (-1.4, 35 + h * .86, z - h * .36 * lean / -24 * -1), (2.8, 5, 2.8), "crystal", (lean, 45, 0))
+	m.cube("body", (5, 34, z + 2), (4, h * .62, 4), "slate", (lean, 0, -20), mirror=True)
+	m.cube("body", (12, 32, z), (3, h * .45, 5), "crystal" if z in (4, 24) else "coal", (lean, 0, -34), mirror=True)
+# Ekor melengkung naik dan berujung gerombol kristal
+for i, (w, h) in enumerate(((28, 20), (21, 16), (15, 12), (11, 9))):
+	z, y, b = 32 + 18 * i, max(1, 6 - 2 * i), f"tail{i + 1}"
+	m.cube(b, (-w / 2, y, z), (w, h, 10), "cracked")
+	m.cube(b, (-w / 2 + 1.5, y + .7, z + 9), (w - 3, h - 1.6, 10), "coal")
+	m.cube(b, (-w / 2 - 1, y + h * .4, z + 1), (w + 2, h * .45, 7), "slate")
+	m.cube(b, (-w / 2 + 3, y - 1, z + 2), (w - 6, 3, 15), "slate")
+	for j in (0, 1):
+		m.cube(b, (-2, y + h - 2, z + 2 + 9 * j), (4, 9 - i, 4), "crystal" if (i + j) % 2 else "slate", (-34, 0, 0))
+		m.cube(b, (w / 2 - 4, y + h - 2.5, z + 3 + 9 * j), (3, 6 - i * .6, 4), "slate", (-30, 0, -24), mirror=True)
+for x, z, w, h, tilt, roll in ((0, 101, 8, 32, 8, 0), (0, 94, 6, 20, -22, 0), (0, 108, 6, 22, 42, 0)):
+	m.cube("tail4", (-w / 2, 6, z - w / 2), (w, h, w), "crystal", (tilt, 0, 0), (0, 6, z))
+	m.cube("tail4", (-w * .3, 6 + h, z - w * .3), (w * .6, 4, w * .6), "crystal", (tilt, 0, 0), (0, 6, z))
+for z, w, h, tilt, roll in ((101, 6, 24, 10, 24), (96, 5, 17, -14, 44), (107, 5, 18, 34, 38)):
+	m.cube("tail4", (1, 6, z - w / 2), (w, h, w), "crystal", (tilt, 0, -roll), (1, 6, z), mirror=True)
+	m.cube("tail4", (1 + w * .2, 6 + h, z - w * .3), (w * .6, 3, w * .6), "crystal", (tilt, 0, -roll), (1, 6, z), mirror=True)
+# Kaki tebal seperti tiang, tiga cakar kristal
 for part, z in (("fore", -14), ("hind", 22)):
-	m.limb(part, (17, 14, z - 7), (18, 13, 14), "scale")
-	m.limb(part + "_shin", (27, 2, z - 6), (11, 17, 12), "dark")
-	m.limb(part + "_shin", (26, 0, z - 14), (13, 5, 20), "scale")
-	m.limb(part + "_shin", (27, 0, z - 20), (11, 3, 7), "horn")
+	shin = part + "_shin"
+	m.limb(part, (17, 15, z - 7.5), (17, 14, 15), "coal")
+	m.limb(part, (22, 19, z - 9), (11, 11, 9), "slate", (0, 0, -8))
+	m.limb(part, (24, 17, z + 1), (11, 9, 8), "slate", (0, 0, -8))
+	m.limb(part, (29, 23, z - 3), (5, 9, 5), "crystal" if part == "fore" else "slate", (-14, 0, -26))
+	m.limb(shin, (26, 3, z - 6.5), (13, 17, 13), "cracked")
+	m.limb(shin, (25, 12, z - 7.8), (7, 6, 6), "slate")
+	m.limb(shin, (33, 8, z - 7.4), (7, 8, 6), "slate")
+	m.limb(shin, (35, 11, z + 1), (5, 7, 6), "coal")
+	m.limb(shin, (28, 7, z - 7.4), (3, 4, 2), "vein")
+	m.limb(shin, (24.5, 0, z - 10), (16, 6, 18), "coal")
+	for t, x in enumerate((24, 30, 36)):
+		m.limb(shin, (x, 0, z - 16), (5, 4.6, 8), "slate")
+		m.limb(shin, (x + .8, 0, z - 21), (3.4, 3.4, 6), "crystal")
 
 # Tujuh leher: (nama, x, y, z, tebal, unsur, condong ke luar, tunduk)
 NECKS = [("c", 0, 34, -17, 13, "king", 0, 0), ("r1", 11, 32, -22, 10, "ember", 17, 8), ("l1", -11, 32, -22, 10, "frost", -17, 14), ("r2", 18, 28, -17, 10, "storm", 38, 0),
@@ -68,29 +108,45 @@ for n, x, y, z, w, tint, *_ in NECKS:
 	big = n == "c"
 	seg = SEG + 3 * big
 	for i in range(4):
-		m.joint(f"{n}_{i}", (x, y + seg * i, z), f"{n}_{i - 1}" if i else "chest")
+		b, y0, half = f"{n}_{i}", y + seg * i, seg / 2
+		m.joint(b, (x, y0, z), f"{n}_{i - 1}" if i else "chest")
 		t = w + 3 - 2 * i if i < 2 else w + 1 - i
-		m.cube(f"{n}_{i}", (x - t / 2, y + seg * i - 1, z - t / 2), (t, seg + 2, t), "scale")
-		m.cube(f"{n}_{i}", (x - t / 2 + 2, y + seg * i, z - t / 2 - 1), (t - 4, seg - 1, 2), "belly")
-		if i == 2:
-			m.cube(f"{n}_{i}", (x - 1, y + seg * i + 1, z + t / 2 - 1), (2, 12, 5), tint, (-32, 0, 0))
-	h, k = y + seg * 4, 1.3 if big else 1
-	r = lambda *v: tuple(round(a * k) for a in v)
+		m.cube(b, (x - t / 2, y0 - 1, z - t / 2), (t, half + 1, t), "slate")
+		m.cube(b, (x - t / 2 + .8, y0 + half - .4, z - t / 2 + .8), (t - 1.6, half + 1.4, t - 1.6), "cracked" if i % 2 else "coal")
+		m.cube(b, (x - 1.5, y0 + 1, z - t / 2 - .7), (3, seg - 3, 2), "vein")
+		for j in (0, 1): # duri punggung
+			m.cube(b, (x - 1.5, y0 + 1 + half * j, z + t / 2 - 2), (3, half + 1.6, 4), "crystal" if (i + j) % 3 == 2 else "slate", (-30, 0, 0))
+	h, k = y + seg * 4, 1.3 if big else 1.08
 	m.joint(n + "_head", (x, h, z), n + "_3", "role = head;" if big else "")
 	m.joint(n + "_jaw", (x, h - 1, z - 2), n + "_head")
-	skull, snout, jaw = r(14, 8, 12), r(9, 5, 11), r(10, 3, 19)
-	m.cube(n + "_head", (x - skull[0] / 2, h - 1, z - skull[2] * .66), skull, "scale")
-	m.cube(n + "_head", (x - snout[0] / 2, h, z - skull[2] * .66 - snout[2] + 1), snout, "scale")
-	m.cube(n + "_head", (x - snout[0] / 2 + .5, h - 3 * k, z - skull[2] * .66 - snout[2] + 1.5), (snout[0] - 1, round(3 * k), 2), "belly")
-	m.cube(n + "_jaw", (x - jaw[0] / 2, h - 4 * k, z - skull[2] * .66 - 9 * k), jaw, "belly")
-	for s in (1, -1):
-		m.cube(n + "_head", (x + s * (skull[0] / 2 - 1.2) - 1.5, h + 3.5 * k, z - skull[2] * .66 - .5), (3, round(2.4 * k), round(5 * k)), tint)
-		m.cube(n + "_head", (x + s * skull[0] * .34 - 1.5, h + 6 * k, z + 1), (3, 3, round(13 * k)), tint, (26, 12 * s, 0))
+	def put(bone, at, size, material, rotate=None):
+		m.cube(f"{n}_{bone}", (x + at[0] * k, h + at[1] * k, z + at[2] * k), [round(v * k, 1) for v in size], material, rotate)
+	def pair(bone, at, size, material, rotate=(0, 0, 0)):
+		put(bone, at, size, material, rotate if any(rotate) else None)
+		put(bone, (-at[0] - size[0], at[1], at[2]), size, material, (rotate[0], -rotate[1], -rotate[2]) if any(rotate) else None)
+	put("head", (-5.5, -1, -8), (11, 8, 11), "slate")
+	put("head", (-4.4, .4, -19), (8.8, 4.6, 12), "coal")
+	put("head", (-2.6, 4.4, -18), (5.2, 2, 12), "slate", (6, 0, 0))
+	put("head", (-3.4, 3.6, -20), (6.8, 2.4, 3.4), "slate")
+	pair("head", (1.4, 5, -11), (4.8, 2.6, 9), "slate", (12, 0, -14)) # alis tebal menukik ke moncong
+	pair("head", (4.2, 2.2, -11), (2.2, 2.8, 5), tint, (12, 0, 0))
+	put("head", (-3.4, -.6, -18), (6.8, 1.2, 12), tint)
+	pair("head", (3, -.8, -19.4), (1.8, 2.4, 12), "coal")
+	for z0, l in ((-19, 3.6), (-15.4, 2.4), (-12, 2.8)):
+		pair("head", (2.9, -.6 - l, z0), (1.6, l, 1.6), tint + "_tooth")
+	pair("head", (2.4, 6, -2), (2.8, 7, 3.4), "slate", (-38, 0, -12)) # tanduk
+	pair("head", (3.8, 10, 3.4), (2, 6.5, 2.2), "crystal" if big else "slate", (-56, 0, -14))
+	pair("head", (5, .6, -1), (2, 3, 8), "slate", (12, 24, 0))
+	put("jaw", (-4.2, -3.6, -17), (8.4, 2.6, 18), "slate")
+	put("jaw", (-3, -1.4, -15.6), (6, 1, 13), tint)
+	for z0, l in ((-16.4, 3), (-12.6, 2.2)):
+		pair("jaw", (2.3, -1.2, z0), (1.5, l, 1.5), tint + "_tooth")
+	put("jaw", (-1.4, -6, -16), (2.8, 3.4, 3), "slate", (18, 0, 0))
 	if big: # mahkota
-		for a, l in ((-28, 11), (0, 15), (28, 11)):
-			m.cube(n + "_head", (x - 1.5 + a / 6, h + 9, z - 4), (3, l, 3), "king", (-14, 0, -a))
+		for a, l in ((-34, 8), (-14, 12), (14, 12), (34, 8)):
+			put("head", (-1.3 + a / 9, 6, -5), (2.6, l, 2.6), "king", (-14, 0, -a))
 
-def pose(tilt=(-26, -12, 26, 40), net=8, jaw=10, spread=1.0, **own):
+def pose(tilt=(-26, -12, 26, 40), net=8, jaw=26, spread=1.0, **own):
 	"""Semua leher dalam huruf S menurut condongnya masing-masing. own: {nama leher: (tilt, net, jaw)}"""
 	out = {}
 	for n, *_, lean, bow in NECKS:
@@ -102,7 +158,7 @@ def pose(tilt=(-26, -12, 26, 40), net=8, jaw=10, spread=1.0, **own):
 		out[n + "_head"] = (e - sum(t) - bow, 0, -lean * .24)
 		out[n + "_jaw"] = (j, 0, 0)
 	return out
-BASE = {**pose(), "tail1": (0, 8, 0), "tail2": (0, 14, 0), "tail3": (0, 16, 0), "tail4": (0, 12, 0)}
+BASE = {**pose(spread=1.24), "tail1": (0, 8, 0), "tail2": (4, 14, 0), "tail3": (18, 16, 0), "tail4": (24, 12, 0)}
 order = [n for n, *_ in NECKS]
 def alive(seconds, amp):
 	tracks = {b: hold(v) for b, v in BASE.items()}
@@ -154,7 +210,7 @@ act(m, "sweep", 3.5, {**neck("c", BASE), **STILL}, [(.7, "ease_in_out", {**neck(
 # Kaki depan diangkat lalu dihentakkan di 0.8
 act(m, "attack", 1.6, STILL, [(.5, "ease_out", {"chest": (-18, 0, 0), "body.position": (0, 2, 0)}), (.65, "linear", {"chest": (-18, 0, 0), "body.position": (0, 2, 0)}), (.8, "ease_in", {"chest": (6, 0, 0), "body.position": (0, -4, 0)}), (1, "linear", {"chest": (6, 0, 0), "body.position": (0, -4, 0)})])
 # Ekor melecut dari sisi kirinya ke kanannya, 1.0 sampai 1.7
-lash = lambda y: {"tail1": (0, y, 0), "tail2": (0, y * .8, 0), "tail3": (0, y * .6, 0), "tail4": (0, y * .5, 0)}
+lash = lambda y: {"tail1": (0, y, 0), "tail2": (2, y * .8, 0), "tail3": (8, y * .6, 0), "tail4": (10, y * .5, 0)}
 act(m, "tail", 2.6, {b: BASE[b] for b in lash(0)}, [(.8, "ease_in_out", lash(34)), (1, "linear", lash(34)), (1.7, "ease_in_out", lash(-34)), (2, "linear", lash(-34))])
 # Semua kepala menyembur bersama, 1.4 sampai 3.2
 BREATH = {**BASE, **pose((-6, 8, 30, 30), 34, 50, .9), "chest": (6, 0, 0)}
@@ -177,4 +233,6 @@ GONE = {**FLAT, "chest": (10, 0, 0), "body.position": (0, -7, 0), "tail1": (0, 4
 m.motion("death", 3, frames({**BASE, **STILL}, [(0, "linear", {}), (.6, "ease_out", REEL), (1.1, "linear", {**REEL, "chest": (-14, 0, -4)}), (1.9, "ease_in", GONE), (3, "linear", GONE)]), "hold_on_last_frame")
 
 if __name__ == "__main__":
-	m.export(glow=lambda r, g, b: any(math.dist((r, g, b), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))) < 6 for ramp in GLOWS.values() for c in ramp[1:-1].split(", ")))
+	lit = [c for ramp in (*GLOWS.values(), VEIN, CRYSTAL, RIM) for c in ramp[1:-1].split(", ")]
+	# Tepi kristalnya ikut menyala redup, supaya siluetnya tetap terbaca di sarang yang gelap
+	m.export(glow=lambda r, g, b: any(math.dist((r, g, b), tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))) < 6 for c in lit))
