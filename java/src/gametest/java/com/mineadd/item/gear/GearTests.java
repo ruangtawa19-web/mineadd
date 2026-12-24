@@ -3,7 +3,10 @@ package com.mineadd.item.gear;
 import com.mineadd.Mineadd;
 import com.mineadd.dungeon.DungeonDrops;
 import com.mineadd.magic.Vitals;
+import com.mineadd.registry.ModEntities;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,6 +22,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
@@ -26,7 +30,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -67,7 +74,8 @@ public class GearTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void everythingLoads(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		List<Item> raw = List.of(Gear.AZURE_SHARD, Gear.VENOM_FANG, Gear.CRYSTAL_HEART, Gear.EMBER_CORE, Gear.UMBRA_ESSENCE, Gear.WARDEN_BONE);
+		List<Item> raw = List.of(Gear.AZURE_SHARD, Gear.VENOM_FANG, Gear.CRYSTAL_HEART, Gear.EMBER_CORE, Gear.UMBRA_ESSENCE, Gear.WARDEN_BONE,
+				Gear.GLOW_HORN, Gear.ANT_CARAPACE, Gear.SLAG_PLATE, Gear.HOUND_FANG, Gear.GRAVE_IRON, Gear.SHADE_CLAW, Gear.SOUL_FLAME, Gear.GARGOYLE_CORE, Gear.ORC_MEAT);
 		for (Item item : Gear.all()) {
 			var id = BuiltInRegistries.ITEM.getKey(item);
 			var recipe = level.getRecipeManager().byKey(id);
@@ -77,11 +85,21 @@ public class GearTests implements FabricGameTest {
 		for (String name : List.of("dungeon/azure", "dungeon/verdant", "dungeon/crystal", "dungeon/ember", "dungeon/umbra", "dungeon/warden", "chests/gear_upper", "chests/gear_deep")) {
 			helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id(name))) != LootTable.EMPTY, "tabel drop " + name);
 		}
+		// Tiap bahan yang jatuh harus terpakai di resep
+		for (Item item : raw) {
+			helper.assertTrue(level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.value().getIngredients().stream().anyMatch(i -> i.test(new ItemStack(item)))), item + " tidak terpakai di resep mana pun");
+		}
+		// Tiap monster Mineadd punya drop sendiri; bos memakai dungeon/warden
+		for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+			if (type.getCategory() == MobCategory.MONSTER && EntityType.getKey(type).getNamespace().equals(Mineadd.ID) && type != ModEntities.GRAVEWARDEN) {
+				helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(type.getDefaultLootTable()) != LootTable.EMPTY, "tidak ada drop untuk " + type);
+			}
+		}
 		int tagged = 0;
 		for (String move : List.of("dagger", "spear", "greatsword", "scythe", "hammer", "bow", "staff")) {
 			tagged += BuiltInRegistries.ITEM.getOrCreateTag(TagKey.create(Registries.ITEM, Mineadd.id("gerak/" + move))).size();
 		}
-		helper.assertTrue(tagged == 10, "tag gerak berisi " + tagged);
+		helper.assertTrue(tagged == 14, "tag gerak berisi " + tagged);
 		helper.assertTrue(level.getServer().getAdvancements().get(Mineadd.id("recipes/gear")) != null, "resep tidak akan muncul di buku resep");
 		helper.succeed();
 	}
@@ -231,5 +249,74 @@ public class GearTests implements FabricGameTest {
 		// Rata-rata 0,35 x 1,5 = 210 dari 400 monster
 		helper.assertTrue(shards > 140 && shards < 290, "serpihan dari 400 monster: " + shards);
 		helper.succeed();
+	}
+
+	private static Map<Item, Integer> roll(ServerLevel level, String mob, LivingEntity victim, ServerPlayer killer, int times) {
+		Map<Item, Integer> found = new HashMap<>();
+		LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id("entities/" + mob)));
+		LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, victim).withParameter(LootContextParams.ORIGIN, victim.position())
+				.withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(killer)).withParameter(LootContextParams.ATTACKING_ENTITY, killer)
+				.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, killer).create(LootContextParamSets.ENTITY);
+		for (int i = 0; i < times; i++) {
+			table.getRandomItems(params, stack -> {
+				found.merge(stack.getItem(), stack.getCount(), Integer::sum);
+				if (stack.isDamageableItem() && stack.getDamageValue() == 0) {
+					found.merge(Items.BARRIER, 1, Integer::sum); // perlengkapan bekas pakai tidak boleh utuh
+				}
+			});
+		}
+		return found;
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_mob_drops")
+	public void mobsDropWhatTheyCarry(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper, 140, Items.STICK);
+		Husk husk = husk(level, player.position().add(3, 0, 0), 0);
+		Map<Item, Integer> knight = roll(level, "grave_knight", husk, player, 1000), orc = roll(level, "orc", husk, player, 1000), miner = roll(level, "lost_miner", husk, player, 1000);
+		int worn = Gear.GRAVE_SET.stream().mapToInt(i -> knight.getOrDefault(i, 0)).sum() + knight.getOrDefault(Gear.GRAVE_BLADE, 0) + knight.getOrDefault(Gear.GRAVE_SHIELD, 0);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.ORC_CLEAVER));
+		int butchered = roll(level, "orc", husk, player, 1000).getOrDefault(Gear.ORC_MEAT, 0);
+		husk.igniteForTicks(100);
+		husk.setSharedFlagOnFire(true);
+		Map<Item, Integer> burnt = roll(level, "orc", husk, player, 100);
+		husk.discard();
+		player.discard();
+		helper.assertTrue(worn > 80 && worn < 165 && Gear.GRAVE_SET.stream().allMatch(knight::containsKey), "perlengkapan dari 1000 ksatria: " + worn);
+		helper.assertTrue(!knight.containsKey(Items.BARRIER) && !orc.containsKey(Items.BARRIER) && !miner.containsKey(Items.BARRIER), "perlengkapan jatuh dalam keadaan utuh");
+		helper.assertTrue(orc.get(Gear.ORC_MEAT) > 1800 && orc.get(Gear.ORC_MEAT) < 2200 && orc.containsKey(Gear.ORC_CLEAVER), "daging dari 1000 orc: " + orc);
+		helper.assertTrue(butchered - orc.get(Gear.ORC_MEAT) > 800, "golok jagal: " + butchered);
+		helper.assertTrue(!burnt.containsKey(Gear.ORC_MEAT) && burnt.containsKey(Gear.ORC_STEAK), "orc terbakar harus memberi daging matang: " + burnt);
+		helper.assertTrue(miner.containsKey(Gear.MINER_HELMET) && miner.containsKey(Gear.MINER_PICK), "penambang: " + miner);
+		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_food", timeoutTicks = 200)
+	public void dishesAndHelmet(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper, 160, Items.STICK);
+		Vitals.of(player).capMana(20);
+		player.getFoodData().setFoodLevel(2);
+		ItemStack left = new ItemStack(Gear.RABBIT_SOUP).finishUsingItem(level, player);
+		float mana = Vitals.of(player).mana();
+		int hunger = player.getFoodData().getFoodLevel();
+		new ItemStack(Gear.HERO_FEAST).finishUsingItem(level, player);
+		float health = player.getMaxHealth();
+		player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Gear.MINER_HELMET));
+		helper.assertTrue(near(mana, 60) && hunger == 11 && left.is(Items.BOWL), "sup: mana " + mana + ", lapar " + hunger + ", sisa " + left);
+		helper.assertTrue(health == 28 && player.hasEffect(MobEffects.DAMAGE_BOOST), "jamuan: nyawa penuh " + health);
+		helper.runAfterDelay(25, () -> {
+			boolean sees = player.hasEffect(MobEffects.NIGHT_VISION);
+			for (int i = 0; i < 4; i++) {
+				player.setItemSlot(new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}[i], new ItemStack(Gear.GRAVE_SET.get(i)));
+			}
+			player.setHealth(6);
+			helper.runAfterDelay(25, () -> {
+				boolean stands = player.hasEffect(MobEffects.DAMAGE_RESISTANCE);
+				player.discard();
+				helper.assertTrue(sees && stands, "helm penambang " + sees + ", set makam " + stands);
+				helper.succeed();
+			});
+		});
 	}
 }

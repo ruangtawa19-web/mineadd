@@ -47,16 +47,6 @@
 				{
 					"type": "minecraft:item",
 					"name": "mineadd:warden_hammer",
-					"weight": 3
-				},
-				{
-					"type": "minecraft:item",
-					"name": "mineadd:umbra_scythe",
-					"weight": 1
-				},
-				{
-					"type": "minecraft:item",
-					"name": "mineadd:staff_storm",
 					"weight": 1
 				}
 			],

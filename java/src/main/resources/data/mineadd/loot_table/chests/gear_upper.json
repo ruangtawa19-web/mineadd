@@ -36,6 +36,16 @@
 				},
 				{
 					"type": "minecraft:item",
+					"name": "mineadd:glow_horn",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ant_carapace",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
 					"name": "mineadd:arcane_ingot",
 					"weight": 3,
 					"functions": [

@@ -1,4 +1,4 @@
-"""Tiga set zirah 3D yang dipakai pemain: jubah penyihir Azura, pelat berat Bara, dan tudung pembunuh Umbra.
+"""Zirah 3D yang dipakai pemain: jubah penyihir Azura, pelat berat Bara, tudung pembunuh Umbra, zirah Ksatria Makam, dan helm penambang.
 
 Jalankan: ASHFOX=... python3 java/models/zirah.py. Nama tulangnya dibaca GeckoLib (armorHead, armorBody, dan seterusnya), dan tiap tulang
 hanya tampil di slot-nya: rok jubah ada di tulang kaki, jadi ikut melangkah dan tidak ditembus paha.
@@ -12,11 +12,16 @@ INK = {"ink": "(#17141d, #241f2b, #343040)"}
 GLOW = "fill = glow; grain = grains.clustered;"
 
 
-def armor(name, palette, materials):
+def armor(name, palette, materials, only=None):
+	"""only: hanya sendi ini yang dibuat. Ashfox menolak tulang kosong."""
 	m = Model(name, {**INK, **palette}, {**materials, "glow": GLOW}, [])
 	m.profile = "prop"
 	m.joint("root", (0, 0, 0))
 	m.joint("armorHead", (0, 24, 0), "root")
+	if only == "helm":
+		m.joint("armorRightBoot", (2, 12, 0), "root")
+		m.joint("armorLeftBoot", (-2, 12, 0), "root")
+		return m
 	m.joint("armorBody", (0, 24, 0), "root")
 	m.joint("cape", (0, 23, 3), "armorBody")
 	for side, x in (("Right", 1), ("Left", -1)):
@@ -211,8 +216,79 @@ def umbra():
 	m.export(glow=lambda r, g, b: g > 170 and g - r > 25 or g > 250)
 
 
+def makam():
+	"""Sama dengan yang dipakai Ksatria Makam (grave_knight.py), dipasang ke badan pemain."""
+	m = armor("armor_grave", {
+		"plate": "(#2a2740, #4b4870, #8582ae)", "dark": "(#15131f, #24222b, #45424f)", "trim": "(#5a4a2e, #a08748, #e2cd86)", "bone": "(#45424f, #7a7685, #c4bfcc)",
+		"cloth": "(#231436, #45265f, #6f4390)", "glow": "(#7a3df0, #b98aff, #efe2ff)",
+	}, {"plate": metal("plate"), "dark": cloth("dark"), "trim": metal("trim"), "bone": metal("bone"), "cloth": cloth("cloth")})
+	m.cube("armorHead", (-4, 24, -4), (8, 8, 8), "plate", inflate="0.7u")
+	m.cube("armorHead", (-3.5, 27.4, -5.1), (7, 2, 1), "dark")
+	both(m, "armorHead", (1, 27.9, -5.4), (2, 1, 1), "glow")
+	m.cube("armorHead", (-.5, 23.8, -5.7), (1, 9, 1), "trim")
+	m.cube("armorHead", (-5, 30.4, -5), (10, 1, 10), "trim")
+	both(m, "armorHead", (4.6, 31, -1), (2, 3, 2), "bone", (0, 0, -30), (5, 31, 0))
+	both(m, "armorHead", (6.4, 33, -.5), (1, 5, 1), "bone", (0, 0, -14), (6.5, 33, 0))
+	m.cube("armorHead", (-.5, 32.4, -4), (1, 4, 10), "cloth")
+	m.cube("armorHead", (-.5, 27, 5), (1, 8, 2), "cloth", (-8, 0, 0), (0, 34, 5))
+	m.cube("armorBody", (-4, 12, -2), (8, 12, 4), "dark", inflate="0.45u")
+	m.cube("armorBody", (-5, 17, -3.4), (10, 7, 7), "plate")
+	m.cube("armorBody", (-4.4, 15, -3), (9, 2, 6), "plate")
+	m.cube("armorBody", (-1, 17.6, -4), (2, 5, 1), "glow")
+	m.cube("armorBody", (-5.4, 22.8, -3.8), (11, 2, 8), "trim")
+	m.cube("armorBody", (-4.8, 12.4, -3.1), (10, 2, 6), "trim")
+	m.cube("cape", (-5, 7, 3.6), (10, 16, 1), "cloth", (6, 0, 0), (0, 23, 3))
+	m.cube("cape", (-4, 3, 3.7), (3, 5, 1), "cloth", (6, 0, 0), (0, 23, 3))
+	m.cube("cape", (1, 4, 3.8), (3, 4, 1), "cloth", (6, 0, 0), (0, 23, 3))
+	pair(m, "Arm", (4, 12, -2), (4, 12, 4), "dark", inflate="0.35u")
+	pair(m, "Arm", (4, 20.8, -3.4), (6, 4, 7), "plate", (0, 0, 10), (5, 23, 0))
+	pair(m, "Arm", (4.6, 24.2, -2.4), (5, 1, 5), "trim", (0, 0, 10), (5, 23, 0))
+	pair(m, "Arm", (5, 18.6, -3), (4, 3, 6), "plate", (0, 0, 14), (5, 22, 0))
+	pair(m, "Arm", (3.5, 12, -2.6), (5, 5, 5), "plate")
+	pair(m, "Arm", (3.3, 16.4, -2.8), (5, 1, 6), "trim")
+	pair(m, "Leg", (0, 3, -2), (4, 9, 4), "dark", inflate="0.35u")
+	pair(m, "Leg", (0, 5.6, -3.4), (4, 7, 1), "plate", (-7, 0, 3), (2, 12, -3))
+	pair(m, "Leg", (4, 6, -2.5), (1, 6, 5), "plate", (0, 0, 8), (4.5, 12, 0))
+	pair(m, "Leg", (0, 5, 2.4), (4, 7, 1), "cloth", (6, 0, 0), (2, 12, 3))
+	pair(m, "Boot", (0, .3, -2), (4, 5, 4), "plate", inflate="0.55u")
+	pair(m, "Boot", (-.3, 4.4, -2.9), (5, 1, 6), "trim")
+	pair(m, "Boot", (1, 5, -3.2), (2, 2, 1), "trim")
+	pair(m, "Boot", (0, -.3, -4.2), (4, 3, 3), "plate")
+	m.motion("idle", 4, {"cape": sway(4, (2, 0, 0), (2.5, 0, 1))})
+	m.motion("walk", 1, {"cape": sway(1, (22, 0, 0), (5, 0, 2))})
+	m.export(glow=lambda r, g, b: b > 225 and b - g > 18 and r > 100)
+
+
+def worn(c):
+	"""Logam tua: menggelap ke bawah, tepi atasnya masih terang."""
+	return (f"fill = {c}; pattern gradient {{ to = fill.shadow; axis = y; soft = 0.3; }} pattern border {{ paint = fill.shadow; width = 1px; edges = bottom; }} "
+			"pattern border { paint = fill.light; width = 1px; edges = top; } pattern ao { strength = 0.6; radius = 4u; }")
+
+
+def tambang():
+	"""Helm Penambang Tersesat (lost_miner.py): kuningan penyok dengan lampu yang masih menyala."""
+	m = armor("armor_miner", {"brass": "(#6a3c1c, #c98a34, #ffe79a)", "steel": "(#3f4a5c, #78869a, #c3d0da)", "strap": "(#1f1519, #5e4238, #a8825c)", "glow": "(#ffc85a, #ffe89a, #fffbe0)"},
+		{"brass": metal("brass"), "steel": worn("steel"), "strap": worn("strap")}, "helm")
+	m.cube("armorHead", (-4, 30, -4), (8, 3, 8), "brass", inflate="0.8u")
+	m.cube("armorHead", (-3, 33, -3), (6, 2, 6), "brass")
+	m.cube("armorHead", (-5, 29.4, -6), (10, 1, 11), "brass")
+	m.cube("armorHead", (-1, 33.4, -4.6), (2, 2, 9), "steel")
+	m.joint("lamp", (0, 32, -5), "armorHead")
+	m.cube("lamp", (-2, 30.6, -6.4), (4, 4, 2), "steel")
+	m.cube("lamp", (-1, 31.6, -7), (2, 2, 1), "glow")
+	both(m, "armorHead", (4.2, 24, -1), (1, 6, 1), "strap")
+	m.cube("armorHead", (-4, 24.4, 4.7), (8, 5, 1), "strap", (8, 0, 0), (0, 29, 5))
+	# Ashfox menolak model yang melayang. Sepatu ini tidak pernah tampil, karena yang ada hanya helm penambang
+	pair(m, "Boot", (0, 0, -2), (4, 10, 4), "strap")
+	pair(m, "Boot", (-.3, 4.4, -2.9), (5, 2, 6), "brass")
+	pair(m, "Boot", (0, 0, -4), (4, 3, 3), "steel")
+	m.motion("idle", 4, {"lamp": sway(4, (0, 0, 0), (0, 0, 1))})
+	m.motion("walk", 1, {"lamp": sway(1, (0, 0, 0), (2, 0, 2))})
+	m.export(glow=lambda r, g, b: r > 250 and g > 195 and b > 85)
+
+
 if __name__ == "__main__":
 	import sys
-	for make in (azura, bara, umbra):
+	for make in (azura, bara, umbra, makam, tambang):
 		if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]:
 			make()

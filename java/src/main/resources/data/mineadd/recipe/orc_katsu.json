@@ -1,0 +1,19 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "mineadd:orc_steak"
+		},
+		{
+			"item": "minecraft:wheat"
+		},
+		{
+			"item": "minecraft:egg"
+		}
+	],
+	"result": {
+		"id": "mineadd:orc_katsu",
+		"count": 1
+	}
+}

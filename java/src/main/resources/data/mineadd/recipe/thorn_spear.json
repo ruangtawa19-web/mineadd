@@ -8,12 +8,15 @@
 		"S": {
 			"item": "minecraft:stick"
 		},
+		"a": {
+			"item": "mineadd:ant_carapace"
+		},
 		"v": {
 			"item": "mineadd:venom_fang"
 		}
 	},
 	"pattern": [
-		" vv",
+		" va",
 		" Av",
 		"S  "
 	],
