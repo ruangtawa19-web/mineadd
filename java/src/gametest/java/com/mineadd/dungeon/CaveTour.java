@@ -83,7 +83,7 @@ public class CaveTour implements ClientModInitializer {
 			});
 			for (int n = 0; n < 6; n++) {
 				int i = n;
-				add(45, () -> server(mc, p -> view(p, f, i)));
+				add(f == DungeonFloors.SAFE ? 400 : 60, () -> server(mc, p -> view(p, f, i))); // gua besar perlu waktu untuk digambar tanpa GPU
 				add(2, () -> shot(mc, "gua-" + (f + 1) + "-" + (i + 1)));
 			}
 			if (f == 0 || f == 5) {
