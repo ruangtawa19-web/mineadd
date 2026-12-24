@@ -127,10 +127,15 @@ public class GravewardenTests implements FabricGameTest {
 			helper.runAfterDelay(11, () -> victim.moveTo(at.add(-to[0], 0, to[1])));
 		}
 		double[] moved = {0};
+		// Hanya jurusnya yang dinilai: sesudah selesai, bos langsung mengejar dan memukul biasa
+		float[] health = {victim.getMaxHealth()};
+		for (int t = 1; t < 76; t++) {
+			helper.runAfterDelay(t, () -> health[0] = boss.special() == null ? health[0] : victim.getHealth());
+		}
 		helper.runAfterDelay(40, () -> moved[0] = at.x - boss.getX()); // sebelum berjalan lagi
 		helper.runAfterDelay(76, () -> {
 			String now = "";
-			boolean hurt = victim.getHealth() < victim.getMaxHealth();
+			boolean hurt = health[0] < victim.getMaxHealth();
 			if (hurt == dodge) {
 				now += kind + (dodge ? " mengenai yang sudah menghindar; " : " tidak mengenai yang diam; ");
 			}
