@@ -1,7 +1,6 @@
 package com.mineadd.entity.boss;
 
 import com.mineadd.entity.SkillFxEntity;
-import com.mineadd.entity.monster.MobBolt;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -155,14 +154,10 @@ public class RootWarden extends HydraBoss {
 		} else if (tick == HURL) {
 			playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 2, 0.5f);
 			Vec3 hand = ahead(1.5).add(0, 7.2, 0);
-			double gravity = 0.05;
-			int time = 18;
 			for (Vec3 at : marks) {
-				Vec3 way = at.subtract(hand).scale(1.0 / time).add(0, gravity * (time - 1) / 2, 0);
-				MobBolt.hurl(this, hand, way, rock, 1.3f, Element.STONE, ModParticles.RUBBLE).falling(gravity).then((level, victim) -> {
-					Vec3 hit = victim == null ? at : victim.position();
-					blast(level, hit, 3, 1.4, 0.4);
-					thorns(level, hit, 1.8, 5, 0.22f, 1.2f);
+				lob(at, hand, rock, 1.3f, 18, ModParticles.RUBBLE, hit -> {
+					blast(server, hit, 3, 1.4, 0.4);
+					thorns(server, hit, 1.8, 5, 0.22f, 1.2f);
 				});
 			}
 		}
@@ -248,10 +243,6 @@ public class RootWarden extends HydraBoss {
 	}
 
 	private void thorns(ServerLevel server, Vec3 at, double radius, int count, float width, float height) {
-		double turn = random.nextDouble();
-		for (int i = 0; i < count; i++) {
-			double a = Math.PI * 2 * (i + turn) / count;
-			SkillFxEntity.thorn(server, i % 3 == 0 ? bark : root, at.add(Math.cos(a) * radius, 0, Math.sin(a) * radius), width, height * (0.8f + random.nextFloat() * 0.4f), 18);
-		}
+		thorns(server, at, radius, count, width, height, root, bark);
 	}
 }

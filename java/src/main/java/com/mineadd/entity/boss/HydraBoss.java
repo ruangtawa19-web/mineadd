@@ -2,7 +2,9 @@ package com.mineadd.entity.boss;
 
 import com.mineadd.Balance;
 import com.mineadd.entity.BossBars;
+import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.entity.monster.CaveMob;
+import com.mineadd.entity.monster.MobBolt;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
@@ -10,7 +12,9 @@ import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -24,6 +28,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -46,6 +51,7 @@ public abstract class HydraBoss extends CaveMob {
 
 	private static final String ROAR = "roar", EMERGE = "emerge", STAGGER = "stagger";
 	private static final int ROAR_OPEN = 13, EMERGE_LENGTH = 60, DEATH_LENGTH = 60;
+	private static final double LOB_GRAVITY = 0.06;
 
 	private final List<Skill> skills = new ArrayList<>(), bag = new ArrayList<>();
 	private final Skill roar, emerge, stagger;
@@ -249,6 +255,38 @@ public abstract class HydraBoss extends CaveMob {
 				e.hurtMarked = true;
 			}
 		}
+	}
+
+	/** Lemparan blok melengkung yang mendarat di at tepat sesudah time tick, kalau tidak ada yang menghalangi. splash menerima titik jatuhnya. */
+	protected void lob(Vec3 at, Vec3 from, BlockState block, float size, int time, ParticleOptions trail, Consumer<Vec3> splash) {
+		land(MobBolt.hurl(this, from, arc(at, from, time), block, size, element(), trail), at, splash);
+	}
+
+	/** Seperti di atas, tapi gumpalan berwarna. */
+	protected void lob(Vec3 at, Vec3 from, int color, float size, int time, ParticleOptions trail, Consumer<Vec3> splash) {
+		land(MobBolt.spit(this, from, arc(at, from, time), color, size, element(), trail), at, splash);
+	}
+
+	private static Vec3 arc(Vec3 at, Vec3 from, int time) {
+		return at.subtract(from).scale(1.0 / time).add(0, LOB_GRAVITY * (time - 1) / 2, 0);
+	}
+
+	private static void land(MobBolt bolt, Vec3 at, Consumer<Vec3> splash) {
+		bolt.falling(LOB_GRAVITY).then((level, victim) -> splash.accept(victim == null ? at : new Vec3(victim.getX(), at.y, victim.getZ())));
+	}
+
+	/** Lingkaran duri yang menyembul; hiasan saja, damage-nya diatur jurus. Tiap duri ketiga memakai blok aksen. */
+	protected void thorns(ServerLevel server, Vec3 at, double radius, int count, float width, float height, BlockState main, BlockState accent) {
+		double turn = random.nextDouble();
+		for (int i = 0; i < count; i++) {
+			double a = Math.PI * 2 * (i + turn) / count;
+			SkillFxEntity.thorn(server, i % 3 == 0 ? accent : main, at.add(Math.cos(a) * radius, 0, Math.sin(a) * radius), width, height * (0.8f + random.nextFloat() * 0.4f), 18);
+		}
+	}
+
+	/** Satu duri dengan blok utama atau aksen. */
+	protected void stab(ServerLevel server, Vec3 at, float width, float height, BlockState main, BlockState accent) {
+		SkillFxEntity.thorn(server, random.nextInt(3) == 0 ? accent : main, at, width, height, 18);
 	}
 
 	@Override

@@ -265,7 +265,8 @@ def hydra_frame(name, pal):
 
 # Palet tiap bos: gelap ke terang, warna zonanya
 HYDRA_BOSSES = {"root_warden": (hexes("0f1c28 26384a 38536c 456480 7f9fb8 bcd6e6"), hexes("0c2440 174a80 2f8fe0 5cb4f4 9cdcff e6faff")),
-	"spider_queen": (hexes("17131c 33283a 57263a 8f4356 b3a98a ece4c6"), hexes("16300c 2f6414 4f9a1e 74c42c 9be83c eaffb0"))}
+	"spider_queen": (hexes("17131c 33283a 57263a 8f4356 b3a98a ece4c6"), hexes("16300c 2f6414 4f9a1e 74c42c 9be83c eaffb0")),
+	"cracked_golem": (hexes("241f1d 57534f 54351f 8d877d c2bba9 fff3b0"), hexes("3a1e08 8a4e10 d98a1a f2ab2c ffc83d fff3b0"))}
 
 
 def ornament():

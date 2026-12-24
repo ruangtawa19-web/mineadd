@@ -541,6 +541,9 @@
 	"entity.mineadd.spider_queen": "Spider Queen",
 	"item.mineadd.spider_queen_spawn_egg": "Spider Queen Spawn Egg",
 	"mineadd.hydra.guard.spider_queen": "Her nest covers the way down",
+	"entity.mineadd.cracked_golem": "Cracked Golem",
+	"item.mineadd.cracked_golem_spawn_egg": "Cracked Golem Spawn Egg",
+	"mineadd.hydra.guard.cracked_golem": "Barely holding itself together",
 	"mineadd.hydra.guard.fallen": "%s has fallen",
 	"mineadd.hydra.guard.open": "The way down is open"
 }

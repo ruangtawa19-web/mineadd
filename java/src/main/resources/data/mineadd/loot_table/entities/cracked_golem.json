@@ -1,0 +1,8 @@
+{
+	"type": "minecraft:entity",
+	"random_sequence": "mineadd:entities/cracked_golem",
+	"pools": [
+		{ "rolls": 2, "entries": [{ "type": "minecraft:loot_table", "value": "mineadd:chests/cave_upper" }] },
+		{ "rolls": 1, "entries": [{ "type": "minecraft:loot_table", "value": "mineadd:chests/gear_upper" }] }
+	]
+}

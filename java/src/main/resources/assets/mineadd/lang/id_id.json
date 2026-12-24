@@ -541,6 +541,9 @@
 	"entity.mineadd.spider_queen": "Ratu Laba-laba",
 	"item.mineadd.spider_queen_spawn_egg": "Telur Spawn Ratu Laba-laba",
 	"mineadd.hydra.guard.spider_queen": "Sarangnya menutup jalan turun",
+	"entity.mineadd.cracked_golem": "Golem Retak",
+	"item.mineadd.cracked_golem_spawn_egg": "Telur Spawn Golem Retak",
+	"mineadd.hydra.guard.cracked_golem": "Tubuhnya nyaris tidak menyatu",
 	"mineadd.hydra.guard.fallen": "%s tumbang",
 	"mineadd.hydra.guard.open": "Jalan turun terbuka"
 }

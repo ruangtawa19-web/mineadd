@@ -283,7 +283,7 @@ public class HydraTests implements FabricGameTest {
 		ModMonsters.BOSSES.values().forEach(type -> {
 			HydraBoss boss = type.create(helper.getLevel());
 			boss.setNoGravity(true);
-			boss.moveTo(at.getX() + all.size() * 8, at.getY(), at.getZ());
+			boss.moveTo(at.getX(), at.getY(), at.getZ()); // bertumpuk, karena hanya chunk ini yang pasti aktif
 			helper.getLevel().addFreshEntity(boss);
 			boss.setHealth(boss.getMaxHealth() * 0.45f);
 			all.add(boss);

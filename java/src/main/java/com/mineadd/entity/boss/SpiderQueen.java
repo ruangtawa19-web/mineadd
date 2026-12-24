@@ -2,7 +2,6 @@ package com.mineadd.entity.boss;
 
 import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.entity.monster.CaveMob;
-import com.mineadd.entity.monster.MobBolt;
 import com.mineadd.entity.monster.MobZone;
 import com.mineadd.registry.ModMonsters;
 import com.mineadd.registry.ModParticles;
@@ -10,7 +9,6 @@ import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -177,23 +175,11 @@ public class SpiderQueen extends HydraBoss {
 			double a = random.nextDouble() * Math.PI * 2, d = i == 0 ? 0 : 3.5 + random.nextDouble() * 4;
 			Vec3 at = center.add(Math.cos(a) * d, 0, Math.sin(a) * d);
 			warn(server, at, 1.8, SPRAY_FLIGHT, SIGN);
-			lob(at, mouth, null, 0.45f, SPRAY_FLIGHT, ModParticles.LEAF, hit -> {
+			lob(at, mouth, VENOM, 0.45f, SPRAY_FLIGHT, ModParticles.LEAF, hit -> {
 				blast(server, hit, 1.8, 0.8, 0.1);
 				MobZone.spawn(this, hit, 1.8, 70, VENOM, ModParticles.LEAF, e -> e.addEffect(new MobEffectInstance(MobEffects.POISON, 50), this));
 			});
 		}
-	}
-
-	private interface Splash {
-		void at(Vec3 hit);
-	}
-
-	/** Lemparan melengkung yang mendarat di at tepat sesudah time tick, kalau tidak ada yang menghalangi. block null = gumpalan bisa. */
-	private void lob(Vec3 at, Vec3 from, BlockState block, float size, int time, ParticleOptions trail, Splash splash) {
-		double gravity = 0.06;
-		Vec3 way = at.subtract(from).scale(1.0 / time).add(0, gravity * (time - 1) / 2, 0);
-		MobBolt bolt = block == null ? MobBolt.spit(this, from, way, VENOM, size, element(), trail) : MobBolt.hurl(this, from, way, block, size, element(), trail);
-		bolt.falling(gravity).then((level, victim) -> splash.at(victim == null ? at : new Vec3(victim.getX(), at.y, victim.getZ())));
 	}
 
 	/** Anak-anaknya menetas satu per satu selama perutnya terangkat. */
