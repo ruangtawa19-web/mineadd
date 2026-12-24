@@ -49,19 +49,23 @@ public class SkillFxEntity extends Entity {
 
 	public static SkillFxEntity spawn(ServerLevel level, Kind kind, Vec3 pos, Vec3 facing, int color, float size,
 			float length, int life) {
-		SkillFxEntity fx = new SkillFxEntity(ModEntities.SKILL_FX, level);
-		fx.entityData.set(KIND, kind.ordinal());
-		fx.entityData.set(COLOR, color);
-		fx.entityData.set(LIFE, life);
-		fx.entityData.set(SIZE, size);
-		fx.entityData.set(LENGTH, length);
-		fx.setPos(pos);
+		return new SkillFxEntity(ModEntities.SKILL_FX, level).appear(kind, pos, facing, color, size, length, life);
+	}
+
+	/** Mengisi bentuknya lalu memunculkannya; dipakai juga oleh turunan yang menambah tingkah di server. */
+	protected SkillFxEntity appear(Kind kind, Vec3 pos, Vec3 facing, int color, float size, float length, int life) {
+		entityData.set(KIND, kind.ordinal());
+		entityData.set(COLOR, color);
+		entityData.set(LIFE, life);
+		entityData.set(SIZE, size);
+		entityData.set(LENGTH, length);
+		setPos(pos);
 		if (facing.lengthSqr() > 0) {
-			fx.setYRot((float) Math.toDegrees(Math.atan2(-facing.x, facing.z)));
-			fx.setXRot((float) -Math.toDegrees(Math.atan2(facing.y, facing.horizontalDistance())));
+			setYRot((float) Math.toDegrees(Math.atan2(-facing.x, facing.z)));
+			setXRot((float) -Math.toDegrees(Math.atan2(facing.y, facing.horizontalDistance())));
 		}
-		level.addFreshEntity(fx);
-		return fx;
+		level().addFreshEntity(this);
+		return this;
 	}
 
 	@Override
