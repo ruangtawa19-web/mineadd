@@ -1,0 +1,36 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "minecraft:wheat"
+		},
+		{
+			"item": "minecraft:egg"
+		},
+		{
+			"item": "minecraft:egg"
+		},
+		[
+			{
+				"item": "minecraft:beef"
+			},
+			{
+				"item": "minecraft:cooked_beef"
+			}
+		],
+		{
+			"item": "mineadd:garlic"
+		}
+	],
+	"tools": [
+		"knife",
+		"board",
+		"wok"
+	],
+	"result": {
+		"id": "mineadd:martabak",
+		"count": 1
+	},
+	"heat": 6,
+	"time": 220
+}

@@ -1,0 +1,57 @@
+# Membuat tokoh baru untuk mod Java
+
+## Menyiapkan alat (sekali per mesin)
+- `apt install openjdk-25-jdk-headless xvfb` (Gradle butuh JDK 25: `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`)
+- Node 24 dari nodejs.org, lalu `git clone https://github.com/sigee-min/ashfox`, checkout `1ac1558`, `npm ci`, bangun CLI-nya, dan
+  `export ASHFOX=<repo ashfox>/apps/cli/dist/ashfox.cjs`
+
+## Alur
+1. Cari referensi dulu (aturan Zero): proporsi, siluet, dan senjata. Hanya ide, jangan menyalin model atau tekstur mod lain.
+2. Tulis `java/models/<nama>.py` dengan mencontoh `garran.py` (zirah), `kael.py` (ringan), `toren.py` (penyihir api). Badan, kepala, dan gerakan dasar dari `manusia.py`.
+   Animasi wajib: `idle`, `walk`, `cast`, `ultimate`.
+3. `alat/model.sh <nama> /tmp/a.jpg "idle@0@30@10,walk@0.2@30@10,cast@0.4@30@10,ultimate@1@30@10" 4`, lalu lihat gambarnya.
+4. Entity: turunan `CompanionEntity` (contoh `KaelEntity`), daftar di `ModEntities` dan `MineaddClient`, nama dan dialog di `lang/id_id.json` dan `en_us.json`.
+5. Ultimate: kelas di `showcase/` memakai `Stage` (contoh `TorenSecondSun`). Tekstur efek dari `efek.py`, jenis efek di `ArcaneFxEntity.Kind`.
+6. Potret untuk panel tim: `alat/potret.py <nama> <naik> <putar> <zoom>` (hasilnya `gui/sprites/portrait/<nama>.png`).
+7. Tes di `DungeonTests`, `./gradlew build runGametest`, lalu `alat/autopilot.sh` dan LIHAT fotonya.
+
+## Monster gua
+Model: `<nama>.py` dengan pembantu `monster.py`; animasi wajib `idle`, `walk`, `attack`, `special`, `death`. Tingkah: turunan `CaveMob` di `entity/monster/`, tick kena harus sama
+dengan animasinya. Angka dan pendaftaran: satu baris di `ModMonsters`, lalu nama di dua berkas lang, model telur spawn, drop di `MOBS` (`item.py`), dan daftar monster di `FloorTheme` atau `HydraZone`. Tes: `MonsterTests`. Foto: `alat/mob.sh`.
+
+## Racikan spell dan skill
+Semua di `magic/craft/`. Elemen, efek, atau penguat baru: tambah di AKHIR enum (`Extra`, `Boost`), perilakunya di `CraftCast.apply` atau `Formula`, ikon di `racik.py`, teks di dua berkas lang.
+Bentuk baru: satu baris di `Shape` (angka dan nama gerakan dari `client/anim/Moves`) dan satu metode di `CraftCast`. Nama yang sudah dirilis tersimpan di dunia pemain, jangan dihapus atau diganti.
+Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. Foto: `alat/racik.sh`.
+
+## Meja racik 5x5, 7x7, dan Tungku Paduan Arkana
+Kode di `lab/`, layar di `client/ui/LabScreen` dan turunannya. Resep baru: satu baris di `GRID` atau `MELT` (`matriks.py`), lalu `python3 models/matriks.py`; JSON hasilnya jangan diedit tangan. Item baru: `Lab.java`, ikonnya di `matriks.py`, teks di dua berkas lang.
+Senjata baru masuk `FORGED` di `blok.py` (lalu jalankan `blok.py` dan `item.py`) supaya dapat gerakan dan enchant. Nomor resep di tombol menu adalah urutan `LabRecipe.sorted`, sama di server dan client.
+Cerita dan dungeon memakai `LabBook.made(player, id)` dan `LabBook.teach(player, id)`; id berupa `mineadd:matrix/<nama>` atau `mineadd:alloy/<nama>`. Nama kolom `LabBook` dan isi `Outcome` tersimpan di dunia, jangan diganti.
+Tes `LabTests`. Foto: `alat/matriks.sh`.
+
+## Masakan
+Masakan baru: satu baris di `Kitchen.java`, gambar di `DISHES` dan resep di `RECIPES` (`models/dapur.py`), nama di dua berkas lang, lalu jalankan `python3 models/dapur.py`. Ubah juga jumlah resep di `StationTests.everyDishHasItsRecipe`; tes itu menolak resep yang direbut resep lain.
+Alat baru: tambah di AKHIR enum `Tool`. Nomor slot bahan bakar dan hasil bergeser kalau jumlah alat berubah, jadi stasiun yang sudah ada di dunia pemain harus dipindahkan isinya di `loadAdditional`.
+Stasiun yang sudah lengkap alatnya untuk bangunan: `CookingStationBlockEntity.furnish()`. Peti dapur: `mineadd:chests/pantry`. Foto: `alat/dapur.sh`.
+
+## Suara dan partikel
+Semua SFX dibuat `python3 models/suara.py [nama ...]` (butuh numpy dan ffmpeg). Bahannya sintesis sendiri ditambah potongan rekaman CC0 di `suara-bahan/`; asal tiap berkas dicatat di `suara-bahan/SUMBER.md`, dan hanya CC0 yang boleh masuk.
+Suara baru: satu resep di `SOUNDS`, satu event di `ModSounds`, dan `mineadd.sound.<nama>` di dua berkas lang. `SoundTests` menolak yang belum lengkap. `REACH` dan `FAR` di skrip harus sama dengan `ModSounds`.
+Resep yang terasa renyah: jentik tajam (naik di bawah 3 ms), retakan khas bahannya, pukulan rendah pendek, serpihan, lalu gema tipis. Volume di atas 1 di Minecraft hanya menambah jarak, bukan keras.
+Ganti atau tambah elemen: `Element.hit/flash/bit` di `ModParticles`, gambarnya di `partikel.py`, suaranya `hit_`, `blast_`, dan `cast_`.
+Lingkaran sihir dibuat `python3 models/lingkaran.py`, satu `sigil_<elemen>.png` per elemen; elemen baru wajib punya resep di sana. Memunculkannya: `Fx.cast` (tangan dan lantai) atau `ArcaneFxEntity.sigil`. Fotonya `SIHIR=1 bash models/alat/racik.sh`.
+Musik ada di `sounds/music/` dan entri `music.*`; `suara.py` tidak menyentuhnya.
+Merekam suara game: tulis berkas alsoft berisi `drivers=wave` di `[general]` dan `[wave] file=...`, lalu jalankan alat foto dengan `ALSOFT_CONF` ke berkas itu.
+
+## Pelajaran
+- Tekstur batu yang diulang di dinding besar: pakai beberapa variasi (`rocks` di `blok.py`) dan hindari baris gelap mendatar, hasilnya mirip papan kayu. Cek dengan `alat/gua.sh`.
+- Satu bentuk dominan per tokoh (perisai, pedang panjang, topi). Zirah: tengah terang, tepi gelap. Senjata sekitar 1,5 kali badan.
+- Harus ada minimal satu bagian yang menyala. Glowmask kosong membuat seluruh tokoh hitam di dalam game.
+- Ayunan naik turun saat jalan ditaruh di `root.position`; idle 4 detik, walk 0,9 detik (gerbang mutu Ashfox).
+- Tanpa pendar bulat atau mulus: semua efek kotak-kotak ala Minecraft.
+- Arah putaran sendi (dicek dengan angka dan render, bukan dari dokumentasi Ashfox): z dihitung dulu, lalu y, lalu x.
+  x negatif = ke depan; y negatif = menoleh ke kanan tokoh; z negatif = lengan kanan membuka keluar, z positif = lengan kiri membuka keluar.
+  `rotate` pada KUBUS berlawanan tanda dengan sendi untuk x dan z. Kalau satu bagian miring ke arah yang salah, cek ini dulu.
+- Tangan yang harus menempel ke benda (tali busur, gagang dua tangan) dihitung, jangan dikira-kira: lihat `archer` dan `shoot` di `mira.py`.
+- Bagian yang berputar terus saat idle (kepingan salju Nesha) harus berputar 360 derajat penuh, supaya awal dan akhir idle sama.

@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###",
+		"#o#",
+		"###"
+	],
+	"key": {
+		"#": {
+			"item": "minecraft:cobblestone"
+		},
+		"o": {
+			"item": "minecraft:magma_block"
+		}
+	},
+	"result": {
+		"id": "minecraft:netherrack",
+		"count": 8
+	}
+}

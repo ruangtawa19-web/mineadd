@@ -1,0 +1,183 @@
+package com.mineadd.client;
+
+import com.mineadd.client.anim.PlayerMoves;
+import com.mineadd.client.cutscene.CutsceneCamera;
+import com.mineadd.client.cutscene.ScreenShake;
+import com.mineadd.client.cutscene.ShoulderCamera;
+import com.mineadd.client.render.ArcaneFxRenderer;
+import com.mineadd.client.render.PixelParticle;
+import com.mineadd.client.render.CaveMobRenderer;
+import com.mineadd.client.render.CompanionRenderer;
+import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.CookingPotRenderer;
+import com.mineadd.client.render.GearRender;
+import com.mineadd.client.render.GravewardenRenderer;
+import com.mineadd.client.render.HydraRenderer;
+import com.mineadd.client.render.LioShadowRenderer;
+import com.mineadd.client.render.MatrixRenderer;
+import com.mineadd.client.render.SkillFxRenderer;
+import com.mineadd.client.render.SkillParticle;
+import com.mineadd.client.sound.Backsound;
+import com.mineadd.client.studio.StudioFallbackRenderer;
+import com.mineadd.client.studio.StudioMobRenderer;
+import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.client.ui.AlloyScreen;
+import com.mineadd.client.ui.CraftHud;
+import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.DungeonMap;
+import com.mineadd.client.ui.LabScreen;
+import com.mineadd.client.ui.MatrixScreen;
+import com.mineadd.client.ui.CookingStationScreen;
+import com.mineadd.client.ui.SmelterScreen;
+import com.mineadd.client.ui.LevelHud;
+import com.mineadd.client.ui.VitalsHud;
+import com.mineadd.client.ui.WandHud;
+import com.mineadd.lab.Lab;
+import com.mineadd.lab.LabBook;
+import com.mineadd.cooking.Kitchen;
+import com.mineadd.metal.Metals;
+import com.mineadd.net.BannerPayload;
+import com.mineadd.net.CutscenePayload;
+import com.mineadd.net.DamagePayload;
+import com.mineadd.net.HitPayload;
+import com.mineadd.net.HudPayload;
+import com.mineadd.net.MapPayload;
+import com.mineadd.net.LevelPayload;
+import com.mineadd.net.MovePayload;
+import com.mineadd.net.ShakePayload;
+import com.mineadd.net.StreakPayload;
+import com.mineadd.net.TalkPayload;
+import com.mineadd.net.VitalsPayload;
+import com.mineadd.registry.ModBlocks;
+import com.mineadd.registry.ModEntities;
+import com.mineadd.registry.ModMonsters;
+import com.mineadd.registry.ModParticles;
+import com.mineadd.studio.StudioContent;
+import com.mineadd.studio.StudioMob;
+import com.mineadd.studio.StudioMobDef;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.world.entity.EntityType;
+
+public final class MineaddClient implements ClientModInitializer {
+	@Override
+	public void onInitializeClient() {
+		EntityRendererRegistry.register(ModEntities.ARIA, context -> new CompanionRenderer<>(context, "aria"));
+		EntityRendererRegistry.register(ModEntities.GARRAN, context -> new CompanionRenderer<>(context, "garran"));
+		EntityRendererRegistry.register(ModEntities.KAEL, context -> new CompanionRenderer<>(context, "kael"));
+		EntityRendererRegistry.register(ModEntities.TOREN, context -> new CompanionRenderer<>(context, "toren"));
+		EntityRendererRegistry.register(ModEntities.SELIN, context -> new CompanionRenderer<>(context, "selin"));
+		EntityRendererRegistry.register(ModEntities.MIRA, context -> new CompanionRenderer<>(context, "mira"));
+		EntityRendererRegistry.register(ModEntities.NESHA, context -> new CompanionRenderer<>(context, "nesha"));
+		EntityRendererRegistry.register(ModEntities.RHODAN, context -> new CompanionRenderer<>(context, "rhodan"));
+		EntityRendererRegistry.register(ModEntities.LIO, context -> new CompanionRenderer<>(context, "lio"));
+		EntityRendererRegistry.register(ModEntities.ELDWYN, context -> new CompanionRenderer<>(context, "eldwyn"));
+		EntityRendererRegistry.register(ModEntities.LIO_SHADOW, LioShadowRenderer::new);
+		EntityRendererRegistry.register(ModEntities.GUARDIAN, context -> new CompanionRenderer<>(context, "guardian"));
+		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
+		ModMonsters.ALL.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		ModMonsters.BOSSES.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		EntityRendererRegistry.register(ModMonsters.HYDRA, HydraRenderer::new);
+		EntityRendererRegistry.register(ModEntities.HYDRA_PART, NoopRenderer::new);
+		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
+		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.TIDE_VEIL, RenderType.translucent());
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.SILK_STRAND, ModBlocks.ABYSS_KELP, ModBlocks.LUMA_LEAVES);
+		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
+		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
+		// Bijih langka juga tembus pandang di atas batu vanilla.
+		Metals.ores().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
+		MenuScreens.register(Metals.SMELTER_MENU, SmelterScreen::new);
+		MenuScreens.register(Lab.MEGA_MENU, MatrixScreen::new);
+		MenuScreens.register(Lab.MASTER_MENU, MatrixScreen::new);
+		MenuScreens.register(Lab.ALLOY_MENU, AlloyScreen::new);
+		MenuScreens.register(Kitchen.STATION_MENU, CookingStationScreen::new);
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Kitchen.STATION, Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP);
+		StudioScreen.addTitleButton();
+		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
+		GearRender.register();
+		CookingPotRenderer.register();
+		MatrixRenderer.register();
+		PixelParticle.registerAll();
+		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
+
+		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.TYPE, (payload, context) -> CutsceneCamera.play(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ShakePayload.TYPE, (payload, context) -> ScreenShake.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(HudPayload.TYPE, (payload, context) -> DungeonHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
+		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
+		ClientPlayNetworking.registerGlobalReceiver(VitalsPayload.TYPE, (payload, context) -> VitalsHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(LevelPayload.TYPE, (payload, context) -> LevelHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.kind()));
+		ClientPlayNetworking.registerGlobalReceiver(StreakPayload.TYPE, (payload, context) -> WandHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) -> {
+			if (context.player().level().getEntity(payload.player()) instanceof AbstractClientPlayer player) {
+				PlayerMoves.play(player, payload.move());
+			}
+		});
+		ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE, (payload, context) -> DungeonMap.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(LabBook.Data.TYPE, (payload, context) -> LabScreen.receive(payload));
+		CraftHud.register();
+		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
+		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
+		KeyBindingHelper.registerKeyBinding(DungeonMap.OPEN);
+		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
+		HudRenderCallback.EVENT.register((graphics, delta) -> {
+			DungeonMap.render(graphics, delta.getGameTimeDeltaPartialTick(true));
+			WandHud.render(graphics);
+			VitalsHud.render(graphics);
+			LevelHud.render(graphics);
+			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
+			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
+		});
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			CutsceneCamera.stop();
+			ScreenShake.clear();
+			DungeonHud.clear();
+			DungeonMap.clear();
+			WandHud.clear();
+			VitalsHud.clear();
+			LevelHud.clear();
+			CraftHud.clear();
+			LabScreen.clear();
+			DamageNumbers.clear();
+		}));
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (client.isPaused()) {
+				return;
+			}
+			Backsound.tick(client);
+			if (client.level == null) {
+				CutsceneCamera.stop();
+			}
+			CutsceneCamera.tick();
+			ScreenShake.tick();
+			DungeonHud.tick();
+			DungeonMap.tick(client);
+			WandHud.tick();
+			DamageNumbers.tick();
+			VitalsHud.tick(client);
+			LevelHud.tick();
+			ShoulderCamera.tick(client);
+		});
+	}
+
+	@SuppressWarnings("unchecked") // StudioContent hanya mendaftarkan StudioMob
+	private static void registerStudioMob(EntityType<?> type, StudioMobDef def) {
+		EntityRendererRegistry.register((EntityType<StudioMob>) type, context ->
+				def.model() == null ? new StudioFallbackRenderer(context, def) : new StudioMobRenderer(context, def));
+	}
+}

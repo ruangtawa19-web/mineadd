@@ -1,0 +1,29 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"I": {
+			"item": "minecraft:iron_ingot"
+		},
+		"C": {
+			"item": "minecraft:copper_ingot"
+		},
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"S": {
+			"item": "mineadd:smelter"
+		},
+		"D": {
+			"item": "minecraft:polished_deepslate"
+		}
+	},
+	"pattern": [
+		"ICI",
+		"ASA",
+		"DDD"
+	],
+	"result": {
+		"id": "mineadd:alloy_smelter"
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "mineadd:block/meadow",
+				"y": 0
+			},
+			{
+				"model": "mineadd:block/meadow",
+				"y": 90
+			},
+			{
+				"model": "mineadd:block/meadow",
+				"y": 180
+			},
+			{
+				"model": "mineadd:block/meadow",
+				"y": 270
+			}
+		]
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"W": {
+			"item": "minecraft:white_wool"
+		},
+		"z": {
+			"item": "mineadd:azure_shard"
+		}
+	},
+	"pattern": [
+		"W W",
+		"WzW",
+		"WWW"
+	],
+	"result": {
+		"id": "mineadd:azure_chestplate",
+		"count": 1
+	}
+}

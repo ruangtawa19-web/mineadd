@@ -1,0 +1,33 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "mineadd:rice"
+		},
+		[
+			{
+				"item": "minecraft:salmon"
+			},
+			{
+				"item": "minecraft:cooked_salmon"
+			}
+		],
+		{
+			"item": "minecraft:dried_kelp"
+		},
+		{
+			"item": "minecraft:sugar"
+		}
+	],
+	"tools": [
+		"knife",
+		"board",
+		"pot"
+	],
+	"result": {
+		"id": "mineadd:sushi",
+		"count": 2
+	},
+	"heat": 2,
+	"time": 200
+}

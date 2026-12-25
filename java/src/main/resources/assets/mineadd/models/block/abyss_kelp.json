@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cross",
+	"textures": {
+		"cross": "mineadd:block/abyss_kelp",
+		"particle": "mineadd:block/abyss_kelp"
+	}
+}

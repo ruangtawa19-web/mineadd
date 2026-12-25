@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.mineadd.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["AbstractClientPlayerMixin", "BossHealthOverlayAccessor", "BossHealthOverlayMixin", "CameraMixin", "EntityRenderDispatcherMixin", "FogRendererMixin", "GameRendererMixin", "GuiGraphicsMixin", "GuiMixin", "HumanoidModelMixin", "ItemInHandLayerMixin", "ItemInHandRendererMixin", "KeyboardInputMixin", "LevelRendererAccessor", "LevelRendererMixin", "LivingEntityClientMixin", "MouseHandlerMixin", "MusicManagerMixin", "PlayerModelMixin", "PlayerRendererMixin", "ToastComponentMixin", "WorldOpenFlowsMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

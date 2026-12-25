@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/umbra_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/umbra_spike_hanging"
+		}
+	}
+}

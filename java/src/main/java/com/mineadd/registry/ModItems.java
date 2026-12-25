@@ -1,0 +1,22 @@
+package com.mineadd.registry;
+
+import com.mineadd.Mineadd;
+import com.mineadd.item.BeginnerWandItem;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+
+public final class ModItems {
+	public static final Item WAND_BEGINNER =
+			new BeginnerWandItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+	private ModItems() {}
+
+	public static void register() {
+		Registry.register(BuiltInRegistries.ITEM, Mineadd.id("wand_beginner"), WAND_BEGINNER);
+		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(tab -> tab.accept(WAND_BEGINNER));
+	}
+}

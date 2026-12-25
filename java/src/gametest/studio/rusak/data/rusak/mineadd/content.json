@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"namespace": "rusak",
+	"items": [
+		{ "id": "batu_baik", "kind": "material", "stack": 16 },
+		{ "id": "batu_baik", "kind": "material" },
+		{ "id": "Huruf Besar", "kind": "material" },
+		"bukan objek"
+	],
+	"mobs": [
+		{
+			"id": "tanpa_model",
+			"health": 30,
+			"scale": 1.2,
+			"model": { "geo": "rusak:geo/tidak_ada.geo.json", "texture": "rusak:textures/entity/tidak_ada.png" },
+			"spawn": { "biomeTag": "bioma_ngawur" }
+		}
+	]
+}

@@ -77,6 +77,8 @@ Pathfinding canggih (misalnya mengepung) **tidak** realistis di Bedrock. Cukup s
 
 Saat HP minibos <= 50%, urutan 10 ultimate @ ~6-8 detik = sekitar 70 detik. Itu terlalu lama untuk satu momen. Rekomendasi: **tampilkan 4 ultimate** di prolog (Garran, Kael, Toren, Aria sebagai penutup), sisanya disimpan untuk momen lain atau ditampilkan di chapter berikutnya. Ini bisa diubah nanti.
 
+Di mod Java: semua NPC ikut bertarung, dan selain empat ultimate itu ada **satu tamu** yang membuka deretan. Tamunya bergiliran setiap kali prolog diulang.
+
 ## 4. Monster
 
 | Monster | Tempat | Catatan |

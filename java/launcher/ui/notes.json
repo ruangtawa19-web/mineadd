@@ -1,0 +1,14 @@
+[
+	{ "title": "Mod 0.7.0", "points": ["Sembilan skill baru lewat gabungan W A S D: tahan Alt kiri, tekan hurufnya, lepas. Ubah kombonya dengan tombol J", "Gerakan pemain sendiri untuk pedang, kapak, tombak, palu, sabit, belati, tongkat, busur, tangan kosong, semua skill, dan menghindar", "Angka damage di atas yang kena, bisa dimatikan di layar kombo", "64 item baru: senjata, tongkat, zirah, ramuan, bahan khas tiap mob, dan masakan orc yang dimasak di panci", "17 mob gua: 9 versi lain mob Minecraft dan 8 mob baru", "Delapan jurus baru untuk Gravewarden", "Gua delapan lantai, sekarang 320x320 per lantai", "Suara dan efek baru, dan semua tetap bisa bergerak selama ultimate"] },
+	{ "title": "Mod 0.6.1", "points": ["Rantai Bintang pindah ke tombol Z, karena R dipakai Iris untuk memuat ulang shader"] },
+	{ "title": "Mod 0.6.0", "points": ["Gravewarden jauh lebih sulit: tiga fase, raungan, duri nisan, dan kubur yang meletus", "Bar bos berbentuk Gravewarden, arena bos empat kali lebih luas", "Mana dan energi untuk kamu dan semua pendamping", "Skill baru: R Rantai Bintang, G Ledakan Bintang, Alt kiri menghindar", "Tumbang di dungeon tidak menghilangkan barang", "Batas bangun di dunia biasa naik sampai Y 1007"] },
+	{ "title": "Mod 0.5.1", "points": ["Pendamping berjalan di kiri dan kananmu, tidak lagi menutupi pandangan", "Bar bos, daftar tim, dan panel tujuan tidak lagi bertumpuk di layar laptop", "Gravewarden lebih bergantung pada seranganmu", "Penggeser, tab, kolom tulisan, dan kotak centang bergaya Mineadd"] },
+	{ "title": "Mod 0.5.0", "points": ["Tongkat Pemula: tiga pukulan beruntun, yang ketiga meledak", "Tahan klik kanan lalu lepas untuk Tombak Bintang", "Kamera mendekat saat mengisi dan tersentak saat dilepas"] },
+	{ "title": "Aplikasi 3.2", "points": ["Halaman Buat: skill, world generation, dan shader buatan sendiri"] },
+	{ "title": "Aplikasi 3.1", "points": ["Halaman Buat: rancang mob dan item sendiri, lalu pasang langsung ke Minecraft"] },
+	{ "title": "Aplikasi 3.0", "points": ["Jelajahi dan pasang mod, tekstur, dan shader dari Modrinth", "Cadangkan dan pulihkan world", "Nyalakan, matikan, dan perbarui mod", "Laporan kalau game crash", "Pembaruan aplikasi sekali klik"] },
+	{ "title": "Aplikasi 2.0", "points": ["Isi paket Studio dengan model mob 3D", "Galeri screenshot", "Pengaturan RAM"] },
+	{ "title": "Mod 0.4.0", "points": ["Sepuluh pendamping dengan model, serangan, dan ultimate sendiri", "Gravewarden baru dengan adegan kemunculan", "Efek serangan, blok, dan tampilan buatan sendiri", "Kamera di belakang bahu atau mata pemain, ganti dengan tombol V"] },
+	{ "title": "Mod 0.3.0", "points": ["Seret paket Studio ke jendela Minecraft", "Tombol Mineadd Studio di menu utama"] },
+	{ "title": "Mod 0.2.0", "points": ["Item dan mob dari Mineadd Studio masuk ke game"] }
+]

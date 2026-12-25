@@ -1,0 +1,250 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+base {
+	archivesName = "mineadd-fabric-${project.minecraft_version}"
+}
+
+sourceSets {
+	// Hanya untuk tes otomatis. Tidak ikut masuk ke jar yang dibagikan.
+	gametest
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"mineadd" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+		"mineadd-gametest" {
+			sourceSet sourceSets.gametest
+		}
+	}
+
+	runs {
+		// Tes logika di server tanpa layar: ./gradlew runGametest
+		gametest {
+			server()
+			name "Game Test"
+			source sourceSets.gametest
+			vmArg "-Dfabric-api.gametest"
+			vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.get()}/gametest/junit.xml"
+			runDir "build/gametest"
+		}
+		// Main otomatis di game asli lalu ambil screenshot: ./gradlew runAutopilot
+		autopilot {
+			client()
+			name "Autopilot"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=true"
+			runDir "build/autopilot"
+		}
+		// Keliling dunia biasa memakai paket contoh buatan halaman Buat: java/models/alat/dunia.sh
+		autopilotDunia {
+			client()
+			name "Autopilot Dunia"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=dunia"
+			runDir "build/autopilot-dunia"
+		}
+		// Menuruni delapan lantai gua: java/models/alat/gua.sh
+		autopilotGua {
+			client()
+			name "Autopilot Gua"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=gua"
+			runDir "build/autopilot-gua"
+		}
+		// Mendatangi beberapa lantai dungeon Hydra: java/models/alat/hydra.sh
+		autopilotHydra {
+			client()
+			name "Autopilot Hydra"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=hydra"
+			runDir "build/autopilot-hydra"
+		}
+		// Memotret semua senjata, zirah, dan sihir tongkat: java/models/alat/item.sh
+		autopilotItem {
+			client()
+			name "Autopilot Item"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=item"
+			runDir "build/autopilot-item"
+		}
+		// Semua jurus Gravewarden dari samping: java/models/alat/bos.sh
+		autopilotBos {
+			client()
+			name "Autopilot Bos"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=bos"
+			runDir "build/autopilot-bos"
+		}
+		// Meja racik dan semua bentuk racikan: java/models/alat/racik.sh
+		autopilotRacik {
+			client()
+			name "Autopilot Racik"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=racik"
+			runDir "build/autopilot-racik"
+		}
+		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
+		autopilotMusik {
+			client()
+			name "Autopilot Musik"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=musik"
+			runDir "build/autopilot-musik"
+		}
+		// Meja racik 5x5 dan 7x7, Tungku Paduan Arkana: java/models/alat/matriks.sh
+		autopilotMatriks {
+			client()
+			name "Autopilot Matriks"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=matriks"
+			runDir "build/autopilot-matriks"
+		}
+		// Stasiun masak, layarnya, dan semua masakannya: java/models/alat/dapur.sh
+		autopilotDapur {
+			client()
+			name "Autopilot Dapur"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=dapur"
+			runDir "build/autopilot-dapur"
+		}
+		// Bijih langka di dunia biasa dan Tungku Lebur: java/models/alat/logam.sh
+		autopilotLogam {
+			client()
+			name "Autopilot Logam"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=logam"
+			runDir "build/autopilot-logam"
+		}
+		// Level pemain, tampilannya, dan spawner sungguhan: java/models/alat/level.sh
+		autopilotLevel {
+			client()
+			name "Autopilot Level"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=level"
+			runDir "build/autopilot-level"
+		}
+		// Tombol makan, minum ramuan, dan ganti senjata: java/models/alat/cepat.sh
+		autopilotCepat {
+			client()
+			name "Autopilot Cepat"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=cepat"
+			runDir "build/autopilot-cepat"
+		}
+		// Prolog dari minibos kalah sampai layar hitam: java/models/alat/prolog.sh
+		autopilotProlog {
+			client()
+			name "Autopilot Prolog"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=prolog"
+			runDir "build/autopilot-prolog"
+		}
+		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
+		autopilotTinggi {
+			client()
+			name "Autopilot Tinggi"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=tinggi"
+			runDir "build/autopilot-tinggi"
+		}
+	}
+}
+
+repositories {
+	// Hanya untuk GeckoLib (model 3D mob dari Mineadd Studio).
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "GeckoLib"
+				url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"
+			}
+		}
+		filter {
+			includeGroup "software.bernie.geckolib"
+		}
+	}
+}
+
+configurations {
+	gametestImplementation.extendsFrom implementation
+	gametestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Ikut dibungkus di dalam jar (lisensi MIT), jadi pemain tidak perlu memasangnya sendiri.
+	include modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
+}
+
+// Source set tes memakai ulang classpath main + client.
+sourceSets.gametest {
+	compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+	runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+
+// Paket contoh untuk tes, ditaruh di tempat yang sama dengan milik pemain.
+["gametest", "autopilot"].each { run ->
+	def copy = tasks.register("copyStudioPacksFor${run.capitalize()}", Sync) {
+		from "src/gametest/studio"
+		into layout.buildDirectory.dir("${run}/mineadd-studio")
+	}
+	tasks.matching { it.name == "run${run.capitalize()}" }.configureEach { dependsOn copy }
+}
+
+// Main otomatis memakai jar jadi, persis seperti di komputer pemain: ./gradlew prodAutopilot
+// -PmodLain=<folder>: ikut memuat mod orang lain, misalnya Sodium dan Iris. Tidak bisa lewat
+// runAutopilot, karena penerjemah nama di mode pengembangan gagal membaca mixin Iris.
+def gametestJar = tasks.register("gametestJar", Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = "gametest-dev"
+	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
+}
+def remapGametestJar = tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	classpath.from sourceSets.gametest.compileClasspath
+	addNestedDependencies = false
+	archiveClassifier = "gametest"
+	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
+}
+tasks.register("prodAutopilot", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	dependsOn "copyStudioPacksForAutopilot"
+	mods.from remapGametestJar
+	if (project.hasProperty("modLain")) {
+		mods.from fileTree(project.property("modLain")) { include "*.jar" }
+	}
+	runDir = layout.buildDirectory.dir("autopilot")
+	// -Ptur: keliling dengan tiap shader di folder shaderpacks, bukan memainkan prolog.
+	jvmArgs.add project.hasProperty("tur") ? "-Dmineadd.shadertour=true" : "-Dmineadd.autopilot=true"
+	programArgs.addAll project.hasProperty("tur") ? ["--width", "960", "--height", "540"] : ["--width", "1280", "--height", "720"]
+	useXVFB = false
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = "UTF-8"
+	it.options.release = 21
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}

@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/terra_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/terra_spike_hanging"
+		}
+	}
+}

@@ -1,0 +1,22 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "mineadd:block/kraken_coral",
+				"y": 0
+			},
+			{
+				"model": "mineadd:block/kraken_coral",
+				"y": 90
+			},
+			{
+				"model": "mineadd:block/kraken_coral",
+				"y": 180
+			},
+			{
+				"model": "mineadd:block/kraken_coral",
+				"y": 270
+			}
+		]
+	}
+}

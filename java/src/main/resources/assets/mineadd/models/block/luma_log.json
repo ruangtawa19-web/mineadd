@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_column",
+	"textures": {
+		"side": "mineadd:block/luma_log",
+		"end": "mineadd:block/luma_log_top"
+	}
+}

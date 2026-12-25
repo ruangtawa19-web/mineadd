@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"I": {
+			"item": "minecraft:iron_ingot"
+		},
+		"p": {
+			"item": "mineadd:slag_plate"
+		}
+	},
+	"pattern": [
+		"I I",
+		"IpI",
+		"III"
+	],
+	"result": {
+		"id": "mineadd:ember_chestplate",
+		"count": 1
+	}
+}

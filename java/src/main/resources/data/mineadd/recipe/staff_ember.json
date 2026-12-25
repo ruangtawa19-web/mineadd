@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"B": {
+			"item": "minecraft:blaze_rod"
+		},
+		"e": {
+			"item": "mineadd:ember_core"
+		}
+	},
+	"pattern": [
+		" ee",
+		" Ae",
+		"B  "
+	],
+	"result": {
+		"id": "mineadd:staff_ember",
+		"count": 1
+	}
+}

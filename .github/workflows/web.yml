@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test web/test/generators.test.mjs
+      - run: node --test web/test/generators.test.mjs web/test/dunia.test.mjs
 
   # Butuh Settings > Pages > Source: "GitHub Actions" (sekali saja).
   deploy:

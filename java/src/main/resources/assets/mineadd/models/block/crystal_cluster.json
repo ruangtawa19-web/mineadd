@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cross",
+	"textures": {
+		"cross": "mineadd:block/crystal_cluster",
+		"particle": "mineadd:block/crystal_cluster"
+	}
+}

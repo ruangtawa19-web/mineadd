@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/venom_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/venom_spike_hanging"
+		}
+	}
+}

@@ -1,4 +1,8 @@
 import { ID_RE, clamp, constName, isHex, json, jsString, langText, num, ref } from "../util.js";
+import { autoModelSpec, modelAsUpload } from "./model.js";
+import { dataUrlToBytes, readGeoIdentifier, resolveGenModel, visualFiles } from "./visual.js";
+
+export { dataUrlToBytes, readGeoIdentifier };
 
 export const NPC_DEFAULTS = {
   id: "",
@@ -15,10 +19,21 @@ export const NPC_DEFAULTS = {
   eggOverlay: "#f0c85a",
   // "humanoid" = pakai geometry.humanoid.custom bawaan game (skin ala Steve)
   // "custom"   = pakai .geo.json hasil Blockbench yang di-upload
-  model: "humanoid",
+  model: "auto",
+  autoTemplate: "humanoid",
+  autoDetail: "",
+  autoPattern: "",
+  autoGlowPattern: "none",
+  autoGlow: "#c77dff",
+  autoBreath: "none",
+  modelRef: "", // id model dari tab Model (kalau model = "gen")
   geoFile: null, // { name, text } kalau model custom
+  animFile: null, // { name, text } .animation.json dari Blockbench
   humanoidBones: false, // true kalau model custom pakai nama bone standar (head, body, rightArm, ...)
   textureFile: null, // { name, dataUrl } png
+  soundAmbient: "",
+  soundHurt: "",
+  soundDeath: "",
   skill: {
     name: "",
     intervalTicks: 100,
@@ -29,31 +44,11 @@ export const NPC_DEFAULTS = {
   },
 };
 
-/** Ambil identifier geometry dari file .geo.json (format 1.12+ dan format lama 1.8). */
-export function readGeoIdentifier(text) {
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return { error: "File model bukan JSON yang valid." };
-  }
-  const list = data["minecraft:geometry"];
-  if (Array.isArray(list) && list[0]?.description?.identifier) {
-    if (list.length > 1) {
-      return { id: list[0].description.identifier, warning: "File model berisi lebih dari 1 geometry, yang dipakai cuma yang pertama." };
-    }
-    return { id: list[0].description.identifier };
-  }
-  const legacy = Object.keys(data).find((k) => k.startsWith("geometry."));
-  if (legacy) return { id: legacy.split(":")[0], warning: "Model format lama (1.8). Disarankan export ulang dari Blockbench sebagai Bedrock Entity terbaru." };
-  return { error: "Tidak menemukan identifier geometry di file model." };
-}
-
 /**
  * @param {typeof NPC_DEFAULTS} input
  * @param {{namespace: string}} project
  */
-export function generateNpc(input, project) {
+export function generateNpc(input, project, ctx = {}) {
   const ns = project.namespace;
   const n = { ...NPC_DEFAULTS, ...input, skill: { ...NPC_DEFAULTS.skill, ...(input.skill ?? {}) } };
   const errors = [];
@@ -74,31 +69,14 @@ export function generateNpc(input, project) {
   const fullId = `${ns}:companion_${n.id}`;
   const base = `companion_${n.id}`;
 
-  // ---------- model ----------
-  let geometryId = "geometry.humanoid.custom";
-  let animated = true;
-  const files = [];
-  if (n.model === "custom") {
-    if (!n.geoFile?.text) {
-      errors.push("Model custom dipilih tapi file .geo.json belum di-upload.");
-    } else {
-      const geo = readGeoIdentifier(n.geoFile.text);
-      if (geo.error) errors.push(geo.error);
-      if (geo.warning) warnings.push(geo.warning);
-      if (geo.id) geometryId = geo.id;
-      files.push({ path: `resource_pack/models/entity/${n.id}.geo.json`, content: n.geoFile.text });
-    }
-    animated = Boolean(n.humanoidBones);
-    if (!animated) {
-      warnings.push("Model custom tanpa bone humanoid: NPC tidak akan punya animasi jalan. Buat animasi di Blockbench lalu daftarkan manual, atau pakai nama bone standar (head, body, rightArm, leftArm, rightLeg, leftLeg).");
-    }
-  }
-
-  if (n.textureFile?.dataUrl) {
-    files.push({ path: `resource_pack/textures/entity/${ns}/${n.id}.png`, content: dataUrlToBytes(n.textureFile.dataUrl) });
-  } else {
-    warnings.push(`Tekstur belum di-upload. Siapkan sendiri di resource_pack/textures/entity/${ns}/${n.id}.png, kalau tidak NPC tampil ungu-hitam.`);
-  }
+  // ---------- model, animasi, tekstur ----------
+  const vis = visualFiles({ ...resolveGenModel(n, ctx.models, modelAsUpload, errors, warnings, autoModelSpec), scale }, { ns, fileId: base, fullId, label: "NPC" });
+  errors.push(...vis.errors);
+  warnings.push(...vis.warnings);
+  // path file lama tetap: model/tekstur pakai id pendek
+  const files = vis.files.map((f) => ({ ...f, path: f.path.replace(`/${base}.`, `/${n.id}.`) }));
+  const client = JSON.parse(vis.client.content);
+  client["minecraft:client_entity"].description.textures.default = `textures/entity/${ns}/${n.id}`;
 
   // ---------- behavior pack ----------
   const bp = {
@@ -174,35 +152,7 @@ export function generateNpc(input, project) {
   };
   files.unshift({ path: `behavior_pack/entities/${base}.json`, content: json(bp) });
 
-  // ---------- resource pack ----------
-  const desc = {
-    identifier: fullId,
-    materials: { default: "entity_alphatest" },
-    textures: { default: `textures/entity/${ns}/${n.id}` },
-    geometry: { default: geometryId },
-    scripts: { scale: String(scale) },
-    render_controllers: [`controller.render.${ns}.simple`],
-    spawn_egg: { base_color: n.eggBase, overlay_color: n.eggOverlay },
-  };
-  if (animated) {
-    desc.scripts = {
-      scale: String(scale),
-      initialize: ["v.gliding_speed_value = 1.0;"],
-      pre_animation: [
-        "v.tcos0 = (math.cos(q.modified_distance_moved * 38.17) * q.modified_move_speed / v.gliding_speed_value) * 57.3;",
-      ],
-      animate: ["look_at_target", "move", "bob"],
-    };
-    desc.animations = {
-      look_at_target: "animation.humanoid.look_at_target.default",
-      move: "animation.humanoid.move",
-      bob: "animation.humanoid.bob",
-    };
-  }
-  files.splice(1, 0, {
-    path: `resource_pack/entity/${base}.entity.json`,
-    content: json({ format_version: "1.10.0", "minecraft:client_entity": { description: desc } }),
-  });
+  files.splice(1, 0, { path: vis.client.path, content: json(client) });
 
   // ---------- data skill (dibaca script add-on) ----------
   const sounds = String(n.skill.sounds ?? "")
@@ -244,10 +194,3 @@ function round(v) {
   return Math.round(v * 100) / 100;
 }
 
-export function dataUrlToBytes(dataUrl) {
-  const b64 = String(dataUrl).split(",")[1] ?? "";
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}

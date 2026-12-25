@@ -1,0 +1,207 @@
+{
+	"type": "minecraft:chest",
+	"pools": [
+		{
+			"rolls": 2,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_core",
+					"weight": 5,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 3
+							}
+						}
+					]
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:umbra_essence",
+					"weight": 5,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 3
+							}
+						}
+					]
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:slag_plate",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:grave_iron",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:arcane_ingot",
+					"weight": 3,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 3
+							}
+						}
+					]
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:crystal_heart",
+					"weight": 3
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_blood",
+					"weight": 3,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 2
+							}
+						}
+					]
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_mana",
+					"weight": 3,
+					"functions": [
+						{
+							"function": "minecraft:set_count",
+							"count": {
+								"type": "minecraft:uniform",
+								"min": 1,
+								"max": 2
+							}
+						}
+					]
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_shadow",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_rage",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:potion_stone",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.7
+				}
+			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_greatsword",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:crystal_bow",
+					"weight": 3
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:staff_ember",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:staff_storm",
+					"weight": 2
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:staff_umbra",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:umbra_scythe",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_helmet",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_chestplate",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_leggings",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:ember_boots",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:umbra_helmet",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:umbra_chestplate",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:umbra_leggings",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:umbra_boots",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.25
+				}
+			]
+		}
+	]
+}

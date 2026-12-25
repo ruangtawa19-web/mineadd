@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:smoking",
+	"category": "food",
+	"ingredient": {
+		"item": "mineadd:orc_meat"
+	},
+	"result": {
+		"id": "mineadd:orc_steak"
+	},
+	"experience": 0.35,
+	"cookingtime": 100
+}

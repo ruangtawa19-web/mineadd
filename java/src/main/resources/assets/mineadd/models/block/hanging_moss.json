@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cross",
+	"textures": {
+		"cross": "mineadd:block/hanging_moss",
+		"particle": "mineadd:block/hanging_moss"
+	}
+}
