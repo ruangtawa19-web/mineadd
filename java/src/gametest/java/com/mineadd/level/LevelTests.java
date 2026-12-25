@@ -103,6 +103,7 @@ public class LevelTests implements FabricGameTest {
 		fake += Levels.of(player).xp() - before;
 		// Asalnya tetap diingat sesudah chunk-nya disimpan
 		Mob caged = spawn(helper, EntityType.ZOMBIE, MobSpawnType.SPAWNER);
+		caged.stopRiding(); // zombi kecil kadang lahir menunggang ayam, dan penunggang tidak disimpan sendiri
 		CompoundTag tag = new CompoundTag();
 		caged.save(tag);
 		caged.discard();
