@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.RandomState;
  */
 public final class HydraFloors {
 	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, Mineadd.id("abyss"));
-	static final int COUNT = 100, LAIR = COUNT - 1;
+	public static final int COUNT = 100, LAIR = COUNT - 1;
 	/** Lebar lantai pertama, lantai 99, dan sarang Hydra. Di antaranya membesar sedikit demi sedikit. */
 	static final int FIRST_SIZE = 240, LAST_SIZE = 1500, LAIR_SIZE = 3000;
 	/** Lantai aman tidak perlu lebih luas dari ini, karena isinya hanya untuk istirahat. */

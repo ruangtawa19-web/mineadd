@@ -332,6 +332,20 @@ def icons():
 	save("hud/armor_half", merged)
 
 
+def markers():
+	"""Tanda di peta dungeon. Yang berputar menghadap ke atas."""
+	up = ["....X....", "...XhX...", "...XhX...", "..XhmmX..", "..XhmmX..", ".XhhmmdX.", ".XhmXmdX.", "XhmX.XmdX", "XXX...XXX"]
+	key = lambda pal: {"X": NIGHT[0], "h": pal[5], "m": pal[3], "d": pal[2]}
+	soul = SOUL + [SOUL[4]]
+	save("map/pointer", art(up, key(GOLD)).resize((18, 18), Image.NEAREST))
+	save("map/player", art(up, {**key(CRYPT), "m": (255, 255, 255, 255)}))
+	save("map/mate", art(up, key(soul)))
+	save("map/boss", art([".XXXXXXX.", "XhhhhhhmX", "XhmmmmmdX", "XmXXmXXdX", "XmXrmXrdX", "XmmmXmmdX", ".XdmmmdX.", ".XhXhXhX.", "..X.X.X.."],
+		{"X": NIGHT[0], "h": GOLD[5], "m": GOLD[4], "d": GOLD[3], "r": BLOOD[4]}))
+	save("map/exit", art(["..XXXXX..", ".XdmmmdX.", "XdXXXXXdX", "XmXhhhXmX", "XmXhhhXmX", "XhhhhhhhX", ".XhhhhhX.", "..XhhhX..", "...XXX..."], key(soul)))
+	save("map/start", art(["....X....", "...XhX...", "..XhhmX..", "..XhmmX..", ".XhhmmdX.", ".XhmmmdX.", "..XmmdX..", ".XddddXX.", ".XXXXXXX."], key(soul)))
+
+
 GEM = ["...X...", "..XhX..", ".XhmmX.", "XhmmmdX", ".XmmdX.", "..XdX..", "...X..."]
 
 
@@ -564,6 +578,7 @@ if __name__ == "__main__":
 	save("bar_health", bar(64, 5, BLOOD))
 	save("bar_monster", bar(64, 5, SOUL + [SOUL[4]]))
 	icons()
+	markers()
 	wand()
 	vitals()
 	save("hud/hotbar", slots(9))

@@ -2,6 +2,8 @@
 # Datangi beberapa lantai dungeon Hydra di game asli, lalu susun fotonya: /tmp/hydra-<n>.jpg, tiga foto per baris.
 # LANTAI="1 100" hanya memotret lantai itu. BAHAYA=1 menambah foto bahaya zona. GERBANG=1 hanya mencari dan mencoba gerbangnya di dunia biasa.
 # BOS="10 20" hanya memotret bos lantai itu: /tmp/hydra-bos-<lantai>.jpg, enam foto tiap jurus.
+# PETA="1 10" memotret peta kecil dan peta penuh di lantai itu.
+# POTRET="10 20" memotret bos lantai itu dari dekat.
 # PINTU="10 100" hanya memotret gerbang ruang bos lantai itu, tertutup dan terbuka.
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot-hydra; mkdir -p build/autopilot-hydra
 printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\n' > build/autopilot-hydra/options.txt

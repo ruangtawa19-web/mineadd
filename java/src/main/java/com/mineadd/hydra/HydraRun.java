@@ -50,7 +50,7 @@ public final class HydraRun extends SavedData {
 	/** Sejauh ini dari lubang turun, lantai berikutnya mulai dibentuk. */
 	private static final int PREPARE = 70;
 
-	private static final String GUARDS = "guards", LAIR = "lair";
+	private static final String GUARDS = "guards", LAIR = "lair", MAPS = "maps";
 
 	/** Tenang sebentar sesudah tiba di lantai baru. */
 	private static final int FIRST_BIRTH = 160;
@@ -70,6 +70,7 @@ public final class HydraRun extends SavedData {
 	final HydraBirths births = new HydraBirths();
 	final HydraHazards hazards = new HydraHazards();
 	final HydraGuards guards = new HydraGuards(this::setDirty);
+	final HydraMaps maps = new HydraMaps(this::setDirty);
 	final HydraGates gates = new HydraGates();
 	final HydraLair lair = new HydraLair(this::setDirty);
 
@@ -88,6 +89,7 @@ public final class HydraRun extends SavedData {
 				get(server).guards.tick(level);
 				get(server).lair.tick(level);
 				get(server).gates.tick(level);
+				get(server).maps.tick(level);
 				List.copyOf(level.players()).forEach(p -> get(server).tick(level, p));
 			}
 		});
@@ -262,6 +264,7 @@ public final class HydraRun extends SavedData {
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
 		tag.put(GUARDS, guards.save());
 		tag.putLong(LAIR, lair.returns);
+		tag.put(MAPS, maps.save());
 		visits.forEach((id, v) -> {
 			CompoundTag t = new CompoundTag();
 			t.putString("level", v.level.location().toString());
@@ -278,8 +281,9 @@ public final class HydraRun extends SavedData {
 		HydraRun run = new HydraRun();
 		run.guards.load(tag.getCompound(GUARDS));
 		run.lair.returns = tag.getLong(LAIR);
+		run.maps.load(tag.getCompound(MAPS));
 		for (String id : tag.getAllKeys()) {
-			if (id.equals(GUARDS) || id.equals(LAIR)) {
+			if (id.equals(GUARDS) || id.equals(LAIR) || id.equals(MAPS)) {
 				continue;
 			}
 			CompoundTag t = tag.getCompound(id);

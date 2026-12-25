@@ -565,6 +565,31 @@ public class HydraTests implements FabricGameTest {
 		helper.succeed();
 	}
 
+	/** Penunjuk arah di peta selalu menemukan jalan dari titik masuk ke tujuan, di setiap lantai. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_map", timeoutTicks = 6000)
+	public void mapsShowTheWay(GameTestHelper helper) {
+		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 2).parallel().mapToObj(i -> {
+			HydraShape shape = HydraShape.of(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT);
+			MapGrid grid = MapGrid.of(shape);
+			BlockPos goal = shape.exit == null ? BlockPos.ZERO : shape.exit;
+			int[] far = grid.distances(goal.getX(), goal.getZ());
+			int at = grid.nearest(shape.start.getX(), shape.start.getZ());
+			if (at < 0 || far[at] < 0) {
+				return "lantai " + (shape.floor + 1) + " buntu di peta";
+			}
+			int length = far[at];
+			for (int step = 0; far[at] > 0; step++) {
+				at = grid.next(far, at);
+				if (step > 5000) {
+					return "lantai " + (shape.floor + 1) + " berputar-putar";
+				}
+			}
+			return length * grid.cell / 10 > shape.route().size() * 6 ? "lantai " + (shape.floor + 1) + " jalannya " + length * grid.cell / 10 + " blok" : null;
+		}).filter(Objects::nonNull).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " peta salah: " + bad);
+		helper.succeed();
+	}
+
 	/** Tanpa gambar bagian menyala, GeckoLib menggambar seluruh badannya hitam pekat. */
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void everyMonsterHasItsGlow(GameTestHelper helper) {
