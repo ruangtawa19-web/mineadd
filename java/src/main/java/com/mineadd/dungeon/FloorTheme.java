@@ -3,6 +3,7 @@ package com.mineadd.dungeon;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModMonsters;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
@@ -47,5 +48,9 @@ enum FloorTheme {
 		this.rooms = rooms;
 		this.pools = pools;
 		this.monsters = monsters;
+	}
+
+	String key() {
+		return "mineadd.floor." + name().toLowerCase(Locale.ROOT);
 	}
 }

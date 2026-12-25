@@ -348,6 +348,8 @@
 	"key.mineadd.map": "Dungeon map",
 	"mineadd.map.boss": "Boss room",
 	"mineadd.map.exit": "Way down",
+	"mineadd.map.stairs": "Way down",
+	"mineadd.map.hall": "Boss hall",
 	"mineadd.map.far": "%s blocks to go",
 	"mineadd.map.help": "Drag to pan, scroll to zoom",
 	"mineadd.flaw.opening": "Caught off guard!",
@@ -824,5 +826,14 @@
 	"mineadd.sound.beast_breath": "Something breathes",
 	"mineadd.sound.beast_growl": "Something growls",
 	"mineadd.sound.beast_roar": "Something roars",
-	"mineadd.sound.crush": "Silence"
+	"mineadd.sound.crush": "Silence",
+	"mineadd.objective.workshop": "Try the new stations, or head into the passage",
+	"mineadd.lesson.mega_matrix.1": "This is the Mega Crafting Matrix, a 5x5 grid. Stronger weapons do not fit on an ordinary table.",
+	"mineadd.lesson.mega_matrix.2": "Right-click it, open its recipe book, then lay the materials out like the picture.",
+	"mineadd.lesson.master_matrix.1": "And this is the Master Matrix, 7x7. Only for the finest work, and the materials are not cheap.",
+	"mineadd.lesson.master_matrix.2": "Do not rush it. Gather alloy ingots from the smelter across the room first.",
+	"mineadd.lesson.alloy_smelter.1": "The Alloy Smelter! Mix several metals into one stronger ingot.",
+	"mineadd.lesson.alloy_smelter.2": "Put the metals in, add fuel, then wait. The ingots go into the 5x5 and 7x7 grids.",
+	"mineadd.lesson.cooking_station.1": "Sit for a moment. At the Cooking Station, ingredients go in the 3x3 grid and tools in their own row.",
+	"mineadd.lesson.cooking_station.2": "The barrel beside it holds ingredients. Cook something before we move on, your stomach will thank you."
 }

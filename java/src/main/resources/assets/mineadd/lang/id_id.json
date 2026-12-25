@@ -348,6 +348,8 @@
 	"key.mineadd.map": "Peta dungeon",
 	"mineadd.map.boss": "Ruang bos",
 	"mineadd.map.exit": "Lubang turun",
+	"mineadd.map.stairs": "Jalan turun",
+	"mineadd.map.hall": "Aula bos",
 	"mineadd.map.far": "%s blok lagi",
 	"mineadd.map.help": "Geser: seret, perbesar: roda mouse",
 	"mineadd.flaw.opening": "Saat ia lengah!",
@@ -824,5 +826,14 @@
 	"mineadd.sound.beast_breath": "Sesuatu bernapas",
 	"mineadd.sound.beast_growl": "Sesuatu menggeram",
 	"mineadd.sound.beast_roar": "Sesuatu meraung",
-	"mineadd.sound.crush": "Sunyi"
+	"mineadd.sound.crush": "Sunyi",
+	"mineadd.objective.workshop": "Coba meja barunya, atau lanjut ke lorong",
+	"mineadd.lesson.mega_matrix.1": "Ini Meja Racik Mega, kotaknya 5x5. Senjata yang lebih kuat tidak muat di meja biasa.",
+	"mineadd.lesson.mega_matrix.2": "Klik kanan mejanya, buka buku resepnya, lalu susun bahannya sesuai gambar.",
+	"mineadd.lesson.master_matrix.1": "Yang ini Meja Racik Agung, 7x7. Hanya untuk karya terbaik, dan bahannya tidak murah.",
+	"mineadd.lesson.master_matrix.2": "Jangan terburu-buru memakainya. Kumpulkan dulu ingot paduan dari tungku di seberang.",
+	"mineadd.lesson.alloy_smelter.1": "Tungku Paduan! Campur beberapa logam jadi satu ingot yang lebih kuat.",
+	"mineadd.lesson.alloy_smelter.2": "Masukkan logamnya, beri bahan bakar, lalu tunggu. Ingotnya dipakai di meja 5x5 dan 7x7.",
+	"mineadd.lesson.cooking_station.1": "Duduk dulu. Di Stasiun Masak, bahannya disusun di kotak 3x3, alatnya di baris terpisah.",
+	"mineadd.lesson.cooking_station.2": "Tong di sebelahnya berisi bahan. Masaklah sesuatu sebelum kita lanjut, perutmu akan berterima kasih."
 }

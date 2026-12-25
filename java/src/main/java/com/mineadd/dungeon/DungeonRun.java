@@ -107,6 +107,10 @@ public final class DungeonRun {
 	private final Set<String> ultimatesDone = new HashSet<>();
 	/** Lantai gua sebelum aula. null = permainan langsung dimulai di aula. */
 	private DungeonFloors floors;
+	private CaveMaps maps = new CaveMaps();
+	private Lessons lessons = new Lessons();
+	/** Meja kerja sudah terpasang di ruang harta. */
+	private boolean workshop;
 	private int deepest;
 	/** Lantai aman pernah dicapai, jadi batu pulang di pintu masuk menyala. Tetap ada di permainan berikutnya. */
 	private boolean checkpoint;
@@ -136,6 +140,9 @@ public final class DungeonRun {
 	private void begin(ServerLevel level, boolean fromTop) {
 		Showcase.cancel(level);
 		floors = fromTop ? new DungeonFloors(origin, level.getRandom().nextLong(), 0) : null;
+		maps = new CaveMaps();
+		lessons = new Lessons();
+		workshop = false;
 		deepest = 0;
 		forceChunks(level, true);
 		DungeonLayout.build(level, origin);
@@ -180,6 +187,9 @@ public final class DungeonRun {
 		tickParty(level, players);
 		if (level.getGameTime() % 10 == 0) {
 			sendHud(level, players);
+			if (floors != null) {
+				maps.tick(floors, players);
+			}
 		}
 		if (phase == Phase.TREASURE || phase == Phase.PASSAGE) {
 			tickPassage(level, players);
@@ -206,8 +216,11 @@ public final class DungeonRun {
 		if (phase == Phase.TREASURE) {
 			if (level.getGameTime() % 20 == 0) {
 				DungeonLayout.openPassage(level, origin); // juga untuk world yang disimpan sebelum lorong ini ada
+				workshop = Lessons.furnish(level, origin);
 			}
+			lessons.tick(level, origin, players, type -> companion(level, type), (who, key) -> talk(players, who, key));
 			if (players.stream().anyMatch(p -> p.getX() > origin.getX() + DungeonLayout.PASSAGE_FROM)) {
+				lessons.end(type -> companion(level, type));
 				phase = Phase.PASSAGE;
 				passageAge = 0;
 				trapAge = -1;
@@ -282,7 +295,7 @@ public final class DungeonRun {
 			int floor = floors.floorAt(p.position());
 			if (floor > deepest) {
 				deepest = floor;
-				title(players, Component.translatable("mineadd.floor.title", floor + 1), Component.translatable("mineadd.floor." + DungeonFloors.THEMES[floor].name().toLowerCase(Locale.ROOT)),
+				title(players, Component.translatable("mineadd.floor.title", floor + 1), Component.translatable(DungeonFloors.THEMES[floor].key()),
 						DungeonFloors.THEMES[floor].color);
 				if (floor == DungeonFloors.SAFE) {
 					checkpoint = true;
@@ -382,7 +395,7 @@ public final class DungeonRun {
 		int monsters = countWaveMobs(level);
 		for (ServerPlayer p : players) {
 			int floor = floors == null || phase != Phase.EXPLORE ? -1 : floors.floorAt(p.position());
-			String goal = floor < 0 ? phase.name().toLowerCase(Locale.ROOT) : "floor_" + (floor + 1);
+			String goal = phase == Phase.TREASURE && workshop ? "workshop" : floor < 0 ? phase.name().toLowerCase(Locale.ROOT) : "floor_" + (floor + 1);
 			int next = needsDeep() || floor == DungeonFloors.SAFE ? -1 : floor < 0 ? Math.max(0, waveTimer) / 20 : floors.nextBirth();
 			ServerPlayNetworking.send(p, new HudPayload(goal, next, monsters, Balance.MAX_ALIVE, party));
 		}
@@ -612,6 +625,7 @@ public final class DungeonRun {
 			tag.putLong("seed", floors.seed());
 			tag.putInt("built", floors.built());
 			tag.putInt("deepest", deepest);
+			tag.put("maps", maps.save());
 		}
 	}
 
@@ -626,6 +640,7 @@ public final class DungeonRun {
 		if (phase != Phase.IDLE && tag.contains("seed")) {
 			floors = new DungeonFloors(origin, tag.getLong("seed"), tag.getInt("built"));
 			deepest = tag.getInt("deepest");
+			maps.load(tag.getCompound("maps"));
 		}
 		if (GUESTS.contains(tag.getString("guest"))) {
 			guest = tag.getString("guest");

@@ -2,7 +2,7 @@ package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
 import com.mineadd.hydra.HydraFloors;
-import com.mineadd.hydra.HydraRun;
+import com.mineadd.dungeon.Prologue;
 import com.mineadd.hydra.MapGrid;
 import com.mineadd.net.MapPayload;
 import com.mojang.math.Axis;
@@ -23,12 +23,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
-/** Peta kecil di pojok kiri atas dungeon seratus lantai, dengan panah yang mengikuti lorong menuju ruang bos atau lubang turun. */
+/** Peta kecil dungeon seratus lantai (kiri atas) dan gua delapan lantai (kanan atas), dengan panah yang mengikuti lorong ke tujuannya. */
 public final class DungeonMap {
 	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.map", GLFW.GLFW_KEY_M, VitalsHud.CATEGORY);
 	private static final ResourceLocation TEXTURE = Mineadd.id("dungeon_map"), PANEL = Mineadd.id("panel"), POINTER = Mineadd.id("map/pointer"),
 			PLAYER = Mineadd.id("map/player"), MATE = Mineadd.id("map/mate"), BOSS = Mineadd.id("map/boss"), EXIT = Mineadd.id("map/exit"), START = Mineadd.id("map/start");
-	private static final int SIZE = 74, EDGE = 6, GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0;
+	private static final int SIZE = 74, EDGE = 6, WIDTH = SIZE + EDGE * 2, GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0;
 	/** Panahnya menunjuk titik sejauh ini di jalannya, supaya tidak menembus tikungan. */
 	private static final int AHEAD = 20;
 	private static final float ZOOM = 0.42f;
@@ -67,7 +67,8 @@ public final class DungeonMap {
 
 	/** Peta lantai tempat pemain berada, false kalau belum ada. */
 	static boolean isReady(LocalPlayer player) {
-		return map != null && player != null && HydraRun.isInside(player.level()) && Math.abs(player.getX() - map.centerX()) < map.size() / 2.0 + 64;
+		return map != null && player != null && player.level().dimension() == (map.cave() ? Prologue.DIMENSION : HydraFloors.DIMENSION)
+				&& Math.abs(player.getX() - map.centerX()) < map.size() / 2.0 + (map.cave() ? 0 : 64);
 	}
 
 	static MapPayload map() {
@@ -149,8 +150,13 @@ public final class DungeonMap {
 		return Math.hypot(at.getX() - x, at.getZ() - z);
 	}
 
+	/** Lebar di kanan atas yang dipakai peta kecil, supaya ikon efek bergeser. */
+	public static int rightSide() {
+		return isReady(Minecraft.getInstance().player) && map.cave() ? WIDTH + 5 : 0;
+	}
+
 	static Component goal() {
-		return Component.translatable(map.boss() && !isWithBoss() ? "mineadd.map.boss" : "mineadd.map.exit");
+		return Component.translatable(map.boss() && !isWithBoss() ? "mineadd.map.boss" : map.goalName());
 	}
 
 	public static void render(GuiGraphics g, float partial) {
@@ -158,26 +164,29 @@ public final class DungeonMap {
 		if (!isReady(mc.player) || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof MapScreen) {
 			return;
 		}
-		int x = 5, y = 5;
-		g.blitSprite(PANEL, x, y, SIZE + EDGE * 2, SIZE + EDGE * 2);
+		// Di gua, sudut kiri sudah dipakai daftar rombongan
+		int x = map.cave() ? g.guiWidth() - WIDTH - 5 : 5, y = map.cave() ? DungeonHud.objectiveBottom() + 2 : 5;
+		g.blitSprite(PANEL, x, y, WIDTH, WIDTH);
 		double px = Mth.lerp(partial, mc.player.xo, mc.player.getX()), pz = Mth.lerp(partial, mc.player.zo, mc.player.getZ());
 		draw(g, x + EDGE, y + EDGE, SIZE, SIZE, px, pz, ZOOM, partial);
 
 		if (isWithBoss() && map.floor() == HydraFloors.LAIR) {
 			return;
 		}
-		int row = y + SIZE + EDGE * 2 + 2;
+		int row = y + WIDTH + 2;
+		Font font = mc.font;
+		Component far = Component.translatable("mineadd.map.far", length);
+		int left = Math.min(x + 24, g.guiWidth() - 7 - Math.max(font.width(Fonts.name(goal())), font.width(far)));
 		if (!path.isEmpty()) {
 			Vec3 to = path.get(Math.min(path.size() - 1, Math.max(1, AHEAD / grid.cell)));
 			if (length < AHEAD) {
 				to = Vec3.atCenterOf(map.goal());
 			}
 			float turn = (float) Math.toDegrees(Math.atan2(-(to.x - px), to.z - pz)) - mc.player.getViewYRot(partial);
-			icon(g, POINTER, x + 11, row + 10, 18, turn);
+			icon(g, POINTER, left - 13, row + 10, 18, turn);
 		}
-		Font font = mc.font;
-		Fonts.outlined(g, font, Fonts.name(goal()), x + 24, row + 9, GOLD);
-		g.drawString(font, Component.translatable("mineadd.map.far", length), x + 24, row + 12, TEXT, true);
+		Fonts.outlined(g, font, Fonts.name(goal()), left, row + 9, GOLD);
+		g.drawString(font, far, left, row + 12, TEXT, true);
 	}
 
 	/** Petanya, jalan, dan semua tanda. centerX dan centerZ = titik dunia di tengah kotak, zoom = piksel layar tiap blok. */
@@ -204,7 +213,8 @@ public final class DungeonMap {
 		map.gates().forEach(p -> mark(g, BOSS, p, midX, midY, centerX, centerZ, zoom));
 		for (Player p : mc.level.players()) {
 			boolean self = p == mc.player;
-			if (self || !p.isSpectator() && !p.isInvisible()) {
+			boolean here = !map.cave() || Math.abs(p.getY() - mc.player.getY()) < 60; // lantainya bertumpuk
+			if (self || here && !p.isSpectator() && !p.isInvisible()) {
 				icon(g, self ? PLAYER : MATE, midX + (float) (Mth.lerp(partial, p.xo, p.getX()) - centerX) * zoom, midY + (float) (Mth.lerp(partial, p.zo, p.getZ()) - centerZ) * zoom, 9, p.getViewYRot(partial) + 180);
 			}
 		}

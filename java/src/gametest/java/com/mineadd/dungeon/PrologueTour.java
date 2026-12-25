@@ -150,9 +150,6 @@ public class PrologueTour implements ClientModInitializer {
 					});
 				}
 				if (age % (stage == Descent.Stage.FLEE ? 70 : 90) == 5) {
-					if (shots % 3 == 1 && stage == Descent.Stage.FLEE) {
-						mc.player.setYRot(mc.player.getYRot() + 180); // menoleh sekejap
-					}
 					shot(mc, stage.name().toLowerCase());
 				}
 				if (stage == Descent.Stage.BLACK) {
