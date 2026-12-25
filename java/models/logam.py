@@ -63,6 +63,9 @@ def ore_tile(metal):
 	return t
 
 
+LOW = ("glacium", "solarite", "viridium")
+
+
 def ores():
 	for metal in METALS:
 		save(f"{metal}_overlay", ore_tile(metal))
@@ -73,10 +76,11 @@ def ores():
 		block(ore, {"parent": "minecraft:block/block", "textures": {"side": side, "top": top, "ore": tex(f"{metal_of(ore)}_overlay"), "particle": side}, "elements": [cube("side"), cube("ore")]})
 		metal = metal_of(ore)
 		silk = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
+		# Fortune hanya berlaku untuk tiga logam rendah, supaya empat yang terkuat tetap langka.
+		fortune = [{"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"}] if metal in LOW else []
 		write(DATA / f"mineadd/loot_table/blocks/{ore}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:alternatives", "children": [
 			{"type": "minecraft:item", "name": f"mineadd:{ore}", "conditions": [silk]},
-			{"type": "minecraft:item", "name": f"mineadd:raw_{metal}", "functions": [{"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
-				{"function": "minecraft:explosion_decay"}]}]}]}]})
+			{"type": "minecraft:item", "name": f"mineadd:raw_{metal}", "functions": [*fortune, {"function": "minecraft:explosion_decay"}]}]}]}]})
 
 
 # ---- Tungku Lebur ----
@@ -240,12 +244,12 @@ def recipes():
 STONE, DEEP = {"predicate_type": "minecraft:tag_match", "tag": "minecraft:stone_ore_replaceables"}, {"predicate_type": "minecraft:tag_match", "tag": "minecraft:deepslate_ore_replaceables"}
 only = lambda name: {"predicate_type": "minecraft:block_match", "block": f"minecraft:{name}"}
 WORLD = {
-	"glacium": (["frozen_peaks", "jagged_peaks", "snowy_slopes"], [(STONE, "glacium_ore")], 5, 7, 80, 220),
-	"solarite": (["desert", "badlands", "eroded_badlands", "wooded_badlands"], [(STONE, "solarite_ore"), (DEEP, "deepslate_solarite_ore")], 5, 3, -40, 50),
-	"viridium": (["lush_caves"], [(STONE, "viridium_ore"), (DEEP, "deepslate_viridium_ore")], 5, 10, -50, 90),
-	"abyssite": (["deep_dark"], [(DEEP, "abyssite_ore")], 5, 8, -62, -8),
-	"infernite": (["basalt_deltas"], [(only("basalt"), "infernite_ore"), (only("blackstone"), "blackstone_infernite_ore")], 4, 7, 8, 118),
-	"astralite": (["end_highlands", "end_midlands"], [(only("end_stone"), "astralite_ore")], 4, 5, 10, 75),
+	"glacium": (["frozen_peaks", "jagged_peaks", "snowy_slopes"], [(STONE, "glacium_ore")], 5, 3, 80, 220),
+	"solarite": (["desert", "badlands", "eroded_badlands", "wooded_badlands"], [(STONE, "solarite_ore"), (DEEP, "deepslate_solarite_ore")], 5, 1, -40, 50),
+	"viridium": (["lush_caves"], [(STONE, "viridium_ore"), (DEEP, "deepslate_viridium_ore")], 5, 3, -50, 90),
+	"abyssite": (["deep_dark"], [(DEEP, "abyssite_ore")], 5, 3, -62, -8),
+	"infernite": (["basalt_deltas"], [(only("basalt"), "infernite_ore"), (only("blackstone"), "blackstone_infernite_ore")], 4, 3, 8, 118),
+	"astralite": (["end_highlands", "end_midlands"], [(only("end_stone"), "astralite_ore")], 4, 2, 10, 75),
 }
 
 
@@ -264,9 +268,8 @@ def tags():
 	tag("item/ores", ORES)
 	tag("item/raw_materials", [f"raw_{m}" for m in METALS])
 	tag("item/ingots", [f"{m}_ingot" for m in METALS])
-	low = ("glacium", "solarite", "viridium")
-	tag("block/needs_iron_tool", [o for o in ORES if metal_of(o) in low], "minecraft")
-	tag("block/needs_diamond_tool", [o for o in ORES if metal_of(o) not in low], "minecraft")
+	tag("block/needs_iron_tool", [o for o in ORES if metal_of(o) in LOW], "minecraft")
+	tag("block/needs_diamond_tool", [o for o in ORES if metal_of(o) not in LOW], "minecraft")
 	tag("block/dungeon_mineable", ["mythril_ore"], "mineadd")
 
 

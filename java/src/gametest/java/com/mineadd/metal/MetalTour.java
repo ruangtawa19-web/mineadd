@@ -88,7 +88,9 @@ public class MetalTour implements ClientModInitializer {
 		for (Metal metal : Metal.values()) {
 			if (metal != Metal.MYTHRIL) {
 				add(100, () -> server(mc, p -> find(p, metal)));
-				add(1, () -> shot(mc, "bijih-" + metal.id));
+				add(1, () -> mc.options.hideGui = true);
+				add(2, () -> shot(mc, "bijih-" + metal.id));
+				add(1, () -> mc.options.hideGui = false);
 			}
 		}
 		// Ruang pamer: tungku padam dan menyala, semua blok bijih, lalu layarnya
