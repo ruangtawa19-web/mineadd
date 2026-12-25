@@ -7,6 +7,7 @@ import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.net.ModPayloads;
+import com.mineadd.realm.SealedRealms;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
@@ -41,6 +42,7 @@ public final class Mineadd implements ModInitializer {
 		DungeonEvents.register();
 		HydraRun.register();
 		DungeonDrops.register();
+		SealedRealms.register();
 		SkillCast.register();
 		StudioContent.register();
 	}

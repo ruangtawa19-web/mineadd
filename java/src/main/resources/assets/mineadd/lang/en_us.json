@@ -600,5 +600,9 @@
 	"mineadd.hydra.burned": "That head will not grow back",
 	"mineadd.hydra.regrown": "A head has grown back",
 	"mineadd.hydra.topple": "Its leg gave way! Strike the heads now!",
-	"entity.mineadd.hydra_part": "Hydra"
+	"entity.mineadd.hydra_part": "Hydra",
+	"mineadd.sealed.portal": "The Nether and the End are sealed. This portal is dead.",
+	"mineadd.sealed.home": "The Nether and the End are sealed, so you were sent home. Your things there are still saved.",
+	"gamerule.mineaddNetherEnd": "Open the Nether and the End",
+	"gamerule.mineaddNetherEnd.description": "When off, nobody can enter the Nether or the End, and players there are sent home. Their contents stay saved."
 }

@@ -32,6 +32,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 /**
  * World pemain harus tetap utuh sesudah mod di-update. NAIK=buat (dijalankan dengan versi lama) menaruh semua blok dan item
  * Mineadd lalu menyimpan selagi pemain di dalam dungeon; NAIK=buka (versi baru) membuka world yang sama dan mencocokkannya.
+ * NAIK_DI=the_nether atau the_end: pemainnya disimpan di dimensi itu, dan versi baru harus memulangkannya tanpa mengubah isi dimensinya.
  * Aktif hanya dengan -Dmineadd.autopilot=tinggi dan NAIK terisi. Dijalankan models/alat/naik.sh; berkas ini harus tetap bisa
  * dikompilasi oleh versi lama, jadi jangan memakai kelas yang baru.
  */
@@ -39,7 +40,10 @@ public class WorldUpgrade implements ClientModInitializer {
 	private static final String WORLD = "naik";
 	private static final Path LIST = Path.of("naik.txt");
 	private static final int FLOOR = 100;
+	/** Jauh dari titik 0, 0, karena di End Minecraft membangun portal keluarnya di sana dan menimpa blok lain. */
+	private static final BlockPos MARK = new BlockPos(42, FLOOR + 1, 42);
 	private final boolean create = "buat".equals(System.getenv("NAIK"));
+	private final String away = System.getenv("NAIK_DI");
 	private int step, wait = 40, total;
 	private volatile String failure;
 	private volatile boolean done;
@@ -87,10 +91,37 @@ public class WorldUpgrade implements ClientModInitializer {
 					next(60);
 				}
 				case 2 -> {
-					server(mc, p -> Prologue.get(p.server).toggle(p));
+					server(mc, p -> {
+						if (away == null) {
+							Prologue.get(p.server).toggle(p);
+							return;
+						}
+						ServerLevel level = away(p);
+						for (BlockPos at : BlockPos.betweenClosed(38, FLOOR, 38, 42, FLOOR + 3, 42)) {
+							level.setBlockAndUpdate(at, at.getY() == FLOOR ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.AIR.defaultBlockState());
+						}
+						level.setBlockAndUpdate(MARK, Blocks.GOLD_BLOCK.defaultBlockState());
+						p.teleportTo(level, 40.5, FLOOR + 1, 40.5, 0, 0);
+					});
 					next(260);
 				}
-				default -> finish(mc, mc.player.level().dimension() == Prologue.DIMENSION ? null : "tidak masuk dungeon");
+				default -> finish(mc, away != null ? mc.player.level().dimension().location().getPath().equals(away) ? null : "tidak masuk " + away : mc.player.level().dimension() == Prologue.DIMENSION ? null : "tidak masuk dungeon");
+			}
+			return;
+		}
+		if (away != null) {
+			if (step == 1) {
+				shot(mc, "pulang-dari-" + away);
+				server(mc, p -> {
+					boolean kept = away(p).getBlockState(MARK).is(Blocks.GOLD_BLOCK);
+					Mineadd.LOG.info("[naik] disimpan di {}, sekarang di {} {}, nyawa {}, isi dimensi utuh {}", away, p.serverLevel().dimension().location(), p.blockPosition().toShortString(), p.getHealth(), kept);
+					if (p.serverLevel() != p.server.overworld() || p.isInWall() || !p.isAlive() || !kept || p.getInventory().isEmpty()) {
+						failure = "tidak pulang dengan selamat dari " + away;
+					}
+				});
+				next(40);
+			} else {
+				finish(mc, null);
 			}
 			return;
 		}
@@ -133,6 +164,10 @@ public class WorldUpgrade implements ClientModInitializer {
 			}
 			default -> finish(mc, done ? null : "isi world belum dicocokkan");
 		}
+	}
+
+	private ServerLevel away(ServerPlayer p) {
+		return p.server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION, net.minecraft.resources.ResourceLocation.withDefaultNamespace(away)));
 	}
 
 	private static BlockPos spot(int i) {

@@ -600,5 +600,9 @@
 	"mineadd.hydra.burned": "Kepala itu tidak akan tumbuh lagi",
 	"mineadd.hydra.regrown": "Satu kepala tumbuh kembali",
 	"mineadd.hydra.topple": "Kakinya patah! Serang kepalanya sekarang!",
-	"entity.mineadd.hydra_part": "Hydra"
+	"entity.mineadd.hydra_part": "Hydra",
+	"mineadd.sealed.portal": "Nether dan End sudah ditutup. Portal ini mati.",
+	"mineadd.sealed.home": "Nether dan End sudah ditutup, jadi kamu dipulangkan. Barangmu di sana masih tersimpan.",
+	"gamerule.mineaddNetherEnd": "Buka Nether dan End",
+	"gamerule.mineaddNetherEnd.description": "Kalau mati, tidak ada yang bisa masuk Nether dan End, dan pemain di sana dipulangkan. Isinya tetap tersimpan."
 }
