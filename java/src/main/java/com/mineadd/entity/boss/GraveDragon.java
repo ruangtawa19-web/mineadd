@@ -5,10 +5,6 @@ import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -40,13 +36,8 @@ public class GraveDragon extends HydraBoss {
 	private static final double GRAVE_SPEED = 0.55, GRAVE_REACH = 20, GRAVE_GAP = 0.42;
 	private static final float STUCK_WEAKNESS = 1.6f;
 
-	/** Tempat yang akan meledak pada tick itu. */
-	private record Burst(Vec3 at, int tick, double radius, double factor) {}
-
 	private final BlockState bone = Blocks.BONE_BLOCK.defaultBlockState(), rock = ModBlocks.HYDRA_ROCK.defaultBlockState();
 	private final Skill crash;
-	private final List<Burst> bursts = new ArrayList<>();
-	private final Set<LivingEntity> struck = new HashSet<>();
 	private final double[] gaps = new double[2];
 	private Vec3 spot = Vec3.ZERO;
 
@@ -77,7 +68,6 @@ public class GraveDragon extends HydraBoss {
 	/** Api kubur merambat dari dekat ke jauh; jejaknya meledak sesaat kemudian. */
 	private void breath(ServerLevel server, int tick) {
 		if (tick == 8) {
-			clear();
 			spot = forward();
 			SkillFxEntity.spawn(server, SkillFxEntity.Kind.BEAM, position().add(0, 0.15, 0), spot, SIGN, 0.2f, (float) BREATH_FAR, BREATHE - 8);
 			playSound(SoundEvents.WARDEN_SONIC_CHARGE, 3, 0.4f);
@@ -93,16 +83,14 @@ public class GraveDragon extends HydraBoss {
 				Fx.sound(server, at, SoundEvents.BLAZE_SHOOT, 1.6f, 0.5f);
 			}
 			if (tick % 3 == 0) {
-				plant(server, at, tick, tick + FESTER, 2, 0.9);
+				plant(server, at, FESTER, 2, 0.9, SIGN, burst -> rib(server, burst));
 			}
 			for (LivingEntity e : victims(at, 1.6)) {
-				if (!struck.contains(e) && harm(e, 1.4)) {
-					struck.add(e);
+				if (harmOnce(e, 1.4)) {
 					e.igniteForSeconds(4);
 				}
 			}
 		}
-		burst(server, tick);
 	}
 
 	/** Terbang sampai hilang dari pandangan, lalu jatuh di tempat yang ditandai. */
@@ -113,9 +101,7 @@ public class GraveDragon extends HydraBoss {
 			playSound(SoundEvents.ENDER_DRAGON_FLAP, 4, 0.5f);
 		} else if (tick == MARK) {
 			spot = targetSpot(10);
-			if (level().noCollision(this, getBoundingBox().move(spot.subtract(position())).deflate(0.6))) {
-				setPos(spot);
-			}
+			relocate(spot);
 			spot = position();
 			warn(server, spot, CRASH_RADIUS, CRASH - MARK, SIGN);
 			playSound(SoundEvents.ENDER_DRAGON_GROWL, 4, 0.6f);
@@ -149,7 +135,6 @@ public class GraveDragon extends HydraBoss {
 	/** Tiga bilah angin; celah di antaranya cukup untuk satu orang. */
 	private void gust(ServerLevel server, int tick) {
 		if (tick == 8) {
-			clear();
 			spot = forward();
 			for (int i = -1; i <= 1; i++) {
 				SkillFxEntity.spawn(server, SkillFxEntity.Kind.BEAM, position().add(0, 0.15, 0), blade(i), SIGN, 0.2f, (float) GUST_LENGTH, GUST - 8);
@@ -168,7 +153,7 @@ public class GraveDragon extends HydraBoss {
 					Fx.debris(server, position().add(way.scale(d)), 10, 0.8);
 				}
 				for (LivingEntity e : along(position(), way, GUST_LENGTH, GUST_WIDTH)) {
-					if (struck.add(e) && harm(e, 1.5)) {
+					if (harmOnce(e, 1.5)) {
 						push(e, position(), 2.4);
 					}
 				}
@@ -182,28 +167,23 @@ public class GraveDragon extends HydraBoss {
 
 	/** Tulang berjatuhan di sekeliling sasaran, dan setiap beberapa saat satu lagi tepat di atasnya. */
 	private void rain(ServerLevel server, int tick) {
-		if (tick == 8) {
-			clear();
-		}
 		if (tick >= RAIN && tick < RAIN_END) {
 			if ((tick - RAIN) % 12 == 0) {
-				plant(server, targetSpot(8), tick, tick + FALL, 2.6, 0.6);
+				plant(server, targetSpot(8), FALL, 2.6, 0.6, SIGN, at -> rib(server, at));
 			}
 			if (tick % 3 == 0) {
 				double a = random.nextDouble() * Math.PI * 2, d = 4 + random.nextDouble() * 9;
-				plant(server, targetSpot(8).add(Math.cos(a) * d, 0, Math.sin(a) * d), tick, tick + FALL, 2, 0.6);
+				plant(server, targetSpot(8).add(Math.cos(a) * d, 0, Math.sin(a) * d), FALL, 2, 0.6, SIGN, at -> rib(server, at));
 			}
 			if (tick % 10 == 0) {
 				playSound(SoundEvents.WITHER_SKELETON_AMBIENT, 3, 0.4f);
 			}
 		}
-		burst(server, tick);
 	}
 
 	/** Dua gelombang rusuk merambat keluar. Tiap gelombang punya satu celah; sisanya harus dilompati. */
 	private void graves(ServerLevel server, int tick) {
 		if (tick == 8) {
-			clear();
 			warn(server, position(), 6, POUND - 8, SIGN);
 			Vec3 way = targetSpot(8).subtract(position());
 			double toward = Math.atan2(way.z, way.x);
@@ -236,7 +216,7 @@ public class GraveDragon extends HydraBoss {
 			}
 			for (LivingEntity e : victims(position(), r + 1)) {
 				Vec3 to = e.position().subtract(position());
-				if (Math.abs(to.horizontalDistance() - r) < 0.9 && e.getY() < getY() + 0.8 && away(Math.atan2(to.z, to.x), gaps[wave]) > GRAVE_GAP && struck.add(e) && harm(e, 1.3)) {
+				if (Math.abs(to.horizontalDistance() - r) < 0.9 && e.getY() < getY() + 0.8 && away(Math.atan2(to.z, to.x), gaps[wave]) > GRAVE_GAP && harmOnce(e, 1.3)) {
 					push(e, position(), 0.8);
 				}
 			}
@@ -247,28 +227,13 @@ public class GraveDragon extends HydraBoss {
 		return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 	}
 
-	private void plant(ServerLevel server, Vec3 at, int now, int tick, double radius, double factor) {
-		bursts.add(new Burst(at, tick, radius, factor));
-		warn(server, at, radius, tick - now, SIGN);
-	}
-
-	private void burst(ServerLevel server, int tick) {
-		for (Burst b : bursts) {
-			if (b.tick == tick) {
-				blast(server, b.at, b.radius, b.factor, 0.3);
-				SkillFxEntity.thorn(server, bone, b.at, 0.7f, 3 + random.nextFloat() * 1.5f, 14);
-				Fx.burst(server, b.at.add(0, 0.5, 0), ModParticles.EMBER, 14, 0.8, 0.1);
-			}
-		}
-	}
-
-	private void clear() {
-		bursts.clear();
-		struck.clear();
+	private void rib(ServerLevel server, Vec3 at) {
+		SkillFxEntity.thorn(server, bone, at, 0.7f, 3 + random.nextFloat() * 1.5f, 14);
+		Fx.burst(server, at.add(0, 0.5, 0), ModParticles.EMBER, 14, 0.8, 0.1);
 	}
 
 	private boolean aloft() {
-		return skill() == crash && actTick() >= ALOFT && actTick() < CRASH;
+		return during(crash, ALOFT, CRASH);
 	}
 
 	@Override
@@ -279,7 +244,7 @@ public class GraveDragon extends HydraBoss {
 	/** Sesudah jatuh, tulangnya butuh waktu untuk menyatu lagi. */
 	@Override
 	protected float weakness() {
-		return skill() == crash && actTick() > CRASH && actTick() < STUCK_END ? STUCK_WEAKNESS : super.weakness();
+		return during(crash, CRASH + 1, STUCK_END) ? STUCK_WEAKNESS : super.weakness();
 	}
 
 	@Override

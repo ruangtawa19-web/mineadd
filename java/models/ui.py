@@ -276,6 +276,10 @@ HYDRA_BOSSES = {"root_warden": (hexes("0f1c28 26384a 38536c 456480 7f9fb8 bcd6e6
 	"hydra_head": (hexes("0b1512 173d34 2c6a55 56a07c c9b678 f0e4b0"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff")),
 	"abyss_kraken": (hexes("0d070c 2c0f1a 571f2e 8a3a42 c9a08e fffbea"), hexes("08303c 0f6478 1390b4 2cc0e0 46dcf4 d6fdff")),
 	"grave_dragon": (hexes("0c0709 3a1418 5c5042 a3947a ded2b4 fbf6e6"), hexes("3a0608 78100f a80f14 e02818 ff3420 ffb48c")),
+	"maw_worm": (hexes("0f0806 2e1f16 6b4a30 a87c4c c4957a fffbe8"), hexes("3a1e08 8a4e10 c85a08 e8881a ffab1e fff0a0")),
+	"rime_ravener": (hexes("080b12 1d2430 3c4858 7c8b9e b5afa0 ece6d6"), hexes("082848 0c5088 0a78d8 1ca0f0 28c4ff b8f6ff")),
+	"storm_eye": (hexes("07070f 1e2440 453257 7382b4 c08f2c fffaf0"), hexes("4a2c00 8a5400 c88000 f0a800 ffe440 fffcc8")),
+	"pyre_centipede": (hexes("0a0605 1c1514 40322e 7a2012 b59c82 fff4dc"), hexes("4a1004 90200c e03c08 f86010 ff8418 ffe070")),
 	"hydra": (hexes("08070d 1b1826 332d44 575070 8076a4 c6a2ff"), hexes("240a60 3c1498 5a1fd0 6c30ec 7c3cff c6a2ff"))}
 
 

@@ -2,6 +2,7 @@ package com.mineadd.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.mineadd.combat.Crits;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Streak;
 import com.mineadd.net.DamagePayload;
@@ -23,13 +24,15 @@ abstract class LivingEntityMixin {
 		if (streak != null && last != null && last.getEntity() != source.getEntity()) {
 			self.invulnerableTime = 0; // kebal sesaat dari pukulan pendamping tidak boleh menelan pukulan pemain
 		}
-		boolean hurt = original.call(source, streak == null ? amount : Levels.boost(self, source, amount) * streak.bonus());
+		Crits.Crit crit = Crits.of(self, source);
+		float dealt = amount * crit.factor();
+		boolean hurt = original.call(source, streak == null ? dealt : Levels.boost(self, source, dealt) * streak.bonus());
 		float lost = before - self.getHealth() - self.getAbsorptionAmount();
 		if (self.level().isClientSide) {
 			return hurt;
 		}
 		if (lost > 0.01f) {
-			DamagePayload.send(self, source.getEntity(), lost);
+			DamagePayload.send(self, source.getEntity(), lost, crit.reason());
 			if (streak != null) {
 				streak.landed((ServerPlayer) source.getEntity());
 			} else if (self instanceof ServerPlayer player) {

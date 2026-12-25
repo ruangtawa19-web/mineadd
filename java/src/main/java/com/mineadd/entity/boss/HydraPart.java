@@ -1,5 +1,6 @@
 package com.mineadd.entity.boss;
 
+import com.mineadd.combat.Crits;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -56,6 +57,11 @@ public class HydraPart extends Monster {
 		return index;
 	}
 
+	/** Kepala yang terkulai saat Hydra roboh. */
+	public boolean isOpen() {
+		return kind == Kind.HEAD && owner != null && owner.isToppled() && owner.canWound(this);
+	}
+
 	public Hydra owner() {
 		return owner;
 	}
@@ -86,7 +92,7 @@ public class HydraPart extends Monster {
 			return false;
 		}
 		// Api membakar luka kepala yang putus jauh lebih cepat
-		boolean hit = super.hurt(source, kind == Kind.HEART && source.is(DamageTypeTags.IS_FIRE) ? amount * Hydra.FIRE_ON_HEART : amount);
+		boolean hit = super.hurt(source, kind == Kind.HEART && Crits.isFire(source) ? amount * Hydra.FIRE_ON_HEART : amount);
 		if (hit && !isRemoved()) {
 			owner.wounded(source.getEntity());
 		}

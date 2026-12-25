@@ -3,6 +3,17 @@
 		"#minecraft:arthropod",
 		"minecraft:creeper",
 		"mineadd:root_zombie",
-		"mineadd:spore_creeper"
+		"mineadd:spore_creeper",
+		"mineadd:moss_spider",
+		"mineadd:killer_ant",
+		"mineadd:orc",
+		"mineadd:horn_rabbit",
+		"mineadd:snow_ape",
+		"mineadd:root_warden",
+		"mineadd:spider_queen",
+		"mineadd:spore_queen",
+		"mineadd:frost_knight",
+		"mineadd:hydra_part",
+		"mineadd:rime_ravener"
 	]
 }

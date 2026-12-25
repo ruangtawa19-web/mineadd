@@ -60,6 +60,11 @@ public final class Showcase {
 
 	/** caster dan target boleh null untuk adegan tanpa ultimate. */
 	public static boolean start(ServerLevel level, Vec3 center, Script script, LivingEntity caster, LivingEntity target) {
+		return start(level, center, RANGE, script, caster, target);
+	}
+
+	/** range = sejauh ini dari center pemain ikut menonton. */
+	public static boolean start(ServerLevel level, Vec3 center, double range, Script script, LivingEntity caster, LivingEntity target) {
 		if (isRunning(level)) {
 			return false;
 		}
@@ -70,7 +75,7 @@ public final class Showcase {
 			target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, length, 255, false, false));
 		}
 		for (ServerPlayer p : level.players()) {
-			if (p.distanceToSqr(center) > RANGE * RANGE) {
+			if (p.distanceToSqr(center) > range * range) {
 				continue;
 			}
 			// Dari kamera atas pemain sulit menghindar, jadi selama adegan tidak bisa terluka.
