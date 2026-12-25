@@ -56,7 +56,16 @@ public final class Spells {
 			case COMET -> comet(level, player);
 			default -> throw new IllegalArgumentException(skill.name());
 		}
-		Fx.sound(level, player.position(), ModSounds.CAST, 0.9f, 1);
+		Fx.cast(level, BeginnerWandItem.tip(player), switch (skill) {
+			case METEOR -> Element.FIRE;
+			case ICE -> Element.FROST;
+			case MEND -> Element.HOLY;
+			case STORM -> Element.STORM;
+			case VOID -> Element.SHADOW;
+			case GALE -> Element.WIND;
+			case QUAKE -> Element.STONE;
+			default -> Element.ARCANE;
+		});
 		HitPayload.send(player, HitPayload.SKILL);
 		return true;
 	}
@@ -100,7 +109,7 @@ public final class Spells {
 				Vec3 at = floor(level, player, want);
 				Fx.burst(level, at.add(0, 0.5, 0), ModParticles.SHARD, 5, 0.4, 0.05);
 				Fx.burst(level, at.add(0, 0.8, 0), ModParticles.FLAKE, 4, 0.7, 0.02);
-				Fx.sound(level, at, ModSounds.hit(Element.FROST), 0.6f, 0.9f + step * 0.06f);
+				Fx.sound(level, at, ModSounds.SPIKE, 0.8f, 0.9f + step * 0.06f);
 				for (LivingEntity e : enemies(level, at.add(0, 1, 0), 1.9)) {
 					if (done.add(e)) {
 						hurt(level, player, e, Balance.ICE_DAMAGE);
@@ -158,6 +167,9 @@ public final class Spells {
 				Fx.hit(level, e.getBoundingBox().getCenter(), Element.STORM, 1.7);
 				Fx.shock(level, at, Element.STORM, 2.4);
 				Fx.burst(level, at.add(0, 0.3, 0), ModParticles.SPARK, 14, 0.4, 0.35);
+				if (e == targets.getFirst() || e == targets.getLast()) {
+					Fx.sound(level, at, ModSounds.blast(Element.STORM), 0.9f, e == targets.getLast() ? 0.95f : 1.15f);
+				}
 				Fx.shake(level, at, 14, 0.25f, 6);
 				hurt(level, player, e, Balance.STORM_DAMAGE);
 			});
@@ -255,7 +267,7 @@ public final class Spells {
 				}
 				Fx.shock(level, at, Element.STONE, radius + 1);
 				Fx.debris(level, at, 14 + ring * 10, radius * 0.6);
-				Fx.sound(level, at, ModSounds.hit(Element.STONE), 1.2f, 1.1f - ring * 0.15f);
+				Fx.sound(level, at, ring == 2 ? ModSounds.blast(Element.STONE) : ModSounds.hit(Element.STONE), 1, 1.1f - ring * 0.08f);
 				Fx.shake(level, at, 16, 0.25f + ring * 0.1f, 7);
 				for (LivingEntity e : enemies(level, at.add(0, 0.5, 0), radius + 1)) {
 					if (done.add(e)) {

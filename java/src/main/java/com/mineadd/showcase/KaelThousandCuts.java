@@ -62,7 +62,7 @@ public final class KaelThousandCuts {
 				Fx.cut(level, body, Element.WIND, 2.2 + i * 0.3, i * 60);
 			}
 			Fx.shock(level, stage.ground, Element.WIND, Balance.CUT_RADIUS);
-			Fx.sound(level, body, SoundEvents.TRIDENT_THUNDER.value(), 2, 1.4f);
+			Fx.sound(level, body, ModSounds.blast(Element.STEEL), 2, 1.4f);
 			Fx.shake(level, body, 48, 0.7f, 18);
 			stage.hit(stage.ground, Balance.CUT_RADIUS, Balance.CUT_COUNT * Balance.CUT_DAMAGE);
 		});

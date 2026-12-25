@@ -1,6 +1,7 @@
 package com.mineadd.magic.craft;
 
 import com.mineadd.Mineadd;
+import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Vitals;
 import com.mineadd.magic.Weapon;
 import com.mineadd.net.HitPayload;
@@ -111,7 +112,7 @@ public final class CraftBook {
 		}
 		ready(player)[shape.ordinal()] = player.server.overworld().getGameTime() + formula.cooldown();
 		if (shape.spell) {
-			Fx.sound(player.serverLevel(), player.position(), ModSounds.CAST, 0.9f, 1);
+			Fx.cast(player.serverLevel(), BeginnerWandItem.tip(player), formula.element());
 		}
 		CraftCast.start(player, formula);
 		MovePayload.send(player, shape.move);

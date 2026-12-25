@@ -63,6 +63,7 @@ public final class Skills {
 			return false;
 		}
 		Vec3 from = BeginnerWandItem.tip(player);
+		Fx.cast(level, from, Element.ARCANE);
 		List<LivingEntity> done = new ArrayList<>();
 		for (float damage : Balance.CHAIN_DAMAGE) {
 			Vec3 to = target.getBoundingBox().getCenter();
@@ -71,7 +72,12 @@ public final class Skills {
 			}
 			Fx.hit(level, to, Element.ARCANE, 1.3);
 			Fx.burst(level, to, ModParticles.RUNE, 6, 0.4, 0.1);
-			Fx.sound(level, to, ModSounds.hit(Element.ARCANE), 0.8f, 1 + done.size() * 0.12f);
+			if (!done.isEmpty()) {
+				// Lompatan berikutnya berbunyi menyusul dan makin tinggi; bunyi yang pertama sudah dari Fx.hit
+				Vec3 at = to;
+				float pitch = 1 + done.size() * 0.12f;
+				Later.run(level, done.size() * 2, () -> Fx.sound(level, at, ModSounds.hit(Element.ARCANE), 0.9f, pitch));
+			}
 			target.invulnerableTime = 0;
 			target.hurt(level.damageSources().indirectMagic(player, player), damage);
 			done.add(target);
@@ -98,8 +104,9 @@ public final class Skills {
 			Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
 			Fx.arc(level, at.add(0, 0.6, 0), at.add(out.scale(Balance.NOVA_RADIUS)).add(0, 0.3, 0), new Vec3(0, 1.3, 0));
 		}
-		Fx.sound(level, at, ModSounds.hit(Element.ARCANE), 1.2f, 0.8f);
-		Fx.boom(level, at, 0.8f);
+		Fx.hit(level, at.add(0, 0.4, 0), Element.ARCANE, 1.2);
+		Fx.sound(level, at, ModSounds.blast(Element.ARCANE), 1, 1);
+		Fx.boom(level, at, 0.4f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(Balance.NOVA_RADIUS), BeginnerWandItem::canHurt)) {
 			if (e.distanceTo(player) <= Balance.NOVA_RADIUS + e.getBbWidth() / 2) {
 				e.invulnerableTime = 0;
@@ -167,7 +174,7 @@ public final class Skills {
 		Fx.burst(level, from.add(waist), ModParticles.ARCANE, 18, 0.35, 0.05);
 		Fx.burst(level, to.add(waist), ModParticles.RUNE, 8, 0.4, 0.1);
 		Fx.arc(level, from.add(waist), to.add(waist), Vec3.ZERO);
-		Fx.sound(level, to, ModSounds.DODGE, 0.9f, 1.5f);
+		Fx.sound(level, to, ModSounds.BLINK, 0.9f, 1);
 		return true;
 	}
 

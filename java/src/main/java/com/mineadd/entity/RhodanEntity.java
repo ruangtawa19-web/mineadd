@@ -3,6 +3,7 @@ package com.mineadd.entity;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.RhodanRampage;
 import net.minecraft.resources.ResourceLocation;
@@ -56,7 +57,7 @@ public class RhodanEntity extends CompanionEntity {
 		Fx.hit(level, target.getBoundingBox().getCenter(), Element.RAGE, 1.2);
 		Fx.shock(level, position().add(front.scale(2)), Element.RAGE, 2);
 		Fx.debris(level, position().add(front.scale(2)), 14, 0.5);
-		Fx.sound(level, position(), SoundEvents.PLAYER_ATTACK_STRONG, 1.2f, 0.6f);
+		Fx.sound(level, position(), ModSounds.hit(Element.RAGE), 1.2f, 0.6f);
 		Fx.sound(level, at, SoundEvents.ANVIL_LAND, 0.3f, 0.7f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.4, 1, 3.4),
 				e -> e instanceof Enemy && e.isAlive())) {

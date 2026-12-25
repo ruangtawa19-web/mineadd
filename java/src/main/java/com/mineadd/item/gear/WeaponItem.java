@@ -3,12 +3,12 @@ package com.mineadd.item.gear;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -44,6 +44,7 @@ public class WeaponItem extends TieredItem {
 	@Override
 	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		if (attacker instanceof Player player && player.level() instanceof ServerLevel level) {
+			Fx.sound(level, target.getBoundingBox().getCenter(), ModSounds.CUT, 0.7f, 0.92f + level.getRandom().nextFloat() * 0.16f);
 			hit.land(level, target, player, stack);
 		}
 		return true;
@@ -89,7 +90,7 @@ public class WeaponItem extends TieredItem {
 			Fx.cut(level, at, Element.WIND, 1.3, 45);
 			Fx.cut(level, at, Element.WIND, 1.3, -45);
 			Fx.burst(level, at, ModParticles.SHARD, 8, 0.3, 0.15);
-			Fx.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1, 1.5f);
+			Fx.sound(level, at, ModSounds.hit(Element.STEEL), 0.9f, 1.25f);
 		} else {
 			Fx.cut(level, at, Element.WIND, 0.8, level.getRandom().nextInt(180));
 		}
@@ -116,7 +117,7 @@ public class WeaponItem extends TieredItem {
 			target.clearFire();
 			Fx.hit(level, at, Element.FIRE, 2);
 			Fx.burst(level, at, ModParticles.EMBER, 24, 0.5, 0.2);
-			Fx.sound(level, at, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1, 0.7f);
+			Fx.sound(level, at, ModSounds.blast(Element.FIRE), 0.9f, 1.1f);
 			Fx.shake(level, at, 8, 0.25f, 6);
 			return;
 		}

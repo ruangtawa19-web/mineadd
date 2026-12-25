@@ -2,10 +2,10 @@ package com.mineadd.entity;
 
 import com.mineadd.Balance;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.AriaStarfall;
 import com.mineadd.showcase.Fx;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -29,7 +29,7 @@ public class AriaEntity extends CompanionEntity {
 		Vec3 tip = position().add(front.scale(1.9)).add(-front.z * 0.3, 1.2, front.x * 0.3);
 		Fx.line(level, tip, target.getBoundingBox().getCenter());
 		Fx.hit(level, target.getBoundingBox().getCenter(), Element.ARCANE, 1.1);
-		Fx.sound(level, position(), SoundEvents.EVOKER_CAST_SPELL, 1, 1.4f);
+		Fx.sound(level, position(), ModSounds.cast(Element.ARCANE), 1, 1.4f);
 		target.hurt(damageSources().indirectMagic(this, this), Balance.ARIA_SKILL_DAMAGE);
 	}
 

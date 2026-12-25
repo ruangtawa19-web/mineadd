@@ -5,6 +5,7 @@ import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.List;
@@ -12,7 +13,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -120,8 +120,8 @@ public class StaffItem extends Item {
 				Fx.hit(level, at, Element.FROST, 1);
 			}
 		}
-		Fx.sound(level, tip, SoundEvents.PLAYER_HURT_FREEZE, 1, 1.2f);
-		Fx.sound(level, tip, SoundEvents.GLASS_BREAK, 0.6f, 1.6f);
+		Fx.cast(level, tip, Element.FROST);
+		Fx.sound(level, tip, ModSounds.SPIKE, 0.9f, 1.1f);
 		return true;
 	}
 
@@ -135,8 +135,7 @@ public class StaffItem extends Item {
 		}
 		Fx.hit(level, at, Element.FIRE, 2.4);
 		Fx.burst(level, at, ModParticles.CINDER, 26, 0.6, 0.22);
-		Fx.sound(level, player.position(), SoundEvents.BLAZE_SHOOT, 0.8f, 0.9f);
-		Fx.sound(level, at, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.1f, 0.7f);
+		Fx.cast(level, BeginnerWandItem.tip(player), Element.FIRE);
 		Fx.shake(level, at, 9, 0.25f, 7);
 		return true;
 	}
@@ -161,7 +160,7 @@ public class StaffItem extends Item {
 		}
 		Fx.hit(level, at, Element.STORM, 2);
 		Fx.shock(level, target.position(), Element.STORM, GearBalance.STORM_RADIUS);
-		Fx.sound(level, at, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8f, 1.4f);
+		Fx.sound(level, at, ModSounds.blast(Element.STORM), 0.9f, 1.1f);
 		Fx.shake(level, at, 9, 0.25f, 6);
 		return true;
 	}
@@ -178,7 +177,7 @@ public class StaffItem extends Item {
 		trail(level, BeginnerWandItem.tip(player), at, ModParticles.SMOKE, 0.5);
 		WeaponItem.drain(level, at, player, 16);
 		Fx.hit(level, at, Element.SHADOW, 1.4);
-		Fx.sound(level, at, SoundEvents.SOUL_ESCAPE.value(), 1.6f, 0.8f);
+		Fx.sound(level, at, ModSounds.DRAIN, 1, 1);
 		return true;
 	}
 }

@@ -75,8 +75,7 @@ public final class MiraStormRain {
 		Fx.hit(level, at.add(0, 0.8, 0), Element.STORM, 1.4 * size);
 		Fx.shock(level, at, Element.STORM, 2.2 * size);
 		Fx.burst(level, at.add(0, 0.2, 0), ModParticles.SPARK, 16, 0.4, 0.3);
-		Fx.sound(level, at, SoundEvents.LIGHTNING_BOLT_IMPACT, 2, 1.1f);
-		Fx.sound(level, at, SoundEvents.TRIDENT_THUNDER.value(), 2, 1.2f);
+		Fx.sound(level, at, ModSounds.blast(Element.STORM), 2, 0.8f);
 		Fx.shake(level, at, 48, 0.3f, 7);
 	}
 }

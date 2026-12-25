@@ -4,6 +4,7 @@ import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.MiraStormRain;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +47,6 @@ public class MiraEntity extends CompanionEntity {
 		Fx.burst(level, bow, ModParticles.FEATHER, 4, 0.2, 0.06);
 		Fx.burst(level, end, ModParticles.SPARK, 6, 0.1, 0.12);
 		Fx.sound(level, position(), SoundEvents.ARROW_SHOOT, 1.4f, 0.7f);
-		Fx.sound(level, at, SoundEvents.TRIDENT_HIT, 1, 1.5f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(bow, end).inflate(1), e -> e instanceof Enemy && e.isAlive())) {
 			AABB body = e.getBoundingBox().inflate(0.35);
 			if (e == target || body.contains(bow) || body.clip(bow, end).isPresent()) {

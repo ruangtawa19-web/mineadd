@@ -20,7 +20,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
@@ -153,7 +152,7 @@ public class BeginnerWandItem extends Item {
 		Vec3 tip = tip(player);
 		if (held == Balance.LANCE_CHARGE) {
 			Fx.hit(server, tip, Element.ARCANE, 0.45);
-			Fx.sound(server, tip, SoundEvents.AMETHYST_BLOCK_CHIME, 1.5f, 1.6f);
+			Fx.sound(server, tip, ModSounds.FULL, 1, 1);
 		} else if (held < Balance.LANCE_CHARGE && held % 2 == 0) {
 			// Butiran terhisap ke ujung tongkat, makin rapat menjelang penuh
 			double radius = 1.1 - 0.7 * held / Balance.LANCE_CHARGE;
@@ -162,7 +161,7 @@ public class BeginnerWandItem extends Item {
 				server.sendParticles(ModParticles.ARCANE, tip.x + out.x, tip.y + out.y, tip.z + out.z, 0, -out.x, -out.y, -out.z, 0.12);
 			}
 			if (held % 6 == 0) {
-				Fx.sound(server, tip, SoundEvents.AMETHYST_BLOCK_HIT, 0.7f, 0.7f + 0.04f * held);
+				Fx.sound(server, tip, ModSounds.CHARGE, 0.6f, 0.7f + 0.04f * held);
 			}
 		} else if (held % 5 == 0) {
 			Fx.burst(server, tip, ModParticles.RUNE, 1, 0.15, 0.01);
@@ -206,9 +205,7 @@ public class BeginnerWandItem extends Item {
 		}
 		Fx.hit(level, end, Element.ARCANE, 2);
 		ground(level, player, player.position().add(0, 0.5, 0), 2.2);
-		Fx.sound(level, player.position(), ModSounds.CAST, 1, 0.8f);
-		Fx.boom(level, player.position(), 0.6f);
-		Fx.sound(level, end, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.5f, 0.8f);
+		Fx.sound(level, player.position(), ModSounds.LANCE, 1, 1);
 		Fx.shake(level, player.position(), 12, 0.35f, 10);
 		HitPayload.send(player, HitPayload.LANCE);
 		return count;
