@@ -384,4 +384,48 @@ public class ArtTests implements FabricGameTest {
 			helper.assertTrue(whole, "pemain tetap terkena panah");
 		}).thenSucceed();
 	}
+
+	/** Adu rank: musuh sama atau di bawah hanya mengikis 1, di atasnya mengikis banyak; tongkat membayar dengan energi. Semua jenis senjata bisa menangkis. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "art_parry_rank", timeoutTicks = 300)
+	public void strongerFoesWearTheWeapon(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper, 200, Items.IRON_SWORD);
+		Mob foe = EntityType.HUSK.spawn(level, BlockPos.containing(player.position().add(2, 0, 0)), MobSpawnType.COMMAND);
+		foe.setNoAi(true);
+		foe.setInvulnerable(true);
+		List<String> bad = new ArrayList<>();
+		// senjata pemain, senjata musuh, ketahanan yang hilang
+		record Case(Item own, Item other, float share) {}
+		List<Case> cases = List.of(new Case(Items.IRON_SWORD, Items.AIR, 0), new Case(Items.IRON_SWORD, Items.IRON_AXE, 0), new Case(Items.IRON_SWORD, Items.DIAMOND_SWORD, Balance.PARRY_WEAR[0]),
+				new Case(Items.IRON_SWORD, Gear.WARDEN_HAMMER, Balance.PARRY_WEAR[2]), new Case(Gear.WARDEN_HAMMER, Items.NETHERITE_SWORD, 0), new Case(Items.CROSSBOW, Items.IRON_SWORD, Balance.PARRY_WEAR[0]),
+				new Case(Items.WOODEN_AXE, Gear.WANDS.getLast(), 1));
+		helper.startSequence().thenExecuteAfter(70, () -> {
+			for (Case c : cases) {
+				Vitals.of(player).refill();
+				player.invulnerableTime = 0;
+				player.setHealth(20);
+				ItemStack own = new ItemStack(c.own);
+				player.setItemInHand(InteractionHand.MAIN_HAND, own);
+				foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(c.other));
+				boolean raised = Skills.use(player, Skill.PARRY, Vec3.ZERO), hurt = player.hurt(level.damageSources().mobAttack(foe), 5);
+				int lost = own.isEmpty() ? own.getMaxDamage() : own.getDamageValue(), want = c.share == 0 ? 1 : (int) Math.ceil(new ItemStack(c.own).getMaxDamage() * c.share);
+				if (!raised || hurt || (c.share == 1 ? !own.isEmpty() : lost != want)) {
+					bad.add(c + " keluar " + raised + ", kena " + hurt + ", aus " + lost + " seharusnya " + want);
+				}
+			}
+			Vitals vitals = Vitals.of(player);
+			vitals.refill();
+			player.invulnerableTime = 0;
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
+			foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.WARDEN_HAMMER));
+			Skills.use(player, Skill.PARRY, Vec3.ZERO);
+			player.hurt(level.damageSources().mobAttack(foe), 5);
+			if (vitals.energy() > Vitals.MAX - Balance.PARRY_STRAIN * 4) {
+				bad.add("tongkat pemula tidak membayar energi: " + vitals.energy());
+			}
+			foe.discard();
+			leave(player);
+			helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
+		}).thenSucceed();
+	}
 }

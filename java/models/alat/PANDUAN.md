@@ -29,7 +29,7 @@ Semua di `magic/art/`. Satu jurus = bentuk (`Form`) x elemen, id-nya `bentuk/ele
 Yang benar-benar berbeda adalah bentuknya; elemen mengganti warna, suara, efek, dan kelemahan. Menambah jurus sesungguhnya = menambah bentuk: satu baris ketukan di `Form.java`, lalu ikon dan teks di `FORMS` (`jurus.py`).
 Damage bentuk dihitung dari biaya dan jenis areanya (`Area`), dibagi ke ketukannya, jadi ketukan lebih banyak tidak lebih kuat. Elemen yang boleh untuk tiap senjata: `Form.allows`. Pasangan gabungan: `Art.FUSIONS` dan nama di `jurus.py`.
 Rank: `Rank` (angka) dan `Mastery` (aturan anti-farming). Tongkat: `Wands` (tingkat), gambar dan resepnya di `item.py` (`wand`, `wand_recipes`), nama legenda di `jurus.py`. Coba rank tanpa menunggu: `/jurus rank SSS meteor/fire`.
-Tangkis (`magic/Parry.java`) bukan jurus dan tidak punya rank: jendela 8 tick, angkanya `PARRY_*` di `Balance`. Klik kanannya didaftarkan di `VitalsHud.registerParry`; senjata yang punya klik kanan sendiri harus dikecualikan di sana.
+Tangkis (`magic/Parry.java`) bukan jurus dan tidak naik rank, tapi mengadu rank senjata dengan rank musuh (`magic/Grade.java`; rank senjata di tag `mineadd:rank/...`, dibuat `item.py`): jendela 8 tick, angkanya `PARRY_*` di `Balance`. Klik kanannya didaftarkan di `VitalsHud.registerParry`; senjata yang punya klik kanan sendiri harus dikecualikan di sana.
 Tes `ArtTests`; foto semua layar dan bentuk: `alat/jurus.sh` (PENDEK=1 untuk layar dan tangkis saja).
 
 ## Suara dan partikel

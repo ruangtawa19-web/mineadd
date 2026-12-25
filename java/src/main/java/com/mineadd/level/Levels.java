@@ -144,6 +144,11 @@ public final class Levels {
 		return LevelRules.isBoss(mob.getType(), mob);
 	}
 
+	/** Setara level berapa monster ini, dari mana pun asalnya. */
+	public static int strength(LivingEntity mob) {
+		return LevelRules.rank(mob);
+	}
+
 	/** Setara level berapa monster ini, 0 = tidak bernilai sebagai lawan. */
 	public static int prey(LivingEntity mob) {
 		return mob instanceof Enemy && wild(mob) ? LevelRules.rank(mob) : 0;

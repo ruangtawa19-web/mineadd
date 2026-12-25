@@ -895,7 +895,7 @@
 	"mineadd.art.rule": "Rank naik kalau jurus mengenai musuh yang sepadan. Memukul udara atau mob spawner tidak dihitung.",
 	"mineadd.skill.parry": "Tangkis",
 	"key.mineadd.parry": "Skill: Tangkis",
-	"mineadd.skill.parry.desc": "Tepat sebelum kena: serangan dari depan batal, panah berbalik, musuh goyah, jatuh tidak sakit. Senjata di tangan; klik kanan kalau tangan kiri kosong",
+	"mineadd.skill.parry.desc": "Tepat sebelum kena: serangan dari depan batal, panah berbalik, musuh goyah, jatuh tidak sakit. Musuh di atas rank senjatamu membuat senjata cepat habis. Klik kanan kalau tangan kiri kosong",
 	"key.mineadd.arts": "Buku Jurus",
 	"mineadd.sound.hit_water": "Air menghantam",
 	"mineadd.sound.blast_water": "Air meledak",
@@ -1073,5 +1073,8 @@
 	"item.mineadd.wand_spirit_legend": "Yggra, Akar Dunia",
 	"item.mineadd.wand_rage_legend": "Berserka, Amarah Purba",
 	"item.mineadd.wand_stone_legend": "Terragon, Tulang Bumi",
-	"item.mineadd.wand_water_legend": "Thalassa, Air Mata Samudra"
+	"item.mineadd.wand_water_legend": "Thalassa, Air Mata Samudra",
+	"mineadd.weapon.rank": "Rank senjata: %s",
+	"mineadd.parry.worn": "Rank musuh %s, senjatamu %s: senjata cepat habis!",
+	"mineadd.parry.strained": "Rank musuh %s, senjatamu %s: energimu terkuras!"
 }

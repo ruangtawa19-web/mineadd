@@ -123,6 +123,10 @@ public final class Balance {
 	/** Menangkis: lama jendelanya, jeda sesudah menekan (hilang kalau kena), kebal sesudah berhasil, energi yang kembali, lama musuh goyah, dan damage balasan. */
 	public static final int PARRY_ENERGY = 12, PARRY_WINDOW = 8, PARRY_REST = 22, PARRY_SAFE = 6, PARRY_REWARD = 25, PARRY_STAGGER = 30;
 	public static final float PARRY_COUNTER = 5;
+	/** Bagian ketahanan senjata yang hilang tiap menangkis musuh yang rank-nya 1, 2, 3, ... di atas senjata itu. Rank sama atau di bawah: aus 1 seperti memukul biasa. */
+	public static final float[] PARRY_WEAR = {0.1f, 0.2f, 0.35f, 0.5f, 0.7f, 1};
+	/** Tongkat tidak punya ketahanan, jadi yang hilang energinya: sekian tiap selisih rank. */
+	public static final int PARRY_STRAIN = 20;
 
 	// Tumbang di dungeon
 	public static final int FALL_SAFE = 60;

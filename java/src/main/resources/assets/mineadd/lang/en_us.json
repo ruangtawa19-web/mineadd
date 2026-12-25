@@ -895,7 +895,7 @@
 	"mineadd.art.rule": "Ranks rise when the art hits worthy foes. Hitting air or spawner mobs does not count.",
 	"mineadd.skill.parry": "Parry",
 	"key.mineadd.parry": "Skill: Parry",
-	"mineadd.skill.parry.desc": "Right before impact: attacks from the front are cancelled, arrows fly back, foes stagger, falls do not hurt. Needs a weapon; right click when the off hand is empty",
+	"mineadd.skill.parry.desc": "Right before impact: attacks from the front are cancelled, arrows fly back, foes stagger, falls do not hurt. Foes above your weapon rank wear it out fast. Right click when the off hand is empty",
 	"key.mineadd.arts": "Book of Arts",
 	"mineadd.sound.hit_water": "Water hits",
 	"mineadd.sound.blast_water": "Water bursts",
@@ -1073,5 +1073,8 @@
 	"item.mineadd.wand_spirit_legend": "Yggra, Root of the World",
 	"item.mineadd.wand_rage_legend": "Berserka, Primal Fury",
 	"item.mineadd.wand_stone_legend": "Terragon, Bone of the Earth",
-	"item.mineadd.wand_water_legend": "Thalassa, Tear of the Ocean"
+	"item.mineadd.wand_water_legend": "Thalassa, Tear of the Ocean",
+	"mineadd.weapon.rank": "Weapon rank: %s",
+	"mineadd.parry.worn": "Enemy rank %s, your weapon %s: it is wearing out fast!",
+	"mineadd.parry.strained": "Enemy rank %s, your weapon %s: your energy drains!"
 }

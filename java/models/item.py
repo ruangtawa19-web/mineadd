@@ -868,6 +868,16 @@ def tags():
 	for move, names in MOVES.items():
 		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names + [*WANDS] * (move == "staff"))
 	tag("gerak/sword", swords)
+	# Rank senjata untuk adu tangkis (magic/Grade). Yang tidak ada di sini ditebak dari bahannya: kayu dan batu D, besi C, berlian B, netherite A
+	for rank, names in {
+		"c": ["goblin_knife", "miner_pick", *(n for n, (_, t) in WANDS.items() if t == "common")],
+		"b": ["azure_dagger", "thorn_spear", "cinder_spear", "orc_cleaver", "glacium_sword", "solarite_sword", "viridium_sword", "minecraft:trident"],
+		"a": ["ember_greatsword", "umbra_scythe", "crystal_bow", "grave_blade", *OLD_STAFF.values(), *(n for n, (_, t) in WANDS.items() if t == "rare"), "minecraft:mace"],
+		"s": ["warden_hammer", "abyssite_sword", "infernite_sword", "astralite_sword"],
+		"ss": ["mythril_sword"],
+		"sss": [n for n, (_, t) in WANDS.items() if t == "legend"],
+	}.items():
+		tag(f"rank/{rank}", names)
 	for group in ("sword", "sharp_weapon", "fire_aspect", "weapon"):
 		tag(f"enchantable/{group}", melee, "minecraft")
 	tag("enchantable/bow", ["crystal_bow"], "minecraft")

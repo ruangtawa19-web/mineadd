@@ -3,6 +3,7 @@ package com.mineadd.magic;
 import com.mineadd.Balance;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.craft.Blow;
+import com.mineadd.magic.art.Rank;
 import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
@@ -10,20 +11,26 @@ import com.mineadd.showcase.Fx;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Tangkis: jendela waktu pendek; serangan dari depan yang datang di dalamnya batal, panah dan proyektil berbalik ke penembaknya, dan penyerang jarak dekat goyah.
+ * Rank senjata harus sama atau di atas rank musuh ({@link Grade}); kalau di bawahnya, tangkisan tetap jadi tapi senjatanya cepat habis.
  * Mendarat di dalam jendela itu menghapus damage jatuh. Meleset = harus menunggu sebentar, jadi menekan tombolnya terus-menerus tidak melindungi.
  */
 public final class Parry {
@@ -38,10 +45,9 @@ public final class Parry {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer player) || !stops(player, source));
 	}
 
-	/** Butuh sesuatu untuk menangkis: senjata jarak dekat atau tongkat di tangan utama. */
+	/** Semua jenis senjata di tangan utama bisa menangkis. */
 	public static boolean holds(Player player) {
-		Weapon weapon = Weapon.of(player.getMainHandItem());
-		return weapon != null && weapon != Weapon.BOW && weapon != Weapon.CROSSBOW;
+		return Weapon.of(player.getMainHandItem()) != null;
 	}
 
 	static boolean raise(ServerLevel level, ServerPlayer player) {
@@ -68,6 +74,9 @@ public final class Parry {
 		if (before == null || before != level.getGameTime()) { // beberapa serangan di tick yang sama cukup satu hadiah
 			success(level, player, from == null ? player.position().add(0, 0.2, 0) : player.getEyePosition().add(front.scale(0.9)).add(0, -0.25, 0));
 		}
+		if (from != null) {
+			wear(level, player, source.getEntity() instanceof LivingEntity foe ? foe : null);
+		}
 		if (source.getDirectEntity() instanceof Projectile shot) {
 			// Menunggu satu tick: panah yang gagal melukai lebih dulu dipantulkan pelan oleh game
 			Later.run(level, 1, () -> reflect(player, shot, source.getEntity()));
@@ -89,6 +98,24 @@ public final class Parry {
 		Streak.of(player).landed(player);
 		Streak.of(player).link(player, Skill.PARRY.id());
 		player.resetFallDistance();
+	}
+
+	/** Adu rank: di bawah rank musuh, senjata terkikis banyak sekali tangkis. */
+	private static void wear(ServerLevel level, ServerPlayer player, LivingEntity foe) {
+		ItemStack stack = player.getMainHandItem();
+		Rank own = Grade.of(stack), other = Grade.of(foe);
+		int over = other.ordinal() - own.ordinal();
+		if (over <= 0) {
+			stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+			return;
+		}
+		player.displayClientMessage(Component.translatable(stack.isDamageableItem() ? "mineadd.parry.worn" : "mineadd.parry.strained", other.name(), own.name()).withColor(0xF4715C), true);
+		Fx.sound(level, player.position(), SoundEvents.ITEM_BREAK, 0.6f, 0.7f);
+		if (stack.isDamageableItem()) {
+			stack.hurtAndBreak(Mth.ceil(stack.getMaxDamage() * Balance.PARRY_WEAR[over - 1]), player, EquipmentSlot.MAINHAND);
+		} else {
+			Vitals.of(player).strain(player, Balance.PARRY_REWARD + Balance.PARRY_STRAIN * over); // hadiah tangkisannya juga batal
+		}
 	}
 
 	private static void reflect(ServerPlayer player, Projectile shot, net.minecraft.world.entity.Entity shooter) {

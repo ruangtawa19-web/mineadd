@@ -2,8 +2,10 @@ package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.HammerItem;
+import com.mineadd.magic.Grade;
 import com.mineadd.magic.Parry;
 import com.mineadd.magic.Skill;
+import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.Vitals;
 import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
@@ -17,6 +19,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -31,6 +34,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -151,10 +155,16 @@ public final class VitalsHud {
 	private static int heldAt = -10;
 
 	public static void registerParry() {
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+			if (Weapon.of(stack) != null) {
+				Rank rank = Grade.of(stack);
+				lines.add(Math.min(1, lines.size()), Component.translatable("mineadd.weapon.rank", rank.name()).withColor(rank.color));
+			}
+		});
 		UseItemCallback.EVENT.register((player, level, hand) -> {
 			ItemStack stack = player.getItemInHand(hand);
 			if (!(player instanceof LocalPlayer local) || hand != InteractionHand.MAIN_HAND || !Parry.holds(player) || !player.getOffhandItem().isEmpty() || player.isSpectator()
-					|| Weapon.of(stack) == Weapon.STAFF || tool(local) || stack.getItem() instanceof TridentItem || stack.getItem() instanceof HammerItem) {
+					|| Weapon.of(stack) == Weapon.STAFF || stack.getItem() instanceof ProjectileWeaponItem || tool(local) || stack.getItem() instanceof TridentItem || stack.getItem() instanceof HammerItem) {
 				return InteractionResultHolder.pass(stack);
 			}
 			boolean again = local.tickCount - heldAt > 6 || local.tickCount < heldAt;
