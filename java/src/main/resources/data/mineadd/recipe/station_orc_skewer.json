@@ -1,0 +1,28 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "mineadd:orc_meat"
+			},
+			{
+				"item": "mineadd:orc_steak"
+			}
+		],
+		{
+			"item": "minecraft:stick"
+		},
+		{
+			"item": "minecraft:stick"
+		}
+	],
+	"tools": [
+		"knife"
+	],
+	"result": {
+		"id": "mineadd:orc_skewer",
+		"count": 2
+	},
+	"heat": 6,
+	"time": 180
+}

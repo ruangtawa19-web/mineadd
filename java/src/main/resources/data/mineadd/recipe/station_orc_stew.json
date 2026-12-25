@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "mineadd:orc_meat"
+			},
+			{
+				"item": "mineadd:orc_steak"
+			}
+		],
+		{
+			"item": "minecraft:carrot"
+		},
+		{
+			"item": "minecraft:potato"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"knife",
+		"pot"
+	],
+	"result": {
+		"id": "mineadd:orc_stew",
+		"count": 1
+	},
+	"heat": 4,
+	"time": 260
+}
