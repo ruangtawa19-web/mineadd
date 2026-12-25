@@ -1,0 +1,39 @@
+{
+	"type": "mineadd:alloy",
+	"element": "fire",
+	"heat": 1800,
+	"time": 360,
+	"pressure": 60,
+	"pollution": 45,
+	"known": false,
+	"ingredients": [
+		{
+			"ingredient": {
+				"item": "mineadd:rune_steel_ingot"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:magma_block"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"tag": "minecraft:coals"
+			},
+			"count": 3
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:ember_core"
+			},
+			"count": 1
+		}
+	],
+	"result": {
+		"id": "mineadd:cinder_steel_ingot",
+		"count": 2
+	}
+}

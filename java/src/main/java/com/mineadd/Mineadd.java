@@ -5,6 +5,7 @@ import com.mineadd.dungeon.DungeonDrops;
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.gear.Gear;
+import com.mineadd.lab.Lab;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.metal.Metals;
@@ -45,6 +46,7 @@ public final class Mineadd implements ModInitializer {
 		Cooking.register();
 		CraftContent.register();
 		Metals.register();
+		Lab.register();
 		ModPayloads.register();
 		QuickItem.register();
 		DungeonEvents.register();

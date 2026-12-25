@@ -1,0 +1,27 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "stone",
+	"stability": 100,
+	"energy": 5,
+	"known": true,
+	"pattern": [
+		" CIC ",
+		"CRRRC",
+		" CIC "
+	],
+	"key": {
+		"C": {
+			"item": "minecraft:copper_ingot"
+		},
+		"I": {
+			"item": "minecraft:iron_ingot"
+		},
+		"R": {
+			"item": "minecraft:redstone"
+		}
+	},
+	"result": {
+		"id": "mineadd:pressure_valve"
+	}
+}

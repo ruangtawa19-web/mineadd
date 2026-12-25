@@ -8,9 +8,11 @@ import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.ToIntFunction;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -110,6 +112,7 @@ public class CaveTests implements FabricGameTest {
 		List<Mob> born = new ArrayList<>();
 		ServerPlayer[] walker = {null};
 		long[] slowest = {0, 0, 0};
+		int[] expected = {0};
 		helper.startSequence()
 				.thenWaitUntil(() -> {
 					long from = System.nanoTime();
@@ -127,17 +130,17 @@ public class CaveTests implements FabricGameTest {
 					DungeonFloors floors = run.floors();
 					helper.assertTrue(level.getBlockState(ORIGIN.offset(0, 1, 0)).isAir(), "dinding aula harus terbuka ke gua");
 					helper.assertTrue(run.companion(level, ModEntities.ARIA) != null, "Aria harus menunggu di pintu masuk");
-					int wrong = 0;
+					List<String> wrong = new ArrayList<>();
 					for (int i = 0; i < DungeonFloors.COUNT; i++) {
 						FloorPlan plan = floors.await().get(i);
 						for (BlockPos p : BlockPos.betweenClosed(0, FloorPlan.BOTTOM, 0, FloorPlan.SIZE / 2 - 1, FloorPlan.BOTTOM + plan.height - 1, FloorPlan.SIZE / 2 - 1)) {
 							int x = p.getX() * 2 + (p.getY() & 1), z = p.getZ() * 2 + (p.getY() >> 1 & 1);
 							if (level.getBlockState(floors.world(i, new BlockPos(x, p.getY(), z))).getBlock() != plan.blockAt(x, p.getY(), z).getBlock()) {
-								wrong++;
+								wrong.add((i + 1) + " " + x + "," + p.getY() + "," + z + " " + level.getBlockState(floors.world(i, new BlockPos(x, p.getY(), z))) + " bukan " + plan.blockAt(x, p.getY(), z));
 							}
 						}
 					}
-					helper.assertTrue(wrong == 0, wrong + " blok gua tidak sesuai denah");
+					helper.assertTrue(wrong.isEmpty(), wrong.size() + " blok gua tidak sesuai denah: " + wrong.stream().limit(6).toList());
 					int chests = 0;
 					for (int i = 0; i < DungeonFloors.COUNT; i++) {
 						for (BlockPos chest : floors.await().get(i).chests) {
@@ -153,6 +156,17 @@ public class CaveTests implements FabricGameTest {
 						player.moveTo(at.x, at.y, at.z, 0, 0);
 						helper.assertTrue(floors.floorAt(at) == floor, "lantai " + floor + " terbaca " + floors.floorAt(at));
 						helper.assertTrue(floors.crack(level, player, floor, Balance.NEST_GROUP) == Balance.NEST_GROUP, "dinding untuk lahir tidak ketemu di lantai " + (floor + 1));
+						// Juga di keempat tepi peta: batu paling luar tidak pernah dilubangi, jadi monster tidak boleh lahir di sana
+						FloorPlan plan = floors.await().get(floor);
+						List<BlockPos> ground = BlockPos.betweenClosedStream(0, 0, 0, FloorPlan.SIZE - 1, plan.height - 4, FloorPlan.SIZE - 1)
+								.filter(p -> plan.isReachable(p.getX(), p.getY(), p.getZ())).map(BlockPos::immutable).toList();
+						for (ToIntFunction<BlockPos> side : List.<ToIntFunction<BlockPos>>of(BlockPos::getX, BlockPos::getZ, p -> -p.getX(), p -> -p.getZ())) {
+							BlockPos outer = ground.stream().min(Comparator.comparingInt(side)).orElseThrow();
+							Vec3 edge = Vec3.atBottomCenterOf(floors.world(floor, outer));
+							player.moveTo(edge.x, edge.y, edge.z, 0, 0);
+							expected[0] += floors.crack(level, player, floor, 12);
+						}
+						expected[0] += Balance.NEST_GROUP;
 					}
 					Vec3 deep = Vec3.atBottomCenterOf(floors.world(3, floors.await().get(3).chests.getFirst()));
 					player.moveTo(deep.x, deep.y, deep.z, 0, 0);
@@ -174,7 +188,7 @@ public class CaveTests implements FabricGameTest {
 						helper.assertFalse(mob.isInWall(), mob.getType() + " lahir terjepit batu di " + mob.blockPosition());
 						mob.discard();
 					}
-					helper.assertTrue(born.size() == FIGHTS.length * Balance.NEST_GROUP, "lahir " + born.size());
+					helper.assertTrue(born.size() == expected[0], "lahir " + born.size() + " dari " + expected[0]);
 				})
 				.thenWaitUntil(() -> {
 					run.floors().tick(level, List.of(), 0, (type, at) -> null);
