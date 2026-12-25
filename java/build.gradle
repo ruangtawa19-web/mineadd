@@ -122,6 +122,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=cepat"
 			runDir "build/autopilot-cepat"
 		}
+		// Prolog dari minibos kalah sampai layar hitam: java/models/alat/prolog.sh
+		autopilotProlog {
+			client()
+			name "Autopilot Prolog"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=prolog"
+			runDir "build/autopilot-prolog"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()

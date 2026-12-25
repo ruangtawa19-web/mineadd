@@ -324,6 +324,11 @@ public final class Balance {
 		return 260 - floor * 6 / 5;
 	}
 
+	// Prolog bagian dua: para pengejar tidak dimaksudkan untuk dikalahkan
+	public static final double HUNTER_HEALTH = 60000, HUNTER_DAMAGE = 13, HUNTER_SPEED = 0.33;
+	/** Lama paling sedikit bertarung di lorong sesudah ruang harta sebelum jebakannya terinjak. */
+	public static final int TRAP_AFTER = 200;
+
 	/** Waktu paling lama per tick untuk membangun lantai, dalam milidetik (satu tick = 50). */
 	public static final int BUILD_MILLIS = 8;
 }

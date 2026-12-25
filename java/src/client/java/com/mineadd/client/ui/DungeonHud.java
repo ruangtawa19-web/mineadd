@@ -78,7 +78,7 @@ public final class DungeonHud {
 		if (mc.options.hideGui) {
 			return;
 		}
-		if (hud != null && !mc.getDebugOverlay().showDebugScreen()) {
+		if (hud != null && !hud.party().isEmpty() && !mc.getDebugOverlay().showDebugScreen()) {
 			renderParty(g, mc.font);
 			renderObjective(g, mc.font);
 		}
@@ -128,14 +128,14 @@ public final class DungeonHud {
 		}
 		for (int i = 0; i < hud.party().size(); i++) {
 			HudPayload.Member m = hud.party().get(i);
-			boolean down = m.back() > 0;
+			boolean down = m.back() != 0;
 			int x = 5 + i / perColumn * (small ? SMALL_COLUMN : COLUMN);
 			int y = 5 + i % perColumn * (small ? SMALL_ROW : ROW);
 			g.blitSprite(down ? PANEL_DOWN : PANEL_SMALL, x, y, 22, 22);
 			g.blitSprite(Mineadd.id("portrait/" + m.id()), x + 3, y + 3, 16, 16);
 			if (down) {
 				g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
-				g.drawCenteredString(font, String.valueOf(m.back()), x + 11, y + 7, 0xFFFFFFFF);
+				g.drawCenteredString(font, m.back() < 0 ? "" : String.valueOf(m.back()), x + 11, y + 7, 0xFFFFFFFF);
 			}
 			if (small) {
 				bar(g, HEALTH, x + 1, y + 22, 20, m.health());
