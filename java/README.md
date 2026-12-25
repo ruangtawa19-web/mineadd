@@ -64,7 +64,7 @@ Tungku biasa mengubah besi, emas, dan tembaga mentah menjadi logam kasar. Ingot 
 | Abisit | Deep Dark | Berlian | 3 mentah + berlian |
 | Infernit | Eroded Badlands, di bawah Y -5 | Berlian | 3 mentah + 2 blok magma |
 | Astralit | Pulau jamur, Y 5 sampai 60 | Berlian | 3 mentah + 8 pecahan ametis |
-| Mitril | Dinding dungeon (belum ditanam, baru ada di mode kreatif) | Berlian | 3 mentah + ingot arcane |
+| Mitril | Dinding dungeon seratus lantai mulai lantai 31, kecuali lantai aman dan lantai terakhir | Berlian | 3 mentah + ingot arcane |
 
 Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat logam terakhir kira-kira satu urat kecil tiap beberapa chunk dan tidak digandakan Fortune. Bijih hanya muncul di chunk yang belum pernah didatangi.
 

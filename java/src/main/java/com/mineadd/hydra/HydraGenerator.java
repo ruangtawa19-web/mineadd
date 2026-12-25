@@ -2,6 +2,7 @@ package com.mineadd.hydra;
 
 import com.mineadd.Mineadd;
 import com.mineadd.block.SpikeBlock;
+import com.mineadd.metal.MythrilOreBlock;
 import com.mineadd.registry.ModBlocks;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -41,6 +42,10 @@ public final class HydraGenerator extends ChunkGenerator {
 	private static final MapCodec<HydraGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			Biome.CODEC.fieldOf("biome").forGetter(g -> g.biome)).apply(i, i.stable(HydraGenerator::new)));
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+	/** Mitril: lantai pertamanya (dihitung dari 0) dan tinggi terjauh dari tanah. */
+	static final int MYTHRIL_FROM = 30, MYTHRIL_REACH = 6;
+	/** Peluang tiap petak dinding 2x2x2 di lantai pertama dan di lantai 99. Naik ke bawah, karena ruangan yang membesar punya lebih sedikit dinding. */
+	private static final double MYTHRIL_TOP = 0.0001, MYTHRIL_DEEP = 0.0009;
 	/** Tebal batu di luar tepi lantai. Lebih jauh dari itu kosong, tidak ada yang bisa melihatnya. */
 	private static final int CRUST = 24;
 	/** Batu besar, tiang, dan pohon: paling banyak satu di tiap petak selebar ini. */
@@ -120,6 +125,8 @@ public final class HydraGenerator extends ChunkGenerator {
 		private final boolean safe, lair, plants;
 		private final Block rock, variant, floor, glow, spike;
 		private final BlockState pool;
+		/** Bijih mitril dalam batu zona ini, null = tidak ada di lantai ini. */
+		private final BlockState mythril;
 
 		Painter(HydraShape shape, int x0, int z0) {
 			this.shape = shape;
@@ -135,6 +142,7 @@ public final class HydraGenerator extends ChunkGenerator {
 			floor = safe ? ModBlocks.MEADOW : zone.floor;
 			glow = safe ? ModBlocks.CRYSTAL_BLOCK : zone.glow;
 			spike = safe ? ModBlocks.AZURE_SPIKE : zone.spike;
+			mythril = safe || lair || shape.floor < MYTHRIL_FROM ? null : MythrilOreBlock.in(rock);
 			pool = (safe || lair || zone.pool == null ? Blocks.WATER : zone.pool).defaultBlockState();
 		}
 
@@ -204,7 +212,7 @@ public final class HydraGenerator extends ChunkGenerator {
 					// Tanah sarang retak-retak dan menyala dari dalam
 					boolean vein = lair && c.isOpen(y + 1) && Math.abs(shape.noise(x, 50, z, 24) - 0.5) < 0.012 && patch > 0.3;
 					boolean lit = vein || roll < (patch > 0.55 ? 0.1 : 0.012);
-					state = (c.isOpen(y + 1) && !c.hole && !vein ? patch > 0.68 && !safe ? variant : floor : lit ? glow : patch > 0.5 ? variant : rock).defaultBlockState();
+					state = isMythril(x, y, z, c, e, w, s, n) ? mythril : (c.isOpen(y + 1) && !c.hole && !vein ? patch > 0.68 && !safe ? variant : floor : lit ? glow : patch > 0.5 ? variant : rock).defaultBlockState();
 				} else {
 					state = rock.defaultBlockState();
 				}
@@ -216,6 +224,19 @@ public final class HydraGenerator extends ChunkGenerator {
 					set(x, y, z, glow.defaultBlockState());
 				}
 			}
+		}
+
+		/** Gerombol kecil di dinding yang terjangkau dari tanah di depannya. Sekali ditambang tidak tumbuh lagi. */
+		private boolean isMythril(int x, int y, int z, HydraShape.Column c, HydraShape.Column... sides) {
+			if (mythril == null || c.isOpen(y + 1) || c.isOpen(y - 1) || shape.hash(x >> 1, 7000 + (y >> 1), z >> 1) > MYTHRIL_TOP + (MYTHRIL_DEEP - MYTHRIL_TOP) * HydraFloors.depth(shape.floor)) {
+				return false;
+			}
+			for (HydraShape.Column side : sides) {
+				if (side.isOpen(y) && !side.hole && y > side.pool && y - side.floor <= MYTHRIL_REACH) {
+					return true;
+				}
+			}
+			return false;
 		}
 
 		private interface Grower {
