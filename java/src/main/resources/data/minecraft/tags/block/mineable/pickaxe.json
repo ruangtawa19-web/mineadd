@@ -21,6 +21,8 @@
 		"mineadd:crypt_gate",
 		"mineadd:gravestone",
 		"mineadd:treasure_chest",
+		"mineadd:boss_door",
+		"mineadd:boss_door_eye",
 		"mineadd:azure_rock",
 		"mineadd:azure_cracked",
 		"mineadd:azure_floor",
@@ -65,10 +67,10 @@
 		"mineadd:storm_cracked",
 		"mineadd:storm_floor",
 		"mineadd:storm_glow",
-		"mineadd:hydra_rock",
-		"mineadd:hydra_cracked",
-		"mineadd:hydra_floor",
-		"mineadd:hydra_glow",
+		"mineadd:abyss_rock",
+		"mineadd:abyss_cracked",
+		"mineadd:abyss_floor",
+		"mineadd:abyss_glow",
 		"mineadd:azure_spike",
 		"mineadd:verdant_spike",
 		"mineadd:ember_spike",
@@ -78,7 +80,7 @@
 		"mineadd:venom_spike",
 		"mineadd:frost_spike",
 		"mineadd:storm_spike",
-		"mineadd:hydra_spike",
+		"mineadd:abyss_spike",
 		"mineadd:waystone"
 	]
 }

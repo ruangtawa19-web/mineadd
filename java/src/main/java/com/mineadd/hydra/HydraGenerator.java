@@ -55,7 +55,7 @@ public final class HydraGenerator extends ChunkGenerator {
 	}
 
 	public static void register() {
-		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Mineadd.id("hydra"), CODEC);
+		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Mineadd.id("abyss"), CODEC);
 	}
 
 	@Override
@@ -188,6 +188,7 @@ public final class HydraGenerator extends ChunkGenerator {
 			if (HydraFloors.isCheckpoint(shape.floor)) {
 				waystone();
 			}
+			shape.gates().forEach(this::gate);
 			return out;
 		}
 
@@ -385,6 +386,45 @@ public final class HydraGenerator extends ChunkGenerator {
 			}
 		}
 
+		/**
+		 * Gerbang ruang bos: tembok yang menutup lorong, dua tiang bertangga, tengkorak bermata menyala di atas pintunya, dan
+		 * pelataran rata di luarnya supaya seluruh mukanya terlihat dari jauh.
+		 */
+		private void gate(HydraShape.Gate g) {
+			BlockPos corner = g.at();
+			if (corner.getX() + 24 < x0 || corner.getX() - 24 > x0 + 15 || corner.getZ() + 24 < z0 || corner.getZ() - 24 > z0 + 15) {
+				return;
+			}
+			for (int x = x0; x < x0 + 16; x++) {
+				for (int z = z0; z < z0 + 16; z++) {
+					int dx = x - corner.getX(), dz = z - corner.getZ(), side = g.alongX() ? dz : dx, away = (g.alongX() ? dx : dz) * g.out(), wide = Math.abs(side);
+					if (wide > HydraGates.WALL || away < -4 || away > 9) {
+						continue;
+					}
+					HydraShape.Column c = column(x, z);
+					for (int up = -8; up < 24; up++) {
+						int y = corner.getY() + up;
+						BlockState state = HydraGates.part(side, up, away, glow);
+						if (state != null) {
+							set(x, y, z, state);
+						} else if (HydraGates.isDoor(side, up) && Math.abs(away) == 1) {
+							set(x, y, z, AIR);
+						} else if (up < 0) {
+							// Lantai rata di bawah pintu dan pelatarannya
+							if (wide <= 7 && (up == -1 || get(x, y, z) == null || !get(x, y, z).isSolid())) {
+								set(x, y, z, (up == -1 ? floor : rock).defaultBlockState());
+							}
+						} else if (away >= -1 && away <= 1 && c.isOpen(y) && (!lair || wide <= 7 && up < 20 - Math.max(0, wide - 4) * 3)) {
+							// Sisa lorong di kiri, kanan, dan atas gerbang tertutup batu
+							set(x, y, z, (shape.noise(x + 300, y, z, 6) > 0.5 ? variant : rock).defaultBlockState());
+						} else if (wide <= 7 && up < (away > 0 ? 21 - Math.max(0, away - 4) * 2 : 10) - Math.max(0, wide - 4) && Math.abs(away) > 1) {
+							set(x, y, z, AIR);
+						}
+					}
+				}
+			}
+		}
+
 		private void waystone() {
 			BlockPos p = waystoneOf(shape);
 			if (p.getX() >= x0 && p.getX() < x0 + 16 && p.getZ() >= z0 && p.getZ() < z0 + 16) {
@@ -447,7 +487,7 @@ public final class HydraGenerator extends ChunkGenerator {
 	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
 		int floor = HydraFloors.floorAt(pos.getX());
 		if (floor >= 0) {
-			info.add("Hydra: lantai " + (floor + 1) + ", " + HydraFloors.size(floor) + " blok");
+			info.add("Jurang: lantai " + (floor + 1) + ", " + HydraFloors.size(floor) + " blok");
 		}
 	}
 }

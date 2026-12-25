@@ -21,7 +21,7 @@ enum HydraZone {
 	TERRA(0xFFC468, new CaveMood(0x3A2614, 16, 125), ModBlocks.TERRA_ROCK, ModBlocks.TERRA_CRACKED, ModBlocks.TERRA_FLOOR, ModBlocks.TERRA_GLOW, ModBlocks.TERRA_SPIKE, null, 0, false,
 			List.of(ModMonsters.STONE_PANGOLIN, ModMonsters.STONE_PANGOLIN, ModMonsters.KILLER_ANT, ModMonsters.ORC, ModMonsters.GARGOYLE), List.of(Strike.COLLAPSE), ModMonsters.CRACKED_GOLEM),
 	TIDE(0x5ADCFF, new CaveMood(0x123E52, 14, 125), ModBlocks.TIDE_ROCK, ModBlocks.TIDE_CRACKED, ModBlocks.TIDE_FLOOR, ModBlocks.TIDE_GLOW, ModBlocks.TIDE_SPIKE, Blocks.WATER, 1, false,
-			List.of(ModMonsters.CORAL_CRAB, ModMonsters.CORAL_CRAB, ModMonsters.LOST_MINER, ModMonsters.SHARD_ARCHER, ModMonsters.SOUL_LANTERN), List.of(Strike.GEYSER), ModMonsters.ANCIENT_EEL),
+			List.of(ModMonsters.CORAL_CRAB, ModMonsters.CORAL_CRAB, ModMonsters.LOST_MINER, ModMonsters.SHARD_ARCHER, ModMonsters.SOUL_LANTERN), List.of(Strike.GEYSER), ModMonsters.ABYSS_KRAKEN),
 	VENOM(0xAAFF50, new CaveMood(0x34402A, 6, 95), ModBlocks.VENOM_ROCK, ModBlocks.VENOM_CRACKED, ModBlocks.VENOM_FLOOR, ModBlocks.VENOM_GLOW, ModBlocks.VENOM_SPIKE, null, 0, true,
 			List.of(ModMonsters.PLAGUE_TOAD, ModMonsters.PLAGUE_TOAD, ModMonsters.SPORE_CREEPER, ModMonsters.MOSS_SPIDER, ModMonsters.ROOT_ZOMBIE), List.of(), ModMonsters.SPORE_QUEEN),
 	FROST(0xD7FAFF, new CaveMood(0x7FA3C0, 14, 140), ModBlocks.FROST_ROCK, ModBlocks.FROST_CRACKED, ModBlocks.FROST_FLOOR, ModBlocks.FROST_GLOW, ModBlocks.FROST_SPIKE, null, 0, false,
@@ -32,8 +32,9 @@ enum HydraZone {
 			List.of(ModMonsters.SLAG_ZOMBIE, ModMonsters.CINDER_SKELETON, ModMonsters.MAGMA_CREEPER, ModMonsters.EMBER_HOUND), List.of(Strike.ERUPTION), ModMonsters.EMBER_KING),
 	UMBRA(0x6EF0DC, new CaveMood(0x0B0814, 4, 80), ModBlocks.UMBRA_ROCK, ModBlocks.UMBRA_CRACKED, ModBlocks.UMBRA_FLOOR, ModBlocks.UMBRA_GLOW, ModBlocks.UMBRA_SPIKE, null, 0, false,
 			List.of(ModMonsters.GRAVE_KNIGHT, ModMonsters.SHADE_STALKER, ModMonsters.SOUL_LANTERN, ModMonsters.GARGOYLE), List.of(), ModMonsters.FACELESS_SHADE),
+	/** Tidak boleh ada yang menyebut atau menyerupai Hydra di sini: ia misteri sampai lantai 100. */
 	SCALES(0xDC5AFF, new CaveMood(0x1F0C2C, 16, 150), ModBlocks.HYDRA_ROCK, ModBlocks.HYDRA_CRACKED, ModBlocks.HYDRA_FLOOR, ModBlocks.HYDRA_GLOW, ModBlocks.HYDRA_SPIKE, null, 0, false,
-			List.of(ModMonsters.HYDRA_SPAWN, ModMonsters.HYDRA_SPAWN, ModMonsters.GRAVE_KNIGHT, ModMonsters.SHADE_STALKER, ModMonsters.EMBER_HOUND, ModMonsters.GARGOYLE), List.of(Strike.values()), ModMonsters.HYDRA_HEAD);
+			List.of(ModMonsters.GRAVE_KNIGHT, ModMonsters.GRAVE_KNIGHT, ModMonsters.CINDER_SKELETON, ModMonsters.SHADE_STALKER, ModMonsters.EMBER_HOUND, ModMonsters.GARGOYLE), List.of(Strike.values()), ModMonsters.GRAVE_DRAGON);
 
 	final int color;
 	final CaveMood mood;

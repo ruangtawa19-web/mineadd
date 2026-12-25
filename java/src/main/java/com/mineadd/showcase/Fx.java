@@ -7,6 +7,7 @@ import com.mineadd.registry.ModSounds;
 import java.util.EnumMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -90,6 +91,12 @@ public final class Fx {
 
 	/** Jumlah 0 berarti tepat satu partikel dan "kecepatannya" sampai apa adanya di client, jadi dipakai membawa ukuran. */
 	private static void big(ServerLevel level, Vec3 at, ParticleOptions type, double size, double roll) {
+		if (type == null) { // elemen ini tidak punya gambarnya; mengirimnya akan memutus koneksi pemain
+			if (FabricLoader.getInstance().isDevelopmentEnvironment()) {
+				throw new IllegalArgumentException("Partikel ini tidak ada untuk elemen itu");
+			}
+			return;
+		}
 		level.sendParticles(type, at.x, at.y, at.z, 0, size, roll, 0, 1);
 	}
 
