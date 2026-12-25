@@ -189,6 +189,7 @@ public class Autopilot implements ClientModInitializer {
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 			server(mc, p -> {
 				Vitals.of(p).refill();
+				com.mineadd.magic.Streak.clearAll(); // di fps rendah hitungan dari senjata sebelumnya belum tentu sudah habis
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wand ? ModItems.WAND_BEGINNER : com.mineadd.item.gear.Gear.THORN_SPEAR));
 				p.teleportTo(p.serverLevel(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10);
 				p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
