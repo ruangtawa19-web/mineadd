@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"type=bottom": {
+			"model": "mineadd:block/thatch_slab"
+		},
+		"type=top": {
+			"model": "mineadd:block/thatch_slab_top"
+		},
+		"type=double": {
+			"model": "mineadd:block/thatch"
+		}
+	}
+}
