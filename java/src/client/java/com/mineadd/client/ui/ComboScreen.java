@@ -1,122 +1,135 @@
 package com.mineadd.client.ui;
 
-import com.mineadd.Mineadd;
 import com.mineadd.client.render.DamageNumbers;
-import com.mineadd.magic.Skill;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
-/** Mengubah gabungan huruf tiap skill. Klik hurufnya untuk menyalakan atau mematikan. */
+/** Memilih skill untuk tiap gabungan huruf dan tombol cepat: klik tempatnya di kiri, lalu skillnya di kanan. */
 public final class ComboScreen extends Screen {
 	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.combos", GLFW.GLFW_KEY_J, VitalsHud.CATEGORY);
-	private static final int ROW = 24, KEY = 18, HALF = 208;
+	private static final int ROWS = 7, ROW = 21, CELL = 138, LIST = CELL * 2 + 8, PER_ROW = 6, TILE = 24, WIDTH = LIST + PER_ROW * TILE;
+
+	private int chosen;
 
 	public ComboScreen() {
 		super(Component.translatable("mineadd.combo.title"));
 	}
 
+	private int left() {
+		return (width - WIDTH) / 2;
+	}
+
 	private int top() {
-		return Math.max(34, (height - rows() * ROW) / 2 - 6);
+		return Math.max(32, (height - ROWS * ROW - 28) / 2);
 	}
 
-	private static int rows() {
-		return (Combo.SKILLS.size() + 1) / 2;
+	private int placeX(int i) {
+		return left() + i / ROWS * CELL;
 	}
 
-	private int left(int i) {
-		return width / 2 + (i < rows() ? -HALF : 4);
+	private int placeY(int i) {
+		return top() + i % ROWS * ROW;
 	}
 
-	private int y(int i) {
-		return top() + i % rows() * ROW;
+	private int placeAt(double x, double y) {
+		for (int i = 0; i < Combo.PLACES.length; i++) {
+			if (x >= placeX(i) && x < placeX(i) + CELL - 3 && y >= placeY(i) && y < placeY(i) + ROW - 1) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** @return null kalau tidak di atas skill mana pun */
+	private Action skillAt(double x, double y) {
+		int column = Mth.floor((x - left() - LIST) / TILE), row = Mth.floor((y - top()) / TILE), i = row * PER_ROW + column;
+		return column < 0 || column >= PER_ROW || row < 0 || i >= Action.ALL.size() ? null : Action.ALL.get(i);
 	}
 
 	@Override
 	protected void init() {
-		for (int i = 0; i < Combo.SKILLS.size(); i++) {
-			Skill skill = Combo.SKILLS.get(i);
-			for (int k = 0; k < Combo.LETTERS.length(); k++) {
-				int bit = 1 << k;
-				boolean on = (Combo.of(skill) & bit) != 0;
-				Key key = new Key(left(i) + 204 - (4 - k) * (KEY + 1), y(i) + 2, String.valueOf(Combo.LETTERS.charAt(k)), on, () -> {
-					Combo.set(skill, Combo.of(skill) ^ bit);
-					rebuildWidgets();
-				});
-				key.setTooltip(Tooltip.create(Component.translatable("mineadd.skill." + skill.id() + ".desc")));
-				addRenderableWidget(key);
+		int y = top() + ROWS * ROW + 6, each = WIDTH / 4;
+		button(0, each, y, Component.translatable("mineadd.combo.reset"), Combo::reset);
+		button(1, each, y, Component.translatable("mineadd.combo.numbers", state(DamageNumbers.enabled)), () -> DamageNumbers.enabled ^= true);
+		button(2, each, y, Component.translatable("mineadd.combo.quick", state(Combo.quick)), () -> Combo.quick ^= true)
+				.setTooltip(Tooltip.create(Component.translatable("mineadd.combo.quick.desc", VitalsHud.HOLD.getTranslatedKeyMessage())));
+		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left() + 3 * each, y, each - 4, 20).build());
+	}
+
+	private Button button(int i, int each, int y, Component text, Runnable press) {
+		return addRenderableWidget(Button.builder(text, b -> {
+			press.run();
+			rebuildWidgets();
+		}).bounds(left() + i * each, y, each - 4, 20).build());
+	}
+
+	private static Component state(boolean on) {
+		return on ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
+	}
+
+	@Override
+	public boolean mouseClicked(double x, double y, int button) {
+		int place = placeAt(x, y);
+		Action skill = skillAt(x, y);
+		if (place >= 0) {
+			chosen = place;
+			if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+				Combo.pick(place, null);
 			}
+		} else if (skill != null) {
+			Combo.pick(chosen, skill);
+		} else {
+			return super.mouseClicked(x, y, button);
 		}
-		int bottom = top() + rows() * ROW + 16;
-		addRenderableWidget(Button.builder(Component.translatable("mineadd.combo.reset"), b -> {
-			Combo.reset();
-			rebuildWidgets();
-		}).bounds(width / 2 - 186, bottom, 120, 20).build());
-		addRenderableWidget(Button.builder(Component.translatable("mineadd.combo.numbers", DamageNumbers.enabled ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF), b -> {
-			DamageNumbers.enabled ^= true;
-			rebuildWidgets();
-		}).bounds(width / 2 - 60, bottom, 120, 20).build());
-		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 + 66, bottom, 120, 20).build());
+		minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1));
+		return true;
 	}
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
-		g.drawCenteredString(font, Fonts.name(title), width / 2, top() - 26, 0xFFF7DC84);
-		g.drawCenteredString(font, Component.translatable("mineadd.combo.help", VitalsHud.HOLD.getTranslatedKeyMessage()), width / 2, top() - 13, 0xFF9AA2B8);
-		if (top() + rows() * ROW + 50 < height) {
-			g.drawCenteredString(font, Component.translatable("mineadd.craft.combo", VitalsHud.HOLD.getTranslatedKeyMessage()), width / 2, top() + rows() * ROW + 40, 0xFFB9A2E8);
+		g.drawCenteredString(font, Fonts.name(title), width / 2, top() - 27, 0xFFF7DC84);
+		g.drawCenteredString(font, Component.translatable("mineadd.combo.help"), width / 2, top() - 13, 0xFF9AA2B8);
+		int over = placeAt(mouseX, mouseY);
+		for (int i = 0; i < Combo.PLACES.length; i++) {
+			int x = placeX(i), y = placeY(i);
+			Action action = Combo.at(i);
+			g.fill(x, y, x + CELL - 3, y + ROW - 1, i == chosen ? 0xE0333A52 : 0xC0141722);
+			g.renderOutline(x, y, CELL - 3, ROW - 1, i == chosen ? 0xFFF7DC84 : i == over ? 0xFFFFFFFF : 0xFF262A39);
+			if (i < Combo.CHORDS) {
+				ComboHud.letters(g, x + 13, y + 3, Combo.PLACES[i], 0);
+			} else {
+				g.fill(x + 5, y + 3, x + 21, y + 17, 0xFF8A5A2B);
+				g.fill(x + 5, y + 3, x + 21, y + 15, 0xFFE0B04E);
+				String key = VitalsHud.quickName(i - Combo.CHORDS);
+				g.drawString(font, key, x + 13 - font.width(key) / 2, y + 5, 0xFF2A1A08, false);
+			}
+			if (action != null) {
+				action.icon(g, minecraft, x + 24, y + 2);
+			}
+			String name = (action == null ? Component.translatable("mineadd.combo.empty") : action.title()).getString();
+			g.drawString(font, font.plainSubstrByWidth(name, CELL - 45), x + 42, y + 6, action == null ? 0xFF5A6078 : 0xFFE6E8F0);
 		}
-		boolean wrong = false;
-		for (int i = 0; i < Combo.SKILLS.size(); i++) {
-			Skill skill = Combo.SKILLS.get(i);
-			int x = left(i), y = y(i), bits = Combo.of(skill);
-			boolean twin = Combo.SKILLS.stream().anyMatch(s -> s != skill && bits != 0 && Combo.of(s) == bits), lone = Integer.bitCount(bits) == 1;
-			wrong |= twin || lone;
-			g.blitSprite(Mineadd.id("skill/" + skill.id()), x, y + 3, 16, 16);
-			g.drawString(font, Component.translatable("mineadd.skill." + skill.id()), x + 21, y + 7, twin || lone ? 0xFFF4715C : bits == 0 ? 0xFF5A6078 : 0xFFE6E8F0);
+		Action current = Combo.at(chosen), hovered = skillAt(mouseX, mouseY);
+		for (int i = 0; i < Action.ALL.size(); i++) {
+			Action action = Action.ALL.get(i);
+			int x = left() + LIST + i % PER_ROW * TILE, y = top() + i / PER_ROW * TILE;
+			g.fill(x, y, x + TILE - 2, y + TILE - 2, action.equals(current) ? 0xE0333A52 : 0xC0141722);
+			g.renderOutline(x, y, TILE - 2, TILE - 2, action.equals(current) ? 0xFFF7DC84 : action.equals(hovered) ? 0xFFFFFFFF : action.skill() == null ? 0xFF6A4AA8 : 0xFF262A39);
+			action.icon(g, minecraft, x + 3, y + 3);
 		}
-		if (wrong) {
-			g.drawCenteredString(font, Component.translatable("mineadd.combo.wrong"), width / 2, top() + rows() * ROW + 3, 0xFFF4715C);
-		}
-	}
-
-	/** Satu tutup tombol keyboard: emas = bagian dari kombonya. */
-	private static final class Key extends AbstractButton {
-		private final boolean on;
-		private final Runnable press;
-
-		Key(int x, int y, String letter, boolean on, Runnable press) {
-			super(x, y, KEY, KEY, Component.literal(letter));
-			this.on = on;
-			this.press = press;
-		}
-
-		@Override
-		public void onPress() {
-			press.run();
-		}
-
-		@Override
-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
-			int x = getX(), y = getY();
-			g.fill(x, y, x + KEY, y + KEY, isHoveredOrFocused() ? 0xFFFFFFFF : 0xFF0B0C12);
-			g.fill(x + 1, y + 1, x + KEY - 1, y + KEY - 1, on ? 0xFF8A5A2B : 0xFF171A26);
-			g.fill(x + 1, y + 1, x + KEY - 1, y + KEY - 3, on ? 0xFFE0B04E : 0xFF262A39);
-			g.drawString(Minecraft.getInstance().font, getMessage(), x + 6, y + 4, on ? 0xFF2A1A08 : 0xFF6A7090, false);
-		}
-
-		@Override
-		protected void updateWidgetNarration(NarrationElementOutput out) {
-			defaultButtonNarrationText(out);
+		Action told = hovered != null ? hovered : over >= 0 ? Combo.at(over) : current;
+		if (told != null) {
+			int x = left() + LIST, y = top() + Mth.positiveCeilDiv(Action.ALL.size(), PER_ROW) * TILE + 5;
+			g.drawString(font, font.plainSubstrByWidth(told.title().getString(), PER_ROW * TILE), x, y, 0xFFF7DC84);
+			g.drawWordWrap(font, told.description(), x, y + 12, PER_ROW * TILE, 0xFFB4BACB);
 		}
 	}
 

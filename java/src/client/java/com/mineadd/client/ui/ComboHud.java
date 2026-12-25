@@ -1,8 +1,5 @@
 package com.mineadd.client.ui;
 
-import com.mineadd.Mineadd;
-import com.mineadd.magic.Skill;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -18,26 +15,27 @@ final class ComboHud {
 		if (!Combo.shown()) {
 			return;
 		}
-		List<Skill> all = Combo.SKILLS;
-		int chord = Combo.chord(), perRow = Math.min(all.size(), (g.guiWidth() - 12) / CARD), rows = Mth.positiveCeilDiv(all.size(), perRow);
+		int count = Combo.CHORDS, chord = Combo.chord(), perRow = Math.min(count, (g.guiWidth() - 12) / CARD), rows = Mth.positiveCeilDiv(count, perRow);
 		int width = perRow * CARD + 8, height = rows * TALL + 6;
 		int left = (g.guiWidth() - width) / 2, top = Math.max(16, g.guiHeight() - VitalsHud.height(mc) - height - 2);
-		Skill match = Combo.match(chord);
+		Action match = Combo.match(chord);
 		CraftHud.renderBeside(g, mc, left, top, height, chord);
 		g.fill(left, top, left + width, top + height, 0xB00B0C12);
 		g.renderOutline(left, top, width, height, 0xFF8A5A2B);
-		for (int i = 0; i < all.size(); i++) {
-			Skill skill = all.get(i);
-			int inRow = Math.min(perRow, all.size() - i / perRow * perRow);
+		for (int i = 0; i < count; i++) {
+			Action action = Combo.at(i);
+			int bits = Combo.PLACES[i], inRow = Math.min(perRow, count - i / perRow * perRow);
 			int x = left + 4 + (perRow - inRow) * CARD / 2 + i % perRow * CARD, y = top + 4 + i / perRow * TALL;
-			boolean possible = (Combo.of(skill) & chord) == chord && Combo.of(skill) != 0;
-			VitalsHud.slot(g, mc, skill, x + 2, y, skill == match && VitalsHud.ready(skill));
-			letters(g, x + 13, y + 25, Combo.of(skill), chord);
+			boolean possible = action != null && (bits & chord) == chord;
+			if (action != null) {
+				action.slot(g, mc, x + 2, y, bits == chord && action.ready(mc.player));
+			}
+			letters(g, x + 13, y + 25, bits, chord);
 			if (!possible) {
 				g.fill(x, y - 1, x + CARD - 1, y + TALL - 3, 0xB00B0C12);
 			}
 		}
-		Component title = match == null ? Component.translatable("mineadd.combo.hint", ComboScreen.OPEN.getTranslatedKeyMessage()) : Component.translatable("mineadd.skill." + match.id());
+		Component title = match == null ? Component.translatable("mineadd.combo.hint", ComboScreen.OPEN.getTranslatedKeyMessage()) : match.title();
 		g.drawCenteredString(mc.font, title, g.guiWidth() / 2, top - 11, match == null ? 0xFF9AA2B8 : 0xFFF7DC84);
 	}
 

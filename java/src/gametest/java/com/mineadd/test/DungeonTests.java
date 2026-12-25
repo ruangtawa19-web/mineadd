@@ -614,6 +614,30 @@ public class DungeonTests implements FabricGameTest {
 		helper.succeed();
 	}
 
+	/** Kedip pindah ke arah yang diminta, berhenti di depan tembok, dan memakai energi. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "blink")
+	public void blinkStopsAtWalls(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.getAbilities().instabuild = false;
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
+		Vec3 from = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 40, 1)));
+		player.moveTo(from);
+		boolean free = Skills.use(player, Skill.BLINK, new Vec3(0, 0, 1));
+		double far = player.getZ() - from.z;
+		float energy = Vitals.of(player).energy();
+		player.moveTo(from);
+		BlockPos wall = BlockPos.containing(from).south(4);
+		BlockPos.betweenClosed(wall.offset(-1, 0, 0), wall.offset(1, 3, 0)).forEach(b -> helper.getLevel().setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+		Vitals.of(player).refill();
+		boolean blocked = Skills.use(player, Skill.BLINK, new Vec3(0, 0, 1));
+		double near = player.getZ() - from.z;
+		BlockPos.betweenClosed(wall.offset(-1, 0, 0), wall.offset(1, 3, 0)).forEach(b -> helper.getLevel().removeBlock(b, false));
+		player.discard();
+		helper.assertTrue(free && far > 6.5 && far < 7.5 && energy == 100 - Balance.BLINK_ENERGY, "kedip " + free + " " + far + ", energi " + energy);
+		helper.assertTrue(blocked && near > 2.5 && near < 3.3, "tembok " + blocked + " " + near);
+		helper.succeed();
+	}
+
 	/** Pendamping membayar skill dan melambat saat tenaganya habis, bukan berhenti selamanya. */
 	@GameTest(template = EMPTY_STRUCTURE, batch = "companion_mana", timeoutTicks = CHUNK_WAIT)
 	public void companionsSpendMana(GameTestHelper helper) {

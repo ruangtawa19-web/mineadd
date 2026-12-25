@@ -26,11 +26,11 @@ public record MovePayload(int player, String move) implements CustomPacketPayloa
 
 	/** way: arah menghindar di dunia. */
 	public static void send(ServerPlayer player, Skill skill, Vec3 way) {
-		if (skill != Skill.DODGE) {
+		if (!skill.evades()) {
 			send(player, skill.id());
 			return;
 		}
-		double turn = way.horizontalDistanceSqr() < 1e-4 ? 180 : Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - player.getYRot());
+		double turn = way.horizontalDistanceSqr() < 1e-4 ? skill == Skill.BLINK ? 0 : 180 : Mth.wrapDegrees(Math.toDegrees(Math.atan2(-way.x, way.z)) - player.getYRot());
 		send(player, "dodge_" + (Math.abs(turn) <= 45 ? "f" : Math.abs(turn) >= 135 ? "b" : turn > 0 ? "r" : "l"));
 	}
 

@@ -253,7 +253,7 @@ public class BeginnerWandItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip1").withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip3").withStyle(ChatFormatting.LIGHT_PURPLE));
-		lines.add(Component.translatable("item.mineadd.wand_beginner.tip4", Component.keybind("key.mineadd.dodge"), Component.keybind("key.mineadd.dodge"),
+		lines.add(Component.translatable("item.mineadd.wand_beginner.tip4", Component.keybind("key.mineadd.quick1"), Component.keybind("key.mineadd.quick2"),
 				Component.keybind("key.mineadd.combos")).withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.add(Component.translatable("item.mineadd.wand_beginner.tip2").withStyle(ChatFormatting.GRAY));
 	}
