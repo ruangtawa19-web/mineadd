@@ -138,6 +138,10 @@ final class HydraGuards {
 
 	/** Mulut lorong terakhir sebelum arena: yang tumbang mulai lagi dari sini, tidak dari awal lantai. */
 	static BlockPos mouth(HydraShape shape) {
+		HydraShape.Gate gate = shape.gates().stream().filter(HydraShape.Gate::main).findFirst().orElse(null);
+		if (gate != null) {
+			return gate.place(0, 0, 7); // di pelataran, menghadap pintunya
+		}
 		List<BlockPos> route = new ArrayList<>(shape.route());
 		for (int i = route.size() - 1; i >= 0; i--) {
 			BlockPos p = route.get(i);

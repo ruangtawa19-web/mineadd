@@ -115,6 +115,10 @@ public final class ModBlocks {
 	public static final Block HYDRA_GLOW = stone("abyss_glow", MapColor.COLOR_MAGENTA, 13);
 	public static final Block HYDRA_SPIKE = spike("abyss_spike", MapColor.COLOR_MAGENTA);
 
+	/** Daun pintu ruang bos. Terbuka sendiri saat didekati (HydraGates), jadi tidak bisa dibongkar. */
+	public static final Block BOSS_DOOR = add("boss_door", metal(0).strength(-1, 3600000).noLootTable(), Block::new);
+	public static final Block BOSS_DOOR_EYE = add("boss_door_eye", metal(14).strength(-1, 3600000).noLootTable(), Block::new);
+
 	/** Dasar lubang gerbang Hydra. Tidak bisa dihancurkan, supaya gerbangnya tidak hilang. */
 	public static final Block HYDRA_PORTAL = add("abyss_portal", props(MapColor.COLOR_MAGENTA, 13).strength(-1, 3600000).noLootTable().noCollission(), HydraPortalBlock::new);
 

@@ -377,6 +377,16 @@ if __name__ == "__main__":
 	turns = {"north": 0, "east": 90, "south": 180, "west": 270, "up": 0, "down": 0}
 	block("treasure_chest", {"parent": "minecraft:block/block", "textures": textures, "elements": base + lid(False)},
 		{f"facing={d},open={o}": {"model": tex("treasure_chest" + ("_open" if o == "true" else "")), "y": y} for d, y in turns.items() for o in ("false", "true")})
+	# Pintu ruang bos: lempeng besi hitam berpaku, dan sepasang mata merah di tengahnya
+	DOOR = hexes("0b0a10 15131c 211e2b 302b3c 453e54 675c79")
+	plate = lambda: Tile(71, DOOR[0]).slab(0, 0, 16, 16, DOOR, 3).slab(2, 2, 12, 12, DOOR, 2)
+	studs = plate()
+	for x in (1, 14):
+		for y in (1, 14):
+			studs.put(x, y, GOLD[3])
+	cube("boss_door", studs.crack(DOOR, (6, 3), 7))
+	eye = hexes("5a0c14 a81c24 f0443a ff9a5a fff0c0")
+	cube("boss_door_eye", plate().art(2, 4, ["....####....", "..##oooo##..", ".#oohhhhoo#.", "#oohhWWhhoo#", "#oohhWWhhoo#", ".#oohhhhoo#.", "..##oooo##..", "....####...."], {"#": eye[0], "o": eye[1], "h": eye[2], "W": eye[4]}))
 	# Lantai 1-2: lorong biru
 	cube("azure_rock", rocks(101, AZURE), True)
 	cube("azure_cracked", rock(102, AZURE, 10).crack(AZURE, (4, 0), 10).crack(AZURE, (12, 6), 8), True)

@@ -65,6 +65,7 @@ public final class HydraRun extends SavedData {
 	final HydraBirths births = new HydraBirths();
 	final HydraHazards hazards = new HydraHazards();
 	final HydraGuards guards = new HydraGuards(this::setDirty);
+	final HydraGates gates = new HydraGates();
 	final HydraLair lair = new HydraLair(this::setDirty);
 
 	public static HydraRun get(MinecraftServer server) {
@@ -81,6 +82,7 @@ public final class HydraRun extends SavedData {
 				get(server).hazards.tick(level);
 				get(server).guards.tick(level);
 				get(server).lair.tick(level);
+				get(server).gates.tick(level);
 				List.copyOf(level.players()).forEach(p -> get(server).tick(level, p));
 			}
 		});

@@ -44,7 +44,7 @@ if [ -n "${UJI:-}" ]; then
 	python3 - <<'PY'
 import json
 notes = json.load(open("notes.json"))
-notes.insert(0, {"title": "Versi uji coba", "points": ["Buat world baru dengan perintah (cheat) menyala", "Ketik /hydra 1 untuk masuk, /hydra 10 untuk loncat ke lantai 10, /hydra keluar untuk pulang", "Terpisah dari Mineadd biasa: world lamamu tidak muncul dan tidak disentuh"]})
+notes.insert(0, {"title": "Versi uji coba", "points": ["Buat world baru dengan perintah (cheat) menyala", "Ketik /jurang 1 untuk masuk, /jurang 10 untuk loncat ke lantai 10, /jurang keluar untuk pulang", "Terpisah dari Mineadd biasa: world lamamu tidak muncul dan tidak disentuh"]})
 json.dump(notes, open("notes.json", "w"), ensure_ascii=False)
 PY
 fi
