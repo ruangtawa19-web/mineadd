@@ -286,7 +286,26 @@ def boom(v, n):
 	return blast(v, 1.6, (rec("ledak_meriam", v, 60, 0, 5), 0, .8), (rec("ledak_besar", 1.1 * v, 60, 0, 2.6), .003, .8), (rec("puing", 1.05 * v, 350, 0, 3), .05, .45), size=1, wet=.24, bright=1.3)
 
 
+def throat(length, start, end, rough=.5, breath=.3, swellat=.3):
+	"""Tenggorokan yang sangat besar: denyut pita suara yang tidak rata, dibentuk rongga mulut, dengan napas yang ikut bergetar."""
+	t = time(length)
+	drift = np.interp(t, np.linspace(0, length, 24), 1 + rng.normal(size=24) * .09)
+	pitch = np.interp(t, [0, length * swellat, length], [start * .75, start, end]) * drift
+	phase = np.cumsum(pitch) / RATE
+	pulse = (1 - phase % 1) ** 3 - .25 + .6 * ((1 - phase * .5 % 1) ** 3 - .25)
+	pulse *= 1 + rough * band(rng.normal(size=len(t)), 0, 40) * 12
+	air = band(rng.normal(size=len(t)), 200, 3500) * (.25 + (1 - phase % 1) ** 2)
+	out = sum(band(pulse, f * .75, f * 1.3) * loud for f, loud in ((90, 1), (260, 1), (560, .8), (1050, .5), (1900, .25)))
+	out = out / np.abs(out).max() + breath * air / np.abs(air).max()
+	return np.tanh(out * 2.2) * np.minimum(1, t / (length * swellat)) ** 1.4 * np.minimum(1, (length - t) / (length * .45)) ** 1.2
+
+
 ONCE = {
+	# Yang tidak pernah terlihat, di prolog. Tidak memakai rekaman hewan, supaya tidak bisa ditebak hewan apa
+	"beast_breath": (2, lambda v, n: mix(2.4, (whoosh(1.1, 260 * v, 700, 1.9, .55), 0, .9), (whoosh(1.2, 520, 180 * v, 1.9, .3), 1.15, 1), (throat(2.2, 34 * v, 26, .7, .2, .5), .1, .35), wet=.35, size=1.2, bright=.1, dull=2600)),
+	"beast_growl": (2, lambda v, n: mix(2.2, (throat(2.1, 46 * v, 33, .8, .35), 0, 1), (throat(1.8, 71 * v, 48, .6, .2), .12, .45), (rec("batu_guling", .7, 60, 900, 1, 1.8, snap=False), 0, .3), wet=.35, size=1.3, bright=.2, drive=2.2)),
+	"beast_roar": (1, lambda v, n: mix(2.6, (throat(2.5, 88, 41, .7, .6, .06), 0, 1), (throat(2.3, 131, 60, .8, .5, .08), .02, .8), (throat(2.4, 44, 28, .5, .1, .08), 0, .9), (rec("ledak_besar", .7, 30, 1200, 1.6), 0, .5), wet=.35, size=1.5, drive=3.2, bright=.9)),
+	"crush": (1, lambda v, n: mix(1.4, (snap(), 0, .9), (rec("tulang2", .7, 120, 0, 5), 0, 1), (rec("tulang", .6, 100, 0, 6), .035, .9), (rec("kayu_retak2", .55, 100, 0, 6), .06, .6), (rec("hantam", .7, 30, 0, 5), 0, 1), (thump(120, 28, .6, 6), 0, 1), wet=.12, size=.6, drive=2.6)),
 	"swing": (4, swing), "slash": (4, slash), "cut": (3, cut), "boom": (3, boom),
 	"cast": (3, lambda v, n: CASTS["arcane"](v * 1.05)),
 	"fall": (1, lambda v, n: mix(.62, (rec("api_bola", 1.3, 80, 0, 5, .4, start=.1), 0, .55), (whoosh(.58, 1500, 220), 0, 1), (roar(.55, .8), 0, .9), (swell(rec("petir_dekat", .8, 40, 500, 0, .5, snap=False), 1.5), 0, .9), (grains(.5, 16, lambda: rec("api_letup", rng.uniform(.7, 1.7), 700, 0, 50, .06), .6), .03, .5), wet=.12, drive=2.4)),
@@ -320,11 +339,11 @@ REACH, FAR = 32, 64
 
 
 def reach(name):
-	return FAR if name.startswith("blast_") or name in ("boom", "fall", "lance") else REACH
+	return FAR if name.startswith(("blast_", "beast_")) or name in ("boom", "fall", "lance") else REACH
 
 
 # Keras yang dituju dalam dB menurut telinga (lihat loudness). Bawaan Minecraft: -8 sampai -21, umumnya -13
-LEVELS = {"hit": -11.5, "blast": -9.5, "cast": -14, "boom": -9.5, "lance": -9.5, "end": -10.5, "slash": -12, "cut": -12, "spike": -11, "ward": -10, "ready": -13, "denied": -13, "mend": -13, "pull": -13, "fall": -10.5, "drain": -13}
+LEVELS = {"hit": -11.5, "blast": -9.5, "cast": -14, "boom": -9.5, "lance": -9.5, "end": -10.5, "slash": -12, "cut": -12, "spike": -11, "ward": -10, "ready": -13, "denied": -13, "mend": -13, "pull": -13, "fall": -10.5, "drain": -13, "crush": -9.5, "beast_roar": -7.5, "beast_growl": -11}
 
 
 def loudness(wave):
@@ -369,7 +388,7 @@ def main():
 		for old in (*folder.glob(f"{name}.ogg"), *folder.glob(f"{name}_[0-9].ogg")):
 			old.unlink()
 		for i, file in enumerate(files):
-			wave = level(make((1, 1.07, .94, 1.12)[i], i), LEVELS.get(name.split("_")[0], -14))
+			wave = level(make((1, 1.07, .94, 1.12)[i], i), LEVELS.get(name, LEVELS.get(name.split("_")[0], -14)))
 			subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
 				"-c:a", "libvorbis", "-q:a", "4", str(folder / f"{file}.ogg")], input=(wave * 32767).astype("<i2").tobytes(), check=True)
 			if i == 0:

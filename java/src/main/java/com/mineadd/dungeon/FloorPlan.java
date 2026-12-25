@@ -1,6 +1,7 @@
 package com.mineadd.dungeon;
 
 import com.mineadd.block.SpikeBlock;
+import com.mineadd.hydra.MapGrid;
 import com.mineadd.registry.ModBlocks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -830,6 +831,19 @@ final class FloorPlan {
 	/** Bisa diinjak dan dicapai dari titik masuk. */
 	boolean isReachable(int x, int y, int z) {
 		return inside(x, y, z) && reachable.get(index(x, y, z));
+	}
+
+	/** Isi peta di kolom ini, nilai MapGrid: air, lantai yang bisa dicapai, atau batu. */
+	byte ground(int x, int z) {
+		for (int y = LOW; y < LOW + height; y++) {
+			if (isWater(x, y, z)) {
+				return MapGrid.POOL;
+			}
+			if (isReachable(x, y, z)) {
+				return MapGrid.FLOOR;
+			}
+		}
+		return MapGrid.ROCK;
 	}
 
 	/** Kosong dan tidak ditempati hiasan. */

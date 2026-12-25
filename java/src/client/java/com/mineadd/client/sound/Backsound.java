@@ -9,6 +9,7 @@ import com.mineadd.dungeon.CaveMood;
 import com.mineadd.entity.BossBars;
 import com.mineadd.hydra.HydraFloors;
 import com.mineadd.hydra.HydraRun;
+import com.mineadd.story.DeepPlace;
 import com.mineadd.vista.Vista;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +61,9 @@ public final class Backsound {
 		DEEP_BOSS(true, 0, "bos_2", "bos_5"),
 		LAST(true, 0, "bos_3", "bos_6"),
 		/** Sengaja hening: ada piringan hitam yang sedang diputar di dekat pemain. */
-		JUKEBOX(false, 0);
+		JUKEBOX(false, 0),
+		/** Sengaja hening: lorong tulang dan ruang gelap di prolog. */
+		HUSH(false, 0);
 
 		final boolean loop;
 		final int rest;
@@ -174,6 +177,10 @@ public final class Backsound {
 			return HydraFloors.isSafe(floor) ? Place.CALM : Place.ofFloor(floor);
 		}
 		if (Skin.inDungeon()) {
+			DeepPlace.Zone deep = DeepPlace.zone(mc.player.position());
+			if (deep != null) {
+				return deep == DeepPlace.Zone.HALL || deep == DeepPlace.Zone.GORGE ? Place.DEEP_BOSS : Place.HUSH;
+			}
 			int cave = CaveMood.floorAt(mc.player.position());
 			return cave == CaveMood.SAFE ? Place.CALM : cave >= 0 && cave < CaveMood.SAFE ? Place.CAVE : Place.DEEP_CAVE;
 		}

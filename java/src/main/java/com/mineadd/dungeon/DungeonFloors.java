@@ -141,7 +141,7 @@ final class DungeonFloors {
 	}
 
 	/** null kalau bentuknya masih dihitung. */
-	private FloorPlan plan(int floor) {
+	FloorPlan plan(int floor) {
 		return floor == 0 ? first : plans.isDone() && !plans.isCompletedExceptionally() ? plans.join().get(floor) : null;
 	}
 

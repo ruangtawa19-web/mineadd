@@ -223,10 +223,10 @@ public final class Ending extends SavedData {
 		}
 	}
 
-	/** Layar hitam selama hold tick, lalu terbuka selama out tick. eye = tempat kamera menunggu di baliknya. */
+	/** Layar hitam selama hold tick, lalu terbuka selama out tick. eye = tempat kamera menunggu di baliknya, null = tetap di mata pemain. */
 	private static CutscenePayload curtain(Key eye, int hold, int out) {
 		return new CutscenePayload(hold + out, Component.empty(), Component.empty(), new Caption(hold + out + 1, true),
-				eye == null ? List.of() : List.of(new Shot(0, 0, eye.pos, eye.look)), List.of(new Fade(0, BLACK, 0, hold, out)));
+				List.of(eye == null ? new Shot(9999, 0, Vec3.ZERO, new Vec3(1, 0, 0)) : new Shot(0, 0, eye.pos, eye.look)), List.of(new Fade(0, BLACK, 0, hold, out)));
 	}
 
 	private static CutscenePayload flight() {

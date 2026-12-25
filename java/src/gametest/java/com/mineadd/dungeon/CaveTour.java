@@ -6,6 +6,7 @@ import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModMonsters;
 import com.mineadd.registry.ModItems;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.function.ToIntFunction;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -97,6 +99,11 @@ public class CaveTour implements ClientModInitializer {
 				int i = n;
 				add(f == DungeonFloors.SAFE ? 400 : 60, () -> server(mc, p -> view(p, f, i))); // gua besar perlu waktu untuk digambar tanpa GPU
 				add(2, () -> shot(mc, "gua-" + (f + 1) + "-" + (i + 1)));
+				if (i == 5 && System.getenv("RAMAI") != null) {
+					add(12, () -> KeyMapping.click(InputConstants.getKey("key.keyboard.m")));
+					add(2, () -> shot(mc, "gua-" + (f + 1) + "-7-peta"));
+					add(5, () -> mc.setScreen(null));
+				}
 			}
 			if (f == 0 || f == 5) {
 				add(20, () -> server(mc, p -> {

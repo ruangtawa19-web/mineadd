@@ -57,7 +57,7 @@ final class HydraMaps {
 		boolean lair = floor == HydraFloors.LAIR;
 		HydraZone zone = HydraFloors.zone(floor);
 		List<BlockPos> gates = shape.gates().stream().map(g -> HydraFloors.world(floor, g.at())).toList();
-		return new MapPayload(floor, shape.size, HydraFloors.centerX(floor), zone.color, lair ? "mineadd.hydra.lair" : zone.key(), lair || HydraFloors.isGuarded(floor),
+		return new MapPayload(false, "mineadd.map.exit", floor, shape.size, HydraFloors.centerX(floor), zone.color, lair ? "mineadd.hydra.lair" : zone.key(), lair || HydraFloors.isGuarded(floor),
 				HydraFloors.world(floor, shape.start), HydraFloors.world(floor, lair ? BlockPos.ZERO : shape.exit), gates, grid.cells, seen.toLongArray());
 	}
 

@@ -46,6 +46,8 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	private int castTick;
 	private int cooldown;
 	private float mana = 100, energy = 100;
+	/** Sedang lari menyelamatkan diri atas perintah cerita: tidak bertarung dan tidak mengekor pemain. */
+	private boolean fleeing;
 
 	protected CompanionEntity(EntityType<? extends CompanionEntity> type, Level level, Skill skill) {
 		super(type, level);
@@ -88,6 +90,21 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		return true;
 	}
 
+	/** Lari ke titik ini, tidak peduli musuh. */
+	public void flee(Vec3 to, double speed) {
+		if (!fleeing) {
+			fleeing = true;
+			castTarget = null;
+			setAggressive(false);
+		}
+		getNavigation().moveTo(to.x, to.y, to.z, speed);
+	}
+
+	public void stopFleeing() {
+		fleeing = false;
+		getNavigation().stop();
+	}
+
 	/** 0 sampai 1. */
 	public float mana() {
 		return mana / 100;
@@ -115,7 +132,7 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		}
 		mana = Math.min(100, mana + Balance.COMPANION_REGEN / 20);
 		energy = Math.min(100, energy + Balance.COMPANION_REGEN / 20);
-		if (performing()) {
+		if (performing() || fleeing) {
 			castTarget = null;
 			setAggressive(false);
 			return;
@@ -241,13 +258,13 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 		@Override
 		public boolean canUse() {
-			enemy = nearestEnemy(melee() ? 10 : 14);
+			enemy = fleeing ? null : nearestEnemy(melee() ? 10 : 14);
 			return enemy != null && nearPlayer();
 		}
 
 		@Override
 		public boolean canContinueToUse() {
-			return enemy.isAlive() && enemy.level() == level() && nearPlayer();
+			return !fleeing && enemy.isAlive() && enemy.level() == level() && nearPlayer();
 		}
 
 		private boolean nearPlayer() {
@@ -321,13 +338,13 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		@Override
 		public boolean canUse() {
 			player = level().getNearestPlayer(CompanionEntity.this, 48);
-			return player != null && !player.isSpectator() && (distanceToSqr(player) > 7 * 7 || blocksView(player));
+			return !fleeing && player != null && !player.isSpectator() && (distanceToSqr(player) > 7 * 7 || blocksView(player));
 		}
 
 		@Override
 		public boolean canContinueToUse() {
 			double distance = distanceToSqr(player);
-			return player.isAlive() && player.level() == level() && distance < 48 * 48 && (distance > 7 * 7
+			return !fleeing && player.isAlive() && player.level() == level() && distance < 48 * 48 && (distance > 7 * 7
 					|| age < GIVE_UP && position().subtract(spot).horizontalDistanceSqr() > 1);
 		}
 

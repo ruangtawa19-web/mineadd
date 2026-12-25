@@ -1693,5 +1693,69 @@
 				"stream": true
 			}
 		]
+	},
+	"beast_breath": {
+		"subtitle": "mineadd.sound.beast_breath",
+		"sounds": [
+			{
+				"name": "mineadd:beast_breath_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_breath_2",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_breath_1",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:beast_breath_2",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			}
+		]
+	},
+	"beast_growl": {
+		"subtitle": "mineadd.sound.beast_growl",
+		"sounds": [
+			{
+				"name": "mineadd:beast_growl_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_growl_2",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_growl_1",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:beast_growl_2",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			}
+		]
+	},
+	"beast_roar": {
+		"subtitle": "mineadd.sound.beast_roar",
+		"sounds": [
+			{
+				"name": "mineadd:beast_roar",
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"crush": {
+		"subtitle": "mineadd.sound.crush",
+		"sounds": [
+			{
+				"name": "mineadd:crush",
+				"attenuation_distance": 32
+			}
+		]
 	}
 }

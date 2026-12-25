@@ -186,7 +186,7 @@ public class CraftTests implements FabricGameTest {
 		BlockPos feet = player.blockPosition(), low = feet.offset(-6, -1, -6), high = feet.offset(14, 4, 6);
 		ChunkPos from = new ChunkPos(low), to = new ChunkPos(high);
 		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
-		fill(level, low, new BlockPos(high.getX(), low.getY(), high.getZ()), Blocks.STONE);
+		fill(level, low, new BlockPos(high.getX(), low.getY(), high.getZ()), Blocks.GLOWSTONE); // terang tetap: elemen Bayangan lebih kuat di tempat gelap, jadi fajar di tengah tes mengubah angkanya
 		fill(level, feet.offset(4, 0, -6), feet.offset(4, 4, 6), Blocks.STONE);
 		Vec3 at = player.position();
 		Mob foe = dummy(level, EntityType.HUSK, at.add(2.6, 0, 0)), hidden = dummy(level, EntityType.HUSK, at.add(5.3, 0, 0)), villager = dummy(level, EntityType.VILLAGER, at.add(2.4, 0, 1));
