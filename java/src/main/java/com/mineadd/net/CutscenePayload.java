@@ -24,7 +24,7 @@ public record CutscenePayload(int length, Component title, Component subtitle, C
 				ByteBufCodecs.VAR_INT, Caption::tick, ByteBufCodecs.BOOL, Caption::grand, Caption::new);
 	}
 
-	/** Mulai di tick ini, kamera pindah ke pos sambil melihat lookAt. ease = 0 berarti langsung pindah. */
+	/** Mulai di tick ini, kamera pindah ke pos sambil melihat lookAt. ease = 0 berarti langsung pindah; negatif = selama -ease tick dengan laju tetap, untuk gerak panjang yang disusun dari banyak titik. */
 	public record Shot(int tick, int ease, Vec3 pos, Vec3 lookAt) {
 		static final StreamCodec<RegistryFriendlyByteBuf, Shot> CODEC = StreamCodec.of(
 				(buf, s) -> {

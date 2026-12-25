@@ -68,6 +68,14 @@ Tungku biasa mengubah besi, emas, dan tembaga mentah menjadi logam kasar. Ingot 
 
 Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat logam terakhir kira-kira satu urat kecil tiap beberapa chunk dan tidak digandakan Fortune. Bijih hanya muncul di chunk yang belum pernah didatangi.
 
+## Desa dan kerajaan
+
+Dimensi `mineadd:horizon` berisi desa awal, desa pertama, dan kerajaan pertama. Tanah sampai belasan ribu blok digambar sendiri oleh mod ini, tanpa menaikkan jarak pandang. Dengan shader Iris menyala, bagian jauh itu tidak digambar.
+
+Untuk mencoba tanpa prolog (perlu cheat): `/desa awal`, `/desa pertama`, `/desa kerajaan`, `/desa penutup` untuk adegan kameranya, dan `/desa keluar` untuk pulang.
+
+Bentuk tanah ada di `vista/Relief`, bangunan di `vista/Builds` dan `vista/Places`. Tekstur bloknya dibuat `python3 models/desa.py`.
+
 ## Pengembangan
 
 | Perintah | Fungsi |
@@ -81,6 +89,7 @@ Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat loga
 | `models/alat/musik.sh` | Mendatangi semua tempat yang punya musik, memeriksa lagunya, dan merekam suara gamenya ke `/tmp/musik.wav` |
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `SARANG="10"` arena bosnya saja, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg`. `PINTU`, `PETA`, dan `POTRET` memotret gerbang, peta, dan bosnya dari dekat |
 | `models/pengganti.py` | Menulis resep pengganti balok Nether dan End, dan menyembunyikan pencapaian yang tidak bisa diraih lagi |
+| `models/alat/desa.sh` | Memotret desa awal, desa pertama, dan kerajaan, memutar penutup prolog, dan mencoba keluar dari game di tengahnya. `DESA=k` hanya kerajaan. Foto di `/tmp/desa-*.jpg` |
 | `models/alat/naik.sh` | World dari rilis lama dibuka dengan kode sekarang. `NAIK_DI=the_nether` atau `the_end`: pemainnya disimpan di sana dan harus dipulangkan |
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
 | `models/alat/level.sh` | Memotret tampilan level di game asli dan mencoba spawner sungguhan, disusun di `/tmp/level.jpg` |

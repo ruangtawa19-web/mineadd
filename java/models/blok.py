@@ -39,6 +39,10 @@ VOID = (0, 0, 0, 0)
 METALS = ("glacium", "solarite", "viridium", "abyssite", "infernite", "astralite", "mythril")
 ORES = ("glacium_ore", "solarite_ore", "deepslate_solarite_ore", "viridium_ore", "deepslate_viridium_ore", "abyssite_ore", "infernite_ore", "astralite_ore", "mythril_ore")
 
+# Blok desa dan kerajaan (models/desa.py)
+VILLAGE = tuple(n + s for n in ("thatch", "clay_tiles", "slate_tiles", "pale_bricks") for s in ("", "_stairs", "_slab")) + (
+	"mossy_pale_bricks", "pale_trim", "plaster", "plaster_cross", "plaster_brace", "plaster_brace_mirrored", "field_stone", "paving", "lattice_window", "royal_banner", "royal_banner_tail")
+
 
 class Tile:
 	def __init__(self, seed, base=VOID):
@@ -608,7 +612,7 @@ if __name__ == "__main__":
 	block("waystone", {"parent": "minecraft:block/block", "textures": {"stone": tex("crypt_pillar_top"), "gold": tex("lantern_gold"), "glow": tex("crystal_block"), "particle": tex("crypt_pillar_top")}, "elements": [
 		part([1, 0, 1], [15, 3, 15], "stone"), part([3, 3, 3], [13, 5, 13], "gold"), *[part([x, 5, z], [x + 2, 10, z + 2], "gold") for x, z in ((2, 2), (12, 2), (2, 12), (12, 12))],
 		part([5, 7, 5], [11, 16, 11], "glow", rot=(45, "y", [8, 8, 8], False), shade=False)]})
-	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in (*NAMES, *ORES, "smelter")]})
+	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in (*NAMES, *ORES, "smelter", *VILLAGE)]})
 	sheet = Image.new("RGB", (12 * 136, 13 * 136), (60, 60, 66))
 	for i, p in enumerate(sorted((ASSETS / "textures/block").glob("*.png"))):
 		im = Image.open(p).convert("RGBA").crop((0, 0, 16, 16))
