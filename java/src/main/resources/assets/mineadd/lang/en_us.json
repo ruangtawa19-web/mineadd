@@ -947,5 +947,20 @@
 	"mineadd.lesson.alloy_smelter.1": "The Alloy Smelter! Mix several metals into one stronger ingot.",
 	"mineadd.lesson.alloy_smelter.2": "Put the metals in, add fuel, then wait. The ingots go into the 5x5 and 7x7 grids.",
 	"mineadd.lesson.cooking_station.1": "Sit for a moment. At the Cooking Station, ingredients go in the 3x3 grid and tools in their own row.",
-	"mineadd.lesson.cooking_station.2": "The barrel beside it holds ingredients. Cook something before we move on, your stomach will thank you."
+	"mineadd.lesson.cooking_station.2": "The barrel beside it holds ingredients. Cook something before we move on, your stomach will thank you.",
+	"mineadd.title.invite": "The Village by the Woods",
+	"mineadd.title.invite.sub": "Where it all begins",
+	"mineadd.objective.invite": "Listen to your friends",
+	"mineadd.objective.depart": "Leave through the east gate",
+	"mineadd.talk.invite.garran": "Awake at last. The dungeon in the east is open again, and we need one more. I am Garran. My shield holds the line.",
+	"mineadd.talk.invite.aria": "I am Aria! My star magic lights the way. That wand in your hand, I will teach you to use it.",
+	"mineadd.talk.invite.kael": "Kael. One cut is enough.",
+	"mineadd.talk.invite.toren": "Toren! If something needs burning or blowing up, call me!",
+	"mineadd.talk.invite.selin": "Selin. If anyone gets hurt, stay close to me.",
+	"mineadd.talk.invite.mira": "Mira. The storm guides my arrows. Nothing slips past my eyes.",
+	"mineadd.talk.invite.nesha": "Nesha. Ice never hurries, but it always arrives.",
+	"mineadd.talk.invite.rhodan": "RHODAN! When do we leave? My axe is itching!",
+	"mineadd.talk.invite.lio": "Lio. You will not see me, but I am always there.",
+	"mineadd.talk.invite.eldwyn": "Eldwyn. I am old, but I still remember how to wake an old friend.",
+	"mineadd.talk.invite.go": "Ten of us, and you make eleven. Follow us to the east gate!"
 }

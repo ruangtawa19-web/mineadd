@@ -77,7 +77,7 @@ public class CaveTour implements ClientModInitializer {
 	private void plan(Minecraft mc) {
 		add(100, () -> server(mc, p -> {
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
-			Prologue.get(p.server).toggle(p);
+			Prologue.get(p.server).enter(p);
 		}));
 		add(0, () -> shot(mc, "gua-1-00-masuk"));
 		steps.add(() -> waitBuilt(mc));

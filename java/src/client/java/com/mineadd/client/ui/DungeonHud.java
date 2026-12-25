@@ -5,6 +5,7 @@ import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.TalkPayload;
+import com.mineadd.vista.Vista;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -62,7 +63,7 @@ public final class DungeonHud {
 		if (CutsceneCamera.isActive()) {
 			return;
 		}
-		if (!Skin.inDungeon()) {
+		if (!Skin.inDungeon() && !(Minecraft.getInstance().level != null && Vista.isInside(Minecraft.getInstance().level))) {
 			hud = null;
 		}
 		if (banner != null && ++bannerAge > Banner.TICKS) {

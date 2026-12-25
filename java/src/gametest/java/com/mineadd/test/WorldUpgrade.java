@@ -150,7 +150,7 @@ public class WorldUpgrade implements ClientModInitializer {
 				next(40);
 			}
 			case 4 -> {
-				server(mc, p -> Prologue.get(p.server).toggle(p));
+				server(mc, p -> Prologue.get(p.server).enter(p));
 				next(300);
 			}
 			case 5 -> {
