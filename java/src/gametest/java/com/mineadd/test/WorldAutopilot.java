@@ -28,7 +28,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
@@ -151,9 +150,7 @@ public class WorldAutopilot implements ClientModInitializer {
 				stops.add(new Stop("struktur-" + id.getPath(), 20, p -> structure(p, id)));
 			}
 		}
-		stops.add(new Stop("ore-overworld", 100, p -> ore(p, Level.OVERWORLD)));
-		stops.add(new Stop("ore-nether", 160, p -> ore(p, Level.NETHER)));
-		stops.add(new Stop("ore-end", 160, p -> ore(p, Level.END)));
+		stops.add(new Stop("ore-overworld", 100, this::ore));
 		stops.add(new Stop("", 80, p -> p.teleportTo(p.server.overworld(), 0, 206, 0, 0, 0)));
 		stops.add(new Stop("", 40, p -> floor(p.server.overworld())));
 		for (String id : List.of("bola_api", "sinar_es", "napas_racun", "hentakan_bumi", "pusaran_gelap", "hujan_meteor", "dinding_duri", "petir_berantai", "jebakan_rune", "tebasan_kilat", "doa_penyembuh", "panggil_prajurit")) {
@@ -244,12 +241,12 @@ public class WorldAutopilot implements ClientModInitializer {
 	}
 
 	/** Menghitung ore di 9 chunk, lalu melubangi batu di depan salah satunya supaya terlihat. */
-	private void ore(ServerPlayer p, ResourceKey<Level> dimension) {
-		ServerLevel level = p.server.getLevel(dimension);
-		BlockPos base = dimension == Level.END ? new BlockPos(0, 0, 0) : new BlockPos(200, 0, 200);
+	private void ore(ServerPlayer p) {
+		ServerLevel level = p.server.overworld();
+		BlockPos base = new BlockPos(200, 0, 200);
 		Map<String, Integer> counts = new TreeMap<>();
 		BlockPos one = null;
-		for (BlockPos at : BlockPos.betweenClosed(base.offset(-24, level.getMinBuildHeight(), -24), base.offset(23, dimension == Level.OVERWORLD ? 120 : 127, 23))) {
+		for (BlockPos at : BlockPos.betweenClosed(base.offset(-24, level.getMinBuildHeight(), -24), base.offset(23, 120, 23))) {
 			ResourceLocation id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock());
 			if (id.getNamespace().equals(NS) && (id.getPath().contains("bijih"))) {
 				counts.merge(id.getPath(), 1, Integer::sum);
@@ -258,9 +255,9 @@ public class WorldAutopilot implements ClientModInitializer {
 				}
 			}
 		}
-		Mineadd.LOG.info("[dunia] ore {} di 9 chunk: {}", dimension.location(), counts);
+		Mineadd.LOG.info("[dunia] ore di 9 chunk: {}", counts);
 		if (one == null) {
-			missing.add("tidak ada ore di " + dimension.location());
+			missing.add("tidak ada ore");
 			return;
 		}
 		for (BlockPos at : BlockPos.betweenClosed(one.offset(-3, -2, -6), one.offset(3, 3, 1))) {

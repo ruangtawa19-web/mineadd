@@ -8,7 +8,9 @@ import { dataUrlToBytes } from "./visual.js";
 import { BUILDINGS, Vox, buildStructure, rng, structureJson } from "./voxel.js";
 
 export const WORLD_TYPES = { ore: "Ore (bijih di bawah tanah)", blok: "Blok bangunan / tanah", struktur: "Struktur (bangunan di dunia)", bioma: "Bioma (wilayah baru)" };
-export const DIMENSIONS = { overworld: "Overworld", nether: "Nether", end: "The End" };
+// Nether dan End ditutup di mod sejak 2026-12-25. Tetap ada di daftar supaya paket lama masih terbaca.
+export const DIMENSIONS = { overworld: "Overworld", nether: "Nether (ditutup di mod)", end: "The End (ditutup di mod)" };
+const CLOSED = "Nether dan End ditutup di mod Mineadd, jadi pemain tidak akan menemukan ini. Pakai Overworld.";
 export const TREE_SHAPES = { bulat: "Bulat (seperti oak)", besar: "Bercabang besar", cemara: "Cemara", payung: "Payung (seperti acacia)", raksasa: "Raksasa (batang 2x2)", jamur: "Jamur raksasa", mati: "Mati tanpa daun" };
 
 /** Bioma darat overworld yang boleh ditumpangi bioma baru. */
@@ -22,7 +24,7 @@ export const HOSTS = [
 /** Nama kelompok bioma yang dikenal mod. */
 export const BIOME_GROUPS = [
   ["darat", "Semua daratan"], ["overworld", "Semua overworld, termasuk laut"], ["plains", "Padang rumput"], ["forest", "Hutan"], ["birch", "Hutan birch"], ["taiga", "Taiga"], ["jungle", "Rimba"], ["savanna", "Savana"], ["desert", "Gurun"],
-  ["mesa", "Badlands"], ["swamp", "Rawa"], ["mountains", "Gunung"], ["ice_plains", "Padang salju"], ["beach", "Pantai"], ["ocean", "Laut"], ["nether", "Nether"], ["end", "The End"],
+  ["mesa", "Badlands"], ["swamp", "Rawa"], ["mountains", "Gunung"], ["ice_plains", "Padang salju"], ["beach", "Pantai"], ["ocean", "Laut"], ["nether", "Nether (ditutup di mod)"], ["end", "The End (ditutup di mod)"],
 ];
 
 export const WORLD_DEFAULTS = {
@@ -57,8 +59,8 @@ export const WORLD_PRESETS = {
     safir: { label: "Safir (langka, dalam)", v: { name: "Bijih Safir", color: "#3f7bff", pattern: "kristal", level: "iron", veinSize: 5, perChunk: 4, minY: -60, maxY: 20, spread: "trapezoid", xpMin: 3, xpMax: 7, dropItem: "minecraft:diamond" } },
     perak: { label: "Perak (umum)", v: { name: "Bijih Perak", color: "#d5dbe6", pattern: "bongkah", level: "stone", veinSize: 9, perChunk: 14, minY: -30, maxY: 90, spread: "uniform", dropItem: "" } },
     mithril: { label: "Mithril (sangat langka, menyala)", v: { name: "Bijih Mithril", color: "#58f0d0", pattern: "urat", level: "diamond", hardness: 6, light: 5, veinSize: 3, perChunk: 1, minY: -63, maxY: -30, spread: "uniform", hidden: 50, xpMin: 5, xpMax: 10, dropItem: "" } },
-    api: { label: "Batu api (Nether)", v: { name: "Bijih Bara", color: "#ff7a1a", pattern: "bintik", dimension: "nether", level: "stone", light: 7, sound: "nether", veinSize: 8, perChunk: 10, minY: 10, maxY: 117, dropItem: "minecraft:blaze_powder" } },
-    kosmik: { label: "Bijih bintang (End)", v: { name: "Bijih Bintang", color: "#e58bff", pattern: "kristal", dimension: "end", level: "diamond", light: 9, veinSize: 5, perChunk: 6, minY: 0, maxY: 80, dropItem: "minecraft:ender_pearl" } },
+    api: { label: "Batu api (dalam, dekat lava)", v: { name: "Bijih Bara", color: "#ff7a1a", pattern: "bintik", level: "stone", light: 7, sound: "nether", veinSize: 5, perChunk: 4, minY: -60, maxY: -20, dropItem: "minecraft:blaze_powder" } },
+    kosmik: { label: "Bijih bintang (puncak gunung)", v: { name: "Bijih Bintang", color: "#e58bff", pattern: "kristal", level: "diamond", light: 9, veinSize: 4, perChunk: 6, minY: 140, maxY: 256, dropItem: "minecraft:ender_pearl" } },
   },
   blok: {
     bata: { label: "Bata berwarna", v: { name: "Bata Arcane", color: "#6a5a9a", blockPattern: "bata", hardness: 2.5, tool: "pickaxe", level: "none", sound: "stone" } },
@@ -203,6 +205,7 @@ function oreEntry(w, ns, java, warnings, needBlock) {
     if (!w.dropItem) warnings.push("Barang yang keluar kosong, jadi yang didapat adalah blok ore-nya sendiri. Isi \"Barang yang keluar\" atau buat resep tungku dari blok ini.");
   }
   if (per * ore.size > 300) warnings.push(`Sampai ${Math.round(per * ore.size)} blok per chunk: ore ini akan memenuhi gua. Sebagai patokan, besi bawah tanah vanilla 10 gumpalan berisi 9.`);
+  if (!over) warnings.push(CLOSED);
   const lo = over ? -64 : 0, hi = over ? 319 : 127;
   if (ore.minY < lo || ore.maxY > hi) warnings.push(`Ketinggian di ${DIMENSIONS[w.dimension]} hanya ${lo} sampai ${hi}, sisanya dipotong.`);
   java.ores = [ore];
@@ -240,6 +243,7 @@ function structureEntry(w, ns, java, errors, warnings, needBlock, needMob, proje
     s.maxY = Math.round(num(w.undergroundMax, 10));
     if (w.place === "nether") (s.minY = Math.max(32, s.minY)), (s.maxY = Math.max(s.minY, s.maxY, 70));
   }
+  if (["nether", "end"].includes(w.place)) warnings.push(CLOSED);
   if (s.spacing < 10) warnings.push("Jarak di bawah 10 chunk: bangunannya akan muncul di mana-mana.");
   java.structures = [s];
   java.lang[`structure.${ns}.${w.id}`] = langText(w.name);

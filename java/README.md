@@ -11,6 +11,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Level pemain** (1 sampai 100, terpisah dari XP enchant): naik dari membunuh monster dan pertama kali menginjak lantai dungeon seratus lantai. Tiap level menambah damage 1% dan kecepatan 0,2%, dan tiap sepuluh level satu hati. Mob dari spawner, telur, dan perintah tidak bernilai; monster yang 15 level lebih lemah juga tidak; nilainya turun di tempat yang sama sesudah 25 kill; dan hanya damage milik pemain yang dihitung. `/level` menampilkan angkanya, `/level atur <n>` untuk mencoba (perlu izin perintah). Angkanya di `level/LevelRules.java`.
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
+- **Nether dan End ditutup.** Portal tidak bisa dinyalakan, portal lama mati, mata ender tidak terpasang di bingkainya, dan `/tp` ke sana ditolak. Pemain yang tersimpan di sana dipulangkan ke kasur atau titik awal world, bersama tunggangannya. Isi kedua dimensi tidak dihapus: `/gamerule mineaddNetherEnd true` membukanya lagi, `false` menutupnya dan memulangkan semua orang. Bahannya pindah ke monster dan peti dungeon (`realm/Substitutes.java`) dan ke resep pengganti (`models/pengganti.py`).
 
 ## Paket dari Mineadd Studio
 
@@ -77,6 +78,8 @@ Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat loga
 | `./gradlew prodAutopilot -Ptur -PmodLain=<folder>` | Memotret tempat yang sama dengan tiap shader di `build/autopilot/shaderpacks` (folder berisi Iris dan Sodium) |
 | `models/alat/dunia.sh` | Terbang keliling dunia biasa memakai semua contoh tab Skill dan Dunia, lalu menyusun fotonya di `/tmp`. `DUNIA=skill` (atau `bioma`, `struktur`, `ore`) untuk satu bagian saja |
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg`. `PINTU`, `PETA`, dan `POTRET` memotret gerbang, peta, dan bosnya dari dekat |
+| `models/pengganti.py` | Menulis resep pengganti balok Nether dan End, dan menyembunyikan pencapaian yang tidak bisa diraih lagi |
+| `models/alat/naik.sh` | World dari rilis lama dibuka dengan kode sekarang. `NAIK_DI=the_nether` atau `the_end`: pemainnya disimpan di sana dan harus dipulangkan |
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
 | `models/alat/level.sh` | Memotret tampilan level di game asli dan mencoba spawner sungguhan, disusun di `/tmp/level.jpg` |
 | `models/alat/gua.sh` | Menuruni delapan lantai gua dan menyusun fotonya di `/tmp`. `GUA=13` hanya lantai 1 dan 3, `RAMAI=1` dengan HUD dan pendamping |

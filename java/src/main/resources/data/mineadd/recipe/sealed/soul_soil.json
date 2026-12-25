@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###",
+		"#o#",
+		"###"
+	],
+	"key": {
+		"#": {
+			"item": "minecraft:dirt"
+		},
+		"o": {
+			"item": "mineadd:umbra_essence"
+		}
+	},
+	"result": {
+		"id": "minecraft:soul_soil",
+		"count": 8
+	}
+}

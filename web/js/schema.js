@@ -656,7 +656,7 @@ export const SCHEMAS = {
         title: "Letak di dunia",
         show: is("struktur"),
         fields: [
-          { key: "place", label: "Tempat", type: "select", options: [["surface", "Di permukaan"], ["underground", "Di bawah tanah"], ["nether", "Nether"], ["end", "The End"]] },
+          { key: "place", label: "Tempat", type: "select", options: [["surface", "Di permukaan"], ["underground", "Di bawah tanah"], ["nether", "Nether (ditutup di mod)"], ["end", "The End (ditutup di mod)"]] },
           { key: "biomes", label: "Bioma", type: "extras", options: biomeOptions, add: "+ tambah bioma…", help: "Bioma buatanmu sendiri juga bisa dipilih." },
           { key: "spacing", label: "Jarak rata-rata (chunk)", type: "number", min: 2, max: 512, help: "1 chunk = 16 blok. Desa vanilla 34." },
           { key: "sinkExtra", label: "Tenggelam ke tanah (blok)", type: "number", min: 0, max: 40, show: (e) => e.place === "surface" },

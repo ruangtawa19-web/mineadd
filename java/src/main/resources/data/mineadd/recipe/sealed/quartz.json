@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:smelting",
+	"category": "misc",
+	"ingredient": {
+		"item": "minecraft:diorite"
+	},
+	"cookingtime": 200,
+	"experience": 0.1,
+	"result": {
+		"id": "minecraft:quartz"
+	}
+}

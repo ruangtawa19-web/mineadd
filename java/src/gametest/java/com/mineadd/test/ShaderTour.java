@@ -99,7 +99,7 @@ public class ShaderTour implements ClientModInitializer {
 			look(mc, name + "-4-ruang", 6000, "-38 -58 -28 -40 8");
 			if (name.equals("cerah") || name.equals("horor")) {
 				look(mc, name + "-5-bawah-air", 4000, "6 -62.6 8 -40 0");
-				add(200, () -> commands(mc, "execute in minecraft:the_nether run tp @s 0 66 -8 0 10"));
+				add(200, () -> commands(mc, "gamerule mineaddNetherEnd true", "execute in minecraft:the_nether run tp @s 0 66 -8 0 10"));
 				add(60, () -> commands(mc, "fill -9 60 -9 9 74 14 air", "fill -9 60 -9 9 60 14 netherrack", "fill -4 60 4 0 60 9 lava", "setblock 4 61 6 glowstone", "setblock 6 61 9 shroomlight"));
 				shot(mc, name + "-6-nether");
 				add(300, () -> commands(mc, "execute in minecraft:the_end run tp @s 30 72 30 135 15"));
