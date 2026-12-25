@@ -57,7 +57,7 @@ public final class DungeonEvents {
 					|| source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 				return true;
 			}
-			Prologue.get(player.server).run().fall(player.serverLevel(), player);
+			Prologue.get(player.server).fall(player);
 			return false;
 		});
 		// Dinding dungeon tidak bisa dibongkar, supaya pintu harta tidak bisa dilewati.

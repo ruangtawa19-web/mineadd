@@ -9,6 +9,7 @@ import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
+import com.mineadd.story.Descent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -446,7 +447,7 @@ public abstract class HydraBoss extends CaveMob {
 	@Override
 	public void startSeenByPlayer(ServerPlayer player) {
 		super.startSeenByPlayer(player);
-		if (!isEcho()) {
+		if (!isEcho() && !getTags().contains(Descent.TAG)) { // lima pengejar sekaligus akan memenuhi layar dengan bar
 			bar.addPlayer(player);
 		}
 	}
