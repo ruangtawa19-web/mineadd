@@ -686,5 +686,12 @@
 	"item.mineadd.copper_bloom.tip": "Still impure: refine it with coal in a Smelter",
 	"block.mineadd.smelter": "Smelter",
 	"block.mineadd.smelter.tip": "Refines blooms and smelts rare metals",
-	"mineadd.smelter.recipes": "Recipes"
+	"mineadd.smelter.recipes": "Recipes",
+	"mineadd.level.short": "Level %s",
+	"mineadd.level.title": "Level %s",
+	"mineadd.level.up": "Level up!",
+	"mineadd.level.weak": "Too weak, no XP",
+	"mineadd.level.drained": "No XP left here",
+	"mineadd.level.info": "Level %s (%s/%s XP). %s",
+	"mineadd.level.stats": "Damage +%s%%, hearts +%s, speed +%s%%"
 }

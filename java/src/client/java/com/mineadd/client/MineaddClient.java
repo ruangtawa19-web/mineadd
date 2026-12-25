@@ -23,6 +23,7 @@ import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.DungeonMap;
 import com.mineadd.client.ui.SmelterScreen;
+import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
 import com.mineadd.metal.Metals;
@@ -32,6 +33,7 @@ import com.mineadd.net.DamagePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.MapPayload;
+import com.mineadd.net.LevelPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.StreakPayload;
@@ -101,6 +103,7 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
 		ClientPlayNetworking.registerGlobalReceiver(VitalsPayload.TYPE, (payload, context) -> VitalsHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(LevelPayload.TYPE, (payload, context) -> LevelHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.kind()));
 		ClientPlayNetworking.registerGlobalReceiver(StreakPayload.TYPE, (payload, context) -> WandHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
@@ -119,6 +122,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonMap.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			WandHud.render(graphics);
 			VitalsHud.render(graphics);
+			LevelHud.render(graphics);
 			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
 			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 		});
@@ -129,6 +133,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonMap.clear();
 			WandHud.clear();
 			VitalsHud.clear();
+			LevelHud.clear();
 			CraftHud.clear();
 			DamageNumbers.clear();
 		}));
@@ -146,6 +151,7 @@ public final class MineaddClient implements ClientModInitializer {
 			WandHud.tick();
 			DamageNumbers.tick();
 			VitalsHud.tick(client);
+			LevelHud.tick();
 			ShoulderCamera.tick(client);
 		});
 	}

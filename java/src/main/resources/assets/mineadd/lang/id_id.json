@@ -686,5 +686,12 @@
 	"item.mineadd.copper_bloom.tip": "Masih kotor: lebur di Tungku Lebur bersama batu bara",
 	"block.mineadd.smelter": "Tungku Lebur",
 	"block.mineadd.smelter.tip": "Memurnikan logam kasar dan melebur logam langka",
-	"mineadd.smelter.recipes": "Resep"
+	"mineadd.smelter.recipes": "Resep",
+	"mineadd.level.short": "Level %s",
+	"mineadd.level.title": "Level %s",
+	"mineadd.level.up": "Naik level!",
+	"mineadd.level.weak": "Terlalu lemah, tanpa XP",
+	"mineadd.level.drained": "XP di sini habis",
+	"mineadd.level.info": "Level %s (%s/%s XP). %s",
+	"mineadd.level.stats": "Damage +%s%%, hati +%s, kecepatan +%s%%"
 }

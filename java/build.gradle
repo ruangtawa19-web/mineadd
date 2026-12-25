@@ -98,6 +98,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=logam"
 			runDir "build/autopilot-logam"
 		}
+		// Level pemain, tampilannya, dan spawner sungguhan: java/models/alat/level.sh
+		autopilotLevel {
+			client()
+			name "Autopilot Level"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=level"
+			runDir "build/autopilot-level"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()
