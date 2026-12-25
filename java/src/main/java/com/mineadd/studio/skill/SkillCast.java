@@ -2,6 +2,7 @@ package com.mineadd.studio.skill;
 
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.SkillFxEntity;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,7 +15,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -183,7 +183,7 @@ public final class SkillCast {
 			case NOVA -> circle(caster.position(), skill.radius(), life);
 			default -> circle(caster.position(), Math.max(0.9, caster.getBbWidth() * 0.8), life);
 		}
-		sound(caster.position(), SoundEvents.EVOKER_PREPARE_ATTACK, 0.7f, 1.4f);
+		sound(caster.position(), ModSounds.CHARGE, 0.8f, 0.8f);
 	}
 
 	private void circle(Vec3 at, double radius, int life) {
@@ -204,7 +204,7 @@ public final class SkillCast {
 		if (!skill.kind().aimsAtGround() && target == null) {
 			aim();
 		}
-		sound(caster.position(), SoundEvents.EVOKER_CAST_SPELL, 1, 1.1f);
+		sound(caster.position(), ModSounds.CAST, 1, 0.95f);
 		switch (skill.kind()) {
 			case PROJECTILE -> shoot();
 			case BEAM -> beam();
@@ -528,7 +528,7 @@ public final class SkillCast {
 	private void explode(Vec3 at, double radius, boolean big) {
 		SkillFxEntity.spawn(level, SkillFxEntity.Kind.BLAST, at, skill.color(), (float) radius, 0, big ? 14 : 9);
 		burst(at.add(0, 0.3, 0), (int) Math.min(60, 14 + radius * 6), 0.25, 0.08 + radius * 0.035);
-		sound(at, SoundEvents.GENERIC_EXPLODE.value(), 0.6f, 1.5f);
+		sound(at, ModSounds.BOOM, big ? 0.9f : 0.6f, big ? 1 : 1.3f);
 		if (radius >= 3) {
 			Fx.shake(level, at, radius * 4, 0.5f, 8);
 		}

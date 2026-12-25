@@ -4,6 +4,7 @@ import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.SelinSacredBloom;
 import java.util.Comparator;
@@ -47,7 +48,7 @@ public class SelinEntity extends CompanionEntity {
 	protected void strike(ServerLevel level, LivingEntity target, int hit) {
 		ArcaneFxEntity.spawn(level, Kind.LIGHT_PILLAR, target.position(), 0.7f, 18);
 		Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.PETAL, 14, 0.5, 0.02);
-		Fx.sound(level, target.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 2, 1.3f);
+		Fx.sound(level, target.position(), ModSounds.cast(Element.HOLY), 2, 1.3f);
 		if (ally(target)) {
 			target.heal(Balance.SELIN_HEAL);
 			Fx.burst(level, target.getEyePosition(), ModParticles.HEART, 4, 0.4, 0);

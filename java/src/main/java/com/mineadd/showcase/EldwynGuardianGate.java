@@ -94,7 +94,7 @@ public final class EldwynGuardianGate {
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.LEAF, 60, 1.8, 0.25);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.SPIRIT, 50, 1.8, 0.2);
 			Fx.sound(level, ground, ModSounds.BOOM, 3, 0.5f);
-			Fx.sound(level, ground, SoundEvents.IRON_GOLEM_DAMAGE, 3, 0.5f);
+			Fx.sound(level, ground, ModSounds.blast(Element.SPIRIT), 3, 0.5f);
 			Fx.shake(level, ground, 48, 0.9f, 24);
 			stage.hit(ground, Balance.GATE_RADIUS, Balance.GATE_DAMAGE);
 		});

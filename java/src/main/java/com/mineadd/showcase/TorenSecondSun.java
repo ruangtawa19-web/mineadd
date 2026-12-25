@@ -26,7 +26,7 @@ public final class TorenSecondSun {
 		Vec3 home = caster.position(), ground = stage.ground;
 		stage.at(6, () -> {
 			ArcaneFxEntity.spawn(level, Kind.FIRE_CIRCLE, home.add(0, 0.05, 0), 2, 40);
-			Fx.sound(level, home, SoundEvents.FIRECHARGE_USE, 2, 0.6f);
+			Fx.sound(level, home, ModSounds.blast(Element.FIRE), 2, 0.6f);
 		});
 		for (int t = 10; t < 40; t += 2) {
 			stage.at(t, () -> Fx.burst(level, home.add(0, 0.4, 0), ModParticles.EMBER, 6, 0.7, 0.05));
@@ -42,7 +42,7 @@ public final class TorenSecondSun {
 				Fx.sound(level, ground, SoundEvents.BLAZE_BURN, 1.6f, 0.6f);
 			});
 		}
-		stage.at(IMPACT - ArcaneFxEntity.SUN_FALL_TICKS, () -> Fx.sound(level, ground, SoundEvents.GHAST_SHOOT, 3, 0.5f));
+		stage.at(IMPACT - ArcaneFxEntity.SUN_FALL_TICKS, () -> Fx.sound(level, ground, ModSounds.FALL, 3, 0.5f));
 		stage.at(IMPACT, () -> {
 			ArcaneFxEntity.spawn(level, Kind.FIRE_BLAST, ground, 7, 18);
 			Fx.hit(level, ground.add(0, 2, 0), Element.FIRE, 5);
@@ -51,7 +51,7 @@ public final class TorenSecondSun {
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.CINDER, 40, 2, 0);
 			Fx.burst(level, ground.add(0, 1, 0), ModParticles.DUST, 24, 2, 0.08);
 			Fx.sound(level, ground, ModSounds.BOOM, 3, 0.5f);
-			Fx.sound(level, ground, SoundEvents.FIRECHARGE_USE, 3, 0.5f);
+			Fx.sound(level, ground, ModSounds.blast(Element.FIRE), 3, 0.5f);
 			Fx.shake(level, ground, 48, 0.9f, 28);
 			stage.hit(ground, Balance.SUN_RADIUS, Balance.SUN_DAMAGE);
 		});

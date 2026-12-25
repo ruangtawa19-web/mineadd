@@ -46,7 +46,7 @@ public final class SelinSacredBloom {
 			stage.at(t, () -> {
 				Fx.burst(level, ground.add(0, 3, 0), ModParticles.PETAL, 12, 2.4, 0.02);
 				Fx.burst(level, ground.add(0, 0.5, 0), ModParticles.MOTE, 5, 2, 0.04);
-				Fx.sound(level, ground, SoundEvents.AMETHYST_BLOCK_CHIME, 3, 0.7f + step * 0.12f);
+				Fx.sound(level, ground, ModSounds.hit(Element.HOLY), 3, 0.7f + step * 0.12f);
 			});
 		}
 		stage.at(DESCEND, () -> {
@@ -57,7 +57,7 @@ public final class SelinSacredBloom {
 			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.PETAL, 60, 1.5, 0.3);
 			Fx.sound(level, ground, SoundEvents.TOTEM_USE, 1.4f, 1.2f);
 			Fx.sound(level, ground, ModSounds.BOOM, 2.5f, 1.2f);
-			Fx.sound(level, ground, SoundEvents.BELL_RESONATE, 3, 1);
+			Fx.sound(level, ground, ModSounds.blast(Element.HOLY), 3, 0.6f);
 			Fx.shake(level, ground, 48, 0.6f, 24);
 			stage.hit(ground, Balance.BLOOM_RADIUS, Balance.BLOOM_DAMAGE, SelinEntity::undead);
 			stage.hit(ground, Balance.BLOOM_RADIUS, Balance.BLOOM_DAMAGE / 2, e -> !SelinEntity.undead(e));

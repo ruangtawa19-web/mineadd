@@ -171,6 +171,8 @@ public final class PixelParticle extends TextureSheetParticle {
 	public static void registerAll() {
 		ModParticles.ALL.forEach((name, type) -> {
 			Look look = name.startsWith("hit_") ? Look.big(Shape.HIT, 9, true)
+					: name.startsWith("flash_") ? Look.big(Shape.HIT, 2, true)
+					: name.startsWith("bit_") ? Look.grain(Frames.PICK, 0.11f, 22, 0.9f, 0.96f).thrown(0.28f)
 					: name.startsWith("shock_") ? Look.big(Shape.SHOCK, 11, !name.endsWith("stone"))
 					: name.startsWith("streak_") ? new Look(Shape.STREAK, Frames.AGE, 0.42f, 8, 0.25f, 0.84f, 0, 0, false, true)
 					: name.startsWith("scar_") ? Look.big(Shape.SCAR, 30, true)

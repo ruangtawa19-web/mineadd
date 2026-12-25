@@ -4,10 +4,10 @@ import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.EldwynGuardianGate;
 import com.mineadd.showcase.Fx;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -39,8 +39,7 @@ public class EldwynEntity extends CompanionEntity {
 		ArcaneFxEntity.spawn(level, Kind.SPIRIT_BLAST, at.add(0, -0.4, 0), 0.7f, 6);
 		Fx.hit(level, at, Element.SPIRIT, 1);
 		Fx.burst(level, at, ModParticles.LEAF, 6, 0.3, 0.08);
-		Fx.sound(level, position(), SoundEvents.ALLAY_THROW, 1.4f, 0.7f + hit * 0.2f);
-		Fx.sound(level, at, SoundEvents.AMETHYST_BLOCK_BREAK, 1, 0.8f + hit * 0.2f);
+		Fx.sound(level, position(), ModSounds.cast(Element.SPIRIT), 1.4f, 0.7f + hit * 0.2f);
 		target.invulnerableTime = 0; // tiga peluru datang lebih rapat dari masa kebal
 		target.hurt(damageSources().indirectMagic(this, this), Balance.ELDWYN_SKILL_DAMAGE);
 	}
