@@ -32,6 +32,9 @@ public final class DungeonLayout {
 	public static final BoundingBox HALL = new BoundingBox(0, -1, -9, 24, 7, 9);
 	public static final BoundingBox ARENA = new BoundingBox(24, -1, -24, 72, 25, 24);
 	public static final BoundingBox TREASURE = new BoundingBox(72, -1, -5, 82, 5, 5);
+	/** Lorong sesudah ruang harta, baru dibangun saat minibosnya kalah. */
+	public static final BoundingBox PASSAGE = new BoundingBox(82, -1, -7, 136, 9, 7);
+	private static final BoundingBox PASSAGE_DOOR = new BoundingBox(82, 0, 2, 82, 2, 3);
 	private static final BoundingBox ARENA_GATE = new BoundingBox(24, 0, -2, 24, 4, 2);
 	private static final BoundingBox TREASURE_DOOR = new BoundingBox(72, 0, -1, 72, 2, 1);
 
@@ -46,6 +49,10 @@ public final class DungeonLayout {
 	public static final List<Vec3> MOB_SPAWNS = List.of(
 			new Vec3(10.5, 0, -6.5), new Vec3(10.5, 0, 6.5), new Vec3(16.5, 0, 0.5),
 			new Vec3(21.5, 0, -5.5), new Vec3(21.5, 0, 5.5));
+	/** Monster di lorong terakhir, dan sejauh mana pemain harus masuk supaya jebakannya terinjak. */
+	public static final List<Vec3> PASSAGE_SPAWNS = List.of(
+			new Vec3(100.5, 0, -4.5), new Vec3(100.5, 0, 4.5), new Vec3(108.5, 0, 0.5), new Vec3(114.5, 0, -4.5), new Vec3(114.5, 0, 4.5));
+	public static final int PASSAGE_FROM = 86, TRAP_X = 96;
 	/** Makam di tepi arena, tempat anak buah bangkit saat Gravewarden meraung. */
 	public static final List<Vec3> GRAVES = List.of(
 			new Vec3(40.5, 0, -19.5), new Vec3(56.5, 0, -19.5), new Vec3(40.5, 0, 19.5), new Vec3(56.5, 0, 19.5),
@@ -170,13 +177,33 @@ public final class DungeonLayout {
 		fill(level, origin, TREASURE_DOOR, Blocks.AIR.defaultBlockState());
 	}
 
+	/** Lorong lanjutan di balik ruang harta. Aman dipanggil lagi: lorong yang sudah ada tidak disentuh. */
+	public static void openPassage(ServerLevel level, BlockPos origin) {
+		if (level.getBlockState(origin.offset(PASSAGE.minX(), 1, 2)).isAir()) {
+			return;
+		}
+		RandomSource random = RandomSource.create(20261225L);
+		room(level, origin, PASSAGE, random, ModBlocks.CRYPT_TILES, ModBlocks.CHISELED_CRYPT,
+				ModBlocks.CRYPT_BRICKS, ModBlocks.CRACKED_CRYPT_BRICKS, ModBlocks.CRACKED_CRYPT_BRICKS, ModBlocks.UMBRA_ROCK);
+		int top = PASSAGE.maxY() - 1;
+		for (int x = 90; x <= 130; x += 8) {
+			for (int z : new int[] {-6, 6}) {
+				pillar(level, origin, x, z, top, ModBlocks.CRYPT_PILLAR, ModBlocks.CHISELED_CRYPT, ModBlocks.CRYPT_RUNE);
+			}
+			if (x < 118) { // makin dalam makin gelap
+				set(level, origin.offset(x + 4, top, 0), ModBlocks.CRYPT_LANTERN.defaultBlockState());
+			}
+		}
+		fill(level, origin, PASSAGE_DOOR, Blocks.AIR.defaultBlockState());
+	}
+
 	public static boolean isTreasureOpen(ServerLevel level, BlockPos origin) {
 		return level.getBlockState(origin.offset(72, 1, 0)).isAir();
 	}
 
 	public static boolean contains(BlockPos origin, Vec3 pos) {
 		BlockPos rel = BlockPos.containing(pos).subtract(origin);
-		return HALL.isInside(rel) || ARENA.isInside(rel) || TREASURE.isInside(rel);
+		return HALL.isInside(rel) || ARENA.isInside(rel) || TREASURE.isInside(rel) || PASSAGE.isInside(rel);
 	}
 
 	public static Vec3 at(BlockPos origin, Vec3 relative) {

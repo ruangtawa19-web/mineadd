@@ -2,6 +2,7 @@ package com.mineadd.dungeon;
 
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GravewardenEntity;
@@ -11,9 +12,12 @@ import com.mineadd.net.HudPayload;
 import com.mineadd.net.TalkPayload;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.GravewardenArrival;
 import com.mineadd.showcase.Showcase;
+import com.mineadd.story.Finale;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,7 +50,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Satu kali permainan dungeon: gelombang monster, minibos, ultimate, pintu harta. */
 public final class DungeonRun {
-	public enum Phase { IDLE, STARTING, EXPLORE, BOSS, TREASURE }
+	public enum Phase { IDLE, STARTING, EXPLORE, BOSS, TREASURE, PASSAGE }
 
 	/** Semua mob milik dungeon. Dipakai untuk menghitung dan membersihkan. */
 	public static final String TAG = "mineadd_dungeon";
@@ -86,10 +90,16 @@ public final class DungeonRun {
 			Member.guest(ModEntities.ELDWYN, new Vec3(1.5, 0, -0.5)));
 	private static final List<String> GUESTS = PARTY.stream().filter(Member::guest).map(Member::id).toList();
 
+	private static final int EAST = DungeonLayout.PASSAGE.maxX() + 2;
+
 	private final BlockPos origin;
 	private Phase phase = Phase.IDLE;
 	private int waveTimer;
 	private int warnTimer = -1;
+	/** Tick sejak pemain masuk lorong terakhir, dan sejak jebakannya terinjak; -1 = belum. */
+	private int passageAge, trapAge = -1;
+	/** Dungeon kedua sudah siap didatangi. */
+	private boolean deepReady;
 	/** Pendamping yang tumbang, dan tick sampai dia kembali. */
 	private final Map<String, Integer> returning = new HashMap<>();
 	/** Tamu yang menampilkan ultimate di permainan ini. Bergiliran, jadi tiap mengulang yang muncul berbeda. */
@@ -135,7 +145,8 @@ public final class DungeonRun {
 		phase = Phase.STARTING;
 		waveTimer = Balance.FIRST_WAVE_DELAY;
 		returning.clear();
-		warnTimer = -1;
+		warnTimer = trapAge = -1;
+		passageAge = 0;
 		ultimatesDone.clear();
 		guest = GUESTS.get((GUESTS.indexOf(guest) + 1) % GUESTS.size());
 	}
@@ -170,7 +181,8 @@ public final class DungeonRun {
 		if (level.getGameTime() % 10 == 0) {
 			sendHud(level, players);
 		}
-		if (phase == Phase.TREASURE) {
+		if (phase == Phase.TREASURE || phase == Phase.PASSAGE) {
+			tickPassage(level, players);
 			return;
 		}
 
@@ -188,6 +200,74 @@ public final class DungeonRun {
 		} else if (phase == Phase.BOSS) {
 			tickBoss(level, players);
 		}
+	}
+
+	private void tickPassage(ServerLevel level, List<ServerPlayer> players) {
+		if (phase == Phase.TREASURE) {
+			if (level.getGameTime() % 20 == 0) {
+				DungeonLayout.openPassage(level, origin); // juga untuk world yang disimpan sebelum lorong ini ada
+			}
+			if (players.stream().anyMatch(p -> p.getX() > origin.getX() + DungeonLayout.PASSAGE_FROM)) {
+				phase = Phase.PASSAGE;
+				passageAge = 0;
+				trapAge = -1;
+				spawnWave(level, DungeonLayout.PASSAGE_SPAWNS);
+				talk(players, ModEntities.MIRA, "mineadd.talk.passage");
+			}
+			return;
+		}
+		passageAge++;
+		if (trapAge >= 0) {
+			tickTrap(level, players);
+		} else if (deepReady && passageAge > Balance.TRAP_AFTER && players.stream().anyMatch(p -> p.getX() > origin.getX() + DungeonLayout.TRAP_X)) {
+			trapAge = 0;
+			tickTrap(level, players);
+		} else if (passageAge % Balance.TRAP_AFTER == 0) {
+			spawnWave(level, DungeonLayout.PASSAGE_SPAWNS);
+		}
+	}
+
+	/** Rhodan yang paling tidak sabar, jadi dia yang menginjaknya. */
+	private void tickTrap(ServerLevel level, List<ServerPlayer> players) {
+		int t = trapAge++;
+		ServerPlayer center = players.getFirst();
+		CompanionEntity foot = companion(level, ModEntities.RHODAN);
+		Vec3 at = (foot == null || foot.distanceToSqr(center) > 144 ? center : foot).position();
+		if (t == 0) {
+			Fx.sound(level, at, SoundEvents.STONE_PRESSURE_PLATE_CLICK_ON, 3, 0.5f);
+			Fx.sound(level, at, SoundEvents.TRIPWIRE_CLICK_ON, 3, 0.4f);
+			talk(players, ModEntities.RHODAN, "mineadd.talk.trap.click");
+		} else if (t == 30) {
+			ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, Element.SHADOW, at.add(0, 0.07, 0), 6.5f, 70);
+			Fx.sound(level, at, ModSounds.PULL, 2, 0.8f);
+			talk(players, ModEntities.ELDWYN, "mineadd.talk.trap.stop");
+		} else if (t > 30 && t % 5 == 0) {
+			Fx.ring(level, at.add(0, 0.3, 0), 6 - (t - 30) * 0.08, 18, ModParticles.RUNE);
+			Fx.shake(level, at, 40, 0.1f + (t - 30) * 0.008f, 6);
+		}
+		if (t == 72) {
+			Fx.sound(level, at, ModSounds.BLINK, 3, 0.6f);
+			players.forEach(p -> ServerPlayNetworking.send(p, Finale.flash()));
+		}
+	}
+
+	/** Jebakannya sudah menyala penuh: waktunya semua orang pindah ke dungeon kedua. */
+	boolean trapSprung() {
+		return phase == Phase.PASSAGE && trapAge > 84;
+	}
+
+	/** Dungeon kedua mulai dipasang begitu minibosnya kalah. */
+	boolean needsDeep() {
+		return phase == Phase.TREASURE || phase == Phase.PASSAGE;
+	}
+
+	void deepReady(boolean ready) {
+		deepReady = ready;
+	}
+
+	/** Sepuluh pendamping, urut seperti di HUD. */
+	public static List<EntityType<? extends CompanionEntity>> party() {
+		return PARTY.stream().<EntityType<? extends CompanionEntity>>map(Member::type).toList();
 	}
 
 	private void tickFloors(ServerLevel level, List<ServerPlayer> players) {
@@ -303,7 +383,7 @@ public final class DungeonRun {
 		for (ServerPlayer p : players) {
 			int floor = floors == null || phase != Phase.EXPLORE ? -1 : floors.floorAt(p.position());
 			String goal = floor < 0 ? phase.name().toLowerCase(Locale.ROOT) : "floor_" + (floor + 1);
-			int next = phase == Phase.TREASURE || floor == DungeonFloors.SAFE ? -1 : floor < 0 ? Math.max(0, waveTimer) / 20 : floors.nextBirth();
+			int next = needsDeep() || floor == DungeonFloors.SAFE ? -1 : floor < 0 ? Math.max(0, waveTimer) / 20 : floors.nextBirth();
 			ServerPlayNetworking.send(p, new HudPayload(goal, next, monsters, Balance.MAX_ALIVE, party));
 		}
 	}
@@ -332,6 +412,7 @@ public final class DungeonRun {
 		if (boss == null) {
 			phase = Phase.TREASURE;
 			DungeonLayout.openTreasureDoor(level, origin);
+			DungeonLayout.openPassage(level, origin);
 			Vec3 door = DungeonLayout.at(origin, DungeonLayout.DOOR);
 			Fx.arcane(level, door, 60, 0.8, 0.1);
 			Fx.sound(level, door, SoundEvents.IRON_DOOR_OPEN, 2, 0.7f);
@@ -484,11 +565,11 @@ public final class DungeonRun {
 	}
 
 	private Stream<ChunkPos> chunks() {
-		return ChunkPos.rangeClosed(new ChunkPos(origin.offset(west(), 0, -side())), new ChunkPos(origin.offset(84, 0, side())));
+		return ChunkPos.rangeClosed(new ChunkPos(origin.offset(west(), 0, -side())), new ChunkPos(origin.offset(EAST, 0, side())));
 	}
 
 	private AABB bounds() {
-		return new AABB(Vec3.atLowerCornerOf(origin.offset(west(), -8, -side())), Vec3.atLowerCornerOf(origin.offset(84, floors == null ? 28 : DungeonFloors.TOTAL, side())));
+		return new AABB(Vec3.atLowerCornerOf(origin.offset(west(), -8, -side())), Vec3.atLowerCornerOf(origin.offset(EAST, floors == null ? 28 : DungeonFloors.TOTAL, side())));
 	}
 
 	private int west() {

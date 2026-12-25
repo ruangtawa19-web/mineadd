@@ -13,7 +13,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 public record HudPayload(String objective, int nextWave, int monsters, int maxMonsters, List<Member> party) implements CustomPacketPayload {
 	public static final Type<HudPayload> TYPE = new Type<>(Mineadd.id("hud"));
 
-	/** id = nama gambar wajah di gui/sprites/portrait. Nyawa, mana, energi 0 sampai 1. back = detik sampai dia kembali, 0 = masih berdiri. */
+	/** id = nama gambar wajah di gui/sprites/portrait. Nyawa, mana, energi 0 sampai 1. back = detik sampai dia kembali, 0 = masih berdiri, -1 = tidak akan kembali. */
 	public record Member(String id, Component name, float health, float mana, float energy, int back) {
 		static final StreamCodec<RegistryFriendlyByteBuf, Member> CODEC = StreamCodec.composite(
 				ByteBufCodecs.STRING_UTF8, Member::id,

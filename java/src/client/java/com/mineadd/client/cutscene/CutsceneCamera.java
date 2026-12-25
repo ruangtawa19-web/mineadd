@@ -116,12 +116,19 @@ public final class CutsceneCamera {
 		g.fill(0, 0, w, bar, 0xFF000000);
 		g.fill(0, h - bar, w, h, 0xFF000000);
 
-		renderTitle(g, now, w, h);
+		// Layar polos tanpa sudut kamera: judulnya di atas warna itu, bukan di bawahnya
+		boolean card = active.shots().getFirst().tick() > active.length();
+		if (!card) {
+			renderTitle(g, now, w, h);
+		}
 		for (Fade f : active.fades()) {
 			float alpha = fadeAlpha(f, now);
 			if (alpha > 0) {
 				g.fill(0, 0, w, h, (Math.round(alpha * 255) << 24) | (f.rgb() & 0xFFFFFF));
 			}
+		}
+		if (card) {
+			renderTitle(g, now, w, h);
 		}
 	}
 
@@ -129,7 +136,7 @@ public final class CutsceneCamera {
 		float age = now - active.caption().tick();
 		Font font = Minecraft.getInstance().font;
 		if (active.caption().grand()) {
-			Banner.render(g, font, active.title(), active.subtitle(), 0x86F2E6, age, h * 0.72f);
+			Banner.render(g, font, active.title(), active.subtitle(), 0x86F2E6, age, h * (active.shots().getFirst().tick() > active.length() ? 0.48f : 0.72f));
 			return;
 		}
 		int a = Math.round(255 * Math.min(Mth.clamp(age / 6, 0, 1), Mth.clamp((52 - age) / 8, 0, 1)));
