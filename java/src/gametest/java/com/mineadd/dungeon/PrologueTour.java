@@ -41,7 +41,7 @@ public class PrologueTour implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * 420) {
+		if (++total > 20 * 480) {
 			finish(mc, "waktu habis di langkah " + state + ", " + phase + ", " + stage);
 		}
 		if (failure != null) {
@@ -98,9 +98,17 @@ public class PrologueTour implements ClientModInitializer {
 				}
 			}
 			case 3 -> {
-				shot(mc, "ruang-harta");
-				server(mc, p -> p.teleportTo(p.serverLevel(), 88.5, 64, 0.5, -90, 0));
-				next(40);
+				// Berdiri di depan tiap meja, tunggu kedua kalimatnya
+				double[][] desks = {{75.5, -1.5, 180}, {79.5, -1.5, 180}, {75.5, 2.5, 0}, {79.5, 2.5, 0}};
+				if (age % 250 == 1 && age / 250 < desks.length) {
+					double[] d = desks[age / 250];
+					server(mc, p -> p.teleportTo(p.serverLevel(), d[0], 64, d[1], (float) d[2], 8));
+				} else if (age % 250 == 60 || age % 250 == 190) {
+					shot(mc, "pelajaran");
+				} else if (age > desks.length * 250) {
+					server(mc, p -> p.teleportTo(p.serverLevel(), 88.5, 64, 0.5, -90, 0));
+					next(40);
+				}
 			}
 			case 4 -> {
 				shot(mc, "lorong");
@@ -150,9 +158,6 @@ public class PrologueTour implements ClientModInitializer {
 					});
 				}
 				if (age % (stage == Descent.Stage.FLEE ? 70 : 90) == 5) {
-					if (shots % 3 == 1 && stage == Descent.Stage.FLEE) {
-						mc.player.setYRot(mc.player.getYRot() + 180); // menoleh sekejap
-					}
 					shot(mc, stage.name().toLowerCase());
 				}
 				if (stage == Descent.Stage.BLACK) {

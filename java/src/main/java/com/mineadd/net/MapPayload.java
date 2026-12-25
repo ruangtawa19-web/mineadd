@@ -14,15 +14,17 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * Peta lantai dungeon, dikirim sekali saat pemain tiba. Semua titik memakai koordinat dunia; centerX = pusat lantai di sumbu
- * x. goal = lubang turun atau pusat sarang, boss = tujuannya ruang bos. cells sesuai hydra.MapGrid.
+ * x. cave = gua delapan lantai, bukan dungeon seratus lantai. goal = lubang turun atau pusat sarang, boss = tujuannya ruang bos. cells sesuai hydra.MapGrid.
  */
-public record MapPayload(int floor, int size, int centerX, int color, String name, boolean boss, BlockPos start, BlockPos goal,
+public record MapPayload(boolean cave, String goalName, int floor, int size, int centerX, int color, String name, boolean boss, BlockPos start, BlockPos goal,
 		List<BlockPos> gates, byte[] cells, long[] explored) implements CustomPacketPayload {
 	public static final Type<MapPayload> TYPE = new Type<>(Mineadd.id("map"));
 	private static final int LIMIT = 1 << 18;
 	private static final StreamCodec<net.minecraft.network.FriendlyByteBuf, List<BlockPos>> POINTS = BlockPos.STREAM_CODEC.<net.minecraft.network.FriendlyByteBuf>cast().apply(ByteBufCodecs.list());
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, MapPayload> CODEC = StreamCodec.of((buf, p) -> {
+		buf.writeBoolean(p.cave);
+		buf.writeUtf(p.goalName);
 		buf.writeVarInt(p.floor).writeVarInt(p.size).writeInt(p.centerX);
 		buf.writeInt(p.color);
 		buf.writeUtf(p.name);
@@ -33,7 +35,7 @@ public record MapPayload(int floor, int size, int centerX, int color, String nam
 		buf.writeVarInt(p.cells.length);
 		buf.writeByteArray(pack(p.cells));
 		buf.writeLongArray(p.explored);
-	}, buf -> new MapPayload(buf.readVarInt(), buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readBoolean(), buf.readBlockPos(), buf.readBlockPos(),
+	}, buf -> new MapPayload(buf.readBoolean(), buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readBoolean(), buf.readBlockPos(), buf.readBlockPos(),
 			POINTS.decode(buf), unpack(Math.min(LIMIT, buf.readVarInt()), buf.readByteArray(LIMIT)), buf.readLongArray()));
 
 	private static byte[] pack(byte[] cells) {

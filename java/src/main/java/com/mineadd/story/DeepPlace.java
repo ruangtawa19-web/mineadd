@@ -17,7 +17,7 @@ public final class DeepPlace {
 	/** Jauh dari dungeon pertama, di dimensi yang sama. */
 	public static final BlockPos ORIGIN = new BlockPos(2048, 128, 0);
 	/** Batas tiap bagian di sumbu x. */
-	public static final int EDGE = 172, BRIDGE_END = 250, GORGE_END = 262, QUIET = 268, DOOR = 392, DARK = 396, LENGTH = 466;
+	public static final int EDGE = 172, BRIDGE_END = 250, GORGE_END = 262, QUIET = 268, RIBCAGE = 310, DOOR = 392, DARK = 396, LENGTH = 466;
 	/** Setengah lebar jembatan, dan jalan tengah aula yang selalu rata. */
 	public static final int BRIDGE = 4, ROAD = 8;
 	/** Pemain yang jatuh sampai sedalam ini dikembalikan. */
@@ -85,6 +85,17 @@ public final class DeepPlace {
 		return x < GORGE_END ? 74 : x < QUIET ? 15 : x < DOOR - 2 ? 38 : x < DARK ? 17 : 34;
 	}
 
+	/** Langit-langit di atas lantai, 0 atau kurang = batu. */
+	private static int top(int x, int z, double half) {
+		double side = Math.abs(z) / Math.max(1, half);
+		if (half <= 0 || side >= 1) {
+			return -99;
+		}
+		boolean narrow = x >= GORGE_END && x < QUIET || x >= DOOR - 2 && x < DARK;
+		double dome = narrow ? 1 : Math.sqrt(1 - side * side * 0.86);
+		return (int) (height(x) * dome - (narrow ? 0 : noise(x, 9, z, 9) * 9 + noise(x, 10, z, 3) * 2));
+	}
+
 	/** Satu tiang batu (x, z). Ketinggian di luar bottom..top bukan urusan dungeon ini dan tidak disentuh. */
 	static final class Column {
 		private final int x, z, floor, top;
@@ -95,10 +106,7 @@ public final class DeepPlace {
 			this.x = x;
 			this.z = z;
 			half = half(x, z);
-			double side = Math.abs(z) / Math.max(1, half);
-			boolean narrow = x >= GORGE_END && x < QUIET || x >= DOOR - 2 && x < DARK;
-			double dome = narrow ? 1 : Math.sqrt(Math.max(0, 1 - side * side * 0.86));
-			top = side >= 1 ? -99 : (int) (height(x) * dome - (narrow ? 0 : noise(x, 9, z, 9) * 9 + noise(x, 10, z, 3) * 2));
+			top = top(x, z, half);
 			floor = isGorge(x, z) ? ABYSS + (int) (noise(x, 11, z, 7) * 6) : ground(x, z);
 			// Dinding yang kena cakar menjorok ke dalam batu, jadi batunya dibuat lebih tebal dari itu
 			boolean near = false;
@@ -108,7 +116,15 @@ public final class DeepPlace {
 			boolean open = top > 0;
 			boolean cliff = x >= EDGE - 5 && x < GORGE_END + 6;
 			bottom = open || near ? (cliff ? ABYSS - 3 : -6) : 1;
-			ceiling = open ? top + 5 : near ? (int) height(x) + 4 : 0;
+			// Atapnya menutup sisi tetangga yang lebih tinggi juga
+			int high = top;
+			for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+				high = Math.max(high, top(x + d[0], z + d[1], half(x + d[0], z + d[1])));
+			}
+			if (x >= QUIET - 1 && x < DOOR && Math.abs(z) > half - 5) {
+				high = (int) height(QUIET); // cakaran di dinding naik melewati langit-langit yang melandai di tepi
+			}
+			ceiling = open ? high + 4 : near ? (int) Math.max(height(x), Math.max(height(x - 5), height(x + 5))) + 4 : 0;
 		}
 
 		/** null = udara. */
@@ -170,7 +186,7 @@ public final class DeepPlace {
 				if (pillar != null) {
 					return pillar;
 				}
-				if (x >= EDGE && x < BRIDGE_END + 4) {
+				if (x >= EDGE - 3 && x < BRIDGE_END + 4) {
 					return bridge(x, y, z);
 				}
 				return y == floor && Math.abs(z) > ROAD && hash(x, 7, z) < 0.012 ? ModBlocks.UMBRA_SPIKE : null;
@@ -200,7 +216,8 @@ public final class DeepPlace {
 		}
 		if (x >= GORGE_END) {
 			int claw = clawFloor(x, z);
-			return claw > 0 ? -claw : Math.abs(z) < 7 ? 0 : (int) (noise(x, 2, z, 8) * 3);
+			// Di jalan tengah cakarnya hanya retakan, supaya yang lari tidak tersandung parit
+			return claw > 0 && Math.abs(z) > 3 ? -claw : Math.abs(z) < 7 ? 0 : (int) (noise(x, 2, z, 8) * 3);
 		}
 		double off = Mth.clamp((Math.abs(z) - ROAD) / 14.0, 0, 1);
 		return (int) (off * noise(x, 2, z, 12) * 7);

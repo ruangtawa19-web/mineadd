@@ -340,7 +340,7 @@ public final class Balance {
 	}
 
 	// Prolog bagian dua: para pengejar tidak dimaksudkan untuk dikalahkan
-	public static final double HUNTER_HEALTH = 60000, HUNTER_DAMAGE = 13, HUNTER_SPEED = 0.33;
+	public static final double HUNTER_HEALTH = 60000, HUNTER_DAMAGE = 9, HUNTER_SPEED = 0.33;
 	/** Lama paling sedikit bertarung di lorong sesudah ruang harta sebelum jebakannya terinjak. */
 	public static final int TRAP_AFTER = 200;
 
