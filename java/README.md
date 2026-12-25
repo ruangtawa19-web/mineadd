@@ -12,7 +12,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Nether dan End ditutup.** Portal tidak bisa dinyalakan, portal lama mati, mata ender tidak terpasang di bingkainya, dan `/tp` ke sana ditolak. Pemain yang tersimpan di sana dipulangkan ke kasur atau titik awal world, bersama tunggangannya. Isi kedua dimensi tidak dihapus: `/gamerule mineaddNetherEnd true` membukanya lagi, `false` menutupnya dan memulangkan semua orang. Bahannya pindah ke monster dan peti dungeon (`realm/Substitutes.java`) dan ke resep pengganti (`models/pengganti.py`).
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
-Musik latar karangan sendiri: lagunya di `models/lagu.py`, dimainkan `models/musik.py` dengan MuseScore General SoundFont (MIT). Tempat dan jedanya diatur di `client/sound/Backsound.java`.
+Musik latar karangan sendiri: 39 lagu di `models/lagu.py`, `lagu_permukaan.py`, dan `lagu_dungeon.py`, dimainkan `models/musik.py` dengan MuseScore General SoundFont (MIT). Tempat dan jedanya diatur di `client/sound/Backsound.java`.
 
 ## Paket dari Mineadd Studio
 

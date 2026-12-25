@@ -1501,5 +1501,197 @@
 				"stream": true
 			}
 		]
+	},
+	"music.desa_3": {
+		"sounds": [
+			{
+				"name": "mineadd:music/desa_3",
+				"stream": true
+			}
+		]
+	},
+	"music.desa_4": {
+		"sounds": [
+			{
+				"name": "mineadd:music/desa_4",
+				"stream": true
+			}
+		]
+	},
+	"music.alam_3": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alam_3",
+				"stream": true
+			}
+		]
+	},
+	"music.alam_4": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alam_4",
+				"stream": true
+			}
+		]
+	},
+	"music.hutan": {
+		"sounds": [
+			{
+				"name": "mineadd:music/hutan",
+				"stream": true
+			}
+		]
+	},
+	"music.gurun": {
+		"sounds": [
+			{
+				"name": "mineadd:music/gurun",
+				"stream": true
+			}
+		]
+	},
+	"music.salju": {
+		"sounds": [
+			{
+				"name": "mineadd:music/salju",
+				"stream": true
+			}
+		]
+	},
+	"music.laut": {
+		"sounds": [
+			{
+				"name": "mineadd:music/laut",
+				"stream": true
+			}
+		]
+	},
+	"music.hujan": {
+		"sounds": [
+			{
+				"name": "mineadd:music/hujan",
+				"stream": true
+			}
+		]
+	},
+	"music.malam_2": {
+		"sounds": [
+			{
+				"name": "mineadd:music/malam_2",
+				"stream": true
+			}
+		]
+	},
+	"music.malam_3": {
+		"sounds": [
+			{
+				"name": "mineadd:music/malam_3",
+				"stream": true
+			}
+		]
+	},
+	"music.gua_3": {
+		"sounds": [
+			{
+				"name": "mineadd:music/gua_3",
+				"stream": true
+			}
+		]
+	},
+	"music.gua_4": {
+		"sounds": [
+			{
+				"name": "mineadd:music/gua_4",
+				"stream": true
+			}
+		]
+	},
+	"music.aman_2": {
+		"sounds": [
+			{
+				"name": "mineadd:music/aman_2",
+				"stream": true
+			}
+		]
+	},
+	"music.lumut": {
+		"sounds": [
+			{
+				"name": "mineadd:music/lumut",
+				"stream": true
+			}
+		]
+	},
+	"music.tanah": {
+		"sounds": [
+			{
+				"name": "mineadd:music/tanah",
+				"stream": true
+			}
+		]
+	},
+	"music.pasang": {
+		"sounds": [
+			{
+				"name": "mineadd:music/pasang",
+				"stream": true
+			}
+		]
+	},
+	"music.racun": {
+		"sounds": [
+			{
+				"name": "mineadd:music/racun",
+				"stream": true
+			}
+		]
+	},
+	"music.badai": {
+		"sounds": [
+			{
+				"name": "mineadd:music/badai",
+				"stream": true
+			}
+		]
+	},
+	"music.bara": {
+		"sounds": [
+			{
+				"name": "mineadd:music/bara",
+				"stream": true
+			}
+		]
+	},
+	"music.gelap": {
+		"sounds": [
+			{
+				"name": "mineadd:music/gelap",
+				"stream": true
+			}
+		]
+	},
+	"music.bos_4": {
+		"sounds": [
+			{
+				"name": "mineadd:music/bos_4",
+				"stream": true
+			}
+		]
+	},
+	"music.bos_5": {
+		"sounds": [
+			{
+				"name": "mineadd:music/bos_5",
+				"stream": true
+			}
+		]
+	},
+	"music.bos_6": {
+		"sounds": [
+			{
+				"name": "mineadd:music/bos_6",
+				"stream": true
+			}
+		]
 	}
 }

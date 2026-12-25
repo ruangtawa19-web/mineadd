@@ -9,6 +9,7 @@ import com.mineadd.dungeon.Prologue;
 import com.mineadd.registry.ModEntities;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -73,6 +74,9 @@ public class MusicTour implements ClientModInitializer {
 		expect(mc, "menu utama", Place.TITLE, "menu", 160);
 		steps.add(() -> mc.createWorldOpenFlows().createFreshLevel("musik", new LevelSettings("musik", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
 				new WorldOptions(7, true, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen));
+		until(() -> mc.player != null);
+		wait(40);
+		biome(mc, "plains");
 		expect(mc, "siang", Place.DAY, "alam_", 100);
 		if (!"dungeon".equals(System.getenv("BAGIAN"))) {
 			overworld(mc);
@@ -87,7 +91,8 @@ public class MusicTour implements ClientModInitializer {
 			p.teleportTo(p.server.getLevel(Prologue.DIMENSION), -100, y + 20, 0, 0, 0);
 		});
 		expect(mc, "padang kristal", Place.CALM, "aman", 60);
-		for (var stop : new Object[][] {{2, Place.UPPER, "dalam_1|gua_1"}, {5, Place.CALM, "aman"}, {42, Place.MIDDLE, "dalam_2|gua_2"}, {92, Place.LOWER, "dalam_3"}, {60, Place.DEEP_BOSS, "bos_2"}}) {
+		for (var stop : new Object[][] {{2, Place.ROOTS, "dalam_1|gua_1"}, {5, Place.CALM, "aman"}, {12, Place.MOSS, "lumut|gua_4"}, {22, Place.TERRA, "tanah|gua_2"}, {32, Place.TIDE, "pasang|gua_3"},
+				{42, Place.VENOM, "racun|lumut"}, {52, Place.FROST, "dalam_2|pasang"}, {62, Place.STORM, "badai|dalam_1"}, {72, Place.EMBER, "bara|tanah"}, {82, Place.UMBRA, "gelap|gua_2"}, {92, Place.SCALES, "dalam_3|bara"}, {60, Place.DEEP_BOSS, "bos_2|bos_5"}}) {
 			server(mc, p -> HydraRun.get(p.server).enter(p, (int) stop[0] - 1));
 			if (stop[1] == Place.DEEP_BOSS) {
 				wait(60);
@@ -101,13 +106,16 @@ public class MusicTour implements ClientModInitializer {
 		server(mc, p -> HydraRun.get(p.server).enter(p, HydraFloors.LAIR));
 		wait(60);
 		server(mc, p -> p.teleportTo(HydraFloors.centerX(HydraFloors.LAIR) - 62, 78, 0));
-		expect(mc, "lantai 100", Place.LAST, "bos_3", 160);
+		expect(mc, "lantai 100", Place.LAST, "bos_3|bos_6", 160);
+		command(mc, "gamerule mineaddNetherEnd true");
 		server(mc, p -> p.teleportTo(p.server.getLevel(Level.NETHER), 0, 100, 0, 0, 0));
 		expect(mc, "Nether memakai musik bawaan", null, "-", 60);
 		server(mc, p -> {
 			p.server.overworld().setDayTime(6000);
 			p.teleportTo(p.server.overworld(), 0, 200, 0, 0, 0);
 		});
+		wait(60);
+		biome(mc, "plains");
 		expect(mc, "kembali", Place.DAY, "alam_", 60);
 		steps.add(() -> {
 			Backsound.enabled = false;
@@ -123,6 +131,13 @@ public class MusicTour implements ClientModInitializer {
 	}
 
 	private void overworld(Minecraft mc) {
+		for (var stop : new Object[][] {{"desert", Place.DESERT, "gurun|alam_4"}, {"snowy_plains", Place.SNOW, "salju|alam_3"}, {"ocean", Place.SEA, "laut|alam_2"}, {"forest", Place.FOREST, "hutan|alam_1|alam_3"}}) {
+			biome(mc, (String) stop[0]);
+			expect(mc, "bioma " + stop[0], (Place) stop[1], (String) stop[2], 60);
+		}
+		command(mc, "weather rain");
+		expect(mc, "hujan", Place.RAIN, "hujan|hutan", 60);
+		command(mc, "weather clear");
 		server(mc, p -> {
 			ServerLevel level = p.serverLevel();
 			level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
@@ -132,15 +147,16 @@ public class MusicTour implements ClientModInitializer {
 		});
 		expect(mc, "desa", Place.VILLAGE, "desa_", 200);
 		steps.add(() -> shot(mc, "musik-desa"));
+		command(mc, "time set 18000");
+		expect(mc, "desa malam", Place.VILLAGE_NIGHT, "desa_3|desa_2", 60);
 		server(mc, p -> {
-			p.serverLevel().setDayTime(18000);
 			p.getAbilities().flying = true;
 			p.onUpdateAbilities();
 			p.teleportTo(p.getX() + 300, 200, p.getZ() + 300);
 		});
 		expect(mc, "malam", Place.NIGHT, "malam", 120);
 		server(mc, p -> room(p, 30));
-		expect(mc, "gua Overworld", Place.CAVE, "gua_1", 100);
+		expect(mc, "gua Overworld", Place.CAVE, "gua_1|gua_3|gua_4", 100);
 		server(mc, p -> {
 			BlockPos box = p.blockPosition().offset(2, 0, 0);
 			p.serverLevel().setBlockAndUpdate(box, Blocks.JUKEBOX.defaultBlockState());
@@ -148,13 +164,16 @@ public class MusicTour implements ClientModInitializer {
 		});
 		expect(mc, "piringan hitam", Place.JUKEBOX, "-", 60);
 		server(mc, p -> p.serverLevel().destroyBlock(p.blockPosition().offset(2, 0, 0), false));
-		expect(mc, "piringan berhenti", Place.CAVE, "gua_1", 40);
+		expect(mc, "piringan berhenti", Place.CAVE, "gua_1|gua_3|gua_4", 40);
 		server(mc, p -> ModEntities.GRAVEWARDEN.spawn(p.serverLevel(), p.blockPosition().offset(3, 0, 0), MobSpawnType.COMMAND));
-		// Lebih lama daripada lagunya (71 detik), untuk membuktikan sambungannya
-		expect(mc, "bos", Place.BOSS, "bos_1", 20 * 78);
-		expect(mc, "bos sesudah menyambung", Place.BOSS, "bos_1", 0);
+		// Lebih lama daripada lagunya untuk membuktikan sambungannya, lalu lebih lama daripada batas mengulang
+		expect(mc, "bos", Place.BOSS, "bos_", 20 * 150);
+		String[] first = {""};
+		steps.add(() -> first[0] = Backsound.playing());
+		until(() -> Backsound.playing().startsWith("bos_") && !Backsound.playing().equals(first[0]));
+		expect(mc, "bos berganti lagu", Place.BOSS, "bos_", 100);
 		server(mc, p -> p.serverLevel().getEntities(ModEntities.GRAVEWARDEN, e -> true).forEach(e -> e.discard()));
-		expect(mc, "bos hilang", Place.CAVE, "gua_1", 40);
+		expect(mc, "bos hilang", Place.CAVE, "gua_1|gua_3|gua_4", 40);
 	}
 
 	private static void room(ServerPlayer p, int y) {
@@ -182,6 +201,26 @@ public class MusicTour implements ClientModInitializer {
 				wait = listen;
 			}
 		});
+	}
+
+	private void until(BooleanSupplier done) {
+		steps.add(new Runnable() {
+			@Override
+			public void run() {
+				if (!done.getAsBoolean()) {
+					steps.addFirst(this);
+				}
+			}
+		});
+	}
+
+	private void command(Minecraft mc, String text) {
+		server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), text));
+	}
+
+	/** Mengganti bioma di sekitar pemain, jadi tidak perlu mencarinya. */
+	private void biome(Minecraft mc, String name) {
+		command(mc, "fillbiome ~-16 ~-14 ~-16 ~16 ~14 ~16 minecraft:" + name);
 	}
 
 	private void wait(int ticks) {

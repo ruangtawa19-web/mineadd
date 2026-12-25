@@ -8,46 +8,68 @@ import com.mineadd.dungeon.CaveMood;
 import com.mineadd.entity.BossBars;
 import com.mineadd.hydra.HydraFloors;
 import com.mineadd.hydra.HydraRun;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 
-/** Musik latar sesuai tempat, menggantikan musik bawaan. Nether, End, dan dimensi mod lain tetap memakai musiknya sendiri. Lagunya: models/lagu.py. */
+/** Musik latar sesuai tempat, menggantikan musik bawaan. Nether, End, dan dimensi mod lain tetap memakai musiknya sendiri. Lagunya: models/musik.py. */
 public final class Backsound {
 	/** loop = menyambung tanpa jeda. Yang lain selesai dulu, lalu hening antara rest dan dua kali rest (tick) sebelum lagu berikutnya. */
 	public enum Place {
 		TITLE(true, 0, "menu"),
-		VILLAGE(false, 400, "desa_1", "desa_2"),
-		DAY(false, 1000, "alam_1", "alam_2"),
-		NIGHT(false, 900, "malam"),
-		CAVE(false, 600, "gua_1"),
-		DEEP_CAVE(false, 500, "gua_2"),
-		CALM(false, 400, "aman"),
-		UPPER(false, 500, "dalam_1", "gua_1"),
-		MIDDLE(false, 500, "dalam_2", "gua_2"),
-		LOWER(false, 500, "dalam_3"),
-		BOSS(true, 0, "bos_1"),
-		DEEP_BOSS(true, 0, "bos_2"),
-		LAST(true, 0, "bos_3"),
+		VILLAGE(false, 100, "desa_1", "desa_2", "desa_4"),
+		VILLAGE_NIGHT(false, 100, "desa_3", "desa_2"),
+		DAY(false, 300, "alam_1", "alam_2", "alam_3", "alam_4"),
+		FOREST(false, 300, "hutan", "alam_1", "alam_3"),
+		DESERT(false, 300, "gurun", "alam_4"),
+		SNOW(false, 300, "salju", "alam_3"),
+		SEA(false, 300, "laut", "alam_2"),
+		RAIN(false, 300, "hujan", "hutan"),
+		NIGHT(false, 300, "malam", "malam_2", "malam_3"),
+		CAVE(false, 200, "gua_1", "gua_3", "gua_4"),
+		DEEP_CAVE(false, 200, "gua_2", "gua_3", "gelap"),
+		CALM(false, 200, "aman", "aman_2"),
+		/** Sepuluh berikut ini urut seperti HydraZone: satu untuk tiap sepuluh lantai. */
+		ROOTS(false, 200, "dalam_1", "gua_1"),
+		MOSS(false, 200, "lumut", "gua_4"),
+		TERRA(false, 200, "tanah", "gua_2"),
+		TIDE(false, 200, "pasang", "gua_3"),
+		VENOM(false, 200, "racun", "lumut"),
+		FROST(false, 200, "dalam_2", "pasang"),
+		STORM(false, 200, "badai", "dalam_1"),
+		EMBER(false, 200, "bara", "tanah"),
+		UMBRA(false, 200, "gelap", "gua_2"),
+		SCALES(false, 200, "dalam_3", "bara"),
+		BOSS(true, 0, "bos_1", "bos_4"),
+		DEEP_BOSS(true, 0, "bos_2", "bos_5"),
+		LAST(true, 0, "bos_3", "bos_6"),
 		/** Sengaja hening: ada piringan hitam yang sedang diputar di dekat pemain. */
 		JUKEBOX(false, 0);
 
 		final boolean loop;
 		final int rest;
 		final List<String> songs;
-		private int turn;
 
 		Place(boolean loop, int rest, String... songs) {
 			this.loop = loop;
 			this.rest = rest;
 			this.songs = List.of(songs);
+		}
+
+		static Place ofFloor(int floor) {
+			return values()[ROOTS.ordinal() + Math.max(0, floor) / 10];
 		}
 
 		boolean isFight() {
@@ -62,6 +84,8 @@ public final class Backsound {
 	/** Sekian blok di bawah permukaan laut tanpa langit = gua. */
 	private static final int CAVE_DEPTH = 13;
 	private static final int JUKEBOX_RANGE = 48;
+	/** Lagu yang menyambung diganti sesudah selama ini kalau tempatnya punya lagu lain: pertarungan panjang tidak mengulang satu lagu terus. */
+	private static final int LOOP_LIMIT = 20 * 270;
 
 	private static final RandomSource RANDOM = RandomSource.create();
 
@@ -70,6 +94,8 @@ public final class Backsound {
 	private static Place place, next;
 	private static int nextAge, wait;
 	private static Song song;
+	/** Lagu yang pernah diputar, yang terbaru di depan. */
+	private static final List<String> HISTORY = new ArrayList<>();
 
 	private Backsound() {}
 
@@ -106,14 +132,26 @@ public final class Backsound {
 		if (song != null) {
 			if (place == null || !place.songs.contains(song.name)) {
 				song.leave(place != null && place.isFight() ? 14 : 50);
+			} else if (place.loop && place.songs.size() > 1 && song.age > LOOP_LIMIT) {
+				song.leave(60);
 			}
 			return;
 		}
 		if (place == null || place.songs.isEmpty() || --wait > 0 || mc.options.getSoundSourceVolume(SoundSource.MUSIC) <= 0) {
 			return;
 		}
-		song = new Song(place.songs.get(place.turn++ % place.songs.size()), place.loop);
+		song = new Song(pick(place.songs), place.loop);
 		mc.getSoundManager().play(song);
+	}
+
+	/** Acak, tetapi separuh lagu yang paling baru diputar tidak ikut diundi. */
+	private static String pick(List<String> songs) {
+		List<String> fresh = new ArrayList<>(songs);
+		HISTORY.stream().filter(songs::contains).limit(songs.size() / 2).forEach(fresh::remove);
+		String name = fresh.get(RANDOM.nextInt(fresh.size()));
+		HISTORY.remove(name);
+		HISTORY.addFirst(name);
+		return name;
 	}
 
 	private static Place find(Minecraft mc) {
@@ -129,7 +167,7 @@ public final class Backsound {
 			return Place.JUKEBOX;
 		}
 		if (HydraRun.isInside(mc.level)) {
-			return HydraFloors.isSafe(floor) ? Place.CALM : floor < 30 ? Place.UPPER : floor < 70 ? Place.MIDDLE : Place.LOWER;
+			return HydraFloors.isSafe(floor) ? Place.CALM : Place.ofFloor(floor);
 		}
 		if (Skin.inDungeon()) {
 			int cave = CaveMood.floorAt(mc.player.position());
@@ -138,22 +176,38 @@ public final class Backsound {
 		if (mc.level.dimension() != Level.OVERWORLD) {
 			return null;
 		}
+		long time = Math.floorMod(mc.level.getDayTime(), 24000L);
+		boolean night = time > 12800 && time < 23200;
 		if (village(mc)) {
-			return Place.VILLAGE;
+			return night ? Place.VILLAGE_NIGHT : Place.VILLAGE;
 		}
 		if (at.getY() < mc.level.getSeaLevel() - CAVE_DEPTH && !mc.level.canSeeSky(at)) {
 			return at.getY() < 0 ? Place.DEEP_CAVE : Place.CAVE;
 		}
-		long time = Math.floorMod(mc.level.getDayTime(), 24000L);
-		return time > 12800 && time < 23200 ? Place.NIGHT : Place.DAY;
+		Holder<Biome> biome = mc.level.getBiome(at);
+		if (mc.level.isRaining() && biome.value().getPrecipitationAt(at) == Biome.Precipitation.RAIN) {
+			return Place.RAIN;
+		}
+		if (night) {
+			return Place.NIGHT;
+		}
+		return biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH) ? Place.SEA
+				: biome.value().coldEnoughToSnow(at) ? Place.SNOW
+				: biome.is(Biomes.DESERT) || biome.is(BiomeTags.IS_BADLANDS) || biome.is(BiomeTags.IS_SAVANNA) ? Place.DESERT
+				: biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA) || biome.is(BiomeTags.IS_JUNGLE) ? Place.FOREST
+				: Place.DAY;
 	}
 
 	private static boolean village(Minecraft mc) {
 		if (mc.level.getGameTime() % 20 != 0 && next != null) {
-			return next == Place.VILLAGE; // cukup dihitung sekali per detik
+			return isVillage(next); // cukup dihitung sekali per detik
 		}
-		int reach = place == Place.VILLAGE ? VILLAGE_OUT : VILLAGE_IN;
+		int reach = isVillage(place) ? VILLAGE_OUT : VILLAGE_IN;
 		return mc.level.getEntitiesOfClass(Villager.class, mc.player.getBoundingBox().inflate(reach, 24, reach)).size() >= VILLAGERS;
+	}
+
+	private static boolean isVillage(Place place) {
+		return place == Place.VILLAGE || place == Place.VILLAGE_NIGHT;
 	}
 
 	private static boolean jukebox(Minecraft mc, BlockPos at) {
@@ -171,7 +225,7 @@ public final class Backsound {
 		final String name;
 		/** Tick sejak suaranya tidak lagi terdengar. Sesudah play() butuh beberapa tick sampai benar-benar mulai. */
 		int lost;
-		private int fade;
+		private int fade, age;
 
 		Song(String name, boolean loop) {
 			super(SoundEvent.createVariableRangeEvent(Mineadd.id("music." + name)), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
@@ -193,6 +247,7 @@ public final class Backsound {
 
 		@Override
 		public void tick() {
+			age++;
 			volume = fade > 0 ? volume - 1f / fade : Math.min(1, volume + 1f / RISE);
 			if (volume <= 0) {
 				volume = 0;
