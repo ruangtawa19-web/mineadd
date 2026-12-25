@@ -749,7 +749,7 @@
 	"item.mineadd.astralite_sword.tip": "Briefly lifts the target into the air",
 	"block.mineadd.astralite_ore": "Astralite Ore",
 	"item.mineadd.raw_mythril": "Raw Mythril",
-	"item.mineadd.raw_mythril.tip": "Only found in dungeon walls",
+	"item.mineadd.raw_mythril.tip": "Only found in the walls of the hundred-floor dungeon, from floor 31 down",
 	"item.mineadd.mythril_ingot": "Mythril Ingot",
 	"item.mineadd.mythril_pickaxe": "Mythril Pickaxe",
 	"item.mineadd.mythril_pickaxe.tip": "Every ore mined restores 10 mana",
