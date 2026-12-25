@@ -14,19 +14,25 @@ import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.render.HydraRenderer;
 import com.mineadd.client.render.LioShadowRenderer;
+import com.mineadd.client.render.MatrixRenderer;
 import com.mineadd.client.render.SkillFxRenderer;
 import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.client.ui.AlloyScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.DungeonMap;
+import com.mineadd.client.ui.LabScreen;
+import com.mineadd.client.ui.MatrixScreen;
 import com.mineadd.client.ui.SmelterScreen;
 import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
+import com.mineadd.lab.Lab;
+import com.mineadd.lab.LabBook;
 import com.mineadd.metal.Metals;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
@@ -92,10 +98,14 @@ public final class MineaddClient implements ClientModInitializer {
 		// Bijih langka juga tembus pandang di atas batu vanilla.
 		Metals.ores().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
 		MenuScreens.register(Metals.SMELTER_MENU, SmelterScreen::new);
+		MenuScreens.register(Lab.MEGA_MENU, MatrixScreen::new);
+		MenuScreens.register(Lab.MASTER_MENU, MatrixScreen::new);
+		MenuScreens.register(Lab.ALLOY_MENU, AlloyScreen::new);
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
 		CookingPotRenderer.register();
+		MatrixRenderer.register();
 		PixelParticle.registerAll();
 		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
 
@@ -115,6 +125,7 @@ public final class MineaddClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE, (payload, context) -> DungeonMap.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(LabBook.Data.TYPE, (payload, context) -> LabScreen.receive(payload));
 		CraftHud.register();
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
@@ -137,6 +148,7 @@ public final class MineaddClient implements ClientModInitializer {
 			VitalsHud.clear();
 			LevelHud.clear();
 			CraftHud.clear();
+			LabScreen.clear();
 			DamageNumbers.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

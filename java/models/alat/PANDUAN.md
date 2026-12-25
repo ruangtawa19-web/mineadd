@@ -24,6 +24,12 @@ Semua di `magic/craft/`. Elemen, efek, atau penguat baru: tambah di AKHIR enum (
 Bentuk baru: satu baris di `Shape` (angka dan nama gerakan dari `client/anim/Moves`) dan satu metode di `CraftCast`. Nama yang sudah dirilis tersimpan di dunia pemain, jangan dihapus atau diganti.
 Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. Foto: `alat/racik.sh`.
 
+## Meja racik 5x5, 7x7, dan Tungku Paduan Arkana
+Kode di `lab/`, layar di `client/ui/LabScreen` dan turunannya. Resep baru: satu baris di `GRID` atau `MELT` (`matriks.py`), lalu `python3 models/matriks.py`; JSON hasilnya jangan diedit tangan. Item baru: `Lab.java`, ikonnya di `matriks.py`, teks di dua berkas lang.
+Senjata baru masuk `FORGED` di `blok.py` (lalu jalankan `blok.py` dan `item.py`) supaya dapat gerakan dan enchant. Nomor resep di tombol menu adalah urutan `LabRecipe.sorted`, sama di server dan client.
+Cerita dan dungeon memakai `LabBook.made(player, id)` dan `LabBook.teach(player, id)`; id berupa `mineadd:matrix/<nama>` atau `mineadd:alloy/<nama>`. Nama kolom `LabBook` dan isi `Outcome` tersimpan di dunia, jangan diganti.
+Tes `LabTests`. Foto: `alat/matriks.sh`.
+
 ## Suara dan partikel
 Semua SFX dibuat `python3 models/suara.py [nama ...]` (butuh numpy dan ffmpeg). Bahannya sintesis sendiri ditambah potongan rekaman CC0 di `suara-bahan/`; asal tiap berkas dicatat di `suara-bahan/SUMBER.md`, dan hanya CC0 yang boleh masuk.
 Suara baru: satu resep di `SOUNDS`, satu event di `ModSounds`, dan `mineadd.sound.<nama>` di dua berkas lang. `SoundTests` menolak yang belum lengkap. `REACH` dan `FAR` di skrip harus sama dengan `ModSounds`.
