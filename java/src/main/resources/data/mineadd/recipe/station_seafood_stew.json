@@ -1,0 +1,40 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "minecraft:cod"
+			},
+			{
+				"item": "minecraft:cooked_cod"
+			}
+		],
+		[
+			{
+				"item": "minecraft:salmon"
+			},
+			{
+				"item": "minecraft:cooked_salmon"
+			}
+		],
+		{
+			"item": "minecraft:kelp"
+		},
+		{
+			"item": "mineadd:chili"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"knife",
+		"pot"
+	],
+	"result": {
+		"id": "mineadd:seafood_stew",
+		"count": 1
+	},
+	"heat": 5,
+	"time": 280
+}

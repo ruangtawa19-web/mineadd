@@ -1,0 +1,24 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "minecraft:honey_bottle"
+		},
+		{
+			"item": "minecraft:sweet_berries"
+		},
+		{
+			"item": "mineadd:garlic"
+		}
+	],
+	"tools": [
+		"pot",
+		"mortar"
+	],
+	"result": {
+		"id": "mineadd:herbal_tonic",
+		"count": 1
+	},
+	"heat": 2,
+	"time": 240
+}

@@ -1,0 +1,24 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "mineadd:ant_carapace"
+		},
+		{
+			"item": "mineadd:rice"
+		},
+		{
+			"item": "mineadd:salt"
+		}
+	],
+	"tools": [
+		"wok",
+		"mortar"
+	],
+	"result": {
+		"id": "mineadd:ant_crackers",
+		"count": 2
+	},
+	"heat": 7,
+	"time": 180
+}

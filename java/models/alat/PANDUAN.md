@@ -32,6 +32,11 @@ Rank: `Rank` (angka) dan `Mastery` (aturan anti-farming). Tongkat: `Wands` (ting
 Tangkis (`magic/Parry.java`) bukan jurus dan tidak naik rank, tapi mengadu rank senjata dengan rank musuh (`magic/Grade.java`; rank senjata di tag `mineadd:rank/...`, dibuat `item.py`): jendela 8 tick, angkanya `PARRY_*` di `Balance`. Klik kanannya didaftarkan di `VitalsHud.registerParry`; senjata yang punya klik kanan sendiri harus dikecualikan di sana.
 Tes `ArtTests`; foto semua layar dan bentuk: `alat/jurus.sh` (PENDEK=1 untuk layar dan tangkis saja).
 
+## Masakan
+Masakan baru: satu baris di `Kitchen.java`, gambar di `DISHES` dan resep di `RECIPES` (`models/dapur.py`), nama di dua berkas lang, lalu jalankan `python3 models/dapur.py`. Ubah juga jumlah resep di `StationTests.everyDishHasItsRecipe`; tes itu menolak resep yang direbut resep lain.
+Alat baru: tambah di AKHIR enum `Tool`. Nomor slot bahan bakar dan hasil bergeser kalau jumlah alat berubah, jadi stasiun yang sudah ada di dunia pemain harus dipindahkan isinya di `loadAdditional`.
+Stasiun yang sudah lengkap alatnya untuk bangunan: `CookingStationBlockEntity.furnish()`. Peti dapur: `mineadd:chests/pantry`. Foto: `alat/dapur.sh`.
+
 ## Suara dan partikel
 Semua SFX dibuat `python3 models/suara.py [nama ...]` (butuh numpy dan ffmpeg). Bahannya sintesis sendiri ditambah potongan rekaman CC0 di `suara-bahan/`; asal tiap berkas dicatat di `suara-bahan/SUMBER.md`, dan hanya CC0 yang boleh masuk.
 Suara baru: satu resep di `SOUNDS`, satu event di `ModSounds`, dan `mineadd.sound.<nama>` di dua berkas lang. `SoundTests` menolak yang belum lengkap. `REACH` dan `FAR` di skrip harus sama dengan `ModSounds`.

@@ -27,5 +27,6 @@ public final class Cooking {
 	public static void register() {
 		PotRecipe.TYPE.toString(); // memuat kelasnya, supaya jenis resepnya terdaftar sebelum data dibaca
 		ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(POT_ITEM));
+		Kitchen.register();
 	}
 }

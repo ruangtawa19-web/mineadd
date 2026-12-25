@@ -24,10 +24,12 @@ import com.mineadd.client.ui.Arts;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.DungeonMap;
+import com.mineadd.client.ui.CookingStationScreen;
 import com.mineadd.client.ui.SmelterScreen;
 import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
+import com.mineadd.cooking.Kitchen;
 import com.mineadd.metal.Metals;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
@@ -93,6 +95,8 @@ public final class MineaddClient implements ClientModInitializer {
 		// Bijih langka juga tembus pandang di atas batu vanilla.
 		Metals.ores().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
 		MenuScreens.register(Metals.SMELTER_MENU, SmelterScreen::new);
+		MenuScreens.register(Kitchen.STATION_MENU, CookingStationScreen::new);
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Kitchen.STATION, Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP);
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
