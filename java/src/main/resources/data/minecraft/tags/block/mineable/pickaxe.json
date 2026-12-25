@@ -114,6 +114,9 @@
 		"mineadd:infernite_ore",
 		"mineadd:astralite_ore",
 		"mineadd:mythril_ore",
-		"mineadd:smelter"
+		"mineadd:smelter",
+		"mineadd:mega_matrix",
+		"mineadd:master_matrix",
+		"mineadd:alloy_smelter"
 	]
 }
