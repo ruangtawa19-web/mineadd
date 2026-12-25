@@ -204,6 +204,16 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 		return move != null;
 	}
 
+	/** Mengambil ancang-ancang: serangannya sudah mulai tapi belum kena. */
+	public boolean isWindingUp() {
+		return move != null && moveTick <= move.hit;
+	}
+
+	/** Kehilangan keseimbangan: serangannya sudah lewat, atau baru saja terhuyung. */
+	public boolean isRecovering() {
+		return move == null ? pause > 0 : moveTick > move.hit + 1;
+	}
+
 	/** Berhenti di tengah gerakan, lalu diam selama ini. */
 	protected void stagger(int ticks) {
 		move = null;

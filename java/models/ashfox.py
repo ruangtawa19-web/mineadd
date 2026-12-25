@@ -17,6 +17,8 @@ def vec(v, unit):
 
 
 class Model:
+	most = 150 # kubus tiap lapis; kecilkan kalau sumbernya melewati batas 20.000 huruf
+
 	def __init__(self, name, palette, materials, stamps=()):
 		self.name, self.palette, self.materials, self.stamps = name, palette, materials, stamps
 		self.joints, self.cubes, self.motions = {}, [], {}
@@ -26,7 +28,10 @@ class Model:
 		self.joints[name] = (at, parent, extra)
 
 	def cube(self, bone, at, size, material, rotate=None, pivot=None, mirror=False, **more):
-		"""Letak dalam koordinat model, depan = -z. mirror: salinan cermin di sisi x yang lain (tulang tengah saja)."""
+		"""Letak dalam koordinat model, depan = -z. mirror: salinan cermin di sisi x yang lain (tulang tengah saja).
+		Ashfox hanya menerima ukuran bulat, jadi ukuran pecahan dibulatkan dari titik tengahnya."""
+		whole = [max(1, round(s)) for s in size]
+		at, size = tuple(a + (s - w) / 2 for a, s, w in zip(at, size, whole)), tuple(whole)
 		self.cubes.append((bone, at, size, material, rotate, pivot, mirror, more))
 
 	def limb(self, bone, at, size, material, rotate=None, pivot=None, **more):
@@ -101,10 +106,61 @@ class Model:
 				f"motions = [{', '.join(f'{k}.{k}' for k in self.motions)}];", "use body : b.Body { rig = r.Rig; skin = k.Skin; }", "}", ""])
 		return out
 
+	def split(self):
+		"""Berkas Ashfox hanya muat sekitar 190 kubus. Model yang lebih besar dibangun berlapis: rangkanya sama, kubusnya dibagi. Gerakannya hanya di lapis pertama."""
+		layers, count = [], -(-len(self.cubes) // self.most) | 1 # ganjil: kiri dan kanan ditulis berselingan, jadi tiap lapis tetap setangkup
+		for i in range(count):
+			part = Model(f"{self.name}_l{i}", self.palette, self.materials, self.stamps)
+			# Berselang-seling, supaya tiap lapis tetap makhluk utuh yang berpijak di tanah dan bisa dinilai Ashfox
+			part.joints, part.cubes, part.profile = self.joints, self.cubes[i::count], self.profile
+			part.motions = self.motions if i == 0 else {k: self.motions[k] for k in ("idle", "walk", "roar", "death") if k in self.motions}
+			for *_, more in part.cubes: # tabrakan antarlapis tidak terlihat oleh Ashfox
+				more["inflate"] = f"{float(more.get('inflate', '0u')[:-1]) + .012 * i:.3f}u"
+			layers.append(part)
+		return layers
+
+	def merge(self):
+		"""Menyatukan hasil semua lapis: tulangnya digabung, teksturnya ditumpuk ke bawah."""
+		from concurrent.futures import ThreadPoolExecutor
+		layers = self.split()
+		with ThreadPoolExecutor(4) as pool:
+			built = list(pool.map(lambda p: next((p.build() / p.name / "exports/bundles").iterdir()), layers))
+		out = pathlib.Path("/tmp/ashfox") / self.name / "dist" / self.name / "exports/bundles/satu"
+		shutil.rmtree(pathlib.Path("/tmp/ashfox") / self.name, ignore_errors=True)
+		for d in ("models/entity/entity", "textures/entity/entity", "animations/entity"):
+			(out / d).mkdir(parents=True)
+		geos = [json.loads((b / f"models/entity/entity/{p.name}.geo.json").read_text()) for p, b in zip(layers, built)]
+		skins = [Image.open(b / f"textures/entity/entity/{p.name}.png").convert("RGBA") for p, b in zip(layers, built)]
+		whole = geos[0]["minecraft:geometry"][0]
+		bones, y = {b["name"]: b for b in whole["bones"]}, 0
+		for geo, skin in zip(geos, skins):
+			for b in geo["minecraft:geometry"][0]["bones"]:
+				for c in b.get("cubes", []):
+					if isinstance(c["uv"], dict):
+						for face in c["uv"].values():
+							face["uv"][1] += y
+					else:
+						c["uv"][1] += y
+				if geo is not geos[0] and b.get("cubes"):
+					bones[b["name"]].setdefault("cubes", []).extend(b["cubes"])
+			y += skin.height
+		sheet = Image.new("RGBA", (max(s.width for s in skins), y))
+		y = 0
+		for skin in skins:
+			sheet.paste(skin, (0, y))
+			y += skin.height
+		whole["description"].update(identifier=f"geometry.entity.{self.name}", texture_width=sheet.width, texture_height=y)
+		moves = (built[0] / f"animations/entity/{layers[0].name}.animation.json").read_text().replace(layers[0].name, self.name)
+		(out / f"models/entity/entity/{self.name}.geo.json").write_text(json.dumps(geos[0]))
+		(out / f"animations/entity/{self.name}.animation.json").write_text(moves)
+		sheet.save(out / f"textures/entity/entity/{self.name}.png")
+		print("berhasil digabung:", len(self.cubes), "kubus,", len(layers), "lapis, tekstur", sheet.size)
+		return out
+
 	def export(self, glow):
 		"""Membangun lalu menulis geo, animasi, dan tekstur ke aset mod. glow(r, g, b): piksel yang menyala dalam gelap."""
 		n = self.name
-		bundle = next((self.build() / n / "exports/bundles").iterdir())
+		bundle = self.merge() if len(self.cubes) > 185 else next((self.build() / n / "exports/bundles").iterdir())
 		geo = json.loads((bundle / f"models/entity/entity/{n}.geo.json").read_text())
 		moves = json.loads((bundle / f"animations/entity/{n}.animation.json").read_text())
 		moves["animations"] = {k.rsplit(".", 1)[-1]: v for k, v in moves["animations"].items()}

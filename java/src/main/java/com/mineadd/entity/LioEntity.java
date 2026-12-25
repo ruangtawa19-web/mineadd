@@ -3,10 +3,10 @@ package com.mineadd.entity;
 import com.mineadd.Balance;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.LioShadowDance;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -37,7 +37,7 @@ public class LioEntity extends CompanionEntity {
 		Fx.hit(level, at, Element.SHADOW, 1.1);
 		Fx.cut(level, at, Element.SHADOW, 1.2, random.nextInt(360));
 		Fx.burst(level, at, ModParticles.SMOKE, 6, 0.3, 0.06);
-		Fx.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.2f, 1.3f);
+		Fx.sound(level, at, ModSounds.CUT, 1.2f, 1.3f);
 		target.invulnerableTime = 0;
 		target.hurt(damageSources().mobAttack(this), Balance.LIO_SKILL_DAMAGE);
 	}
@@ -53,7 +53,7 @@ public class LioEntity extends CompanionEntity {
 		teleportTo(spot.x, spot.y, spot.z);
 		getNavigation().stop();
 		Fx.shadow(level, spot.add(0, 1, 0), 14);
-		Fx.sound(level, spot, SoundEvents.ENDERMAN_TELEPORT, 0.5f, 1.6f);
+		Fx.sound(level, spot, ModSounds.BLINK, 0.5f, 1.6f);
 	}
 
 	@Override

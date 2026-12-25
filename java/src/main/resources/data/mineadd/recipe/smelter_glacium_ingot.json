@@ -1,0 +1,15 @@
+{
+	"type": "mineadd:smelter",
+	"metal": {
+		"item": "mineadd:raw_glacium"
+	},
+	"metal_count": 2,
+	"mix": {
+		"item": "minecraft:iron_ingot"
+	},
+	"mix_count": 1,
+	"result": {
+		"id": "mineadd:glacium_ingot"
+	},
+	"time": 400
+}

@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:blasting",
+	"category": "misc",
+	"group": "gold_ingot",
+	"ingredient": {
+		"item": "minecraft:nether_gold_ore"
+	},
+	"result": {
+		"id": "mineadd:gold_bloom"
+	},
+	"experience": 1,
+	"cookingtime": 100
+}

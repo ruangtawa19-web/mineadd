@@ -62,6 +62,7 @@ test("Ore: jarang jadi rarity, ketinggian terbalik dirapikan, blok yang ada tida
   assert.equal(more.blocks, undefined);
   assert.equal(more.ores[0].deepslate, "minecraft:deepslate_diamond_ore");
   assert.equal(world({ type: "ore", dimension: "nether" }).java.blocks[0].base, "netherrack");
+  assert.match(world({ type: "ore", dimension: "nether" }).warnings.join(" "), /ditutup/);
 });
 
 test("Kesalahan isian ditolak dengan pesan, bukan diteruskan ke game", () => {

@@ -33,8 +33,11 @@ ZONES = {
 	"venom": (hexes("1c1a28 302a40 463c59 5f5175 7d6c93 a293b3"), hexes("3a6b14 6cb01f a6e83a d8ff86 f7ffdc"), 221),
 	"frost": (hexes("2b4260 47668a 6a8db0 93b5d0 bcd8e8 e6f6fc"), hexes("5fa8d8 8fd0f0 b8ebff def9ff ffffff"), 231),
 	"storm": (hexes("161a2e 262c48 3a4265 525b84 717ba6 9da6c9"), hexes("8a6a14 d0a520 ffd83f fff08c fffbd8"), 241),
-	"hydra": (hexes("150c1c 26162f 3b2347 543361 734a82 9b6fab"), hexes("5a1478 9a28c2 d64cf0 f29cff ffe6ff"), 251)}
+	"abyss": (hexes("150c1c 26162f 3b2347 543361 734a82 9b6fab"), hexes("5a1478 9a28c2 d64cf0 f29cff ffe6ff"), 251)}
 VOID = (0, 0, 0, 0)
+# Logam langka (models/logam.py) dan bloknya, disebut di sini karena berkas tag dipakai bersama
+METALS = ("glacium", "solarite", "viridium", "abyssite", "infernite", "astralite", "mythril")
+ORES = ("glacium_ore", "solarite_ore", "deepslate_solarite_ore", "viridium_ore", "deepslate_viridium_ore", "abyssite_ore", "infernite_ore", "astralite_ore", "mythril_ore")
 
 
 class Tile:
@@ -377,6 +380,16 @@ if __name__ == "__main__":
 	turns = {"north": 0, "east": 90, "south": 180, "west": 270, "up": 0, "down": 0}
 	block("treasure_chest", {"parent": "minecraft:block/block", "textures": textures, "elements": base + lid(False)},
 		{f"facing={d},open={o}": {"model": tex("treasure_chest" + ("_open" if o == "true" else "")), "y": y} for d, y in turns.items() for o in ("false", "true")})
+	# Pintu ruang bos: lempeng besi hitam berpaku, dan sepasang mata merah di tengahnya
+	DOOR = hexes("0b0a10 15131c 211e2b 302b3c 453e54 675c79")
+	plate = lambda: Tile(71, DOOR[0]).slab(0, 0, 16, 16, DOOR, 3).slab(2, 2, 12, 12, DOOR, 2)
+	studs = plate()
+	for x in (1, 14):
+		for y in (1, 14):
+			studs.put(x, y, GOLD[3])
+	cube("boss_door", studs.crack(DOOR, (6, 3), 7))
+	eye = hexes("5a0c14 a81c24 f0443a ff9a5a fff0c0")
+	cube("boss_door_eye", plate().art(2, 4, ["....####....", "..##oooo##..", ".#oohhhhoo#.", "#oohhWWhhoo#", "#oohhWWhhoo#", ".#oohhhhoo#.", "..##oooo##..", "....####...."], {"#": eye[0], "o": eye[1], "h": eye[2], "W": eye[4]}))
 	# Lantai 1-2: lorong biru
 	cube("azure_rock", rocks(101, AZURE), True)
 	cube("azure_cracked", rock(102, AZURE, 10).crack(AZURE, (4, 0), 10).crack(AZURE, (12, 6), 8), True)
@@ -447,7 +460,7 @@ if __name__ == "__main__":
 			leaves.px[k] = SKY[3]
 	cube("luma_leaves", leaves)
 	for name, (pal, glow, seed) in ZONES.items():
-		scaly = name == "hydra"
+		scaly = name == "abyss"
 		cube(f"{name}_rock", scales(seed, pal) if scaly else rocks(seed, pal), not scaly)
 		cube(f"{name}_cracked", rock(seed + 1, pal, 10).crack(pal, (3, 0), 11).crack(pal, (11, 5), 9), True)
 		cube(f"{name}_floor", ground(seed + 2, pal, pal[3:5] if name == "frost" else pal[1:3], 8), True)
@@ -458,7 +471,7 @@ if __name__ == "__main__":
 	block("waystone", {"parent": "minecraft:block/block", "textures": {"stone": tex("crypt_pillar_top"), "gold": tex("lantern_gold"), "glow": tex("crystal_block"), "particle": tex("crypt_pillar_top")}, "elements": [
 		part([1, 0, 1], [15, 3, 15], "stone"), part([3, 3, 3], [13, 5, 13], "gold"), *[part([x, 5, z], [x + 2, 10, z + 2], "gold") for x, z in ((2, 2), (12, 2), (2, 12), (12, 12))],
 		part([5, 7, 5], [11, 16, 11], "glow", rot=(45, "y", [8, 8, 8], False), shade=False)]})
-	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in NAMES]})
+	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in (*NAMES, *ORES, "smelter")]})
 	sheet = Image.new("RGB", (12 * 136, 9 * 136), (60, 60, 66))
 	for i, p in enumerate(sorted((ASSETS / "textures/block").glob("*.png"))):
 		im = Image.open(p).convert("RGBA").crop((0, 0, 16, 16))

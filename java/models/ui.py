@@ -274,7 +274,13 @@ HYDRA_BOSSES = {"root_warden": (hexes("0f1c28 26384a 38536c 456480 7f9fb8 bcd6e6
 	"ember_king": (hexes("1c1614 4d474b 6b605d 9c8f88 d8962a ffd86a"), hexes("5c1420 b03018 ee5a16 ff8424 ffa02c ffea8a")),
 	"faceless_shade": (hexes("0d0a16 2c2350 493c7c 7363ac b6b2d0 ebe8fa"), hexes("0c4440 188c80 28c8b4 4adcc8 6ef0dc dcfff8")),
 	"hydra_head": (hexes("0b1512 173d34 2c6a55 56a07c c9b678 f0e4b0"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff")),
-	"hydra": (hexes("0b1512 143830 28604e 4e9672 c2ae72 ecdfaa"), hexes("3c1050 7024a0 a834d8 c848f0 dc5aff f8c8ff"))}
+	"abyss_kraken": (hexes("0d070c 2c0f1a 571f2e 8a3a42 c9a08e fffbea"), hexes("08303c 0f6478 1390b4 2cc0e0 46dcf4 d6fdff")),
+	"grave_dragon": (hexes("0c0709 3a1418 5c5042 a3947a ded2b4 fbf6e6"), hexes("3a0608 78100f a80f14 e02818 ff3420 ffb48c")),
+	"maw_worm": (hexes("0f0806 2e1f16 6b4a30 a87c4c c4957a fffbe8"), hexes("3a1e08 8a4e10 c85a08 e8881a ffab1e fff0a0")),
+	"rime_ravener": (hexes("080b12 1d2430 3c4858 7c8b9e b5afa0 ece6d6"), hexes("082848 0c5088 0a78d8 1ca0f0 28c4ff b8f6ff")),
+	"storm_eye": (hexes("07070f 1e2440 453257 7382b4 c08f2c fffaf0"), hexes("4a2c00 8a5400 c88000 f0a800 ffe440 fffcc8")),
+	"pyre_centipede": (hexes("0a0605 1c1514 40322e 7a2012 b59c82 fff4dc"), hexes("4a1004 90200c e03c08 f86010 ff8418 ffe070")),
+	"hydra": (hexes("08070d 1b1826 332d44 575070 8076a4 c6a2ff"), hexes("240a60 3c1498 5a1fd0 6c30ec 7c3cff c6a2ff"))}
 
 
 def ornament():
@@ -328,6 +334,20 @@ def icons():
 	left = half(full, True)
 	merged.paste(left, (0, 0), left)
 	save("hud/armor_half", merged)
+
+
+def markers():
+	"""Tanda di peta dungeon. Yang berputar menghadap ke atas."""
+	up = ["....X....", "...XhX...", "...XhX...", "..XhmmX..", "..XhmmX..", ".XhhmmdX.", ".XhmXmdX.", "XhmX.XmdX", "XXX...XXX"]
+	key = lambda pal: {"X": NIGHT[0], "h": pal[5], "m": pal[3], "d": pal[2]}
+	soul = SOUL + [SOUL[4]]
+	save("map/pointer", art(up, key(GOLD)).resize((18, 18), Image.NEAREST))
+	save("map/player", art(up, {**key(CRYPT), "m": (255, 255, 255, 255)}))
+	save("map/mate", art(up, key(soul)))
+	save("map/boss", art([".XXXXXXX.", "XhhhhhhmX", "XhmmmmmdX", "XmXXmXXdX", "XmXrmXrdX", "XmmmXmmdX", ".XdmmmdX.", ".XhXhXhX.", "..X.X.X.."],
+		{"X": NIGHT[0], "h": GOLD[5], "m": GOLD[4], "d": GOLD[3], "r": BLOOD[4]}))
+	save("map/exit", art(["..XXXXX..", ".XdmmmdX.", "XdXXXXXdX", "XmXhhhXmX", "XmXhhhXmX", "XhhhhhhhX", ".XhhhhhX.", "..XhhhX..", "...XXX..."], key(soul)))
+	save("map/start", art(["....X....", "...XhX...", "..XhhmX..", "..XhmmX..", ".XhhmmdX.", ".XhmmmdX.", "..XmmdX..", ".XddddXX.", ".XXXXXXX."], key(soul)))
 
 
 GEM = ["...X...", "..XhX..", ".XhmmX.", "XhmmmdX", ".XmmdX.", "..XdX..", "...X..."]
@@ -566,6 +586,7 @@ if __name__ == "__main__":
 	save("bar_health", bar(64, 5, BLOOD))
 	save("bar_monster", bar(64, 5, SOUL + [SOUL[4]]))
 	icons()
+	markers()
 	wand()
 	vitals()
 	save("hud/hotbar", slots(9))

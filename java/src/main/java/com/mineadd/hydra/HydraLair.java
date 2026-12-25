@@ -4,6 +4,7 @@ import com.mineadd.Balance;
 import com.mineadd.entity.boss.Hydra;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.registry.ModMonsters;
+import com.mineadd.showcase.HydraArrival;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -39,10 +40,11 @@ final class HydraLair {
 			if (returns < level.getGameTime()) {
 				returns = level.getGameTime() + Balance.HYDRA_BOSS_RETURN;
 				changed.run();
-				banner(near, Component.translatable("mineadd.hydra.slain"), Component.translatable("mineadd.hydra.slain.sub"));
 			}
 			if (boss.isRemoved()) {
 				boss = null;
+				// Baru diumumkan sesudah ia benar-benar diam
+				banner(near, Component.translatable("mineadd.hydra.slain"), Component.translatable("mineadd.hydra.slain.sub"));
 			}
 			return;
 		}
@@ -72,7 +74,10 @@ final class HydraLair {
 		hydra.awaken(at, HydraCavern.NEST, 1);
 		boss = hydra;
 		lonely = 0;
-		banner(players, hydra.getDisplayName(), Component.translatable("mineadd.hydra.awake"));
+		Component subtitle = Component.translatable("mineadd.hydra.awake");
+		if (!HydraArrival.start(level, hydra, at, to.multiply(1, 0, 1).normalize(), subtitle)) {
+			banner(players, hydra.getDisplayName(), subtitle);
+		}
 	}
 
 	/** Lantai di pusat sarang, dalam koordinat dunia. */

@@ -4,10 +4,10 @@ import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.NeshaEternalWinter;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -35,8 +35,8 @@ public class NeshaEntity extends CompanionEntity {
 		Fx.hit(level, at, Element.FROST, 0.8);
 		Fx.burst(level, at, ModParticles.SHARD, 5, 0.2, 0.06);
 		Fx.burst(level, at, ModParticles.FLAKE, 4, 0.3, 0.05);
-		Fx.sound(level, position(), SoundEvents.PLAYER_HURT_FREEZE, 0.7f, 1.3f + hit * 0.2f);
-		Fx.sound(level, at, SoundEvents.GLASS_BREAK, 0.7f, 1.4f + hit * 0.2f);
+		Fx.sound(level, position(), ModSounds.cast(Element.FROST), 0.7f, 1.3f + hit * 0.2f);
+		Fx.sound(level, at, ModSounds.SPIKE, 0.7f, 1.4f + hit * 0.2f);
 		target.invulnerableTime = 0; // tiga serpihan datang sebelum masa kebalnya habis
 		target.hurt(damageSources().indirectMagic(this, this), Balance.NESHA_SKILL_DAMAGE);
 		target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Balance.NESHA_SLOW, 2, false, false));

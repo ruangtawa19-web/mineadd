@@ -1,10 +1,13 @@
 package com.mineadd.item.gear;
 
+import com.mineadd.Balance;
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.List;
@@ -12,7 +15,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -29,35 +31,34 @@ import net.minecraft.world.phys.Vec3;
 
 /** Tongkat elemen: satu sihir lewat klik kanan, dibayar dengan mana yang sama dengan Tongkat Pemula. */
 public class StaffItem extends Item {
-	/** @return false kalau tidak jadi dirapal; mana dan jeda tidak terpakai */
+	/** @return false kalau tidak jadi dirapal; mana tidak terpakai */
 	interface Spell {
 		boolean cast(ServerLevel level, ServerPlayer player);
 	}
 
-	private final int mana, cooldown;
+	private final int mana;
 	private final Spell spell;
 
-	StaffItem(int mana, int cooldown, Spell spell, Properties properties) {
+	StaffItem(int mana, Spell spell, Properties properties) {
 		super(properties);
 		this.mana = mana;
-		this.cooldown = cooldown;
 		this.spell = spell;
 	}
 
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (player instanceof ServerPlayer sp && !cast(sp)) {
-			return InteractionResultHolder.fail(stack);
+		if (player instanceof ServerPlayer sp && cast(sp)) {
+			player.swing(hand, true); // dari server: client tidak tahu sihirnya jadi keluar atau tidak
 		}
-		return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+		return InteractionResultHolder.consume(stack);
 	}
 
 	public boolean cast(ServerPlayer player) {
 		ServerLevel level = player.serverLevel();
 		Vitals vitals = Vitals.of(player);
 		boolean free = player.getAbilities().instabuild;
-		if (Showcase.isRunning(level) || player.getCooldowns().isOnCooldown(this)) {
+		if (Showcase.isRunning(level) || vitals.busy()) {
 			return false;
 		}
 		if (!free && vitals.mana() < mana) {
@@ -68,17 +69,15 @@ public class StaffItem extends Item {
 			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
 			return false;
 		}
-		if (!free) {
-			vitals.capMana(vitals.mana() - mana);
-		}
-		player.getCooldowns().addCooldown(this, cooldown);
+		vitals.pay(player, mana, 0, Balance.TEMPO);
+		Streak.of(player).link(player, getDescriptionId());
 		HitPayload.send(player, HitPayload.SKILL);
 		return true;
 	}
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		Gear.tip(this, lines, mana, cooldown / 20f);
+		Gear.tip(this, lines, mana);
 	}
 
 	private static void hurt(ServerLevel level, ServerPlayer player, LivingEntity target, float damage) {
@@ -120,8 +119,8 @@ public class StaffItem extends Item {
 				Fx.hit(level, at, Element.FROST, 1);
 			}
 		}
-		Fx.sound(level, tip, SoundEvents.PLAYER_HURT_FREEZE, 1, 1.2f);
-		Fx.sound(level, tip, SoundEvents.GLASS_BREAK, 0.6f, 1.6f);
+		Fx.cast(level, tip, Element.FROST);
+		Fx.sound(level, tip, ModSounds.SPIKE, 0.9f, 1.1f);
 		return true;
 	}
 
@@ -135,8 +134,7 @@ public class StaffItem extends Item {
 		}
 		Fx.hit(level, at, Element.FIRE, 2.4);
 		Fx.burst(level, at, ModParticles.CINDER, 26, 0.6, 0.22);
-		Fx.sound(level, player.position(), SoundEvents.BLAZE_SHOOT, 0.8f, 0.9f);
-		Fx.sound(level, at, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.1f, 0.7f);
+		Fx.cast(level, BeginnerWandItem.tip(player), Element.FIRE);
 		Fx.shake(level, at, 9, 0.25f, 7);
 		return true;
 	}
@@ -161,7 +159,7 @@ public class StaffItem extends Item {
 		}
 		Fx.hit(level, at, Element.STORM, 2);
 		Fx.shock(level, target.position(), Element.STORM, GearBalance.STORM_RADIUS);
-		Fx.sound(level, at, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8f, 1.4f);
+		Fx.sound(level, at, ModSounds.blast(Element.STORM), 0.9f, 1.1f);
 		Fx.shake(level, at, 9, 0.25f, 6);
 		return true;
 	}
@@ -178,7 +176,7 @@ public class StaffItem extends Item {
 		trail(level, BeginnerWandItem.tip(player), at, ModParticles.SMOKE, 0.5);
 		WeaponItem.drain(level, at, player, 16);
 		Fx.hit(level, at, Element.SHADOW, 1.4);
-		Fx.sound(level, at, SoundEvents.SOUL_ESCAPE.value(), 1.6f, 0.8f);
+		Fx.sound(level, at, ModSounds.DRAIN, 1, 1);
 		return true;
 	}
 }

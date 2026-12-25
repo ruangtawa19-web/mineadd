@@ -1,6 +1,7 @@
 package com.mineadd.client.render;
 
 import com.mineadd.client.ui.Fonts;
+import com.mineadd.combat.Flaw;
 import com.mineadd.net.DamagePayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.text.DecimalFormat;
@@ -15,6 +16,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -22,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Angka damage yang terlempar dari badan yang kena. Yang mengenai pemain ini sendiri muncul di samping bar nyawanya. */
 public final class DamageNumbers {
-	private static final int LIFE = 26, MOST = 60;
+	private static final int LIFE = 26, MOST = 60, CRIT = 0xFF5A2A;
 	private static final DecimalFormat WHOLE = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.GERMANY)), // titik pemisah ribuan, seperti di Indonesia
 			SMALL = new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.GERMANY));
 	private static final RandomSource RANDOM = RandomSource.create();
@@ -71,8 +74,20 @@ public final class DamageNumbers {
 		Vec3 out = new Vec3(Math.cos(turn), 0, Math.sin(turn));
 		// Badan raksasa: di tinggi mata pemain, bukan di atas kepalanya yang bisa di luar layar
 		double height = Math.min(victim.getBbHeight() * 0.8, 3.2);
+		boolean crit = hit.reason() >= 0;
+		if (crit) {
+			rgb = hit.kind() == DamagePayload.OTHER ? 0xD98A6A : CRIT;
+			size *= 1.35f;
+			text += "!";
+		}
 		WORLD.add(new Popup(text, size, rgb, victim.position().add(out.scale(wide)).add(0, height, 0), out.scale(0.045).add(0, 0.16, 0)));
-		if (WORLD.size() > MOST) {
+		// Alasannya hanya untuk pemukulnya: dari situ ia belajar kelemahan monster ini
+		if (crit && hit.kind() == DamagePayload.MINE) {
+			Popup number = WORLD.getLast();
+			WORLD.add(new Popup(Component.translatable(Flaw.values()[hit.reason()].key()).getString(), 0.5f, 0xFFE3A0, number.at.subtract(0, 0.42 * size, 0), number.drift));
+			mc.level.playLocalSound(victim, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.8f, 1.1f);
+		}
+		while (WORLD.size() > MOST) {
 			WORLD.remove(0);
 		}
 	}

@@ -52,7 +52,7 @@ public final class NeshaEternalWinter {
 			int start = Stage.CUT + 6 + i;
 			stage.at(start, () -> {
 				ArcaneFxEntity.spawn(level, Kind.ICE_SPIKE, at, size, SHATTER - start);
-				Fx.sound(level, at, SoundEvents.GLASS_BREAK, 1.2f, 0.6f + level.getRandom().nextFloat() * 0.3f);
+				Fx.sound(level, at, ModSounds.hit(Element.FROST), 1.2f, 0.6f + level.getRandom().nextFloat() * 0.3f);
 			});
 		}
 		float height = target.getBbHeight();
@@ -71,8 +71,7 @@ public final class NeshaEternalWinter {
 			Fx.shock(level, ground, Element.FROST, Balance.WINTER_RADIUS);
 			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.SHARD, 80, 1.6, 0.25);
 			Fx.burst(level, ground.add(0, 1.5, 0), ModParticles.FLAKE, 70, 2, 0.35);
-			Fx.sound(level, ground, SoundEvents.GLASS_BREAK, 3, 0.5f);
-			Fx.sound(level, ground, SoundEvents.GLASS_BREAK, 3, 0.8f);
+			Fx.sound(level, ground, ModSounds.blast(Element.FROST), 3, 0.5f);
 			Fx.sound(level, ground, ModSounds.BOOM, 2.5f, 0.8f);
 			Fx.shake(level, ground, 48, 0.8f, 24);
 			stage.hit(ground, Balance.WINTER_RADIUS, Balance.WINTER_DAMAGE);

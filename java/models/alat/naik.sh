@@ -1,5 +1,6 @@
 #!/bin/bash
 # World lama tetap utuh sesudah update: buat world dengan rilis lama (NAIK_DARI, bawaan mod 0.6.1), lalu buka dengan kode sekarang.
+# NAIK_DI=the_nether (atau the_end): pemainnya disimpan di dimensi yang sekarang ditutup dan harus dipulangkan.
 cd "$(dirname "$0")/../.."; here=$PWD; old=${NAIK_DARI:-342fcb0}; tree=/tmp/naik-$old
 [ -d "$tree" ] || git worktree add --detach "$tree" "$old" > /dev/null 2>&1
 test=src/gametest/java/com/mineadd/test; mod=src/gametest/resources/fabric.mod.json

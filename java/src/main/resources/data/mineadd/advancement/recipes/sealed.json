@@ -1,0 +1,37 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"batu": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:cobblestone",
+							"minecraft:diorite",
+							"minecraft:magma_block",
+							"minecraft:ender_pearl",
+							"minecraft:nether_wart",
+							"mineadd:umbra_essence"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:sealed/netherrack",
+			"mineadd:sealed/blackstone",
+			"mineadd:sealed/soul_sand",
+			"mineadd:sealed/soul_soil",
+			"mineadd:sealed/end_stone",
+			"mineadd:sealed/crimson_nylium",
+			"mineadd:sealed/warped_nylium",
+			"mineadd:sealed/crimson_fungus",
+			"mineadd:sealed/warped_fungus",
+			"mineadd:sealed/chorus_flower",
+			"mineadd:sealed/quartz"
+		]
+	}
+}

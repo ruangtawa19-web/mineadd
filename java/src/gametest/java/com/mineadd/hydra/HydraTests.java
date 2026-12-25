@@ -18,8 +18,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -561,6 +563,139 @@ public class HydraTests implements FabricGameTest {
 			helper.assertTrue(mouth.getY() > 0 && Math.hypot(mouth.getX() - cx, mouth.getZ() - cz) > shape.arena, where + " titik bangkitnya di dalam arena");
 		}
 		helper.succeed();
+	}
+
+	/** Penunjuk arah di peta selalu menemukan jalan dari titik masuk ke tujuan, di setiap lantai. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_map", timeoutTicks = 6000)
+	public void mapsShowTheWay(GameTestHelper helper) {
+		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 2).parallel().mapToObj(i -> {
+			HydraShape shape = HydraShape.of(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT);
+			MapGrid grid = MapGrid.of(shape);
+			BlockPos goal = shape.exit == null ? BlockPos.ZERO : shape.exit;
+			int[] far = grid.distances(goal.getX(), goal.getZ());
+			int at = grid.nearest(shape.start.getX(), shape.start.getZ());
+			if (at < 0 || far[at] < 0) {
+				return "lantai " + (shape.floor + 1) + " buntu di peta";
+			}
+			int length = far[at];
+			for (int step = 0; far[at] > 0; step++) {
+				at = grid.next(far, at);
+				if (step > 5000) {
+					return "lantai " + (shape.floor + 1) + " berputar-putar";
+				}
+			}
+			return length * grid.cell / 10 > shape.route().size() * 6 ? "lantai " + (shape.floor + 1) + " jalannya " + length * grid.cell / 10 + " blok" : null;
+		}).filter(Objects::nonNull).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " peta salah: " + bad);
+		helper.succeed();
+	}
+
+	/** Tanpa gambar bagian menyala, GeckoLib menggambar seluruh badannya hitam pekat. */
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void everyMonsterHasItsGlow(GameTestHelper helper) {
+		List<String> missing = Stream.concat(Stream.of("hydra"), Stream.concat(ModMonsters.ALL.keySet().stream(), ModMonsters.BOSSES.keySet().stream()))
+				.filter(name -> getClass().getResource("/assets/mineadd/textures/entity/" + name + "_glowmask.png") == null).toList();
+		helper.assertTrue(missing.isEmpty(), "tanpa gambar menyala: " + missing);
+		helper.succeed();
+	}
+
+	/** Gerbang bos: tertutup rapat selama pintunya turun, dan bisa dilewati dari lorong sampai ke arena begitu terbuka. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_gates", timeoutTicks = 6000)
+	public void gatesLeadToTheBoss(GameTestHelper helper) {
+		List<String> bad = IntStream.range(0, 33).parallel().mapToObj(i -> gate(i / 11 * 977 + 3, i % 11 == 10 ? HydraFloors.LAIR : Math.min(i % 11 * 10 + 9, HydraFloors.LAIR - 1))).filter(s -> s != null).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " gerbang rusak: " + bad);
+		helper.succeed();
+	}
+
+	private static String gate(long seed, int floor) {
+		HydraShape shape = HydraShape.of(seed, floor);
+		boolean lair = floor == HydraFloors.LAIR;
+		if (shape.gates().stream().filter(g -> g != null && g.main()).count() != 1 || shape.gates().stream().anyMatch(Objects::isNull)) {
+			return "lantai " + (floor + 1) + " gerbangnya " + shape.gates();
+		}
+		Map<Long, BlockState[]> chunks = new HashMap<>();
+		for (HydraShape.Gate g : shape.gates()) {
+			String where = "lantai " + (floor + 1) + " denah " + seed + " " + g;
+			BlockPos from = g.place(0, 0, 7);
+			Set<BlockPos> open = flood(shape, chunks, from, g, true), closed = flood(shape, chunks, from, g, false);
+			if (open.stream().noneMatch(p -> Math.hypot(p.getX() - (lair ? 0 : shape.exit.getX()), p.getZ() - (lair ? 0 : shape.exit.getZ())) < (lair ? HydraCavern.RIDGE + 8 : shape.arena * 0.8))) {
+				return where + " tidak sampai ke arena, " + open.size() + " langkah";
+			}
+			if (open.stream().noneMatch(p -> away(g, p) > 0 && p.distSqr(g.at()) > 14 * 14)) {
+				return where + " terputus dari lorongnya, " + open.size() + " langkah";
+			}
+			if (!lair && closed.stream().anyMatch(p -> away(g, p) < 0)) {
+				return where + " bocor walau pintunya tertutup";
+			}
+		}
+		return null;
+	}
+
+	private static int away(HydraShape.Gate g, BlockPos p) {
+		return (g.alongX() ? p.getX() - g.at().getX() : p.getZ() - g.at().getZ()) * g.out();
+	}
+
+	/** Semua tempat berpijak yang bisa didatangi di sekitar gerbang: naik satu blok, turun sampai tiga. */
+	private static Set<BlockPos> flood(HydraShape shape, Map<Long, BlockState[]> chunks, BlockPos from, HydraShape.Gate g, boolean doors) {
+		Set<BlockPos> seen = new HashSet<>(List.of(from));
+		ArrayDeque<BlockPos> queue = new ArrayDeque<>(seen);
+		while (!queue.isEmpty()) {
+			BlockPos at = queue.poll();
+			for (int[] side : SIDES) {
+				for (int up = 1; up >= -3; up--) {
+					BlockPos to = at.offset(side[0], up, side[1]);
+					if (free(shape, chunks, to, doors) && free(shape, chunks, to.above(), doors)) {
+						if (free(shape, chunks, to.below(), doors)) {
+							continue;
+						}
+						if ((up < 1 || free(shape, chunks, at.above(2), doors)) && to.distSqr(g.at()) < 48 * 48 && seen.add(to)) {
+							queue.add(to);
+						}
+						break;
+					}
+				}
+			}
+		}
+		return seen;
+	}
+
+	private static boolean free(HydraShape shape, Map<Long, BlockState[]> chunks, BlockPos p, boolean doors) {
+		int bx = Math.floorDiv(p.getX(), 16) * 16, bz = Math.floorDiv(p.getZ(), 16) * 16;
+		BlockState state = chunks.computeIfAbsent(key(bx, bz), k -> new HydraGenerator.Painter(shape, bx, bz).paint())[p.getY() << 8 | (p.getZ() & 15) << 4 | p.getX() & 15];
+		return !state.blocksMotion() || doors && (state.is(ModBlocks.BOSS_DOOR) || state.is(ModBlocks.BOSS_DOOR_EYE));
+	}
+
+	/** Tidak ada celah ke kehampaan: di keliling tiap lantai, juga di dasar dan atapnya, semuanya batu utuh. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_shell", timeoutTicks = 6000)
+	public void noFloorLeaksIntoTheVoid(GameTestHelper helper) {
+		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 2).parallel().mapToObj(i -> {
+			HydraShape shape = HydraShape.of(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT);
+			int edge = shape.size / 2 + 16;
+			for (int a = -edge; a <= edge; a += 64) {
+				int b = Math.min(edge, a + 63);
+				for (int s = -1; s <= 1; s += 2) {
+					HydraShape.Area sideX = shape.area(s * edge, a, s * edge, b), sideZ = shape.area(a, s * edge, b, s * edge);
+					for (int k = a; k <= b; k++) {
+						if (isOpen(sideX.column(s * edge, k)) || isOpen(sideZ.column(k, s * edge))) {
+							return "lantai " + (shape.floor + 1) + " bocor di tepi " + k;
+						}
+					}
+				}
+			}
+			for (BlockPos p : shape.route()) {
+				HydraShape.Column c = shape.area(p.getX(), p.getZ(), p.getX(), p.getZ()).column(p.getX(), p.getZ());
+				if (IntStream.range(0, 6).anyMatch(c::isOpen) || IntStream.range(HydraShape.HEIGHT - 4, HydraShape.HEIGHT).anyMatch(c::isOpen)) {
+					return "lantai " + (shape.floor + 1) + " bocor di dasar atau atap, " + p;
+				}
+			}
+			return null;
+		}).filter(s -> s != null).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " lantai bocor: " + bad);
+		helper.succeed();
+	}
+
+	private static boolean isOpen(HydraShape.Column c) {
+		return IntStream.range(0, HydraShape.HEIGHT).anyMatch(c::isOpen);
 	}
 
 	private static String walk(long seed, int floor) {

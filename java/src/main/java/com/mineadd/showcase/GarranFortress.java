@@ -61,7 +61,7 @@ public final class GarranFortress {
 			Fx.hit(level, stage.ground.add(0, 2, 0), Element.STONE, 3.2);
 			Fx.shock(level, stage.ground, Element.STONE, Balance.FORTRESS_RADIUS);
 			Fx.debris(level, stage.ground.add(0, 1, 0), 110, 2.5);
-			Fx.sound(level, stage.ground, SoundEvents.GLASS_BREAK, 3, 0.5f);
+			Fx.sound(level, stage.ground, ModSounds.blast(Element.STONE), 3, 0.5f);
 			Fx.sound(level, stage.ground, ModSounds.BOOM, 3, 0.6f);
 			Fx.shake(level, stage.ground, 48, 0.8f, 22);
 			stage.hit(stage.ground, Balance.FORTRESS_RADIUS, Balance.FORTRESS_DAMAGE);

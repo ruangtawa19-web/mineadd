@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pertarungan Hydra di lantai seratus: tiap jurusnya, kepala yang putus dan tumbuh lagi, dan kapan rajanya bisa dilukai. */
 public class HydraLairTests implements FabricGameTest {
-	private static final int REACH = 60;
+	private static final int REACH = 80;
 	private static final String[] SKILLS = {"bite_c", "bite_r1", "bite_l1", "bite_r2", "bite_l2", "bite_r3", "bite_l3", "spit_r1", "spit_l1", "spit_r2", "spit_l2", "spit_r3", "spit_l3", "sweep", "tail", "chorus", "doom"};
 
 	private static GameTestSequence arena(GameTestHelper helper, Vec3 at) {
@@ -73,7 +73,7 @@ public class HydraLairTests implements FabricGameTest {
 
 	private static void skill(GameTestHelper helper, String name) {
 		ServerLevel level = helper.getLevel();
-		Vec3 at = center(helper), spot = at.add(0, 0, name.equals("tail") ? -26 : name.equals("bite_c") ? 34 : name.startsWith("bite") ? 32 : 27);
+		Vec3 at = center(helper), spot = at.add(0, 0, name.equals("tail") ? -36 : name.equals("bite_c") ? 54 : name.startsWith("bite") ? 50 : 38);
 		Hydra hydra = hydra(helper, at);
 		Mob pig = pig(helper);
 		pig.moveTo(spot.x, spot.y, spot.z, 180, 0);
@@ -96,8 +96,8 @@ public class HydraLairTests implements FabricGameTest {
 		}).thenExecuteFor(skill.move().length() + 30, () -> {
 			if (neck >= 0 && hydra.actTick() == 40 && hydra.skill() == skill) {
 				HydraPart head = hydra.head(neck);
-				helper.assertTrue(Math.abs(head.getY() - at.y) < 2.5, name + " kepalanya di ketinggian " + (head.getY() - at.y));
-				helper.assertTrue(head.position().subtract(spot).horizontalDistance() < 4.6, name + " kepalanya jatuh sejauh " + head.position().subtract(spot).horizontalDistance());
+				helper.assertTrue(Math.abs(head.getY() - at.y) < 3.5, name + " kepalanya di ketinggian " + (head.getY() - at.y));
+				helper.assertTrue(head.position().subtract(spot).horizontalDistance() < 6, name + " kepalanya jatuh sejauh " + head.position().subtract(spot).horizontalDistance());
 			}
 			if (hydra.skill() == null) {
 				hydra.setNoAi(true);
@@ -147,7 +147,7 @@ public class HydraLairTests implements FabricGameTest {
 		}).thenExecuteAfter(30, () -> {
 			strike(hydra.head(1), 100);
 			helper.assertTrue(bar(hydra) == 1 && hydra.getMaxHealth() == 1_000_000, "terluka saat muncul, atau nyawanya " + hydra.getMaxHealth());
-		}).thenExecuteAfter(50, () -> {
+		}).thenExecuteAfter(Hydra.ARRIVAL - 10, () -> {
 			strike(hydra.head(0), 100);
 			helper.assertTrue(bar(hydra) == 1 && !hydra.exposed(), "raja bisa dilukai sejak awal");
 			strike(hydra.head(1), 200);
@@ -173,10 +173,10 @@ public class HydraLairTests implements FabricGameTest {
 			helper.assertTrue(hydra.skill() != null && hydra.skill().name().equals("topple"), "kakinya tidak patah: " + (hydra.skill() == null ? "diam" : hydra.skill().name()) + " " + hydra.leg(0).getHealth() + " bar " + bar(hydra));
 			strike(hydra.leg(0), 1e6f);
 		}).thenExecuteAfter(40, () -> {
-			helper.assertTrue(hydra.head(0).getY() < at.y + 2.5, "raja tidak terkulai");
+			helper.assertTrue(hydra.head(0).getY() < at.y + 3.5, "raja tidak terkulai");
 			strike(hydra.head(0), 1e6f);
 			helper.assertTrue(hydra.isDeadOrDying(), "raja tidak mati, bar " + bar(hydra));
-		}).thenExecuteAfter(70, () -> {
+		}).thenExecuteAfter(170, () -> {
 			helper.assertTrue(hydra.isRemoved() && hydra.head(0).isRemoved() && hydra.leg(1).isRemoved(), "sisa tubuhnya tertinggal");
 			leave(helper, at);
 		}).thenSucceed();

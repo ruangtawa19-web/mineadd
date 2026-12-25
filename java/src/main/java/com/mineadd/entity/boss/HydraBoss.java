@@ -11,7 +11,9 @@ import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.core.particles.ParticleOptions;
@@ -50,11 +52,18 @@ public abstract class HydraBoss extends CaveMob {
 	 */
 	public record Skill(String name, int phase, Move move, boolean hurts, boolean wide, Act act) {}
 
-	private static final String ROAR = "roar", EMERGE = "emerge", STAGGER = "stagger";
-	private static final int ROAR_OPEN = 13, EMERGE_LENGTH = 60, DEATH_LENGTH = 60;
+	/** Lingkaran bertanda yang akan meledak pada tick itu; fx = hiasannya. */
+	private record Burst(Vec3 at, int tick, double radius, double factor, Consumer<Vec3> fx) {}
+
+	protected static final String EMERGE = "emerge";
+	private static final String ROAR = "roar", STAGGER = "stagger";
+	private static final int ROAR_OPEN = 13;
 	private static final double LOB_GRAVITY = 0.06;
 
 	private final List<Skill> skills = new ArrayList<>(), bag = new ArrayList<>();
+	private final List<Burst> bursts = new ArrayList<>();
+	/** Yang sudah kena jurus ini; dikosongkan tiap jurus dimulai. */
+	protected final Set<LivingEntity> struck = new HashSet<>();
 	private final Skill roar, emerge, stagger;
 	private final ServerBossEvent bar;
 	private Skill last, now;
@@ -67,7 +76,7 @@ public abstract class HydraBoss extends CaveMob {
 		super(type, level, attack, new Move(1, 1, 0, 0, 0), voice);
 		bar = new ServerBossEvent(BossBars.name(getDisplayName(), id()), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
 		roar = skill(ROAR, 0, 0, 40, 0, 0, this::roar);
-		emerge = skill(EMERGE, 0, 0, EMERGE_LENGTH, 0, 0, this::emerge);
+		emerge = skill(EMERGE, 0, 0, emergeLength(), 0, 0, this::emerge);
 		stagger = skill(STAGGER, 0, 0, 60, 0, 0, (server, tick) -> { });
 		xpReward = 200;
 		setPersistenceRequired();
@@ -173,7 +182,17 @@ public abstract class HydraBoss extends CaveMob {
 
 	@Override
 	protected final void special(ServerLevel server, int tick) {
+		if (tick == 0) {
+			bursts.clear();
+			struck.clear();
+		}
 		now.act.tick(server, tick);
+		for (Burst b : List.copyOf(bursts)) {
+			if (b.tick == tick) {
+				blast(server, b.at, b.radius, b.factor, 0.3);
+				b.fx.accept(b.at);
+			}
+		}
 	}
 
 	@Override
@@ -241,6 +260,11 @@ public abstract class HydraBoss extends CaveMob {
 	/** Yang khas dari bos ini saat masuk fase dua. */
 	protected void enrage(ServerLevel server) {}
 
+	/** Sedang lengah: pukulan sekarang lebih sakit dari biasanya. */
+	public boolean isOpen() {
+		return !guarded() && weakness() > 1;
+	}
+
 	/** Damage yang masuk dikali angka ini, misalnya saat titik lemahnya terbuka. */
 	protected float weakness() {
 		return skill() == stagger ? 2 : 1;
@@ -283,6 +307,36 @@ public abstract class HydraBoss extends CaveMob {
 				e.hurtMarked = true;
 			}
 		}
+	}
+
+	/** Menandai lingkaran yang meledak delay tick lagi, selama jurus ini masih berjalan. */
+	protected void plant(ServerLevel server, Vec3 at, int delay, double radius, double factor, int color, Consumer<Vec3> fx) {
+		bursts.add(new Burst(at, tickInMove() - 1 + delay, radius, factor, fx));
+		warn(server, at, radius, delay, color);
+	}
+
+	/** Damage sekali saja selama jurus ini. */
+	protected boolean harmOnce(LivingEntity e, double factor) {
+		return struck.add(e) && harm(e, factor);
+	}
+
+	/** Garis tipis di lantai: serangan akan lewat di situ. */
+	protected void aim(ServerLevel server, Vec3 from, Vec3 way, double length, double width, int ticks, int color) {
+		SkillFxEntity.spawn(server, SkillFxEntity.Kind.BEAM, from.add(0, 0.15, 0), way, color, 0.2f, (float) length, ticks);
+		for (double d = width; d < length; d += width * 2) {
+			warn(server, from.add(way.scale(d)), width, ticks, color);
+		}
+	}
+
+	/** Pindah seketika ke sini kalau badannya muat. */
+	protected void relocate(Vec3 at) {
+		if (level().noCollision(this, getBoundingBox().move(at.subtract(position())).deflate(0.6))) {
+			setPos(at);
+		}
+	}
+
+	protected boolean during(Skill of, int from, int to) {
+		return skill() == of && actTick() >= from && actTick() < to;
 	}
 
 	/** Lemparan blok melengkung yang mendarat di at tepat sesudah time tick, kalau tidak ada yang menghalangi. splash menerima titik jatuhnya. */
@@ -340,10 +394,20 @@ public abstract class HydraBoss extends CaveMob {
 		return false;
 	}
 
+	/** Lama gerakan "emerge" dalam tick. Dipanggil dari konstruktor, jadi hanya boleh mengembalikan angka tetap. */
+	protected int emergeLength() {
+		return 60;
+	}
+
+	/** Lama gerakan "death" dalam tick. */
+	protected int deathLength() {
+		return 60;
+	}
+
 	/** Robohnya lebih lama dari satu detik bawaan Minecraft. */
 	@Override
 	protected void tickDeath() {
-		if (++deathTime >= DEATH_LENGTH && !level().isClientSide && !isRemoved()) {
+		if (++deathTime >= deathLength() && !level().isClientSide && !isRemoved()) {
 			level().broadcastEntityEvent(this, (byte) 60);
 			remove(RemovalReason.KILLED);
 		}

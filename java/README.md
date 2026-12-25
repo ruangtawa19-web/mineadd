@@ -4,10 +4,12 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 
 - **Tongkat Pemula**: klik kanan menembak Bola Arkana. Jongkok + klik kanan masuk ke dungeon, ulangi dua kali untuk keluar.
 - **Dungeon** di dimensi sendiri, jadi world kamu tidak tertimpa. Delapan lantai gua 320x320 blok dengan bentuk baru tiap masuk, lalu aula dan arena bos. Ikuti kristal biru untuk turun. Monster lahir dari dinding, maksimal 18 hidup. Lantai 5 aman, dan sesudah dicapai batu pulang di pintu masuk langsung mengantar ke sana.
-- **Dungeon Hydra** (belum selesai): seratus lantai di dimensi `mineadd:hydra`, dari 240 blok di lantai 1 sampai 1500 di lantai 99, lalu sarang 3000 blok. Tiap potongan dibentuk saat pemain mendekat. Masuk dengan melompat ke lubang gerbang yang muncul di wilayah Overworld baru (`/locate structure mineadd:hydra_gate`), keluar lewat batu pulang. Untuk mencoba: `/hydra`, `/hydra <lantai>`, `/hydra keluar` (perlu izin perintah). Monster lahir dari dinding, tiap zona punya bahaya sendiri. Lantai terakhir tiap zona dan lantai 99 dijaga bos kecil yang menutup jalan turun sampai dikalahkan; lantai 10 (Penjaga Akar), 20 (Ratu Laba-laba), 30 (Golem Retak), 40 (Belut Purba), 50 (Ratu Spora), 60 (Ksatria Beku), 70 (Penunggang Badai), 80 (Raja Bara), 90 (Bayangan Tanpa Wajah), dan 99 (Kepala Hydra). Di lantai 100 ada Hydra: pukul kepalanya saat menerkam, hancurkan jantung kepala yang putus sebelum tumbuh lagi, dan patahkan kaki depannya supaya semua kepala terkulai. Kepala raja baru bisa dilukai saat enam lainnya putus. Angkanya di `Balance.HYDRA_*`.
+- **Dungeon seratus lantai** (belum selesai): seratus lantai di dimensi `mineadd:abyss`, dari 240 blok di lantai 1 sampai 1500 di lantai 99, lalu sarang 3000 blok. Tiap potongan dibentuk saat pemain mendekat. Masuk dengan melompat ke lubang gerbang yang muncul di wilayah Overworld baru (`/locate structure mineadd:abyss_gate`), keluar lewat batu pulang. Untuk mencoba: `/jurang`, `/jurang <lantai>`, `/jurang keluar` (perlu izin perintah). Monster lahir dari dinding, tiap zona punya bahaya sendiri. Lantai terakhir tiap zona dan lantai 99 dijaga bos kecil yang menutup jalan turun sampai dikalahkan; lantai 10 (Penjaga Akar), 20 (Ratu Laba-laba), 30 (Cacing Pelahap), 40 (Gurita Palung), 50 (Ratu Spora), 60 (Pemangsa Beku), 70 (Mata Badai), 80 (Lipan Bara), 90 (Bayangan Tanpa Wajah), dan 99 (Naga Kubur). Belut Purba, Kepala Hydra, Golem Retak, Ksatria Beku, Penunggang Badai, dan Raja Bara disimpan: masih ada sebagai telur spawn, tapi tidak muncul di dungeon. Tiap jalan masuk ruang bos punya gerbang bertengkorak yang terangkat saat didekati. Peta kecil di kiri atas mencatat yang sudah dijelajahi, panahnya mengikuti lorong ke ruang bos atau lubang turun, dan **M** membuka peta satu lantai. Bloknya tidak bisa dihancurkan kecuali yang ada di tag `mineadd:dungeon_mineable`. Hydra adalah rahasia: jangan ada nama atau gambarnya yang terlihat pemain sebelum lantai 100. Di sana ada Hydra: pukul kepalanya saat menerkam, hancurkan jantung kepala yang putus sebelum tumbuh lagi, dan patahkan kaki depannya supaya semua kepala terkulai. Kepala raja baru bisa dilukai saat enam lainnya putus. Angkanya di `Balance.HYDRA_*`.
 - **Aria** ikut bertarung. Kalau tumbang, dia kembali setelah 30 detik.
 - **Gravewarden** (minibos): sebelas jurus yang terbuka per fase (4, 8, lalu 11), semuanya bertanda di lantai dan tidak pernah sama dua kali berturut-turut. Saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.
+- **Level pemain** (1 sampai 100, terpisah dari XP enchant): naik dari membunuh monster dan pertama kali menginjak lantai dungeon seratus lantai. Tiap level menambah damage 1% dan kecepatan 0,2%, dan tiap sepuluh level satu hati. Mob dari spawner, telur, dan perintah tidak bernilai; monster yang 15 level lebih lemah juga tidak; nilainya turun di tempat yang sama sesudah 25 kill; dan hanya damage milik pemain yang dihitung. `/level` menampilkan angkanya, `/level atur <n>` untuk mencoba (perlu izin perintah). Angkanya di `level/LevelRules.java`.
+- **Nether dan End ditutup.** Portal tidak bisa dinyalakan, portal lama mati, mata ender tidak terpasang di bingkainya, dan `/tp` ke sana ditolak. Pemain yang tersimpan di sana dipulangkan ke kasur atau titik awal world, bersama tunggangannya. Isi kedua dimensi tidak dihapus: `/gamerule mineaddNetherEnd true` membukanya lagi, `false` menutupnya dan memulangkan semua orang. Bahannya pindah ke monster dan peti dungeon (`realm/Substitutes.java`) dan ke resep pengganti (`models/pengganti.py`).
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
 Musik latar karangan sendiri: lagunya di `models/lagu.py`, dimainkan `models/musik.py` dengan MuseScore General SoundFont (MIT). Tempat dan jedanya diatur di `client/sound/Backsound.java`.
@@ -50,6 +52,22 @@ Aplikasi yang terpasang memperbarui dirinya dari GitHub Releases. Rilis dibuat o
 
 Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, atau rakit dari 1 Amethyst Shard di atas 2 Stick.
 
+## Logam
+
+Tungku biasa mengubah besi, emas, dan tembaga mentah menjadi logam kasar. Ingot didapat dari Tungku Lebur (5 bata, 1 tungku, 3 batu halus): 2 logam kasar + 1 arang = 1 ingot.
+
+| Logam | Tempat | Beliung minimal | Lebur jadi 1 ingot |
+|---|---|---|---|
+| Glasium | Puncak gunung bersalju, Y 80 sampai 220 | Besi | 2 mentah + ingot besi |
+| Solarit | Gurun dan badlands, Y -40 sampai 50 | Besi | 2 mentah + ingot emas |
+| Viridium | Gua rimbun | Besi | 2 mentah + 2 ingot tembaga |
+| Abisit | Deep Dark | Berlian | 3 mentah + berlian |
+| Infernit | Eroded Badlands, di bawah Y -5 | Berlian | 3 mentah + 2 blok magma |
+| Astralit | Pulau jamur, Y 5 sampai 60 | Berlian | 3 mentah + 8 pecahan ametis |
+| Mitril | Dinding dungeon (belum ditanam, baru ada di mode kreatif) | Berlian | 3 mentah + ingot arcane |
+
+Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat logam terakhir kira-kira satu urat kecil tiap beberapa chunk dan tidak digandakan Fortune. Bijih hanya muncul di chunk yang belum pernah didatangi.
+
 ## Pengembangan
 
 | Perintah | Fungsi |
@@ -60,11 +78,15 @@ Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, ata
 | `./gradlew runGametest` | Tes logika di server |
 | `./gradlew prodAutopilot -Ptur -PmodLain=<folder>` | Memotret tempat yang sama dengan tiap shader di `build/autopilot/shaderpacks` (folder berisi Iris dan Sodium) |
 | `models/alat/dunia.sh` | Terbang keliling dunia biasa memakai semua contoh tab Skill dan Dunia, lalu menyusun fotonya di `/tmp`. `DUNIA=skill` (atau `bioma`, `struktur`, `ore`) untuk satu bagian saja |
-| `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg` |
 | `models/alat/musik.sh` | Mendatangi semua tempat yang punya musik, memeriksa lagunya, dan merekam suara gamenya ke `/tmp/musik.wav` |
+| `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg`. `PINTU`, `PETA`, dan `POTRET` memotret gerbang, peta, dan bosnya dari dekat |
+| `models/pengganti.py` | Menulis resep pengganti balok Nether dan End, dan menyembunyikan pencapaian yang tidak bisa diraih lagi |
+| `models/alat/naik.sh` | World dari rilis lama dibuka dengan kode sekarang. `NAIK_DI=the_nether` atau `the_end`: pemainnya disimpan di sana dan harus dipulangkan |
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
+| `models/alat/level.sh` | Memotret tampilan level di game asli dan mencoba spawner sungguhan, disusun di `/tmp/level.jpg` |
 | `models/alat/gua.sh` | Menuruni delapan lantai gua dan menyusun fotonya di `/tmp`. `GUA=13` hanya lantai 1 dan 3, `RAMAI=1` dengan HUD dan pendamping |
 | `models/alat/mob.sh` | Memotret semua monster gua di game asli: diam, serangan, aba-aba, dan jurusnya kena. `MOB=hydra` hanya enam monster khusus dungeon Hydra |
+| `models/alat/logam.sh` | Menghitung bijih langka per chunk di dunia biasa, lalu memotret bijih, Tungku Lebur, dan alatnya di `/tmp/logam-*.jpg` |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |
 
 Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request. Paket contoh untuk tes ada di `src/gametest/studio`; `tes-studio.zip` adalah hasil ekspor asli Studio.
