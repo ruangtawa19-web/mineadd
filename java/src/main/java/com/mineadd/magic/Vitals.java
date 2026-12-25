@@ -83,7 +83,7 @@ public final class Vitals {
 		}
 		take(player, skill.mana, skill.energy);
 		if (skill.evades()) {
-			evading = Balance.TEMPO;
+			evading = skill == Skill.PARRY ? Balance.PARRY_REST : Balance.TEMPO;
 		} else {
 			attacking = Balance.TEMPO;
 		}
@@ -126,6 +126,20 @@ public final class Vitals {
 		meal = Balance.MEAL_REST;
 		sync(player);
 		return true;
+	}
+
+	/** Menahan yang terlalu kuat: energi terkuras, paling banyak sampai habis. */
+	void strain(ServerPlayer player, float amount) {
+		energy = player.getAbilities().instabuild ? energy : Math.max(0, energy - amount);
+		sync(player);
+	}
+
+	/** Tangkisan berhasil: energi kembali dan bisa langsung bergerak lagi. */
+	void reward(ServerPlayer player, float amount) {
+		energy = Math.min(MAX, energy + amount);
+		tired = 0;
+		rest();
+		sync(player);
 	}
 
 	/** Bisa langsung menyerang dan menghindar lagi. */

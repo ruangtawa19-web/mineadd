@@ -4,18 +4,23 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mineadd.Mineadd;
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.magic.Skill;
+import com.mineadd.magic.Weapon;
 import com.mineadd.registry.ModSounds;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec2;
 
 /**
@@ -38,11 +43,13 @@ public final class Combo {
 	static final int CHORDS = 11;
 	private static final List<Skill> DEFAULTS = List.of(Skill.METEOR, Skill.CHAIN, Skill.ICE, Skill.WARD, Skill.MEND, Skill.NOVA,
 			Skill.STORM, Skill.VOID, Skill.GALE, Skill.QUAKE, Skill.COMET, Skill.DODGE, Skill.BLINK);
-	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik";
+	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik", GRADES = "rank_musuh";
 	/** Kombo keluar tanpa menahan tombol kombo. */
 	static boolean quick = true;
 	/** Isi tiap tempat; null = kosong. */
 	private static final Action[] PICKED = new Action[PLACES.length];
+	/** Pilihan pemain khusus saat memegang satu jenis senjata; tempat yang null memakai bawaannya. */
+	private static final Map<Weapon, Action[]> OWN = new EnumMap<>(Weapon.class);
 
 	static {
 		load();
@@ -149,7 +156,7 @@ public final class Combo {
 		if (flick != 0 && (flick & down) == 0) {
 			Action action = match(flick);
 			// Benda di tangan tidak cocok: pemainnya hanya berjalan, jadi diam saja
-			if (Integer.bitCount(flick) >= 2 && action != null && action.fits(mc.player)) {
+			if (Integer.bitCount(flick) >= 2 && !VitalsHud.tool(mc.player) && action != null && action.fits(mc.player)) {
 				action.press(mc.player);
 			}
 			flick = 0;
@@ -197,14 +204,50 @@ public final class Combo {
 	static Action match(int bits) {
 		for (int i = 0; i < CHORDS; i++) {
 			if (PLACES[i] == bits) {
-				return PICKED[i];
+				return at(i);
 			}
 		}
 		return null;
 	}
 
+	/** Yang keluar dengan benda di tangan sekarang: pilihan pemain untuk senjata itu, lalu pilihan umum kalau bisa dipakai, lalu skill bawaan senjatanya. */
 	static Action at(int place) {
-		return PICKED[place];
+		LocalPlayer player = Minecraft.getInstance().player;
+		Weapon weapon = player == null ? null : Weapon.of(player.getMainHandItem());
+		if (weapon == null || weapon == Weapon.STAFF) {
+			return PICKED[place];
+		}
+		boolean own = OWN.containsKey(weapon) && OWN.get(weapon)[place] != null;
+		if (!own && PICKED[place] != null && PICKED[place].fits(player)) {
+			return PICKED[place];
+		}
+		Action action = at(weapon, place);
+		return action == null ? PICKED[place] : action;
+	}
+
+	/** Isi yang diatur di layar: STAFF = pilihan umum, dipakai tongkat dan tangan kosong. */
+	static Action at(Weapon weapon, int place) {
+		if (weapon == Weapon.STAFF) {
+			return PICKED[place];
+		}
+		Action[] own = OWN.get(weapon);
+		return own != null && own[place] != null ? own[place] : Arts.standard(weapon, place);
+	}
+
+	/** action null = kembali ke bawaan, atau kosong untuk pilihan umum. Sama seperti di bawah, isi yang kembar bertukar. */
+	static void pick(Weapon weapon, int place, Action action) {
+		if (weapon == Weapon.STAFF) {
+			pick(place, action);
+			return;
+		}
+		Action[] own = OWN.computeIfAbsent(weapon, w -> new Action[PLACES.length]);
+		Action before = at(weapon, place);
+		for (int i = 0; action != null && i < PLACES.length; i++) {
+			if (action.equals(at(weapon, i))) {
+				own[i] = before;
+			}
+		}
+		own[place] = action;
 	}
 
 	/** Kalau skill ini sudah ada di tempat lain, keduanya bertukar. */
@@ -245,6 +288,7 @@ public final class Combo {
 		try {
 			JsonObject json = JsonParser.parseString(Files.readString(SAVED)).getAsJsonObject();
 			DamageNumbers.enabled = !json.has(NUMBERS) || json.get(NUMBERS).getAsBoolean();
+			GradeTag.enabled = !json.has(GRADES) || json.get(GRADES).getAsBoolean();
 			Backsound.enabled = !json.has(MUSIC) || json.get(MUSIC).getAsBoolean();
 			quick = !json.has(QUICK) || json.get(QUICK).getAsBoolean();
 			if (json.has(Skill.METEOR.id())) { // sampai mod 0.7.9 isinya skill -> huruf
@@ -263,6 +307,14 @@ public final class Combo {
 			for (int i = 0; i < PICKED.length; i++) {
 				if (json.has(key(i))) {
 					PICKED[i] = Action.byId(json.get(key(i)).getAsString());
+				}
+			}
+			for (Weapon weapon : Weapon.values()) {
+				for (int i = 0; i < PLACES.length; i++) {
+					String key = weapon.id() + "." + key(i);
+					if (json.has(key)) {
+						OWN.computeIfAbsent(weapon, w -> new Action[PLACES.length])[i] = Action.byId(json.get(key).getAsString());
+					}
 				}
 			}
 		} catch (Exception e) { // berkas yang diedit tangan bisa berisi apa saja
@@ -284,10 +336,18 @@ public final class Combo {
 		JsonObject json = new JsonObject();
 		json.addProperty(NUMBERS, DamageNumbers.enabled);
 		json.addProperty(QUICK, quick);
+		json.addProperty(GRADES, GradeTag.enabled);
 		json.addProperty(MUSIC, Backsound.enabled);
 		for (int i = 0; i < PICKED.length; i++) {
 			json.addProperty(key(i), PICKED[i] == null ? "" : PICKED[i].id());
 		}
+		OWN.forEach((weapon, own) -> {
+			for (int i = 0; i < own.length; i++) {
+				if (own[i] != null) {
+					json.addProperty(weapon.id() + "." + key(i), own[i].id());
+				}
+			}
+		});
 		try {
 			Files.writeString(SAVED, json.toString());
 		} catch (java.io.IOException e) {

@@ -10,8 +10,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 
 /** Yang membedakan elemen selain warnanya: masing-masing lebih kuat dalam satu keadaan. Bintang selalu sedikit lebih kuat, tanpa syarat. */
-final class Affinity {
-	static final float STRONG = 1.3f, STEADY = 1.1f, RESISTED = 0.5f;
+public final class Affinity {
+	public static final float STRONG = 1.3f, STEADY = 1.1f, RESISTED = 0.5f;
 	/** Yang selalu lemah terhadap elemen ini, apa pun keadaannya. */
 	static final Map<Element, TagKey<EntityType<?>>> WEAK = Map.of(Element.FIRE, tag("api"), Element.HOLY, tag("suci"), Element.FROST, tag("es"),
 			Element.STORM, tag("petir"), Element.STONE, tag("batu"), Element.WIND, tag("angin"));
@@ -22,9 +22,10 @@ final class Affinity {
 
 	private Affinity() {}
 
-	static float of(Element element, LivingEntity user, LivingEntity target) {
+	public static float of(Element element, LivingEntity user, LivingEntity target) {
 		boolean strong = WEAK.containsKey(element) && target.getType().is(WEAK.get(element)) || switch (element) {
 			case FROST -> target.fireImmune();
+			case WATER -> target.fireImmune() || target.isOnFire();
 			case STORM -> target.isInWaterOrRain() || target.getArmorValue() >= 5;
 			case WIND -> !target.onGround();
 			case SHADOW -> target.level().getMaxLocalRawBrightness(target.blockPosition()) <= 7;

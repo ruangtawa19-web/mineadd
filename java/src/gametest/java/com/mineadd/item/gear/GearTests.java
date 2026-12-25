@@ -103,7 +103,7 @@ public class GearTests implements FabricGameTest {
 		for (String move : List.of("dagger", "spear", "greatsword", "scythe", "hammer", "bow", "staff")) {
 			tagged += BuiltInRegistries.ITEM.getOrCreateTag(TagKey.create(Registries.ITEM, Mineadd.id("gerak/" + move))).size();
 		}
-		helper.assertTrue(tagged == 19, "tag gerak berisi " + tagged);
+		helper.assertTrue(tagged == 51, "tag gerak berisi " + tagged);
 		helper.assertTrue(level.getServer().getAdvancements().get(Mineadd.id("recipes/gear")) != null, "resep tidak akan muncul di buku resep");
 		helper.succeed();
 	}

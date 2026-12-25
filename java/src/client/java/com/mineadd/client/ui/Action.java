@@ -3,10 +3,13 @@ package com.mineadd.client.ui;
 import com.mineadd.Mineadd;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.hydra.HydraFloors;
+import com.mineadd.magic.Parry;
 import com.mineadd.magic.Skill;
+import com.mineadd.magic.Wands;
+import com.mineadd.magic.art.Art;
+import com.mineadd.magic.art.ArtBook;
 import com.mineadd.magic.craft.CraftBook;
 import com.mineadd.magic.craft.Formula;
-import com.mineadd.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -14,55 +17,71 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
-/** Yang bisa dipasang ke satu kombo atau tombol cepat: skill bawaan, atau slot racikan ke-craft kalau skill null. */
-record Action(Skill skill, int craft) {
+/** Yang bisa dipasang ke satu kombo atau tombol cepat: skill bawaan, jurus dari Buku Jurus, atau slot racikan ke-craft kalau keduanya null. */
+record Action(Skill skill, Art art, int craft) {
+	private static final String ART = "jurus:";
+	/** Tanpa jurus: jurus dipilih di ArtScreen. */
 	static final List<Action> ALL = all();
 
 	private static List<Action> all() {
 		List<Action> out = new ArrayList<>();
 		for (Skill skill : Skill.values()) {
 			if (skill != Skill.LANCE) { // selalu tahan klik kanan
-				out.add(new Action(skill, -1));
+				out.add(of(skill));
 			}
 		}
 		for (int i = 0; i < CraftBook.SLOTS; i++) {
-			out.add(new Action(null, i));
+			out.add(new Action(null, null, i));
 		}
 		return List.copyOf(out);
 	}
 
 	static Action of(Skill skill) {
-		return new Action(skill, -1);
+		return new Action(skill, null, -1);
+	}
+
+	static Action of(Art art) {
+		return new Action(null, art, -1);
 	}
 
 	/** @return null kalau tidak dikenal */
 	static Action byId(String id) {
+		if (id.startsWith(ART)) {
+			Art art = Art.byId(id.substring(ART.length()));
+			return art == null ? null : of(art);
+		}
 		return ALL.stream().filter(a -> a.id().equals(id)).findFirst().orElse(null);
 	}
 
 	String id() {
-		return skill != null ? skill.id() : "racikan" + (craft + 1);
+		return skill != null ? skill.id() : art != null ? ART + art.id() : "racikan" + (craft + 1);
 	}
 
 	Component title() {
 		if (skill != null) {
 			return Component.translatable("mineadd.skill." + skill.id());
 		}
+		if (art != null) {
+			return art.name();
+		}
 		Formula formula = CraftHud.get(craft);
 		return formula == null ? Component.translatable("mineadd.combo.crafted", craft + 1) : formula.name();
 	}
 
 	Component description() {
-		return Component.translatable(skill != null ? "mineadd.skill." + skill.id() + ".desc" : "mineadd.combo.crafted.desc");
+		return Component.translatable(skill != null ? "mineadd.skill." + skill.id() + ".desc" : art != null ? "mineadd.form." + art.form().id() + ".desc" : "mineadd.combo.crafted.desc");
 	}
 
 	/** Benda di tangan dan tempatnya cocok, tanpa melihat mananya. */
 	boolean fits(LocalPlayer player) {
+		if (art != null) {
+			return ArtBook.holds(player, art);
+		}
 		if (skill == null) {
 			Formula formula = CraftHud.get(craft);
 			return formula != null && CraftBook.holds(player, formula);
 		}
-		return player.isHolding(ModItems.WAND_BEGINNER) || skill.evades() && inDungeon(player);
+		return skill == Skill.PARRY ? Parry.holds(player) : Wands.holds(player) || skill.evades() && inDungeon(player);
 	}
 
 	static boolean inDungeon(LocalPlayer player) {
@@ -70,12 +89,14 @@ record Action(Skill skill, int craft) {
 	}
 
 	boolean ready(LocalPlayer player) {
-		return fits(player) && (skill != null ? VitalsHud.ready(skill) : CraftHud.ready(player, craft));
+		return fits(player) && (skill != null ? VitalsHud.ready(skill) : art != null ? VitalsHud.affords(player, Arts.mana(player, art), Arts.energy(player, art)) : CraftHud.ready(player, craft));
 	}
 
 	void press(LocalPlayer player) {
 		if (skill != null) {
 			VitalsHud.press(player, skill, null);
+		} else if (art != null) {
+			Arts.press(player, art);
 		} else {
 			CraftHud.press(player, craft);
 		}
@@ -85,6 +106,8 @@ record Action(Skill skill, int craft) {
 	void slot(GuiGraphics g, Minecraft mc, int x, int y, boolean lit) {
 		if (skill != null) {
 			VitalsHud.slot(g, mc, skill, x, y, lit);
+		} else if (art != null) {
+			Arts.slot(g, art, x, y, lit, ready(mc.player));
 		} else {
 			CraftHud.slot(g, mc, craft, x, y, lit, ready(mc.player));
 		}
@@ -94,6 +117,10 @@ record Action(Skill skill, int craft) {
 	void icon(GuiGraphics g, Minecraft mc, int x, int y) {
 		if (skill != null) {
 			g.blitSprite(Mineadd.id("skill/" + skill.id()), x, y, 16, 16);
+			return;
+		}
+		if (art != null) {
+			Arts.icon(g, art, x, y);
 			return;
 		}
 		Formula formula = CraftHud.get(craft);

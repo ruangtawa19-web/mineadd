@@ -88,7 +88,7 @@ public final class Spells {
 			Fx.burst(level, at.add(0, 0.6, 0), ModParticles.CINDER, 26, 1, 0.1);
 			Fx.debris(level, at, 16, 0.8);
 			Fx.boom(level, at, 1.3f);
-			area(level, player, at, Balance.METEOR_RADIUS, Balance.METEOR_DAMAGE, e -> e.igniteForSeconds(4));
+			area(level, player, Element.FIRE, at, Balance.METEOR_RADIUS, Balance.METEOR_DAMAGE, e -> e.igniteForSeconds(4));
 		});
 	}
 
@@ -113,7 +113,7 @@ public final class Spells {
 				Fx.sound(level, at, ModSounds.SPIKE, 0.8f, 0.9f + step * 0.06f);
 				for (LivingEntity e : enemies(level, at.add(0, 1, 0), 1.9)) {
 					if (done.add(e)) {
-						hurt(level, player, e, Balance.ICE_DAMAGE);
+						hurt(level, player, Element.FROST, e, Balance.ICE_DAMAGE);
 						e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Balance.ICE_SLOW, 2));
 						Fx.hit(level, e.getBoundingBox().getCenter(), Element.FROST, 1.3);
 					}
@@ -172,7 +172,7 @@ public final class Spells {
 					Fx.sound(level, at, ModSounds.blast(Element.STORM), 0.9f, e == targets.getLast() ? 0.95f : 1.15f);
 				}
 				Fx.shake(level, at, 14, 0.25f, 6);
-				hurt(level, player, e, Balance.STORM_DAMAGE);
+				hurt(level, player, Element.STORM, e, Balance.STORM_DAMAGE);
 			});
 		}
 	}
@@ -212,7 +212,7 @@ public final class Spells {
 			Fx.shock(level, at, Element.SHADOW, Balance.VOID_RADIUS * 0.8);
 			Fx.burst(level, at.add(0, 1, 0), ModParticles.EYE, 5, 1.4, 0);
 			Fx.boom(level, at, 1);
-			area(level, player, at, Balance.VOID_RADIUS * 0.75, Balance.VOID_DAMAGE, e -> {});
+			area(level, player, Element.SHADOW, at, Balance.VOID_RADIUS * 0.75, Balance.VOID_DAMAGE, e -> {});
 		});
 	}
 
@@ -238,7 +238,7 @@ public final class Spells {
 						Fx.burst(level, at, ModParticles.DUST, 1, 0.3, 0.02);
 						for (LivingEntity e : enemies(level, at, 2)) {
 							if (done.add(e)) {
-								hurt(level, player, e, Balance.GALE_DAMAGE);
+								hurt(level, player, Element.WIND, e, Balance.GALE_DAMAGE);
 								Fx.hit(level, e.getBoundingBox().getCenter(), Element.WIND, 1.2);
 								toss(e, wave == 2 ? 0.5 : 0.15);
 							}
@@ -272,7 +272,7 @@ public final class Spells {
 				Fx.shake(level, at, 16, 0.25f + ring * 0.1f, 7);
 				for (LivingEntity e : enemies(level, at.add(0, 0.5, 0), radius + 1)) {
 					if (done.add(e)) {
-						hurt(level, player, e, Balance.QUAKE_DAMAGE);
+						hurt(level, player, Element.STONE, e, Balance.QUAKE_DAMAGE);
 						Fx.hit(level, e.getBoundingBox().getCenter(), Element.STONE, 1.3);
 						toss(e, 0.55);
 					}
@@ -298,7 +298,7 @@ public final class Spells {
 				Fx.hit(level, star.add(0, 0.7, 0), Element.ARCANE, 1.5);
 				Fx.shock(level, star, Element.ARCANE, 2.4);
 				Fx.shake(level, star, 24, 0.2f, 5);
-				area(level, player, star, 2.6, Balance.COMET_STAR_DAMAGE, e -> {});
+				area(level, player, Element.ARCANE, star, 2.6, Balance.COMET_STAR_DAMAGE, e -> {});
 			});
 		}
 		ArcaneFxEntity.sigil(level, Kind.SIGIL_SKY, Element.ARCANE, at.add(0, 11, 0), 5, last + 4);
@@ -314,7 +314,7 @@ public final class Spells {
 			Fx.burst(level, at.add(0, 1, 0), ModParticles.RUNE, 24, 1.6, 0.2);
 			Fx.boom(level, at, 2);
 			Fx.shake(level, at, 40, 0.8f, 20);
-			area(level, player, at, Balance.COMET_RADIUS, Balance.COMET_DAMAGE, e -> toss(e, 0.4));
+			area(level, player, Element.ARCANE, at, Balance.COMET_RADIUS, Balance.COMET_DAMAGE, e -> toss(e, 0.4));
 		});
 	}
 
@@ -335,18 +335,19 @@ public final class Spells {
 				.sorted(Comparator.comparingDouble(player::distanceToSqr)).limit(Balance.STORM_TARGETS).toList();
 	}
 
-	private static void area(ServerLevel level, ServerPlayer player, Vec3 at, double radius, float damage, Consumer<LivingEntity> also) {
+	private static void area(ServerLevel level, ServerPlayer player, Element element, Vec3 at, double radius, float damage, Consumer<LivingEntity> also) {
 		for (LivingEntity e : enemies(level, at.add(0, 0.5, 0), radius)) {
 			if (!blocked(level, player, at.add(0, 1, 0), e.getBoundingBox().getCenter())) {
-				hurt(level, player, e, damage);
+				hurt(level, player, element, e, damage);
 				also.accept(e);
 			}
 		}
 	}
 
-	private static void hurt(ServerLevel level, ServerPlayer player, LivingEntity e, float damage) {
+	/** Tongkat di tangan ikut memperkuat. */
+	private static void hurt(ServerLevel level, ServerPlayer player, Element element, LivingEntity e, float damage) {
 		e.invulnerableTime = 0; // pukulan skill datang rapat, semuanya harus kena
-		e.hurt(level.damageSources().indirectMagic(player, player), damage);
+		e.hurt(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, element, null));
 	}
 
 	public static void toss(LivingEntity e, double up) {

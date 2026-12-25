@@ -7,6 +7,8 @@ import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.lab.Lab;
 import com.mineadd.level.Levels;
+import com.mineadd.magic.Parry;
+import com.mineadd.magic.art.ArtBook;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.metal.Metals;
 import com.mineadd.net.ModPayloads;
@@ -44,6 +46,8 @@ public final class Mineadd implements ModInitializer {
 		Gear.register();
 		Cooking.register();
 		CraftContent.register();
+		ArtBook.register();
+		Parry.register();
 		Metals.register();
 		Lab.register();
 		ModPayloads.register();

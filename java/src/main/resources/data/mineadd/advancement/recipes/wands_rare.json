@@ -1,0 +1,29 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"bahan": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"mineadd:arcane_ingot"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:wand_arcane_rare",
+			"mineadd:wand_soul_rare",
+			"mineadd:wand_wind_rare",
+			"mineadd:wand_holy_rare",
+			"mineadd:wand_spirit_rare",
+			"mineadd:wand_rage_rare",
+			"mineadd:wand_stone_rare",
+			"mineadd:wand_water_rare"
+		]
+	}
+}

@@ -202,6 +202,57 @@
 					"chance": 0.25
 				}
 			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_arcane_rare",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_soul_rare",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_wind_rare",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_holy_rare",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_spirit_rare",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_rage_rare",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_stone_rare",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_water_rare",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.06
+				}
+			]
 		}
 	]
 }

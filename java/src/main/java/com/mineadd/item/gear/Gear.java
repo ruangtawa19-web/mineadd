@@ -2,6 +2,8 @@ package com.mineadd.item.gear;
 
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Vitals;
+import com.mineadd.magic.Wands;
+import com.mineadd.magic.craft.Formula;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
@@ -100,10 +102,13 @@ public final class Gear {
 	});
 
 	// Tongkat
-	public static final StaffItem STAFF_FROST = staff("staff_frost", GearBalance.FROST_MANA, StaffItem::frost);
-	public static final StaffItem STAFF_EMBER = staff("staff_ember", GearBalance.EMBER_MANA, StaffItem::ember);
-	public static final StaffItem STAFF_STORM = staff("staff_storm", GearBalance.STORM_MANA, StaffItem::storm);
-	public static final StaffItem STAFF_UMBRA = staff("staff_umbra", GearBalance.UMBRA_MANA, StaffItem::umbra);
+	public static final StaffItem STAFF_FROST = staff("staff_frost", Element.FROST, GearBalance.FROST_MANA, StaffItem::frost);
+	public static final StaffItem STAFF_EMBER = staff("staff_ember", Element.FIRE, GearBalance.EMBER_MANA, StaffItem::ember);
+	public static final StaffItem STAFF_STORM = staff("staff_storm", Element.STORM, GearBalance.STORM_MANA, StaffItem::storm);
+	public static final StaffItem STAFF_UMBRA = staff("staff_umbra", Element.SHADOW, GearBalance.UMBRA_MANA, StaffItem::umbra);
+	private static final List<StaffItem> STAVES = List.of(STAFF_FROST, STAFF_EMBER, STAFF_STORM, STAFF_UMBRA);
+	/** wand_<elemen>_<tingkat>, dari yang biasa sampai legenda. */
+	public static final List<Item> WANDS = wands();
 
 	// Zirah: helm, dada, celana, sepatu
 	public static final List<GearArmorItem> AZURE_SET = armor("azure", 22, new int[] {2, 5, 4, 2}, 0, 0, 20, () -> AZURE_SHARD, Rarity.UNCOMMON);
@@ -158,8 +163,24 @@ public final class Gear {
 		return Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), item);
 	}
 
-	private static StaffItem staff(String id, int mana, StaffItem.Spell spell) {
-		return add(id, new StaffItem(mana, spell, rarity(Rarity.RARE).stacksTo(1)));
+	private static StaffItem staff(String id, Element element, int mana, StaffItem.Spell spell) {
+		StaffItem staff = add(id, new StaffItem(mana, spell, rarity(Rarity.RARE).stacksTo(1)));
+		Wands.add(staff, Wands.Tier.RARE, element);
+		return staff;
+	}
+
+	/** Tiga tingkat tiap elemen; empat tongkat di atas mengisi tingkat langka elemennya. */
+	private static List<Item> wands() {
+		List<Item> made = new ArrayList<>();
+		for (Wands.Tier tier : Wands.Tier.values()) {
+			for (Element element : Formula.ELEMENTS) {
+				if (tier != Wands.Tier.RARE || STAVES.stream().noneMatch(s -> Wands.of(new ItemStack(s)).element() == element)) {
+					Item.Properties properties = rarity(tier == Wands.Tier.LEGEND ? Rarity.EPIC : tier == Wands.Tier.RARE ? Rarity.RARE : Rarity.UNCOMMON).stacksTo(1);
+					made.add(add("wand_" + Formula.id(element) + "_" + tier.id(), new WandItem(tier, element, tier == Wands.Tier.LEGEND ? properties.fireResistant() : properties)));
+				}
+			}
+		}
+		return List.copyOf(made);
 	}
 
 	private static Item drink(String id, Consumer<ServerPlayer> effect) {
