@@ -1,0 +1,15 @@
+{
+	"type": "mineadd:smelter",
+	"metal": {
+		"item": "mineadd:raw_astralite"
+	},
+	"metal_count": 3,
+	"mix": {
+		"item": "minecraft:amethyst_shard"
+	},
+	"mix_count": 8,
+	"result": {
+		"id": "mineadd:astralite_ingot"
+	},
+	"time": 800
+}
