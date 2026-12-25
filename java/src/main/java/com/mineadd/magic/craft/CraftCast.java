@@ -240,7 +240,7 @@ final class CraftCast {
 		Vec3 end = wall(eye, look, SPEAR_REACH);
 		fx.beam(level, tip, end, 0.2f + size * 0.12f, 12);
 		Fx.hit(level, end, element, 1.6);
-		Fx.sound(level, origin, ModSounds.SLASH, 0.9f, 0.7f);
+		Fx.sound(level, origin, ModSounds.LANCE, 0.8f, 1.15f);
 		line(eye, end, size);
 	}
 
@@ -292,7 +292,7 @@ final class CraftCast {
 				}
 				Vec3 at = floor(want);
 				Fx.burst(level, at.add(0, 0.6, 0), fx.main, 4, 0.4, 0.05);
-				Fx.sound(level, at, ModSounds.hit(element), 0.6f, 0.9f + step * 0.06f);
+				Fx.sound(level, at, element == Element.FROST ? ModSounds.SPIKE : ModSounds.hit(element), 0.6f, 0.9f + step * 0.06f);
 				for (LivingEntity e : foes(at, size)) {
 					if (done.add(e)) {
 						hit(e, 1, origin);

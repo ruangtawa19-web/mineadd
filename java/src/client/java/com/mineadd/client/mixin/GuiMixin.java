@@ -3,6 +3,7 @@ package com.mineadd.client.mixin;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
@@ -31,7 +32,7 @@ abstract class GuiMixin {
 	private void mineadd$raiseChat(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
 		graphics.pose().pushPose();
-		graphics.pose().translate(0, mc.gui.getChat().isChatFocused() ? 0 : -VitalsHud.chatLift(mc), 0);
+		graphics.pose().translate(0, mc.gui.getChat().isChatFocused() ? 0 : -Math.max(VitalsHud.chatLift(mc), LevelHud.chatLift(mc)), 0);
 	}
 
 	@Inject(method = "renderChat", at = @At("RETURN"))

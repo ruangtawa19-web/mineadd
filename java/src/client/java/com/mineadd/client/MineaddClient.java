@@ -22,14 +22,18 @@ import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.DungeonMap;
+import com.mineadd.client.ui.SmelterScreen;
+import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
+import com.mineadd.metal.Metals;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.DamagePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.MapPayload;
+import com.mineadd.net.LevelPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.StreakPayload;
@@ -52,6 +56,7 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -82,6 +87,9 @@ public final class MineaddClient implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.LUMA_LEAVES);
 		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
 		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
+		// Bijih langka juga tembus pandang di atas batu vanilla.
+		Metals.ores().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
+		MenuScreens.register(Metals.SMELTER_MENU, SmelterScreen::new);
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
@@ -95,6 +103,7 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
 		ClientPlayNetworking.registerGlobalReceiver(VitalsPayload.TYPE, (payload, context) -> VitalsHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(LevelPayload.TYPE, (payload, context) -> LevelHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.kind()));
 		ClientPlayNetworking.registerGlobalReceiver(StreakPayload.TYPE, (payload, context) -> WandHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
@@ -113,6 +122,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonMap.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			WandHud.render(graphics);
 			VitalsHud.render(graphics);
+			LevelHud.render(graphics);
 			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
 			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 		});
@@ -123,6 +133,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonMap.clear();
 			WandHud.clear();
 			VitalsHud.clear();
+			LevelHud.clear();
 			CraftHud.clear();
 			DamageNumbers.clear();
 		}));
@@ -140,6 +151,7 @@ public final class MineaddClient implements ClientModInitializer {
 			WandHud.tick();
 			DamageNumbers.tick();
 			VitalsHud.tick(client);
+			LevelHud.tick();
 			ShoulderCamera.tick(client);
 		});
 	}

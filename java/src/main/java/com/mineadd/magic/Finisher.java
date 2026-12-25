@@ -5,10 +5,12 @@ import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -18,17 +20,19 @@ import net.minecraft.world.phys.Vec3;
 /** Cabang rantai pukulan. Di langkah 3 (kecil) dan 6 (besar), arah jalan pemain memilih penutupnya. */
 public enum Finisher {
 	/** Diam atau mundur: ledakan di sekitar sasaran. */
-	BLAST("staff3", "nova"),
+	BLAST("staff3", "nova", ModSounds.END_BLAST),
 	/** Maju: menembus semua musuh segaris, dan yang dibidik terluka lebih parah. */
-	THRUST("spear1", "lance"),
+	THRUST("spear1", "lance", ModSounds.END_THRUST),
 	/** Ke samping: sapuan lebar di depan pemain yang mendorong. */
-	SWEEP("scythe1", "gale");
+	SWEEP("scythe1", "gale", ModSounds.END_SWEEP);
 
 	private final String small, big;
+	private final SoundEvent sound;
 
-	Finisher(String small, String big) {
+	Finisher(String small, String big, SoundEvent sound) {
 		this.small = small;
 		this.big = big;
+		this.sound = sound;
 	}
 
 	public static boolean at(int step) {
@@ -105,9 +109,12 @@ public enum Finisher {
 				}
 			}
 		}
-		Fx.boom(level, at, large ? 0.45f : 0.15f);
+		Fx.sound(level, at, sound, large ? 1 : 0.75f, large ? 0.94f : 1.12f);
 		if (large) {
+			Fx.boom(level, at, 0.45f);
 			Fx.burst(level, at, ModParticles.RUNE, 8, 0.5, 0.12);
+		} else {
+			Fx.shake(level, at, 21, 0.28f, 8); // tanpa dentuman: yang kecil terdengar tiap tiga pukulan
 		}
 	}
 

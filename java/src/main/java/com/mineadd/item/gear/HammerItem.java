@@ -6,13 +6,13 @@ import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,7 +32,6 @@ public class HammerItem extends WeaponItem {
 		Vec3 away = target.position().subtract(player.position());
 		target.knockback(0.7, -away.x, -away.z);
 		Fx.hit(level, target.getBoundingBox().getCenter(), Element.STONE, 1.3);
-		Fx.sound(level, target.position(), SoundEvents.MACE_SMASH_GROUND, 0.7f, 0.8f);
 	}
 
 	@Override
@@ -69,7 +68,7 @@ public class HammerItem extends WeaponItem {
 		Fx.shock(level, at, Element.SOUL, GearBalance.SLAM_RADIUS);
 		Fx.debris(level, at, 30, 1.2);
 		Fx.ring(level, at.add(0, 0.2, 0), GearBalance.SLAM_RADIUS * 0.7, 16, ModParticles.BONE);
-		Fx.sound(level, at, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.3f, 0.7f);
+		Fx.sound(level, at, ModSounds.blast(Element.STONE), 1, 0.9f);
 		Fx.shake(level, at, 12, 0.4f, 10);
 		HitPayload.send(player, HitPayload.SKILL);
 		return count;

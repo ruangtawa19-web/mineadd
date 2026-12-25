@@ -19,6 +19,9 @@ import net.minecraft.world.phys.Vec3;
 public final class Fx {
 	/** Tick terakhir suara kena tiap elemen berbunyi: sepuluh musuh yang kena bersamaan cukup satu suara. */
 	private static final Map<Element, Long> HEARD = new EnumMap<>(Element.class);
+	/** Mulai ukuran ini benturannya berbunyi sebagai ledakan. */
+	private static final double BLAST = 2.2;
+	private static long lastBlast = Long.MIN_VALUE;
 
 	private Fx() {}
 
@@ -40,14 +43,37 @@ public final class Fx {
 	public static void hit(ServerLevel level, Vec3 at, Element element, double size) {
 		big(level, at, element.hit, size, 0);
 		burst(level, at, element.streak, (int) Math.min(26, 5 + size * 4), size * 0.12, 0.2 + size * 0.09);
-		if (HEARD.put(element, level.getGameTime()) != Long.valueOf(level.getGameTime())) {
-			sound(level, at, ModSounds.hit(element), (float) Math.min(1.6, 0.35 + size * 0.28), (float) (1.12 - Math.min(5, size) * 0.07));
+		big(level, at, element.flash, size * 1.2, 0);
+		burst(level, at, element.bit, (int) Math.min(14, 3 + size * 3), size * 0.1, 0.1 + size * 0.04);
+		Long before = HEARD.put(element, level.getGameTime());
+		if (before != null && before == level.getGameTime()) {
+			return;
 		}
+		if (size >= BLAST) {
+			lastBlast = level.getGameTime();
+			sound(level, at, ModSounds.blast(element), 1, vary(level, 1.1 - Math.min(5, size) * 0.04));
+		} else {
+			sound(level, at, ModSounds.hit(element), (float) Math.min(1, 0.5 + size * 0.25), vary(level, 1.1 - size * 0.07));
+		}
+	}
+
+	/** Nada digeser sedikit tiap kali, supaya suara yang sering terdengar tidak seperti rekaman yang diulang. */
+	private static float vary(ServerLevel level, double pitch) {
+		return (float) (pitch * (0.96 + level.getRandom().nextFloat() * 0.08));
+	}
+
+	/** Sihir lepas dari tangan: bunyi elemennya dan kilat kecil di ujung tangan. */
+	public static void cast(ServerLevel level, Vec3 hand, Element element) {
+		big(level, hand, element.flash, 0.35, 0);
+		burst(level, hand, element.bit, 5, 0.08, 0.08);
+		sound(level, hand, ModSounds.cast(element), 0.9f, vary(level, 1));
 	}
 
 	/** Dentuman besar dengan guncangan, untuk ledakan penutup. */
 	public static void boom(ServerLevel level, Vec3 at, float strength) {
-		sound(level, at, ModSounds.BOOM, 0.8f + strength * 0.5f, 1.15f - strength * 0.15f);
+		// Ledakan elemen di tick yang sama sudah berisi dentuman; dua dentuman penuh sekaligus malah jadi keruh
+		boolean covered = lastBlast == level.getGameTime();
+		sound(level, at, ModSounds.BOOM, covered ? 0.45f : 0.8f + strength * 0.5f, 1.15f - strength * 0.15f);
 		shake(level, at, 20 + strength * 10, 0.25f + strength * 0.2f, 8 + (int) (strength * 5));
 	}
 

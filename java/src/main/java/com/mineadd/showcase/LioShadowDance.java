@@ -52,7 +52,7 @@ public final class LioShadowDance {
 			stage.at(Stage.CUT + 4 + i * 3, () -> {
 				shadows[index] = LioShadowEntity.spawn(level, ground.add(side), side.scale(-1));
 				Fx.shadow(level, ground.add(side).add(0, 0.8, 0), 12);
-				Fx.sound(level, ground.add(side), SoundEvents.ENDERMAN_TELEPORT, 1, 0.6f + index * 0.1f);
+				Fx.sound(level, ground.add(side), ModSounds.BLINK, 1, 0.6f + index * 0.1f);
 			});
 			int strike = FIRST + i * GAP;
 			stage.at(strike - WINDUP, () -> shadows[index].stab());
@@ -92,8 +92,8 @@ public final class LioShadowDance {
 			Fx.shock(level, ground, Element.SHADOW, Balance.DANCE_RADIUS);
 			Fx.burst(level, body, ModParticles.EYE, 12, 2, 0);
 			Fx.burst(level, body, ModParticles.SMOKE, 40, 1.4, 0.05);
-			Fx.sound(level, body, SoundEvents.PLAYER_ATTACK_CRIT, 3, 0.6f);
-			Fx.sound(level, body, SoundEvents.WARDEN_SONIC_BOOM, 1.5f, 1.4f);
+			Fx.sound(level, body, ModSounds.blast(Element.SHADOW), 3, 0.6f);
+			Fx.sound(level, body, ModSounds.blast(Element.STEEL), 1.5f, 1.4f);
 			Fx.shake(level, body, 48, 0.8f, 20);
 			stage.hit(ground, Balance.DANCE_RADIUS, Balance.DANCE_FINAL_DAMAGE);
 		});

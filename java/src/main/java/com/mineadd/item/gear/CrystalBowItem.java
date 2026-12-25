@@ -6,7 +6,6 @@ import com.mineadd.showcase.Fx;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -55,6 +54,5 @@ public class CrystalBowItem extends BowItem {
 		}
 		Fx.hit(level, at, Element.FROST, 1.4);
 		Fx.burst(level, at, ModParticles.SHARD, 18, 0.3, 0.25);
-		Fx.sound(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.4f, 1.3f);
 	}
 }

@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"I": {
+			"item": "mineadd:mythril_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		}
+	},
+	"pattern": [
+		"I",
+		"I",
+		"S"
+	],
+	"result": {
+		"id": "mineadd:mythril_sword"
+	}
+}
