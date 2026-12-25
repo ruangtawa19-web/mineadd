@@ -3,11 +3,13 @@ package com.mineadd.dungeon;
 import com.mineadd.Balance;
 import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.CompanionEntity;
+import com.mineadd.hydra.MapGrid;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.Showcase;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
@@ -42,6 +44,29 @@ public class CaveTests implements FabricGameTest {
 			}).mapToObj(i -> seed + ":" + (i + 1));
 		}).toList();
 		helper.assertTrue(bad.isEmpty(), bad.size() + " dari 192 titik mulai tidak bisa diinjak (angka acak:lantai): " + bad);
+		helper.succeed();
+	}
+
+	/** Penunjuk arah di peta gua selalu menemukan jalan dari tempat datang ke jalan turun atau pintu aula. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_map", timeoutTicks = 4000)
+	public void caveMapsShowTheWay(GameTestHelper helper) {
+		List<String> bad = LongStream.rangeClosed(1, 24).boxed().flatMap(seed -> {
+			List<FloorPlan> all = new DungeonFloors(ORIGIN, seed * 5557, 0).await();
+			return IntStream.range(0, all.size()).mapToObj(i -> {
+				FloorPlan plan = all.get(i);
+				MapGrid grid = CaveMaps.grid(plan);
+				int half = FloorPlan.SIZE / 2;
+				BlockPos goal = CaveMaps.goal(plan);
+				int[] far = grid.distances(goal.getX() - half, goal.getZ() - half);
+				int at = grid.nearest(plan.arrival.getX() - half, plan.arrival.getZ() - half);
+				if (at < 0 || far[at] < 0) {
+					return seed + ":" + (i + 1) + " buntu";
+				}
+				int end = grid.nearest(goal.getX() - half, goal.getZ() - half);
+				return Math.hypot(grid.local(end % grid.width) + half - goal.getX(), grid.local(end / grid.width) + half - goal.getZ()) > 9 ? seed + ":" + (i + 1) + " tujuannya meleset" : null;
+			}).filter(Objects::nonNull);
+		}).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " dari 192 peta gua salah (angka acak:lantai): " + bad);
 		helper.succeed();
 	}
 

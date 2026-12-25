@@ -261,10 +261,13 @@ public final class Descent {
 			}
 			if (last >= DeepPlace.BRIDGE_END + 3) {
 				collapse = 0;
+				// Sudah di seberang: tidak boleh tumbang lagi karena sisa serangan yang terlanjur dilepas
+				players.forEach(p -> Vitals.of(p).protect(150));
 				talk(players, ModEntities.TOREN, "collapse");
 			}
 		} else {
 			crumble(level);
+			hunters.forEach(h -> h.setTarget(null));
 			if (++collapse == 130) {
 				hunters.forEach(Entity::discard);
 				hunters.clear();
@@ -284,7 +287,7 @@ public final class Descent {
 	private void run(List<ServerPlayer> players, int last) {
 		double lead = players.stream().filter(p -> x(p) == last).mapToDouble(Entity::getZ).findFirst().orElse(0) - DeepPlace.ORIGIN.getZ();
 		for (int i = 0; i < party.size(); i++) {
-			double x = Math.min(DeepPlace.GORGE_END - 5 - i / 3, last + 5 + i / 2 * 2.4), side = (i % 2 == 0 ? -1 : 1) * (2 + i % 4);
+			double x = Math.min(collapse < 0 ? DeepPlace.GORGE_END - 5 - i / 3 : DeepPlace.RIBCAGE, last + 5 + i / 2 * 2.4), side = (i % 2 == 0 ? -1 : 1) * (2 + i % 4);
 			boolean narrow = x > DeepPlace.EDGE - 12;
 			double z = narrow ? Mth.clamp(side, -2.6, 2.6) : Mth.clamp(lead, -14, 14) + side;
 			CompanionEntity c = party.get(i);
@@ -338,6 +341,9 @@ public final class Descent {
 	// ---------- lorong sepi ----------
 
 	private void quiet(ServerLevel level, List<ServerPlayer> players, int first, int last) {
+		if (level.getGameTime() % 8 == 0) {
+			walk(players, last);
+		}
 		reached = Math.max(reached, last >= DeepPlace.DOOR - 40 ? DeepPlace.DOOR - 40 : last >= 300 ? 300 : reached);
 		if (lines < QUIET_LINES.size() && first >= QUIET_LINES.get(lines).x) {
 			Line line = QUIET_LINES.get(lines++);
@@ -353,6 +359,7 @@ public final class Descent {
 		if (last > DeepPlace.DARK + 9) {
 			enter(Stage.DARK);
 			reached = DeepPlace.DARK + 12;
+			party.forEach(CompanionEntity::stopFleeing);
 			for (int i = 0; i < party.size(); i++) {
 				double a = Math.PI * 2 * i / party.size();
 				CompanionEntity c = party.get(i);
@@ -362,6 +369,17 @@ public final class Descent {
 				}
 			}
 			shutDoor(level);
+		}
+	}
+
+	/** Berjalan pelan di sekeliling pemain, sebagian di depannya, dan satu per satu melewati celah pintu. */
+	private void walk(List<ServerPlayer> players, int last) {
+		double middle = players.stream().filter(p -> x(p) == last).mapToDouble(Entity::getZ).findFirst().orElse(0) - DeepPlace.ORIGIN.getZ();
+		for (int i = 0; i < party.size(); i++) {
+			CompanionEntity c = party.get(i);
+			double x = Math.min(DeepPlace.LENGTH - 20, last + 7 - i * 1.5), side = (i % 2 == 0 ? -1 : 1) * (2 + i % 3);
+			boolean door = Math.max(x, x(c)) > DeepPlace.DOOR - 7 && Math.min(x, x(c)) < DeepPlace.DARK + 1;
+			c.flee(DeepPlace.at(x, 0, door ? 0.5 : Mth.clamp(middle, -6, 6) + side), Math.abs(x - x(c)) > 6 ? 1.5 : 1);
 		}
 	}
 
