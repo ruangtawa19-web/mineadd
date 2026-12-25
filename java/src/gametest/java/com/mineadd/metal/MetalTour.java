@@ -92,8 +92,16 @@ public class MetalTour implements ClientModInitializer {
 				add(1, () -> mc.options.hideGui = false);
 			}
 		}
+		// Mitril di dinding dungeon, dekat titik masuk dua lantai
+		for (int floor : new int[] {31, 81}) {
+			add(60, () -> server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2), "jurang " + floor)));
+			add(80, () -> server(mc, p -> mythril(p, floor)));
+			add(1, () -> mc.options.hideGui = true);
+			add(2, () -> shot(mc, "bijih-mythril-" + floor));
+			add(1, () -> mc.options.hideGui = false);
+		}
 		// Ruang pamer: tungku padam dan menyala, semua blok bijih, lalu layarnya
-		add(100, () -> server(mc, MetalTour::room));
+		add(200, () -> server(mc, MetalTour::room));
 		add(1, () -> shot(mc, "ruang"));
 		add(30, () -> server(mc, p -> {
 			p.teleportTo(p.serverLevel(), ROOM.getX() + 0.5, ROOM.getY() + 1.3, ROOM.getZ() + 4.1, 0, 40);
@@ -201,6 +209,40 @@ public class MetalTour implements ClientModInitializer {
 		p.teleportTo(level, best.getX() + 0.5, best.getY() - 0.9, best.getZ() - 3.2, 0, 0);
 	}
 
+	/** Mitril terdekat dari titik masuk lantai, dilihat dari ruang kosong di depannya. */
+	private void mythril(ServerPlayer p, int floor) {
+		ServerLevel level = p.serverLevel();
+		ChunkPos mid = p.chunkPosition();
+		int ore = 0, chunks = 0;
+		BlockPos best = null;
+		Direction out = null;
+		for (int cx = mid.x - 7; cx <= mid.x + 7; cx++) {
+			for (int cz = mid.z - 7; cz <= mid.z + 7; cz++) {
+				var chunk = level.getChunk(cx, cz);
+				chunks++;
+				for (BlockPos at : BlockPos.betweenClosed(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 15, level.getMaxBuildHeight() - 1, (cz << 4) + 15)) {
+					if (chunk.getBlockState(at).is(Metals.MYTHRIL_ORE)) {
+						ore++;
+						for (Direction side : Direction.Plane.HORIZONTAL) {
+							BlockPos front = at.relative(side);
+							if (level.getBlockState(front).isAir() && level.getBlockState(front.relative(side)).isAir() && (best == null || at.distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) {
+								best = at.immutable();
+								out = side;
+							}
+						}
+					}
+				}
+			}
+		}
+		Mineadd.LOG.info("[logam] mythril: lantai {}, {} blok di {} chunk sekitar titik masuk", floor, ore, chunks);
+		if (best == null) {
+			return; // jarang: bisa saja tidak ada di sekitar titik masuk
+		}
+		p.setGameMode(GameType.SPECTATOR);
+		BlockPos eye = best.relative(out, level.getBlockState(best.relative(out, 3)).isAir() ? 3 : 2);
+		p.teleportTo(level, eye.getX() + 0.5, eye.getY() - 0.9, eye.getZ() + 0.5, out.getOpposite().toYRot(), 0);
+	}
+
 	private static void room(ServerPlayer p) {
 		ServerLevel level = p.server.overworld();
 		for (BlockPos at : BlockPos.betweenClosed(ROOM.offset(-8, 0, -4), ROOM.offset(8, 0, 9))) {
@@ -208,6 +250,9 @@ public class MetalTour implements ClientModInitializer {
 		}
 		for (int i = 0; i < Metals.ores().size(); i++) {
 			level.setBlockAndUpdate(ROOM.offset(4 - i % 5 * 2, 1 + i / 5 * 2, 8), Metals.ores().get(i).defaultBlockState());
+		}
+		for (MythrilOreBlock.Rock rock : MythrilOreBlock.Rock.values()) {
+			level.setBlockAndUpdate(ROOM.offset(3 - rock.ordinal(), 5, 8), Metals.MYTHRIL_ORE.defaultBlockState().setValue(MythrilOreBlock.ROCK, rock));
 		}
 		for (int i = 0; i < 2; i++) {
 			BlockPos at = ROOM.offset(1 - i * 2, 1, 6);

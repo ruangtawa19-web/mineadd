@@ -9,6 +9,8 @@ import com.mineadd.entity.boss.HydraHead;
 import com.mineadd.entity.boss.SpiderQueen;
 import com.mineadd.entity.boss.SporeQueen;
 import com.mineadd.entity.monster.CaveMob;
+import com.mineadd.metal.Metals;
+import com.mineadd.metal.MythrilOreBlock;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModMonsters;
 import java.util.ArrayDeque;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -798,6 +801,37 @@ public class HydraTests implements FabricGameTest {
 			}
 		}
 		return null;
+	}
+
+	/** Mitril hanya di dinding lantai dalam yang bermonster, terjangkau, sangat jarang, dan batunya sama dengan dinding zonanya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_mythril", timeoutTicks = 6000)
+	public void mythrilIsRareAndDeep(GameTestHelper helper) {
+		int[] floors = {5, 25, 29, 30, 34, 45, 55, 65, 75, 85, 95, HydraFloors.LAIR};
+		int span = 24; // 24x24 potongan di tengah lantai
+		AtomicLong all = new AtomicLong();
+		List<String> report = IntStream.of(floors).mapToObj(floor -> {
+			HydraShape shape = HydraShape.of(4242, floor);
+			int half = Math.min(span / 2, shape.size / 32);
+			long ore = IntStream.range(0, 4 * half * half).parallel().mapToLong(i -> {
+				int x0 = (i % (2 * half) - half) * 16, z0 = (i / (2 * half) - half) * 16;
+				BlockState[] out = new HydraGenerator.Painter(shape, x0, z0).paint();
+				long count = 0;
+				for (BlockState s : out) {
+					if (s.is(Metals.MYTHRIL_ORE)) {
+						helper.assertTrue(s == MythrilOreBlock.in(HydraFloors.zone(floor).rock), "batu mitril di lantai " + (floor + 1));
+						count++;
+					}
+				}
+				return count;
+			}).sum();
+			boolean allowed = floor >= HydraGenerator.MYTHRIL_FROM && !HydraFloors.isSafe(floor) && floor != HydraFloors.LAIR;
+			all.addAndGet(ore);
+			double each = ore / (4.0 * half * half);
+			Mineadd.LOG.info("[hydra] mitril lantai {}: {} blok di {} potongan = {} per potongan", floor + 1, ore, 4 * half * half, Math.round(each * 1000) / 1000.0);
+			return allowed ? each > 0.08 ? "lantai " + (floor + 1) + ": " + each : null : ore > 0 ? "ada mitril di lantai " + (floor + 1) : null;
+		}).filter(s2 -> s2 != null).toList();
+		helper.assertTrue(report.isEmpty() && all.get() > 20, all + " blok, " + report);
+		helper.succeed();
 	}
 
 	private static BlockState at(BlockState[][] parts, int n, int x, int y, int z) {
