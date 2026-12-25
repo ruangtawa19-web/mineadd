@@ -35,6 +35,7 @@ public class SigilTests implements FabricGameTest {
 		helper.assertTrue(near(player, Kind.SIGIL_FLOOR).get(0).element() == Element.FROST, "elemennya salah");
 		helper.runAfterDelay(40, () -> {
 			helper.assertTrue(near(player, Kind.SIGIL_HAND).isEmpty() && near(player, Kind.SIGIL_FLOOR).isEmpty(), "lingkaran tertinggal");
+			leave(player);
 			helper.succeed();
 		});
 	}
@@ -51,6 +52,7 @@ public class SigilTests implements FabricGameTest {
 		});
 		helper.runAfterDelay(50, () -> {
 			helper.assertTrue(near(player, Kind.SIGIL_HAND).isEmpty(), "tertinggal sesudah tombol dilepas");
+			leave(player);
 			helper.succeed();
 		});
 	}
@@ -60,6 +62,11 @@ public class SigilTests implements FabricGameTest {
 		Vec3 at = helper.absoluteVec(new Vec3(4, 2, 4));
 		player.moveTo(at.x, at.y, at.z, 0, 0);
 		return player;
+	}
+
+	/** Pemain yang tertinggal membuat mob tes lain hilang sendiri: Minecraft membuang mob yang jauh dari pemain. */
+	private static void leave(ServerPlayer player) {
+		player.server.getPlayerList().remove(player);
 	}
 
 	private static List<ArcaneFxEntity> near(ServerPlayer player, Kind kind) {
