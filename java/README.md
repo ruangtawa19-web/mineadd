@@ -69,9 +69,10 @@ Tungku biasa mengubah besi, emas, dan tembaga mentah menjadi logam kasar. Ingot 
 Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat logam terakhir kira-kira satu urat kecil tiap beberapa chunk dan tidak digandakan Fortune. Bijih hanya muncul di chunk yang belum pernah didatangi.
 
 ## Stasiun masak
-Dibuat di meja kerja, dan butuh satu blok kosong di atasnya. Grid 3x3 untuk bahan; pisau, talenan, panci, wajan, kukusan, dan cobek punya slot sendiri dan tidak habis dipakai. Klik resep di kanan untuk mengisi bahan dari tas (Shift: 4 porsi).
+Dibuat di meja kerja, dan butuh satu blok kosong di atasnya. Grid 3x3 untuk bahan; pisau, talenan, panci, wajan, kukusan, dan cobek punya slot sendiri dan tidak habis dipakai. Klik resep di kanan untuk mengisi bahan dari tas (Shift: porsi penuh).
 Api bergoyang sendiri. Klik api atau putar roda tetikus supaya jarumnya tetap di Perfect Zone: makin lama di zona hijau, makin bagus mutunya (Biasa, Lezat, Sempurna), dan terlalu panas membuatnya gosong. Bahan bakar sihir (Inti Bara, Api Jiwa) tidak bergoyang.
 39 masakan: 31 baru dan 8 yang sudah ada. Campuran tanpa resep menjadi Masakan Rumahan menurut sifat bahannya. Cabai, bawang putih, dan padi jatuh dari rumput; garam dari ember air dan pasir. Panci masak yang lama tetap berfungsi.
+Tombol Lv menaikkan stasiunnya sampai level 10 dengan logam dan kristal: porsi lebih banyak (4 sampai 16), api lebih tenang, memasak lebih cepat, tidak pernah gosong, dan efek lebih lama. Bloknya berhias emas di level 5 dan kristal di level 10. Levelnya ikut terbawa saat bloknya dibongkar.
 Semua gambar, model, dan resepnya dihasilkan `python3 models/dapur.py`.
 
 ## Pengembangan

@@ -10,11 +10,13 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -84,6 +86,19 @@ public class StationTour implements ClientModInitializer {
 		look(mc, "blok-1", 0.5, 1.1, 2.9, 0, 22);
 		look(mc, "blok-2", 2.6, 1.6, 3.2, 48, 28);
 		look(mc, "blok-3", -1.1, 1.2, 3.5, -40, 30);
+		add(10, () -> server(mc, p -> {
+			// Dari kiri ke kanan layar: level 1, 5, dan 10
+			int[] rank = {1, 5, 10};
+			for (int i = 0; i < 3; i++) {
+				BlockPos at = STATION.offset(-3 - i * 2, 0, 0);
+				p.serverLevel().setBlockAndUpdate(at, Kitchen.STATION.defaultBlockState());
+				CookingStationBlockEntity station = (CookingStationBlockEntity) p.serverLevel().getBlockEntity(at);
+				station.furnish();
+				station.setRank(rank[i]);
+			}
+		}));
+		look(mc, "blok-3b", -4.5, 1.2, 1.9, 0, 14);
+		look(mc, "blok-3c", -5.6, 1.1, 3.1, 25, 16);
 		look(mc, "blok-4", 7, 1, 2.6, 0, 12);
 		add(10, () -> server(mc, p -> {
 			p.setGameMode(GameType.SURVIVAL);
@@ -119,6 +134,35 @@ public class StationTour implements ClientModInitializer {
 			failed |= !out.is(Kitchen.RAMEN);
 			mc.player.closeContainer();
 		});
+		// Layar upgrade: bahannya kurang, naik lewat tombol, lalu level tertinggi
+		add(10, () -> server(mc, p -> {
+			p.getInventory().clearContent();
+			p.getInventory().add(new ItemStack(Items.COPPER_INGOT, 30));
+			p.getInventory().add(new ItemStack(Items.IRON_INGOT, 5));
+			p.openMenu(station(p));
+		}));
+		add(5, () -> click(mc, "mineadd.station.level.short"));
+		add(5, () -> shot(mc, "layar-6-upgrade"));
+		add(10, () -> click(mc, "mineadd.station.upgrade.do"));
+		add(5, () -> {
+			failed |= ((CookingStationMenu) mc.player.containerMenu).level() != 2;
+			shot(mc, "layar-7-level-2");
+		});
+		add(10, () -> server(mc, p -> {
+			station(p).setRank(9);
+			for (ItemStack part : Upgrade.cost(10)) {
+				p.getInventory().add(part.copy());
+			}
+		}));
+		add(5, () -> shot(mc, "layar-8-level-9"));
+		add(10, () -> click(mc, "mineadd.station.upgrade.do"));
+		add(5, () -> shot(mc, "layar-9-level-10"));
+		add(5, () -> mc.screen.onClose());
+		add(5, () -> {
+			shot(mc, "layar-9b-kembali");
+			failed |= !(mc.player.containerMenu instanceof CookingStationMenu);
+			mc.player.closeContainer();
+		});
 		// Semua barang di tas, dan satu di tangan
 		add(20, () -> server(mc, p -> {
 			p.getInventory().clearContent();
@@ -146,6 +190,11 @@ public class StationTour implements ClientModInitializer {
 
 	private static void press(Minecraft mc, int button) {
 		mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, button);
+	}
+
+	private static void click(Minecraft mc, String key) {
+		mc.screen.children().stream().filter(c -> c instanceof AbstractWidget w && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key))
+				.map(AbstractWidget.class::cast).findFirst().ifPresentOrElse(w -> mc.screen.mouseClicked(w.getX() + 5, w.getY() + 5, 0), () -> Mineadd.LOG.error("[dapur] tombol {} tidak ada", key));
 	}
 
 	private static CookingStationBlockEntity station(ServerPlayer p) {

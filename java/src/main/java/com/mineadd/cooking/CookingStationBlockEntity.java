@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,6 +18,7 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -35,13 +37,15 @@ import net.minecraft.world.phys.Vec3;
 public class CookingStationBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
 	public static final int GRID = 9, TOOLS = GRID, FUEL = TOOLS + Tool.values().length, OUT = FUEL + 1, SIZE = OUT + 1;
 	public static final int LEVELS = 8;
-	/** Satu tingkat = STEP derajat. Zona sempurna selebar ZONE ke kiri dan kanan; goyangan api paling jauh GUST, jadi selalu ada tingkat yang mengembalikan jarumnya. */
+	/** Satu tingkat = STEP derajat. Zona sempurna selebar ZONE ke kiri dan kanan; goyangan api paling jauh Upgrade.gust, jadi selalu ada tingkat yang mengembalikan jarumnya. */
 	public static final int STEP = 100, ZONE = 55;
-	private static final int GUST = 110, SPEED = 4, COLD = 150, HOT = 120, MAGIC_TIME = 2400;
+	private static final int SPEED = 4, COLD = 150, HOT = 120, MAGIC_TIME = 2400;
 	/** Bagian waktu di Perfect Zone untuk tiap mutu. */
 	static final float PERFECT_AT = 0.75f, TASTY_AT = 0.4f;
 	/** Angka yang dikirim ke layar, menurut urutan di ContainerData. */
-	static final int FIRE = 0, FIRE_FULL = 1, HEAT = 2, KNOB = 3, PROGRESS = 4, COOKING = 5, GOOD = 6, TOTAL = 7, DATA = 8;
+	static final int FIRE = 0, FIRE_FULL = 1, HEAT = 2, KNOB = 3, PROGRESS = 4, COOKING = 5, GOOD = 6, TOTAL = 7, LEVEL = 8, DATA = 9;
+	/** Level disimpan sendiri, sisanya sebagai satu deret. */
+	private static final int SAVED = LEVEL;
 
 	private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 	private final ContainerData data = new SimpleContainerData(DATA);
@@ -54,6 +58,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	public CookingStationBlockEntity(BlockPos pos, BlockState state) {
 		super(Kitchen.STATION_ENTITY, pos, state);
 		data.set(KNOB, 3);
+		data.set(LEVEL, 1);
 	}
 
 	private int get(int i) {
@@ -82,10 +87,32 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 
 	public Plan plan() {
 		if (changed) {
-			plan = Plan.of(level, items.subList(0, GRID), tool -> !items.get(TOOLS + tool.ordinal()).isEmpty());
+			plan = Plan.of(level, items.subList(0, GRID), Upgrade.batch(level()), tool -> !items.get(TOOLS + tool.ordinal()).isEmpty());
 			changed = false;
 		}
 		return plan;
+	}
+
+	public int level() {
+		return get(LEVEL);
+	}
+
+	void setRank(int to) {
+		data.set(LEVEL, Math.clamp(to, 1, Upgrade.MAX));
+		setChanged();
+	}
+
+	/** Naik satu level dengan bahan dari tas pemain. */
+	boolean upgrade(Player player) {
+		if (level() >= Upgrade.MAX || !Upgrade.pay(player, level() + 1)) {
+			return false;
+		}
+		setRank(level() + 1);
+		Vec3 at = Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
+		Fx.burst((ServerLevel) level, at, ParticleTypes.WAX_ON, 24, 0.5, 0.3);
+		sound(SoundEvents.SMITHING_TABLE_USE, 0.9f, 1);
+		sound(SoundEvents.PLAYER_LEVELUP, 0.6f, 0.8f + level() * 0.06f);
+		return true;
 	}
 
 	void setKnob(int knob) {
@@ -138,7 +165,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		boolean lit = get(FIRE) > 0;
 		if (lit && --gustLeft <= 0) {
 			gustLeft = 30 + level.random.nextInt(30);
-			gust = magic ? 0 : level.random.nextIntBetweenInclusive(-GUST, GUST);
+			gust = magic ? 0 : level.random.nextIntBetweenInclusive(-Upgrade.gust(level()), Upgrade.gust(level()));
 		}
 		int goal = lit ? get(KNOB) * STEP + gust : 0;
 		data.set(HEAT, get(HEAT) + Math.clamp(goal - get(HEAT), -SPEED, SPEED));
@@ -160,13 +187,13 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 			return; // belum cukup panas: menunggu, tidak mengurangi mutu
 		}
 		add(TOTAL, 1);
-		add(GOOD, Math.abs(off) <= ZONE ? 1 : 0);
+		add(GOOD, Math.abs(off) <= Upgrade.zone(level()) ? 1 : 0);
 		hot += off > HOT ? 1 : 0;
-		add(PROGRESS, off >= -ZONE || get(TOTAL) % 2 == 0 ? 1 : 0); // api kecil: matang dua kali lebih lama
+		add(PROGRESS, off >= -Upgrade.zone(level()) || get(TOTAL) % 2 == 0 ? 1 : 0); // api kecil: matang dua kali lebih lama
 		if (get(TOTAL) % 24 == 0) {
 			sound(SoundEvents.CAMPFIRE_CRACKLE, 0.8f, 1.1f);
 		}
-		if (get(PROGRESS) >= now.time()) {
+		if (get(PROGRESS) >= Upgrade.time(level(), now.time())) {
 			finish(now);
 		}
 	}
@@ -177,8 +204,8 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	private void finish(Plan done) {
-		int quality = quality(get(GOOD), hot, get(TOTAL));
-		ItemStack dish = quality == Quality.BURNT ? new ItemStack(Kitchen.BURNT_DISH, done.portions()) : Quality.apply(done.dish().copyWithCount(done.dish().getCount() * done.portions()), quality);
+		int quality = quality(get(GOOD), Upgrade.neverBurns(level()) ? 0 : hot, get(TOTAL));
+		ItemStack dish = quality == Quality.BURNT ? new ItemStack(Kitchen.BURNT_DISH, done.portions()) : Quality.apply(done.dish().copyWithCount(done.dish().getCount() * done.portions()), quality, Upgrade.stretch(level()));
 		stop();
 		for (int i = 0; i < GRID; i++) {
 			ItemStack part = items.get(i);
@@ -229,6 +256,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		for (Tool tool : Tool.values()) {
 			state = state.setValue(tool.placed, !items.get(TOOLS + tool.ordinal()).isEmpty());
 		}
+		state = state.setValue(CookingStationBlock.LOOK, Upgrade.look(level()));
 		if (state != getBlockState()) {
 			level.setBlockAndUpdate(worldPosition, state);
 		}
@@ -313,12 +341,13 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		ContainerHelper.saveAllItems(tag, items, registries);
-		int[] saved = new int[DATA + 2];
-		for (int i = 0; i < DATA; i++) {
+		tag.putInt("level", level());
+		int[] saved = new int[SAVED + 2];
+		for (int i = 0; i < SAVED; i++) {
 			saved[i] = get(i);
 		}
-		saved[DATA] = hot;
-		saved[DATA + 1] = magic ? 1 : 0;
+		saved[SAVED] = hot;
+		saved[SAVED + 1] = magic ? 1 : 0;
 		tag.putIntArray("stove", saved);
 	}
 
@@ -327,14 +356,36 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		super.loadAdditional(tag, registries);
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(tag, items, registries);
+		data.set(LEVEL, Math.clamp(tag.getInt("level"), 1, Upgrade.MAX)); // stasiun lama tanpa level = 1
 		int[] saved = tag.getIntArray("stove");
-		if (saved.length == DATA + 2) {
-			for (int i = 0; i < DATA; i++) {
+		if (saved.length == SAVED + 2) {
+			for (int i = 0; i < SAVED; i++) {
 				data.set(i, saved[i]);
 			}
-			hot = saved[DATA];
-			magic = saved[DATA + 1] != 0;
+			hot = saved[SAVED];
+			magic = saved[SAVED + 1] != 0;
 		}
 		changed = unseen = true;
+	}
+
+	/** Level pindah ke item saat bloknya dibongkar (loot_table/blocks/cooking_station) dan kembali saat dipasang. */
+	@Override
+	protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+		super.collectImplicitComponents(builder);
+		if (level() > 1) {
+			builder.set(Upgrade.COMPONENT, level());
+		}
+	}
+
+	@Override
+	protected void applyImplicitComponents(DataComponentInput input) {
+		super.applyImplicitComponents(input);
+		setRank(input.getOrDefault(Upgrade.COMPONENT, 1));
+	}
+
+	@Override
+	public void removeComponentsFromTag(CompoundTag tag) {
+		super.removeComponentsFromTag(tag);
+		tag.remove("level");
 	}
 }

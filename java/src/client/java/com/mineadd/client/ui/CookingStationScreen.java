@@ -9,6 +9,7 @@ import com.mineadd.cooking.Plan;
 import com.mineadd.cooking.Quality;
 import com.mineadd.cooking.StationRecipe;
 import com.mineadd.cooking.Tool;
+import com.mineadd.cooking.Upgrade;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -16,6 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -34,7 +36,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	/** Resep yang diklik terakhir: bahan yang masih kurang digambar samar di grid. */
 	private StationRecipe picked;
 	private Plan plan;
-	private Button cook;
+	private Button cook, level;
 
 	public CookingStationScreen(CookingStationMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title);
@@ -47,6 +49,8 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		super.init();
 		recipes = StationRecipe.all(minecraft.level);
 		cook = addRenderableWidget(Button.builder(Component.empty(), b -> press(CookingStationMenu.COOK)).bounds(leftPos + 176, topPos + 196, 40, 20).build());
+		level = addRenderableWidget(Button.builder(Component.empty(), b -> minecraft.setScreen(new UpgradeScreen(this, menu))).bounds(leftPos + 176, topPos + 172, 40, 20)
+				.tooltip(Tooltip.create(Component.translatable("mineadd.station.upgrade.tip"))).build());
 		containerTick();
 	}
 
@@ -60,6 +64,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		cook.active = menu.cooking() || plan != null && plan.ready() && !menu.slots.get(CookingStationBlockEntity.OUT).hasItem()
 				&& (menu.fire() > 0 || menu.slots.get(CookingStationBlockEntity.FUEL).hasItem());
 		cook.setMessage(Component.translatable(menu.cooking() ? "mineadd.station.stop" : "mineadd.station.cook"));
+		level.setMessage(Component.translatable("mineadd.station.level.short", menu.level()));
 	}
 
 	/** Bahan yang boleh diganti ditampilkan bergantian. */
@@ -114,7 +119,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		g.fill(left - 1, top - 1, left + BAR_WIDE - 1, top + 8, DARK);
 		g.fill(left, top, left + BAR_WIDE - 2, top + 7, HOLE);
 		if (plan != null) {
-			int zone = plan.heat() * CookingStationBlockEntity.STEP, from = along(zone - CookingStationBlockEntity.ZONE), to = along(zone + CookingStationBlockEntity.ZONE);
+			int zone = plan.heat() * CookingStationBlockEntity.STEP, from = along(zone - Upgrade.zone(menu.level())), to = along(zone + Upgrade.zone(menu.level()));
 			g.fill(left, top, left + from, top + 7, 0xFF26405C);
 			g.fill(left + to, top, left + BAR_WIDE - 2, top + 7, 0xFF6A2018);
 			g.fillGradient(left + from, top, left + to, top + 7, 0xFF8FE87A, 0xFF3A9A3E);
@@ -172,7 +177,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 				tint = BAD;
 			} else if (menu.cooking()) {
 				int off = menu.heat() - plan.heat() * CookingStationBlockEntity.STEP;
-				boolean fine = Math.abs(off) <= CookingStationBlockEntity.ZONE;
+				boolean fine = Math.abs(off) <= Upgrade.zone(menu.level());
 				note = fine ? Quality.title(menu.quality()) : Component.translatable(off < 0 ? "mineadd.station.cold" : "mineadd.station.hot");
 				tint = off < 0 ? 0xFF58A9DC : BAD;
 			} else {
@@ -182,7 +187,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 			if (!out.hasItem()) {
 				ghost(g, plan.dish(), x + out.x, y + out.y);
 			}
-			g.fill(left, top + 20, left + Math.round(97f * menu.progress() / plan.time()), top + 21, GOLD);
+			g.fill(left, top + 20, left + Math.round(97f * Math.min(1f, (float) menu.progress() / Upgrade.time(menu.level(), plan.time()))), top + 21, GOLD);
 		}
 		fit(g, name, left + 3, top + 2, GOLD);
 		fit(g, note, left + 3, top + 11, tint);
@@ -284,7 +289,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 			tools.append(tools.getSiblings().isEmpty() ? "" : ", ").append(tool.title());
 		}
 		lines.add(Component.translatable("mineadd.station.uses", tools, recipe.heat()).withStyle(ChatFormatting.GRAY));
-		lines.add(Component.translatable("mineadd.station.fill").withStyle(ChatFormatting.DARK_GRAY));
+		lines.add(Component.translatable("mineadd.station.fill", Upgrade.batch(menu.level())).withStyle(ChatFormatting.DARK_GRAY));
 		return lines;
 	}
 }
