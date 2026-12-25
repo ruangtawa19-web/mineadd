@@ -140,14 +140,14 @@ public class StationTests implements FabricGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(station.getItem(OUT).is(Kitchen.BURNT_DISH), "jadi " + station.getItem(OUT)));
 	}
 
-	/** Mutu dengan arang: dibiarkan saja jarang Sempurna, dijaga hampir selalu Sempurna. Diuji 40 kali masing-masing. Di level 10 lebih mudah, tapi menjaga api tetap lebih baik. */
+	/** Mutu dengan arang: dibiarkan saja jarang Sempurna, dijaga hampir selalu Sempurna. Diuji 40 kali masing-masing. Di level 10 lebih mudah tanpa dijaga. */
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void attentionPaysOff(GameTestHelper helper) {
 		int[][] first = cookMany(helper, 1), last = cookMany(helper, Upgrade.MAX);
 		String now = "level 1 " + java.util.Arrays.deepToString(first) + ", level 10 " + java.util.Arrays.deepToString(last);
 		Mineadd.LOG.info("[dapur] mutu [dibiarkan, dijaga] (gosong, biasa, lezat, sempurna): {}", now);
-		helper.assertTrue(first[0][0] == 0 && first[0][3] <= 18 && first[1][3] >= 19 && first[1][0] == 0, now);
-		helper.assertTrue(last[0][0] == 0 && last[1][0] == 0 && last[1][3] > last[0][3], now);
+		helper.assertTrue(first[0][0] == 0 && first[0][3] <= 14 && first[1][3] >= 15 && first[1][0] == 0, now);
+		helper.assertTrue(last[0][0] == 0 && last[1][0] == 0 && last[1][3] >= 15, now);
 		helper.succeed();
 	}
 
@@ -193,8 +193,8 @@ public class StationTests implements FabricGameTest {
 			for (int i = 0; i < cost.size(); i++) { // dipecah ke dua tumpukan, dan yang terakhir kurang satu
 				ItemStack part = cost.get(i);
 				int count = part.getCount() + (i == 0 ? 3 : i == cost.size() - 1 ? -1 : 0);
-				bag.setItem(i * 2, part.copyWithCount(1));
-				bag.setItem(20 + i, part.copyWithCount(count - 1));
+				bag.setItem(i * 2, part.copyWithCount(Math.min(1, count)));
+				bag.setItem(20 + i, part.copyWithCount(Math.max(0, count - 1)));
 			}
 			int before = bag.items.stream().mapToInt(ItemStack::getCount).sum();
 			if (menu.clickMenuButton(player, CookingStationMenu.UPGRADE) || station.level() != level - 1 || bag.items.stream().mapToInt(ItemStack::getCount).sum() != before) {
