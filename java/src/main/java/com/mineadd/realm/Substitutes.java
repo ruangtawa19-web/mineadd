@@ -35,8 +35,9 @@ public final class Substitutes {
 			entry("entities/coral_crab", List.of(new Extra(Items.SHULKER_SHELL, 0.12f, 1))),
 			entry("chests/cave_deep", List.of(new Extra(Items.NETHER_WART, 0.3f, 4), new Extra(Items.SHULKER_SHELL, 0.12f, 2),
 					new Extra(Items.DRAGON_BREATH, 0.15f, 2), new Extra(Items.NETHERITE_SCRAP, 0.06f, 1), new Extra(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 0.04f, 1))),
+			// Kepingan netherite sudah ada di isi asli peti ini
 			entry("chests/hydra_abyss", List.of(new Extra(Items.SHULKER_SHELL, 0.2f, 2), new Extra(Items.DRAGON_BREATH, 0.25f, 3),
-					new Extra(Items.NETHERITE_SCRAP, 0.15f, 1), new Extra(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 0.08f, 1), new Extra(Items.ELYTRA, 0.03f, 1),
+					new Extra(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 0.08f, 1), new Extra(Items.ELYTRA, 0.03f, 1),
 					new Extra(Items.RIB_ARMOR_TRIM_SMITHING_TEMPLATE, 0.03f, 1), new Extra(Items.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE, 0.03f, 1),
 					new Extra(Items.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, 0.03f, 1), new Extra(Items.PIGLIN_BANNER_PATTERN, 0.03f, 1), new Extra(Items.MUSIC_DISC_PIGSTEP, 0.03f, 1))));
 
