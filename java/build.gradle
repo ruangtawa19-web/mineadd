@@ -90,6 +90,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=racik"
 			runDir "build/autopilot-racik"
 		}
+		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
+		autopilotMusik {
+			client()
+			name "Autopilot Musik"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=musik"
+			runDir "build/autopilot-musik"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()

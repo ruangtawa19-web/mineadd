@@ -174,5 +174,125 @@
 			"mineadd:hit_stone_2",
 			"mineadd:hit_stone_3"
 		]
+	},
+	"music.menu": {
+		"sounds": [
+			{
+				"name": "mineadd:music/menu",
+				"stream": true
+			}
+		]
+	},
+	"music.desa_1": {
+		"sounds": [
+			{
+				"name": "mineadd:music/desa_1",
+				"stream": true
+			}
+		]
+	},
+	"music.desa_2": {
+		"sounds": [
+			{
+				"name": "mineadd:music/desa_2",
+				"stream": true
+			}
+		]
+	},
+	"music.alam_1": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alam_1",
+				"stream": true
+			}
+		]
+	},
+	"music.alam_2": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alam_2",
+				"stream": true
+			}
+		]
+	},
+	"music.malam": {
+		"sounds": [
+			{
+				"name": "mineadd:music/malam",
+				"stream": true
+			}
+		]
+	},
+	"music.gua_1": {
+		"sounds": [
+			{
+				"name": "mineadd:music/gua_1",
+				"stream": true
+			}
+		]
+	},
+	"music.gua_2": {
+		"sounds": [
+			{
+				"name": "mineadd:music/gua_2",
+				"stream": true
+			}
+		]
+	},
+	"music.aman": {
+		"sounds": [
+			{
+				"name": "mineadd:music/aman",
+				"stream": true
+			}
+		]
+	},
+	"music.dalam_1": {
+		"sounds": [
+			{
+				"name": "mineadd:music/dalam_1",
+				"stream": true
+			}
+		]
+	},
+	"music.dalam_2": {
+		"sounds": [
+			{
+				"name": "mineadd:music/dalam_2",
+				"stream": true
+			}
+		]
+	},
+	"music.dalam_3": {
+		"sounds": [
+			{
+				"name": "mineadd:music/dalam_3",
+				"stream": true
+			}
+		]
+	},
+	"music.bos_1": {
+		"sounds": [
+			{
+				"name": "mineadd:music/bos_1",
+				"stream": true
+			}
+		]
+	},
+	"music.bos_2": {
+		"sounds": [
+			{
+				"name": "mineadd:music/bos_2",
+				"stream": true
+			}
+		]
+	},
+	"music.bos_3": {
+		"sounds": [
+			{
+				"name": "mineadd:music/bos_3",
+				"stream": true
+			}
+		]
 	}
 }
