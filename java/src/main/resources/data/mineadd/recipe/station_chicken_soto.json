@@ -1,0 +1,35 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "minecraft:chicken"
+			},
+			{
+				"item": "minecraft:cooked_chicken"
+			}
+		],
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "mineadd:rice"
+		},
+		{
+			"item": "minecraft:egg"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"pot",
+		"mortar"
+	],
+	"result": {
+		"id": "mineadd:chicken_soto",
+		"count": 1
+	},
+	"heat": 5,
+	"time": 260
+}

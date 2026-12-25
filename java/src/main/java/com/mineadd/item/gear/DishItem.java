@@ -1,5 +1,6 @@
 package com.mineadd.item.gear;
 
+import com.mineadd.cooking.Quality;
 import com.mineadd.magic.Vitals;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -12,9 +13,9 @@ import net.minecraft.world.level.Level;
 
 /** Daging monster dan masakannya. Efeknya ada di FoodProperties; mana ditambahkan di sini karena bukan efek Minecraft. */
 public class DishItem extends Item {
-	private final float mana;
+	protected final float mana;
 
-	DishItem(float mana, Properties properties) {
+	protected DishItem(float mana, Properties properties) {
 		super(properties);
 		this.mana = mana;
 	}
@@ -22,13 +23,17 @@ public class DishItem extends Item {
 	@Override
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
 		if (mana > 0 && user instanceof ServerPlayer player) {
-			Vitals.of(player).gainMana(mana);
+			Vitals.of(player).gainMana(mana * Quality.factor(Quality.of(stack)));
 		}
 		return super.finishUsingItem(stack, level, user);
 	}
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		Gear.tip(this, lines);
+		if (Quality.of(stack) > Quality.PLAIN) {
+			Quality.describe(stack, mana, lines); // angka di baris .tip hanya berlaku untuk mutu biasa
+		} else {
+			Gear.tip(this, lines);
+		}
 	}
 }

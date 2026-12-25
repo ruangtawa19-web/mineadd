@@ -1,0 +1,27 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "minecraft:brown_mushroom"
+		},
+		{
+			"item": "minecraft:red_mushroom"
+		},
+		{
+			"item": "mineadd:venom_fang"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"pot",
+		"mortar"
+	],
+	"result": {
+		"id": "mineadd:cave_soup",
+		"count": 1
+	},
+	"heat": 3,
+	"time": 260
+}

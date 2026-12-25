@@ -1,0 +1,214 @@
+package com.mineadd.cooking;
+
+import com.mineadd.Mineadd;
+import com.mineadd.item.gear.Gear;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.Consumer;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+/** Memotret stasiun masak dan layarnya, dengan klik lewat tombol sungguhan: models/alat/dapur.sh. Aktif hanya dengan -Dmineadd.autopilot=dapur. */
+public class StationTour implements ClientModInitializer {
+	private static final BlockPos ROOM = new BlockPos(0, 220, 0), STATION = ROOM.offset(0, 1, 5);
+	private final Deque<Runnable> steps = new ArrayDeque<>();
+	private int wait = 40, total;
+	private boolean planned;
+	private volatile boolean busy, failed;
+
+	@Override
+	public void onInitializeClient() {
+		if ("dapur".equals(System.getProperty("mineadd.autopilot"))) {
+			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+		}
+	}
+
+	private void tick(Minecraft mc) {
+		if (busy) {
+			return;
+		}
+		if (++total > 20 * 150) {
+			Mineadd.LOG.error("[dapur] GAGAL: waktu habis");
+			Runtime.getRuntime().halt(1);
+		}
+		if (wait-- > 0 || mc.getOverlay() != null) {
+			return;
+		}
+		wait = 0;
+		if (mc.level == null) {
+			if (mc.screen instanceof TitleScreen) {
+				mc.options.pauseOnLostFocus = false;
+				mc.options.renderDistance().set(3);
+				GameRules rules = new GameRules();
+				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+				mc.createWorldOpenFlows().createFreshLevel("dapur", new LevelSettings("dapur", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(20261225, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				wait = 40;
+			}
+			return;
+		}
+		if (!planned) {
+			planned = true;
+			plan(mc);
+		}
+		steps.poll().run();
+	}
+
+	private void plan(Minecraft mc) {
+		add(60, () -> server(mc, StationTour::room));
+		look(mc, "blok-1", 0.5, 1.1, 2.9, 0, 22);
+		look(mc, "blok-2", 2.6, 1.6, 3.2, 48, 28);
+		look(mc, "blok-3", -1.1, 1.2, 3.5, -40, 30);
+		look(mc, "blok-4", 7, 1, 2.6, 0, 12);
+		add(10, () -> server(mc, p -> {
+			p.setGameMode(GameType.SURVIVAL);
+			p.teleportTo(p.serverLevel(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 3, 0, 20);
+			Item[] bag = {Kitchen.RICE, Items.EGG, Kitchen.CHILI, Kitchen.GARLIC, Gear.ORC_MEAT, Items.CARROT, Items.WHEAT, Items.DRIED_KELP, Items.BOWL, Items.PORKCHOP};
+			for (int i = 0; i < bag.length; i++) {
+				p.getInventory().setItem(9 + i, new ItemStack(bag[i], 12));
+			}
+			station(p).clearContent();
+			p.openMenu(station(p));
+		}));
+		add(5, () -> shot(mc, "layar-1-kosong"));
+		add(10, () -> {
+			// Klik resep di daftar kanan: bahannya masuk, alatnya ditandai merah
+			int i = index(mc, Kitchen.RAMEN), left = (mc.screen.width - 320) / 2, top = (mc.screen.height - 224) / 2;
+			mc.screen.mouseClicked(left + 222 + i % 5 * 18 + 8, top + 20 + i / 5 * 18 + 8, 0);
+		});
+		add(5, () -> shot(mc, "layar-2-alat-kurang"));
+		add(10, () -> server(mc, p -> {
+			station(p).furnish();
+			station(p).setItem(CookingStationBlockEntity.FUEL, new ItemStack(Items.COAL, 9));
+		}));
+		add(5, () -> press(mc, CookingStationMenu.FILL + index(mc, Kitchen.RAMEN) * 2 + 1));
+		add(5, () -> press(mc, 6));
+		add(230, () -> press(mc, CookingStationMenu.COOK));
+		add(5, () -> shot(mc, "layar-3-memasak"));
+		add(400, () -> { });
+		add(5, () -> shot(mc, "layar-4-jadi"));
+		add(5, () -> {
+			CookingStationMenu menu = (CookingStationMenu) mc.player.containerMenu;
+			ItemStack out = menu.slots.get(CookingStationBlockEntity.OUT).getItem();
+			Mineadd.LOG.info("[dapur] jadi {} mutu {}", out, Quality.of(out));
+			failed |= !out.is(Kitchen.RAMEN);
+			mc.player.closeContainer();
+		});
+		// Semua barang di tas, dan satu di tangan
+		add(20, () -> server(mc, p -> {
+			p.getInventory().clearContent();
+			for (int i = 0; i < 36; i++) {
+				p.getInventory().setItem(i, new ItemStack(Kitchen.all().get(Kitchen.all().size() - 1 - i)));
+			}
+			p.setItemInHand(InteractionHand.MAIN_HAND, Quality.apply(new ItemStack(Kitchen.RAMEN), Quality.PERFECT));
+		}));
+		add(5, () -> mc.setScreen(new InventoryScreen(mc.player)));
+		add(5, () -> shot(mc, "layar-5-tas"));
+		add(20, () -> {
+			if (failed) {
+				Mineadd.LOG.error("[dapur] GAGAL");
+				Runtime.getRuntime().halt(1);
+			}
+			Mineadd.LOG.info("[dapur] SEMUA LANGKAH LULUS");
+			mc.stop();
+		});
+	}
+
+	private static int index(Minecraft mc, Item dish) {
+		List<StationRecipe> all = StationRecipe.all(mc.level);
+		return all.indexOf(all.stream().filter(r -> r.result().is(dish)).findFirst().orElseThrow());
+	}
+
+	private static void press(Minecraft mc, int button) {
+		mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, button);
+	}
+
+	private static CookingStationBlockEntity station(ServerPlayer p) {
+		return (CookingStationBlockEntity) p.serverLevel().getBlockEntity(STATION);
+	}
+
+	private void look(Minecraft mc, String name, double x, double y, double z, float yaw, float pitch) {
+		add(25, () -> server(mc, p -> p.teleportTo(p.serverLevel(), ROOM.getX() + x, ROOM.getY() + y, ROOM.getZ() + z, yaw, pitch)));
+		add(1, () -> mc.options.hideGui = true);
+		add(2, () -> shot(mc, name));
+		add(1, () -> mc.options.hideGui = false);
+	}
+
+	private static void room(ServerPlayer p) {
+		ServerLevel level = p.server.overworld();
+		for (BlockPos at : BlockPos.betweenClosed(ROOM.offset(-9, 0, -2), ROOM.offset(11, 0, 9))) {
+			level.setBlockAndUpdate(at, Blocks.POLISHED_ANDESITE.defaultBlockState());
+		}
+		for (BlockPos at : BlockPos.betweenClosed(ROOM.offset(-9, 1, 7), ROOM.offset(11, 4, 7))) {
+			level.setBlockAndUpdate(at, Blocks.STONE_BRICKS.defaultBlockState());
+		}
+		var state = Kitchen.STATION.defaultBlockState().setValue(CookingStationBlock.FACING, Direction.NORTH);
+		level.setBlockAndUpdate(STATION, state);
+		station(p).furnish();
+		station(p).setItem(0, new ItemStack(Items.BEEF, 4));
+		station(p).setItem(1, new ItemStack(Items.POTATO, 4));
+		station(p).toggle();
+		level.setBlockAndUpdate(STATION.offset(-3, 0, 0), state); // tanpa alat, padam
+		// Tanaman dari muda sampai matang
+		Block[] crops = {Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP};
+		for (int i = 0; i < 3; i++) {
+			for (int k = 0; k < 4; k++) {
+				BlockPos at = ROOM.offset(5 + k, 0, 6 - i);
+				level.setBlock(at, Blocks.FARMLAND.defaultBlockState(), 2);
+				level.setBlock(at.above(), ((CropBlock) crops[i]).getStateForAge(new int[] {0, 3, 5, 7}[k]), 2);
+			}
+		}
+		level.setDayTime(6000);
+	}
+
+	private void add(int after, Runnable step) {
+		steps.add(() -> {
+			step.run();
+			wait = after;
+		});
+	}
+
+	private void server(Minecraft mc, Consumer<ServerPlayer> action) {
+		var server = mc.getSingleplayerServer();
+		busy = true;
+		server.execute(() -> {
+			try {
+				action.accept(server.getPlayerList().getPlayer(mc.player.getUUID()));
+			} catch (Exception e) {
+				Mineadd.LOG.error("[dapur] GAGAL", e);
+				failed = true;
+			}
+			busy = false;
+		});
+	}
+
+	private static void shot(Minecraft mc, String name) {
+		mc.getToasts().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[dapur] foto {}", name));
+	}
+}

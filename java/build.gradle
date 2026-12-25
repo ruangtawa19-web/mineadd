@@ -98,6 +98,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=musik"
 			runDir "build/autopilot-musik"
 		}
+		// Stasiun masak, layarnya, dan semua masakannya: java/models/alat/dapur.sh
+		autopilotDapur {
+			client()
+			name "Autopilot Dapur"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=dapur"
+			runDir "build/autopilot-dapur"
+		}
 		// Bijih langka di dunia biasa dan Tungku Lebur: java/models/alat/logam.sh
 		autopilotLogam {
 			client()

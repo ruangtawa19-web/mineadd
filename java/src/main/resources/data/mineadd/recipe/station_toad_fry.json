@@ -1,0 +1,24 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "mineadd:toad_leg"
+		},
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "mineadd:salt"
+		}
+	],
+	"tools": [
+		"knife",
+		"wok"
+	],
+	"result": {
+		"id": "mineadd:toad_fry",
+		"count": 1
+	},
+	"heat": 6,
+	"time": 200
+}
