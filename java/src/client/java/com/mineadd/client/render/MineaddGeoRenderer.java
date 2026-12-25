@@ -17,12 +17,16 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 /** Menggambar model buatan java/models: geo, animasi, tekstur, dan bagian menyala dengan nama yang sama. */
 public class MineaddGeoRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityRenderer<T> {
 	public MineaddGeoRenderer(EntityRendererProvider.Context context, String name, float shadow) {
-		super(context, new Model<>(name));
+		this(context, new Model<>(name), shadow);
+	}
+
+	protected MineaddGeoRenderer(EntityRendererProvider.Context context, GeoModel<T> model, float shadow) {
+		super(context, model);
 		shadowRadius = shadow;
 		addRenderLayer(new AutoGlowingGeoLayer<>(this));
 	}
 
-	private static final class Model<T extends LivingEntity & GeoEntity> extends GeoModel<T> {
+	protected static class Model<T extends LivingEntity & GeoEntity> extends GeoModel<T> {
 		private final ResourceLocation geo, animations, texture;
 
 		Model(String name) {

@@ -56,18 +56,22 @@ public class Hydra extends HydraBoss {
 	private static final int[] COLORS = {0xDC5AFF, 0xFF9A30, 0xB4ECFF, 0xFFEE64, 0x46DCF4, 0xAAFF50, 0x6EF0DC};
 	static final float FIRE_ON_HEART = 4;
 
-	private static final int BITE = 30, STUCK_END = 78, SPIT = 20, SPIT_END = 48;
-	private static final double BITE_RADIUS = 3.6;
+	private static final int BITE = 34, STUCK_END = 78, SPIT = 20, SPIT_END = 48;
+	private static final double BITE_RADIUS = 4.6;
 	private static final int STOMP = 16;
+	private static final double STOMP_RADIUS = 12;
 	private static final int SWEEP = 24, SWEEP_END = 46;
-	private static final double SWEEP_NEAR = 13, SWEEP_FAR = 35, SWEEP_ANGLE = 70;
+	private static final double SWEEP_NEAR = 17, SWEEP_FAR = 56, SWEEP_ANGLE = 70;
 	private static final int LASH = 20, LASH_END = 34;
-	private static final double LASH_NEAR = 13, LASH_FAR = 42;
-	private static final int CHORUS_BEATS = 4, CHORUS_GAP = 13, WEDGES = 10;
-	private static final double WEDGE = 15, CHORUS_NEAR = 14, CHORUS_FAR = 44;
+	private static final double LASH_NEAR = 16, LASH_FAR = 58;
+	private static final int CHORUS_BEATS = 4, CHORUS_GAP = 18, WEDGES = 12;
+	private static final double WEDGE = 12.5, CHORUS_NEAR = 18, CHORUS_FAR = 58;
 	private static final int HATCH = 30, BROOD = 3, BROOD_LIMIT = 6;
 	/** Jarak tengah badannya dari sasaran yang membuat terkamannya pas. */
-	private static final double NEAR = 30, FAR = 34, ROAM = 45;
+	private static final double NEAR = 48, FAR = 53, ROAM = 50;
+	/** Tick saat tiap kepala menembus lantai di gerakan "emerge", urutannya sama dengan NECKS; lalu kaki depannya menghantam lantai, dan raungannya. */
+	private static final int[] BREACH = {63, 35, 46, 88, 92, 95, 94};
+	public static final int RISEN = 118, ROARS = 140, ARRIVAL = 180;
 
 	private enum State { ALIVE, CUT, GONE }
 
@@ -87,15 +91,17 @@ public class Hydra extends HydraBoss {
 	private final List<CaveMob> young = new ArrayList<>();
 	private Vec3 nest, spot = Vec3.ZERO, from = Vec3.ZERO;
 	private int legRest, quiet;
+	/** Sejauh apa ia sudah melangkah sejak hentakan kakinya yang terakhir. */
+	private double stride;
 	private double crowd = 1;
 	private boolean finale;
 
 	public Hydra(EntityType<? extends Hydra> type, Level level) {
-		super(type, level, new Move(STOMP, 32, 0, 16, 16), new Voice(SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_DEATH, 0.45f));
+		super(type, level, new Move(STOMP, 32, 0, 20, 16), new Voice(SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_DEATH, 0.45f));
 		Arrays.fill(states, State.ALIVE);
 		for (int i = 0; i < NECKS.length; i++) {
 			int n = i;
-			necks.put(skill("bite_" + NECKS[i], 1, 8, 96, 19, 30, (server, tick) -> bite(server, tick, n)), i);
+			necks.put(skill("bite_" + NECKS[i], 1, 8, 96, 33, 47, (server, tick) -> bite(server, tick, n)), i);
 		}
 		necks.put(skill("spit_r1", 1, 6, 60, 0, 46, true, true, this::ember), EMBER);
 		necks.put(skill("spit_l1", 1, 6, 60, 0, 46, true, true, this::frost), FROST);
@@ -103,11 +109,11 @@ public class Hydra extends HydraBoss {
 		necks.put(skill("spit_l2", 1, 6, 60, 0, 46, true, true, this::tide), TIDE);
 		necks.put(skill("spit_r3", 1, 6, 60, 0, 46, true, true, this::venom), VENOM);
 		necks.put(skill("spit_l3", 1, 6, 60, 0, 46, true, true, this::umbra), UMBRA);
-		necks.put(skill("sweep", 1, 8, 70, 4, 28, true, true, this::sweep), KING);
-		tail = skill("tail", 1, 1, 52, 0, 34, true, true, this::tail);
-		skill("chorus", 2, 6, 80, 4, 38, true, true, this::chorus);
-		skill("brood", 2, 4, 60, 0, 46, false, false, this::brood);
-		doom = skill("doom", 2, 4, 100, 0, 46, true, true, this::doom);
+		necks.put(skill("sweep", 1, 8, 70, 6, 46, true, true, this::sweep), KING);
+		tail = skill("tail", 1, 1, 52, 0, 47, true, true, this::tail);
+		skill("chorus", 2, 6, 104, 6, 48, true, true, this::chorus);
+		skill("brood", 2, 4, 60, 0, 60, false, false, this::brood);
+		doom = skill("doom", 2, 4, 100, 0, 60, true, true, this::doom);
 		topple = skill("topple", 0, 0, 160, 0, 0, false, false, this::topple);
 		setNoGravity(true);
 		noPhysics = true;
@@ -138,6 +144,11 @@ public class Hydra extends HydraBoss {
 	/** Leher ini sudah putus. Dipakai client untuk menyembunyikannya. */
 	public boolean isCut(int neck) {
 		return (entityData.get(CUT_OFF) >> neck & 1) != 0;
+	}
+
+	/** Nyawanya tinggal separuh. Bisa ditanya dari client juga. */
+	public boolean isRaging() {
+		return getHealth() <= getMaxHealth() * Balance.HYDRA_BOSS_RAGE;
 	}
 
 	@Override
@@ -207,14 +218,14 @@ public class Hydra extends HydraBoss {
 		for (int i = 0; i < heads.length; i++) {
 			if (lives(i)) {
 				if (heads[i] == null || heads[i].isRemoved()) {
-					heads[i] = part(HydraPart.Kind.HEAD, i, i == KING ? 6 : 5.5, i == KING ? Balance.HYDRA_KING : Balance.HYDRA_NECK);
+					heads[i] = part(HydraPart.Kind.HEAD, i, i == KING ? 8 : 7, i == KING ? Balance.HYDRA_KING : Balance.HYDRA_NECK);
 				}
 				heads[i].center(place(HydraPart.Kind.HEAD, i));
 			}
 		}
 		for (int i = 0; i < legs.length; i++) {
 			if (legs[i] == null || legs[i].isRemoved()) {
-				legs[i] = part(HydraPart.Kind.LEG, i, 5.5, Balance.HYDRA_LEG);
+				legs[i] = part(HydraPart.Kind.LEG, i, 7, Balance.HYDRA_LEG);
 			}
 			legs[i].center(place(HydraPart.Kind.LEG, i));
 		}
@@ -253,7 +264,7 @@ public class Hydra extends HydraBoss {
 	}
 
 	private void tell(String key) {
-		for (LivingEntity e : victims(position(), 90)) {
+		for (LivingEntity e : victims(position(), 130)) {
 			if (e instanceof ServerPlayer player) {
 				player.displayClientMessage(Component.translatable(key), true);
 			}
@@ -356,7 +367,7 @@ public class Hydra extends HydraBoss {
 		}
 		heart.discard();
 		states[i] = State.ALIVE;
-		heads[i] = part(HydraPart.Kind.HEAD, i, 5.5, Balance.HYDRA_NECK);
+		heads[i] = part(HydraPart.Kind.HEAD, i, 7, Balance.HYDRA_NECK);
 		heads[i].setHealth((float) (heads[i].getMaxHealth() * Balance.HYDRA_REGROWN));
 		mask();
 		measure();
@@ -438,7 +449,7 @@ public class Hydra extends HydraBoss {
 		}
 		// Yang berdiri di dalam badannya terdorong keluar
 		for (LivingEntity e : victims(position(), getBbWidth() * 0.45)) {
-			if (e.getY() < getY() + 6) {
+			if (e.getY() < getY() + 8) {
 				Vec3 away = e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.25);
 				e.push(away.x, 0, away.z);
 				e.hurtMarked = true;
@@ -450,10 +461,16 @@ public class Hydra extends HydraBoss {
 	private void prowl(LivingEntity target) {
 		face(target.position());
 		double d = target.position().subtract(position()).horizontalDistance();
-		double step = d > FAR ? 0.2 : d < NEAR ? -0.12 : 0;
+		double step = d > FAR ? 0.26 : d < NEAR ? -0.14 : 0;
 		Vec3 to = position().add(target.position().subtract(position()).multiply(1, 0, 1).normalize().scale(step));
 		if (nest != null && to.subtract(nest).horizontalDistance() < ROAM) {
 			setPos(to.x, nest.y, to.z);
+			stride += Math.abs(step);
+			if (stride > 7) {
+				stride = 0;
+				Fx.shake((ServerLevel) level(), position(), 90, 0.25f, 6);
+				playSound(SoundEvents.WARDEN_STEP, 6, 0.3f);
+			}
 		}
 	}
 
@@ -496,7 +513,7 @@ public class Hydra extends HydraBoss {
 
 	@Override
 	public boolean hasLineOfSight(Entity e) {
-		return e.level() == level() && e.distanceToSqr(this) < 120 * 120;
+		return e.level() == level() && e.distanceToSqr(this) < 140 * 140;
 	}
 
 	@Override
@@ -544,7 +561,7 @@ public class Hydra extends HydraBoss {
 	}
 
 	private Vec3 mouth(int neck) {
-		return place(HydraPart.Kind.HEAD, neck).add(forward().scale(3));
+		return place(HydraPart.Kind.HEAD, neck).add(forward().scale(5));
 	}
 
 	private void ray(ServerLevel server, Vec3 a, Vec3 b, int neck, float width, int ticks) {
@@ -567,18 +584,18 @@ public class Hydra extends HydraBoss {
 		if (tick == 0) {
 			struck.clear();
 		} else if (tick == 2) {
-			from = level(ahead(6));
-			warn(server, from, 9, STOMP - 2, COLORS[KING]);
+			from = level(ahead(9));
+			warn(server, from, STOMP_RADIUS, STOMP - 2, COLORS[KING]);
 			playSound(SoundEvents.ENDER_DRAGON_GROWL, 4, 0.5f);
 		} else if (tick == STOMP) {
 			Fx.shake(server, from, 60, 1, 16);
-			Fx.debris(server, from, 120, 5);
+			Fx.debris(server, from, 160, 7);
 			Fx.boom(server, from, 2);
 			playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 6, 0.4f);
-			hit(server, from, 9, 1.2, e -> push(e, from, 1.4));
-			struck.addAll(victims(from, 9));
+			hit(server, from, STOMP_RADIUS, 1.2, e -> push(e, from, 1.4));
+			struck.addAll(victims(from, STOMP_RADIUS));
 		} else if (tick > STOMP && tick <= STOMP + 14) {
-			double r = 9 + (tick - STOMP) * 1.3;
+			double r = STOMP_RADIUS + (tick - STOMP) * 1.5;
 			Fx.ring(server, from.add(0, 0.3, 0), r, 40, Element.STONE.hit);
 			for (LivingEntity e : victims(from, r + 0.8)) {
 				if (e.position().subtract(from).horizontalDistance() > r - 0.9 && e.getY() < getY() + 0.7 + 2 && e.onGround() && struck.add(e)) {
@@ -593,9 +610,9 @@ public class Hydra extends HydraBoss {
 		if (tick == 1) {
 			playSound(SoundEvents.ENDER_DRAGON_GROWL, 4, 0.8f + neck * 0.06f);
 		} else if (tick == 8) {
-			spot = level(world(HydraRig.skull("bite_" + NECKS[neck], 1.9, NECKS[neck])));
+			spot = level(world(HydraRig.skull("bite_" + NECKS[neck], 2.2, NECKS[neck])));
 			warn(server, spot, BITE_RADIUS, BITE - 8, COLORS[neck]);
-			ray(server, level(ahead(8)).add(0, 0.15, 0), spot.add(0, 0.15, 0), neck, 0.3f, BITE - 8);
+			ray(server, level(ahead(12)).add(0, 0.15, 0), spot.add(0, 0.15, 0), neck, 0.3f, BITE - 8);
 		} else if (tick == BITE) {
 			playSound(SoundEvents.EVOKER_FANGS_ATTACK, 6, 0.3f);
 			Fx.boom(server, spot, 2);
@@ -615,10 +632,10 @@ public class Hydra extends HydraBoss {
 			spot = prey();
 			Vec3 way = spot.subtract(position()).multiply(1, 0, 1).normalize();
 			from = new Vec3(-way.z, 0, way.x).scale(random.nextBoolean() ? 1 : -1);
-			ray(server, spot.add(from.scale(-14)).add(0, 0.15, 0), spot.add(from.scale(14)).add(0, 0.15, 0), EMBER, 0.8f, SPIT - 6);
+			ray(server, spot.add(from.scale(-18)).add(0, 0.15, 0), spot.add(from.scale(18)).add(0, 0.15, 0), EMBER, 0.8f, SPIT - 6);
 			playSound(SoundEvents.BLAZE_AMBIENT, 5, 0.4f);
 		} else if (tick >= SPIT && tick < SPIT_END && tick % 2 == 0) {
-			Vec3 at = spot.add(from.scale(-14 + 28.0 * (tick - SPIT) / (SPIT_END - SPIT)));
+			Vec3 at = spot.add(from.scale(-18 + 36.0 * (tick - SPIT) / (SPIT_END - SPIT)));
 			ray(server, mouth(EMBER), at, EMBER, 0.8f, 3);
 			Fx.sound(server, at, SoundEvents.FIRECHARGE_USE, 2, 0.6f);
 			for (LivingEntity e : victims(at, 2)) {
@@ -659,7 +676,7 @@ public class Hydra extends HydraBoss {
 			playSound(SoundEvents.TRIDENT_THUNDER.value(), 5, 0.6f);
 		}
 		if (tick >= 10 && tick <= 42 && tick % 8 == 2) {
-			for (LivingEntity e : victims(position(), 60)) {
+			for (LivingEntity e : victims(position(), 80)) {
 				Vec3 at = level(e.position());
 				plant(server, at, tick, tick + 14, 2.8, 0.9, STORM, NOTHING);
 				cue(tick + 14, () -> {
@@ -675,7 +692,7 @@ public class Hydra extends HydraBoss {
 	private void tide(ServerLevel server, int tick) {
 		run(tick);
 		int lanes = 7;
-		double width = 6;
+		double width = 8;
 		if (tick == 6) {
 			spot = prey().subtract(position()).multiply(1, 0, 1).normalize();
 			from = position();
@@ -686,17 +703,17 @@ public class Hydra extends HydraBoss {
 				if (i == near || i == far) {
 					continue;
 				}
-				Vec3 start = from.add(right.scale((i - 3) * width)).add(spot.scale(10));
-				ray(server, start.add(0, 0.15, 0), start.add(spot.scale(36)).add(0, 0.15, 0), TIDE, 1.6f, 22);
+				Vec3 start = from.add(right.scale((i - 3) * width)).add(spot.scale(16));
+				ray(server, start.add(0, 0.15, 0), start.add(spot.scale(46)).add(0, 0.15, 0), TIDE, 2.1f, 28);
 				for (int t = 0; t < 22; t++) {
-					Vec3 at = start.add(spot.scale(t * 1.7));
+					Vec3 at = start.add(spot.scale(t * 2.1));
 					boolean show = t % 2 == 0;
-					cue(28 + t, () -> {
+					cue(34 + t, () -> {
 						if (show) {
-							SkillFxEntity.spawn(server, SkillFxEntity.Kind.PILLAR, at, COLORS[TIDE], 2.2f, 3, 6);
+							SkillFxEntity.spawn(server, SkillFxEntity.Kind.PILLAR, at, COLORS[TIDE], 2.9f, 4, 6);
 							Fx.debris(server, at, 6, 1.4);
 						}
-						for (LivingEntity e : along(at.add(right.scale(-width / 2)), right, width, 1.1)) {
+						for (LivingEntity e : along(at.add(right.scale(-width / 2)), right, width, 1.4)) {
 							if (struck.add(e) && harm(e, 1.4)) {
 								push(e, from, 2);
 							}
@@ -705,8 +722,8 @@ public class Hydra extends HydraBoss {
 				}
 			}
 			playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 4, 0.5f);
-		} else if (tick >= 28 && tick < 50 && tick % 4 == 0) {
-			Fx.sound(server, from.add(spot.scale(10 + (tick - 28) * 1.7)), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3, 0.5f);
+		} else if (tick >= 34 && tick < 56 && tick % 4 == 0) {
+			Fx.sound(server, from.add(spot.scale(16 + (tick - 34) * 2.1)), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 3, 0.5f);
 		}
 	}
 
@@ -813,7 +830,7 @@ public class Hydra extends HydraBoss {
 				Vec3 way = spot.yRot((float) Math.toRadians((w - (WEDGES - 1) / 2.0) * WEDGE));
 				int neck = LANES[w % LANES.length];
 				Vec3 near = position().add(way.scale(CHORUS_NEAR)), far = position().add(way.scale(CHORUS_FAR));
-				cue(Math.max(7, at - 16), () -> ray(server, near.add(0, 0.15, 0), far.add(0, 0.15, 0), neck, 2, at - Math.max(7, at - 16)));
+				cue(Math.max(7, at - 22), () -> ray(server, near.add(0, 0.15, 0), far.add(0, 0.15, 0), neck, 2, at - Math.max(7, at - 22)));
 				cue(at, () -> wedge(server, way, neck));
 			}
 			cue(at, () -> {
@@ -827,10 +844,10 @@ public class Hydra extends HydraBoss {
 
 	private void wedge(ServerLevel server, Vec3 way, int neck) {
 		if (lives(neck)) {
-			ray(server, mouth(neck), position().add(way.scale(CHORUS_NEAR + 14)), neck, 1.2f, 7);
+			ray(server, mouth(neck), position().add(way.scale(CHORUS_NEAR + 20)), neck, 1.8f, 7);
 		}
 		for (double d = CHORUS_NEAR + 3; d < CHORUS_FAR; d += 6) {
-			SkillFxEntity.spawn(server, SkillFxEntity.Kind.PILLAR, position().add(way.scale(d)), COLORS[neck], (float) (d * 0.12), 2.4f, 7);
+			SkillFxEntity.spawn(server, SkillFxEntity.Kind.PILLAR, position().add(way.scale(d)), COLORS[neck], (float) (d * 0.1), 3, 7);
 		}
 		double cos = Math.cos(Math.toRadians(WEDGE / 2));
 		for (LivingEntity e : victims(position(), CHORUS_FAR)) {
@@ -847,7 +864,7 @@ public class Hydra extends HydraBoss {
 			young.removeIf(e -> !e.isAlive());
 			playSound(SoundEvents.TURTLE_EGG_HATCH, 6, 0.4f);
 			for (int i = 0; i < BROOD && young.size() < BROOD_LIMIT; i++) {
-				Vec3 at = position().add(forward().yRot((float) Math.toRadians((i - 1) * 50)).scale(16));
+				Vec3 at = position().add(forward().yRot((float) Math.toRadians((i - 1) * 50)).scale(24));
 				Fx.debris(server, at, 40, 1);
 				Fx.shock(server, at, element(), 3);
 				CaveMob child = minion(server, ModMonsters.HYDRA_SPAWN, at, 0);
@@ -868,10 +885,10 @@ public class Hydra extends HydraBoss {
 		if (tick >= 14 && tick <= 78 && tick % 4 == 2) {
 			int k = (tick - 14) / 4;
 			for (int arm = 0; arm < 5; arm++) {
-				double a = k * 0.22 + arm * Math.PI * 2 / 5, r = 12 + k * 1.9;
+				double a = k * 0.22 + arm * Math.PI * 2 / 5, r = 15 + k * 2.6;
 				Vec3 at = from.add(Math.cos(a) * r, 0, Math.sin(a) * r);
 				SkillFxEntity.spawn(server, SkillFxEntity.Kind.METEOR, at, COLORS[KING], 1.6f, 26, 18);
-				plant(server, at, tick, tick + 18, 3, 0.9, KING, NOTHING);
+				plant(server, at, tick, tick + 18, 3.6, 0.9, KING, NOTHING);
 			}
 			if (k % 3 == 0) {
 				plant(server, prey(), tick, tick + 18, 3, 0.9, KING, NOTHING);
@@ -889,18 +906,105 @@ public class Hydra extends HydraBoss {
 			Fx.shake(server, position(), 70, 1, 24);
 			Fx.debris(server, position(), 160, 8);
 			playSound(SoundEvents.WARDEN_ATTACK_IMPACT, 8, 0.3f);
-			hit(server, level(ahead(20)), 9, 0.8, e -> push(e, position(), 1));
+			hit(server, level(ahead(28)), 12, 0.8, e -> push(e, position(), 1));
 		}
+	}
+
+	// ---- Muncul dan mati ----
+
+	@Override
+	protected int emergeLength() {
+		return ARRIVAL;
+	}
+
+	@Override
+	protected int deathLength() {
+		return 160;
+	}
+
+	/** Tiap kepala menembus lantai sendiri-sendiri, lalu badannya menyusul. Kameranya diatur HydraArrival. */
+	@Override
+	protected void emerge(ServerLevel server, int tick) {
+		if (tick < RISEN && tick % 5 == 0) {
+			Fx.shake(server, position(), 130, 0.12f + tick * 0.003f, 6);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 5, 0.3f + tick * 0.002f);
+			Fx.debris(server, position(), 40, 4 + tick * 0.08);
+		}
+		if (tick % 24 == 2 && tick < BREACH[KING]) {
+			Fx.sound(server, position(), SoundEvents.WARDEN_HEARTBEAT, 8, 0.5f);
+		}
+		for (int i = 0; i < BREACH.length; i++) {
+			if (tick == BREACH[i]) {
+				Vec3 at = level(world(HydraRig.skull(EMERGE, (tick + 6) / 20.0, NECKS[i])));
+				Fx.boom(server, at, i == KING ? 3 : 2);
+				Fx.debris(server, at, i == KING ? 160 : 90, i == KING ? 5 : 3);
+				Fx.shock(server, at, element(), i == KING ? 14 : 8);
+				Fx.shake(server, position(), 130, i == KING ? 0.9f : 0.5f, 12);
+				Fx.sound(server, at, SoundEvents.ENDER_DRAGON_GROWL, 8, i == KING ? 0.4f : 0.7f + i * 0.05f);
+				thorns(server, at, i == KING ? 8 : 5, 10, 1, i == KING ? 7 : 4, stone, shine);
+			}
+		}
+		if (tick == RISEN) {
+			Vec3 at = level(ahead(9));
+			Fx.boom(server, at, 3);
+			Fx.debris(server, at, 200, 10);
+			Fx.shock(server, at, Element.STONE, 22);
+			Fx.shake(server, position(), 130, 1, 24);
+			Fx.sound(server, at, SoundEvents.WARDEN_ATTACK_IMPACT, 10, 0.3f);
+			thorns(server, position(), 26, 36, 1.4f, 8, stone, shine);
+		} else if (tick == ROARS) {
+			Fx.sound(server, position(), SoundEvents.WARDEN_ROAR, 10, 0.4f);
+			Fx.sound(server, position(), SoundEvents.ENDER_DRAGON_GROWL, 10, 0.35f);
+			Fx.sound(server, position(), SoundEvents.WITHER_SPAWN, 8, 0.5f);
+			Fx.shake(server, position(), 130, 1, 36);
+		}
+		if (tick >= ROARS && tick < ROARS + 28 && tick % 5 == 0) {
+			Fx.shock(server, position(), element(), 12 + (tick - ROARS));
+		}
+	}
+
+	/** Cahaya bocor dari retakannya selama ia sekarat, lalu kepalanya menghantam lantai dan semuanya padam. */
+	@Override
+	protected void tickDeath() {
+		if (level() instanceof ServerLevel server) {
+			int t = deathTime;
+			if (t < 96 && t % (t < 60 ? 12 : 6) == 0) {
+				double a = random.nextDouble() * Math.PI * 2;
+				Vec3 at = position().add(Math.cos(a) * 6, 14 + random.nextInt(10), Math.sin(a) * 6);
+				ray(server, at, at.add(Math.cos(a) * 30, 10 + random.nextInt(30), Math.sin(a) * 30), KING, 0.8f, 14);
+				Fx.sound(server, at, SoundEvents.GLASS_BREAK, 6, 0.4f);
+				Fx.shake(server, position(), 130, 0.3f, 8);
+			}
+			if (t == 68) {
+				Fx.sound(server, position(), SoundEvents.ENDER_DRAGON_DEATH, 10, 0.5f);
+				Fx.shake(server, position(), 130, 0.8f, 30);
+			} else if (t == 96 || t == 116) {
+				Vec3 at = level(ahead(t == 96 ? 9 : 48));
+				Fx.boom(server, at, 3);
+				Fx.debris(server, at, 200, t == 96 ? 9 : 5);
+				Fx.shock(server, at, Element.STONE, 20);
+				Fx.shake(server, position(), 130, 1, 24);
+				Fx.sound(server, at, SoundEvents.WARDEN_ATTACK_IMPACT, 10, 0.3f);
+			} else if (t == 158) {
+				for (int i = 0; i <= 4; i++) {
+					Vec3 at = level(ahead(i * 11));
+					Fx.boom(server, at, 2);
+					Fx.shock(server, at, element(), 12);
+					Fx.arcane(server, at.add(0, 4, 0), 60, 5, 0.3);
+				}
+			}
+		}
+		super.tickDeath();
 	}
 
 	@Override
 	protected void enrage(ServerLevel server) {
-		thorns(server, position(), 18, 28, 1, 6, stone, shine);
+		thorns(server, position(), 26, 36, 1.4f, 8, stone, shine);
 		Fx.shake(server, position(), 90, 1, 30);
 	}
 
 	@Override
 	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(40, 34, 40);
+		return super.getBoundingBoxForCulling().inflate(56, 60, 56);
 	}
 }

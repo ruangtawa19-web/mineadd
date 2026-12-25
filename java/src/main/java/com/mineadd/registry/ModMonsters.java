@@ -92,7 +92,7 @@ public final class ModMonsters {
 
 	/** Penghuni lantai 100. Nyawanya hanya angka di bar; yang dipukul adalah HydraPart, dengan angka di Balance. */
 	public static final EntityType<Hydra> HYDRA = create("hydra", Hydra::new, 2.6f, 2.2f, true, attributes(1_000_000, 18, 0, 0)
-			.add(Attributes.FOLLOW_RANGE, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.SCALE, 6), 0x1B1826, 0x7C3CFF);
+			.add(Attributes.FOLLOW_RANGE, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.SCALE, 8), 0x1B1826, 0x7C3CFF);
 
 	private ModMonsters() {}
 

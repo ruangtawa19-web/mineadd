@@ -23,7 +23,7 @@ public final class HydraFloors {
 	private static final int SAFE_LIMIT = 800;
 	/** Jarak antar pusat lantai. Harus kelipatan 16 dan lebih lebar dari sarang ditambah jarak pandang. */
 	static final int SPREAD = 4096;
-	private static final CaveMood LAIR_MOOD = new CaveMood(0x401A66, 90, 420), SAFE_MOOD = new CaveMood(0x5F86B8, 60, 300);
+	private static final CaveMood LAIR_MOOD = new CaveMood(0x210C3A, 90, 420), SAFE_MOOD = new CaveMood(0x5F86B8, 60, 300);
 
 	private HydraFloors() {}
 

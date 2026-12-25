@@ -17,6 +17,8 @@ def vec(v, unit):
 
 
 class Model:
+	most = 150 # kubus tiap lapis; kecilkan kalau sumbernya melewati batas 20.000 huruf
+
 	def __init__(self, name, palette, materials, stamps=()):
 		self.name, self.palette, self.materials, self.stamps = name, palette, materials, stamps
 		self.joints, self.cubes, self.motions = {}, [], {}
@@ -104,9 +106,9 @@ class Model:
 				f"motions = [{', '.join(f'{k}.{k}' for k in self.motions)}];", "use body : b.Body { rig = r.Rig; skin = k.Skin; }", "}", ""])
 		return out
 
-	def split(self, most=150):
+	def split(self):
 		"""Berkas Ashfox hanya muat sekitar 190 kubus. Model yang lebih besar dibangun berlapis: rangkanya sama, kubusnya dibagi. Gerakannya hanya di lapis pertama."""
-		layers, count = [], -(-len(self.cubes) // most)
+		layers, count = [], -(-len(self.cubes) // self.most) | 1 # ganjil: kiri dan kanan ditulis berselingan, jadi tiap lapis tetap setangkup
 		for i in range(count):
 			part = Model(f"{self.name}_l{i}", self.palette, self.materials, self.stamps)
 			# Berselang-seling, supaya tiap lapis tetap makhluk utuh yang berpijak di tanah dan bisa dinilai Ashfox

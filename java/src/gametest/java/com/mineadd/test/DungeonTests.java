@@ -432,6 +432,11 @@ public class DungeonTests implements FabricGameTest {
 		GravewardenEntity boss = helper.spawn(ModEntities.GRAVEWARDEN, 1, 2, 1);
 		CompanionEntity kael = helper.spawn(ModEntities.KAEL, 1, 2, 3);
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		// Berhadapan, supaya tidak terhitung pukulan dari belakang
+		boss.setYRot(0);
+		boss.setYBodyRot(0);
+		boss.setYHeadRot(0);
+		player.setPos(boss.getX(), boss.getY(), boss.getZ() + 3);
 		float full = boss.getHealth();
 		boss.hurt(boss.damageSources().mobAttack(kael), 10);
 		float fromKael = full - boss.getHealth();

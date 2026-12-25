@@ -50,8 +50,9 @@ public abstract class HydraBoss extends CaveMob {
 	 */
 	public record Skill(String name, int phase, Move move, boolean hurts, boolean wide, Act act) {}
 
-	private static final String ROAR = "roar", EMERGE = "emerge", STAGGER = "stagger";
-	private static final int ROAR_OPEN = 13, EMERGE_LENGTH = 60, DEATH_LENGTH = 60;
+	protected static final String EMERGE = "emerge";
+	private static final String ROAR = "roar", STAGGER = "stagger";
+	private static final int ROAR_OPEN = 13;
 	private static final double LOB_GRAVITY = 0.06;
 
 	private final List<Skill> skills = new ArrayList<>(), bag = new ArrayList<>();
@@ -67,7 +68,7 @@ public abstract class HydraBoss extends CaveMob {
 		super(type, level, attack, new Move(1, 1, 0, 0, 0), voice);
 		bar = new ServerBossEvent(BossBars.name(getDisplayName(), id()), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
 		roar = skill(ROAR, 0, 0, 40, 0, 0, this::roar);
-		emerge = skill(EMERGE, 0, 0, EMERGE_LENGTH, 0, 0, this::emerge);
+		emerge = skill(EMERGE, 0, 0, emergeLength(), 0, 0, this::emerge);
 		stagger = skill(STAGGER, 0, 0, 60, 0, 0, (server, tick) -> { });
 		xpReward = 200;
 		setPersistenceRequired();
@@ -345,10 +346,20 @@ public abstract class HydraBoss extends CaveMob {
 		return false;
 	}
 
+	/** Lama gerakan "emerge" dalam tick. Dipanggil dari konstruktor, jadi hanya boleh mengembalikan angka tetap. */
+	protected int emergeLength() {
+		return 60;
+	}
+
+	/** Lama gerakan "death" dalam tick. */
+	protected int deathLength() {
+		return 60;
+	}
+
 	/** Robohnya lebih lama dari satu detik bawaan Minecraft. */
 	@Override
 	protected void tickDeath() {
-		if (++deathTime >= DEATH_LENGTH && !level().isClientSide && !isRemoved()) {
+		if (++deathTime >= deathLength() && !level().isClientSide && !isRemoved()) {
 			level().broadcastEntityEvent(this, (byte) 60);
 			remove(RemovalReason.KILLED);
 		}

@@ -482,12 +482,14 @@ public class HydraTour implements ClientModInitializer {
 		add(20, () -> {
 			mc.options.hideGui = false;
 			photo.accept("bibir-0");
-			server(mc, p -> stand(p, 62, 6, -14));
+			server(mc, p -> stand(p, 70, 4, -14));
 		});
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 12; i++) {
 			int k = i;
-			add(14, () -> photo.accept("muncul-" + k));
+			add(15, () -> photo.accept("muncul" + k / 6 + "-" + k % 6));
 		}
+		add(20, () -> photo.accept("diam-0"));
+		add(50, () -> photo.accept("diam-1"));
 		add(1, () -> server(mc, p -> {
 			if (HydraRun.get(p.server).lair.boss() == null) {
 				fail("Hydra tidak bangkit");
@@ -507,7 +509,7 @@ public class HydraTour implements ClientModInitializer {
 				Vec3 nest = HydraLair.nest(p.serverLevel());
 				hydra.moveTo(nest.x, nest.y, nest.z, name.equals("tail") ? -90 : 90, 0);
 				hydra.setYBodyRot(hydra.getYRot());
-				stand(p, 50, 3, -14);
+				stand(p, 74, 3, -14);
 				hydra.setTarget(p);
 				hydra.start(skill(hydra, name));
 			}));
@@ -522,7 +524,7 @@ public class HydraTour implements ClientModInitializer {
 			add(16, () -> server(mc, p -> {
 				n[0]++;
 				Hydra hydra = HydraRun.get(p.server).lair.boss();
-				stand(p, 50, 3, -10);
+				stand(p, 70, 3, -10);
 				hydra.setTarget(p);
 				hydra.start(skill(hydra, "topple"));
 			}));
@@ -541,9 +543,9 @@ public class HydraTour implements ClientModInitializer {
 		}));
 		add(4, () -> photo.accept("raja-1"));
 		add(10, () -> server(mc, p -> strike(HydraRun.get(p.server).lair.boss().head(0), p)));
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 6; i++) {
 			int k = i;
-			add(16, () -> photo.accept("kalah-" + k));
+			add(30, () -> photo.accept("kalah-" + k));
 		}
 		add(1, () -> server(mc, p -> {
 			if (HydraRun.get(p.server).lair.boss() != null || HydraRun.get(p.server).lair.returns <= p.serverLevel().getGameTime()) {
