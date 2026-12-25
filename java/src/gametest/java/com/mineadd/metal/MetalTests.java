@@ -1,6 +1,7 @@
 package com.mineadd.metal;
 
 import com.mineadd.Mineadd;
+import com.mineadd.dungeon.DungeonEvents;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -82,7 +83,7 @@ public class MetalTests implements FabricGameTest {
 			var drops = Block.getDrops(state, level, helper.absolutePos(BlockPos.ZERO), null, null, new ItemStack(Items.DIAMOND_PICKAXE));
 			helper.assertTrue(drops.size() == 1 && drops.getFirst().is(Metals.RAW.get(metal)), ore + " menjatuhkan " + drops);
 		}
-		helper.assertTrue(Metals.MYTHRIL_ORE.defaultBlockState().is(Metals.DUNGEON_MINEABLE) && !Blocks.STONE.defaultBlockState().is(Metals.DUNGEON_MINEABLE), "tag dungeon");
+		helper.assertTrue(Metals.MYTHRIL_ORE.defaultBlockState().is(DungeonEvents.MINEABLE) && !Blocks.STONE.defaultBlockState().is(DungeonEvents.MINEABLE), "tag dungeon");
 		helper.succeed();
 	}
 

@@ -34,9 +34,6 @@ import net.minecraft.world.level.material.MapColor;
 
 /** Bijih langka, ingot, alatnya, dan Tungku Lebur. Gambar, resep, drop, dan letaknya di dunia dibuat java/models/logam.py. */
 public final class Metals {
-	/** Blok yang boleh ditambang di dungeon; blok dungeon lain tidak bisa dihancurkan. */
-	public static final TagKey<Block> DUNGEON_MINEABLE = TagKey.create(Registries.BLOCK, Mineadd.id("dungeon_mineable"));
-
 	private static final List<Item> ITEMS = new ArrayList<>();
 	private static final List<Block> ORES = new ArrayList<>();
 	public static final Map<Metal, Item> RAW = new EnumMap<>(Metal.class), INGOTS = new EnumMap<>(Metal.class),

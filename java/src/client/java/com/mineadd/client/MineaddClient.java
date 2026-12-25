@@ -21,6 +21,7 @@ import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.DungeonMap;
 import com.mineadd.client.ui.SmelterScreen;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
@@ -30,6 +31,7 @@ import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.DamagePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
+import com.mineadd.net.MapPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.StreakPayload;
@@ -107,11 +109,14 @@ public final class MineaddClient implements ClientModInitializer {
 				PlayerMoves.play(player, payload.move());
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE, (payload, context) -> DungeonMap.update(payload));
 		CraftHud.register();
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
+		KeyBindingHelper.registerKeyBinding(DungeonMap.OPEN);
 		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
 		HudRenderCallback.EVENT.register((graphics, delta) -> {
+			DungeonMap.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			WandHud.render(graphics);
 			VitalsHud.render(graphics);
 			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
@@ -121,6 +126,7 @@ public final class MineaddClient implements ClientModInitializer {
 			CutsceneCamera.stop();
 			ScreenShake.clear();
 			DungeonHud.clear();
+			DungeonMap.clear();
 			WandHud.clear();
 			VitalsHud.clear();
 			CraftHud.clear();
@@ -136,6 +142,7 @@ public final class MineaddClient implements ClientModInitializer {
 			CutsceneCamera.tick();
 			ScreenShake.tick();
 			DungeonHud.tick();
+			DungeonMap.tick(client);
 			WandHud.tick();
 			DamageNumbers.tick();
 			VitalsHud.tick(client);

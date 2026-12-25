@@ -7,6 +7,7 @@ import com.mineadd.entity.boss.HydraPart;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModMonsters;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -82,6 +84,60 @@ public class HydraTour implements ClientModInitializer {
 			gate(mc);
 			return;
 		}
+		if (System.getenv("POTRET") != null) {
+			for (String floor : System.getenv("POTRET").split(" ")) {
+				portrait(mc, Integer.parseInt(floor) - 1);
+			}
+			add(0, () -> {
+				Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+				mc.stop();
+			});
+			return;
+		}
+		if (System.getenv("PETA") != null) {
+			mc.options.hideGui = false;
+			for (String floor : System.getenv("PETA").split(" ")) {
+				int number = Integer.parseInt(floor);
+				add(200, () -> mc.player.connection.sendCommand("jurang " + number));
+				add(5, () -> shot(mc, "bos-%03d-peta-0".formatted(number)));
+				// Berjalan sepertiga jalan supaya ada yang terjelajahi, lalu buka peta penuh dengan tombolnya
+				for (int i = 1; i <= 8; i++) {
+					int part = i;
+					add(12, () -> server(mc, p -> {
+						List<BlockPos> route = HydraFloors.shape(p.serverLevel(), number - 1).route();
+						int at = route.size() * part / 24;
+						BlockPos to = HydraFloors.world(number - 1, HydraGenerator.stand(HydraFloors.shape(p.serverLevel(), number - 1), route.get(at).getX(), route.get(at).getZ()));
+						BlockPos ahead = route.get(at + 4).subtract(route.get(at));
+						p.teleportTo(p.serverLevel(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, (float) Math.toDegrees(Math.atan2(-ahead.getX(), ahead.getZ())), 5);
+					}));
+				}
+				add(60, () -> { });
+				add(5, () -> shot(mc, "bos-%03d-peta-1".formatted(number)));
+				add(20, () -> KeyMapping.click(InputConstants.getKey(InputConstants.KEY_M, 0)));
+				add(5, () -> shot(mc, "bos-%03d-peta-2".formatted(number)));
+				add(5, () -> {
+					if (mc.screen == null) {
+						fail("peta lantai " + number + " tidak terbuka");
+					}
+					mc.setScreen(null);
+				});
+			}
+			add(0, () -> {
+				Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+				mc.stop();
+			});
+			return;
+		}
+		if (System.getenv("PINTU") != null) {
+			for (String floor : System.getenv("PINTU").split(" ")) {
+				door(mc, Integer.parseInt(floor) - 1);
+			}
+			add(0, () -> {
+				Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+				mc.stop();
+			});
+			return;
+		}
 		if (System.getenv("BOS") != null) {
 			for (String floor : System.getenv("BOS").split(" ")) {
 				if (floor.equals("100")) {
@@ -96,7 +152,7 @@ public class HydraTour implements ClientModInitializer {
 			});
 			return;
 		}
-		add(100, () -> mc.player.connection.sendCommand("hydra"));
+		add(100, () -> mc.player.connection.sendCommand("jurang"));
 		add(0, () -> shot(mc, "hydra-000-masuk"));
 		// Terjun sungguhan: lubang turun harus membawa pemain ke lantai berikutnya
 		add(100, () -> server(mc, p -> {
@@ -184,17 +240,17 @@ public class HydraTour implements ClientModInitializer {
 		}
 		// Perintah lompat lantai, seperti yang diketik pemain: harus berdiri di lantai yang diminta, bukan jatuh ke jurang
 		for (int number : new int[] {1, 10, 50, 99, 100}) {
-			add(200, () -> mc.player.connection.sendCommand("hydra " + number));
+			add(200, () -> mc.player.connection.sendCommand("jurang " + number));
 			add(2, () -> shot(mc, "perintah-%03d".formatted(number)));
 			add(0, () -> {
 				int floor = HydraFloors.floorAt(mc.player.getBlockX()) + 1;
-				Mineadd.LOG.info("[hydra] /hydra {} sampai di lantai {} tinggi {} berdiri {}", number, floor, mc.player.getBlockY(), mc.player.onGround());
+				Mineadd.LOG.info("[hydra] /jurang {} sampai di lantai {} tinggi {} berdiri {}", number, floor, mc.player.getBlockY(), mc.player.onGround());
 				if (floor != number || !mc.player.isAlive() || mc.player.getBlockY() < 5) {
-					fail("/hydra " + number + " sampai di lantai " + floor + " tinggi " + mc.player.getBlockY());
+					fail("/jurang " + number + " sampai di lantai " + floor + " tinggi " + mc.player.getBlockY());
 				}
 			});
 		}
-		add(40, () -> mc.player.connection.sendCommand("hydra keluar"));
+		add(40, () -> mc.player.connection.sendCommand("jurang keluar"));
 		add(0, () -> {
 			if (HydraRun.isInside(mc.level)) {
 				fail("tidak bisa keluar");
@@ -208,7 +264,7 @@ public class HydraTour implements ClientModInitializer {
 	private void gate(Minecraft mc) {
 		add(300, () -> server(mc, p -> {
 			ServerLevel level = p.serverLevel();
-			var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, Mineadd.id("hydra_gate")));
+			var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, Mineadd.id("abyss_gate")));
 			for (int i = 0; i < 3; i++) {
 				var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), p.blockPosition().offset(i * 1500, 0, 0), 60, false);
 				if (found == null) {
@@ -253,8 +309,71 @@ public class HydraTour implements ClientModInitializer {
 		});
 	}
 
+	/** Gerbang ruang bos: tertutup dari jauh, terangkat saat didekati. */
+	private void door(Minecraft mc, int floor) {
+		HydraShape.Gate[] gate = {null};
+		add(180, () -> server(mc, p -> {
+			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
+			gate[0] = HydraFloors.shape(level, floor).gates().stream().filter(HydraShape.Gate::main).findFirst().orElseThrow();
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			before(p, level, floor, gate[0], 16, 3);
+		}));
+		add(2, () -> shot(mc, "bos-%03d-00-gerbang-0".formatted(floor + 1)));
+		add(45, () -> server(mc, p -> {
+			if (!p.serverLevel().getBlockState(HydraFloors.world(floor, gate[0].at())).is(ModBlocks.BOSS_DOOR)) {
+				fail("pintu lantai " + (floor + 1) + " tidak tertutup");
+			}
+			before(p, p.serverLevel(), floor, gate[0], 9, 1);
+		}));
+		add(0, () -> shot(mc, "bos-%03d-00-gerbang-1".formatted(floor + 1)));
+		add(1, () -> server(mc, p -> {
+			if (!p.serverLevel().getBlockState(HydraFloors.world(floor, gate[0].at())).isAir()) {
+				fail("pintu lantai " + (floor + 1) + " tidak terbuka");
+			}
+		}));
+	}
+
+	private static void before(ServerPlayer p, ServerLevel level, int floor, HydraShape.Gate g, int away, double up) {
+		BlockPos at = HydraFloors.world(floor, g.place(0, 0, away));
+		p.teleportTo(level, at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, g.alongX() ? g.out() * 90 : g.out() > 0 ? 180 : 0, -8);
+	}
+
 	/** Datangi arena bos: lubangnya harus tertutup, bosnya bangkit, tiap jurus dipotret, lalu ia dikalahkan dan jalannya terbuka. */
+	/** Bosnya dibekukan lalu difoto dari dekat, dari bawah, menghadap kamera. */
+	private void portrait(Minecraft mc, int floor) {
+		add(1, () -> server(mc, p -> {
+			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			BlockPos at = HydraFloors.world(floor, HydraGuards.mouth(HydraFloors.shape(level, floor)));
+			p.teleportTo(level, at.getX() + 0.5, at.getY() + 2, at.getZ() + 0.5, 0, 10);
+		}));
+		add(180, () -> server(mc, p -> {
+			mc.options.hideGui = false;
+			look(p, floor, 0.4, 3);
+		}));
+		add(150, () -> shot(mc, "bos-%03d-potret-0".formatted(floor + 1)));
+		add(1, () -> server(mc, p -> {
+			mc.options.hideGui = true;
+			HydraBoss boss = HydraRun.get(p.server).guards.boss(floor);
+			p.serverLevel().getEntitiesOfClass(CaveMob.class, p.getBoundingBox().inflate(80), mob -> mob != boss).forEach(CaveMob::discard);
+			boss.setNoAi(true);
+			double far = Math.max(boss.getBbHeight(), boss.getBbWidth() * 1.4) * 1.15 + boss.getBbWidth() / 2;
+			Vec3 way = p.position().subtract(boss.position()).multiply(1, 0, 1).normalize().yRot(0.35f).scale(far);
+			float yaw = (float) Math.toDegrees(Math.atan2(way.x, -way.z));
+			p.teleportTo(p.serverLevel(), boss.getX() + way.x, boss.getY() + 0.4, boss.getZ() + way.z, yaw,
+					(float) -Math.toDegrees(Math.atan2(boss.getBbHeight() * 0.55 - 2, far)));
+			float face = yaw + 180 + 20;
+			boss.moveTo(boss.getX(), boss.getY(), boss.getZ(), face, 0);
+			boss.setYHeadRot(face);
+			boss.setYBodyRot(face);
+		}));
+		add(40, () -> shot(mc, "bos-%03d-potret-1".formatted(floor + 1)));
+	}
+
 	private void boss(Minecraft mc, int floor) {
+		door(mc, floor);
 		add(160, () -> server(mc, p -> {
 			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
 			p.getAbilities().flying = true;
@@ -318,6 +437,7 @@ public class HydraTour implements ClientModInitializer {
 
 	/** Turun ke sarang lantai seratus: Hydra bangkit, tiap jurus dipotret, kepalanya diputus satu per satu, lalu ia dikalahkan. */
 	private void lair(Minecraft mc) {
+		door(mc, HydraFloors.LAIR);
 		int[] n = {0};
 		Consumer<String> photo = name -> shot(mc, "bos-100-%02d-%s".formatted(n[0], name));
 		add(200, () -> server(mc, p -> {
@@ -422,7 +542,9 @@ public class HydraTour implements ClientModInitializer {
 	private static void look(ServerPlayer p, int floor, double share, double up) {
 		HydraShape shape = HydraFloors.shape(p.serverLevel(), floor);
 		BlockPos mouth = HydraGuards.mouth(shape), exit = shape.exit;
-		int x = (int) Mth.lerp(share, exit.getX(), mouth.getX()), z = (int) Mth.lerp(share, exit.getZ(), mouth.getZ());
+		// Diukur dari jari-jari arena, bukan dari mulut lorong: di lantai kecil gerbangnya jauh di luar arena
+		double part = share * 1.15 * shape.arena / Math.hypot(mouth.getX() - exit.getX(), mouth.getZ() - exit.getZ());
+		int x = (int) Mth.lerp(part, exit.getX(), mouth.getX()), z = (int) Mth.lerp(part, exit.getZ(), mouth.getZ());
 		BlockPos at = HydraFloors.world(floor, HydraGenerator.stand(shape, x, z));
 		float yaw = (float) Math.toDegrees(Math.atan2(-(exit.getX() - x), exit.getZ() - z));
 		p.teleportTo(p.serverLevel(), at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, yaw, -8);
