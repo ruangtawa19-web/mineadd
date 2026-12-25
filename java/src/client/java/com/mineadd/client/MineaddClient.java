@@ -16,6 +16,7 @@ import com.mineadd.client.render.HydraRenderer;
 import com.mineadd.client.render.LioShadowRenderer;
 import com.mineadd.client.render.SkillFxRenderer;
 import com.mineadd.client.render.SkillParticle;
+import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
@@ -142,6 +143,7 @@ public final class MineaddClient implements ClientModInitializer {
 			if (client.isPaused()) {
 				return;
 			}
+			Backsound.tick(client);
 			if (client.level == null) {
 				CutsceneCamera.stop();
 			}
