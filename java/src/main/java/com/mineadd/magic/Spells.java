@@ -56,7 +56,7 @@ public final class Spells {
 			case COMET -> comet(level, player);
 			default -> throw new IllegalArgumentException(skill.name());
 		}
-		Fx.cast(level, BeginnerWandItem.tip(player), switch (skill) {
+		Fx.cast(level, player, BeginnerWandItem.tip(player), switch (skill) {
 			case METEOR -> Element.FIRE;
 			case ICE -> Element.FROST;
 			case MEND -> Element.HOLY;
@@ -65,7 +65,7 @@ public final class Spells {
 			case GALE -> Element.WIND;
 			case QUAKE -> Element.STONE;
 			default -> Element.ARCANE;
-		});
+		}, skill != Skill.WARD && skill != Skill.MEND && skill != Skill.STORM);
 		HitPayload.send(player, HitPayload.SKILL);
 		return true;
 	}
@@ -76,6 +76,7 @@ public final class Spells {
 		int fall = 20;
 		ArcaneFxEntity.spawn(level, Kind.FIRE_CIRCLE, at.add(0, 0.06, 0), (float) Balance.METEOR_RADIUS * 0.8f, fall + 4);
 		ArcaneFxEntity.spawn(level, Kind.SUN, at, 1.1f, fall);
+		ArcaneFxEntity.sigil(level, Kind.SIGIL_SKY, Element.FIRE, at.add(0, ArcaneFxEntity.SUN_HEIGHT + 1.5, 0), 2.6f, fall + 4);
 		for (int t = 2; t < fall; t += 3) {
 			Later.run(level, t, () -> Fx.burst(level, at.add(0, 0.3, 0), ModParticles.EMBER, 5, 1.4, 0.04));
 		}
@@ -300,6 +301,7 @@ public final class Spells {
 				area(level, player, star, 2.6, Balance.COMET_STAR_DAMAGE, e -> {});
 			});
 		}
+		ArcaneFxEntity.sigil(level, Kind.SIGIL_SKY, Element.ARCANE, at.add(0, 11, 0), 5, last + 4);
 		Later.run(level, last - fall, () -> {
 			ArcaneFxEntity.spawn(level, Kind.STAR, at, 2.6f, fall + 6);
 			Fx.sound(level, at, ModSounds.FALL, 1.6f, 0.8f);

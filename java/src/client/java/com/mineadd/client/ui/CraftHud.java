@@ -71,7 +71,7 @@ public final class CraftHud {
 		Formula formula = SLOTS[slot];
 		if (formula == null) {
 			player.displayClientMessage(Component.translatable("mineadd.craft.empty_slot"), true);
-			player.playSound(ModSounds.DENIED, 0.5f, 1);
+			player.playSound(ModSounds.DENIED, 0.7f, 1);
 			return;
 		}
 		int mana = formula.shape().spell ? formula.price() : 0, energy = formula.shape().spell ? 0 : formula.price();

@@ -29,6 +29,7 @@ Semua SFX dibuat `python3 models/suara.py [nama ...]` (butuh numpy dan ffmpeg). 
 Suara baru: satu resep di `SOUNDS`, satu event di `ModSounds`, dan `mineadd.sound.<nama>` di dua berkas lang. `SoundTests` menolak yang belum lengkap. `REACH` dan `FAR` di skrip harus sama dengan `ModSounds`.
 Resep yang terasa renyah: jentik tajam (naik di bawah 3 ms), retakan khas bahannya, pukulan rendah pendek, serpihan, lalu gema tipis. Volume di atas 1 di Minecraft hanya menambah jarak, bukan keras.
 Ganti atau tambah elemen: `Element.hit/flash/bit` di `ModParticles`, gambarnya di `partikel.py`, suaranya `hit_`, `blast_`, dan `cast_`.
+Lingkaran sihir dibuat `python3 models/lingkaran.py`, satu `sigil_<elemen>.png` per elemen; elemen baru wajib punya resep di sana. Memunculkannya: `Fx.cast` (tangan dan lantai) atau `ArcaneFxEntity.sigil`. Fotonya `SIHIR=1 bash models/alat/racik.sh`.
 Musik ada di `sounds/music/` dan entri `music.*`; `suara.py` tidak menyentuhnya.
 Merekam suara game: tulis berkas alsoft berisi `drivers=wave` di `[general]` dan `[wave] file=...`, lalu jalankan alat foto dengan `ALSOFT_CONF` ke berkas itu.
 

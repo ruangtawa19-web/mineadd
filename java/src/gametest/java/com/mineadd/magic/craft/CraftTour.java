@@ -4,9 +4,13 @@ import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.ui.ComboScreen;
 import com.mineadd.client.ui.CraftScreen;
+import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.item.gear.Gear;
+import com.mineadd.magic.Skill;
+import com.mineadd.magic.Skills;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.CutscenePayload;
+import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles.Element;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -15,6 +19,7 @@ import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -86,7 +91,60 @@ public class CraftTour implements ClientModInitializer {
 		steps.poll().run();
 	}
 
+	/** Lingkaran sihir semua skill tongkat: dari samping, dari belakang bahu, dan dari mata pemain. Hanya dengan SIHIR=1. */
+	private void planSigils(Minecraft mc) {
+		add(20, () -> server(mc, p -> {
+			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
+			p.serverLevel().setDayTime(12500);
+			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
+			husks(p, 3);
+		}));
+		for (int view = 0; view < 3; view++) {
+			int from = view;
+			add(5, () -> {
+				CutsceneCamera.stop();
+				mc.options.setCameraType(from == 1 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+				if (from == 0) {
+					look(STAND.add(-5.6, 3, -2.6), STAND.add(0, 1.3, 1.6));
+				}
+			});
+			for (Skill skill : from == 0 ? Skill.values() : new Skill[] {Skill.METEOR, Skill.ICE, Skill.CHAIN}) {
+				if (skill == Skill.LANCE || skill.evades()) {
+					continue;
+				}
+				add(5, () -> server(mc, p -> {
+					p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 8);
+					Vitals.of(p).refill();
+					if (!Skills.use(p, skill, Vec3.ZERO)) {
+						Mineadd.LOG.error("[racik] GAGAL: {} tidak keluar", skill);
+					}
+				}));
+				for (int i = 0; i < 4; i++) {
+					String name = "sihir-%d-%s-%d".formatted(from, skill.id(), i);
+					add(i == 3 ? 45 : 4, () -> shot(mc, name));
+				}
+			}
+			for (int step = 1; step <= 3; step++) {
+				String name = "sihir-%d-pukulan-%d".formatted(from, step);
+				add(3, () -> server(mc, p -> BeginnerWandItem.strike(p.serverLevel(), p)));
+				add(8, () -> shot(mc, name));
+			}
+			add(18, () -> mc.options.keyUse.setDown(true)); // tombol sungguhan; tanpa ini client langsung melepasnya
+			add(2, () -> shot(mc, "sihir-" + from + "-tombak-isi"));
+			add(8, () -> mc.options.keyUse.setDown(false));
+			add(10, () -> shot(mc, "sihir-" + from + "-tombak-batal"));
+		}
+	}
+
 	private void plan(Minecraft mc) {
+		if (System.getenv("SIHIR") != null) {
+			planSigils(mc);
+			add(20, () -> {
+				Mineadd.LOG.info("[racik] SEMUA LANGKAH LULUS");
+				mc.stop();
+			});
+			return;
+		}
 		add(15, () -> server(mc, p -> {
 			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
 			p.serverLevel().setDayTime(12500);
@@ -153,16 +211,7 @@ public class CraftTour implements ClientModInitializer {
 			}
 		}));
 		add(10, () -> server(mc, p -> {
-			for (int i = 0; i < 3; i++) {
-				Husk husk = EntityType.HUSK.create(p.serverLevel());
-				husk.setNoAi(true);
-				husk.moveTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i], 180, 0);
-				husk.setYHeadRot(180);
-				husk.setYBodyRot(180);
-				husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(9000);
-				husk.setHealth(9000);
-				p.serverLevel().addFreshEntity(husk);
-			}
+			husks(p, 1);
 		}));
 		for (Shape shape : Shape.values()) {
 			for (int i = 0; i < 2; i++) {
@@ -194,6 +243,20 @@ public class CraftTour implements ClientModInitializer {
 			Mineadd.LOG.info("[racik] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
+	}
+
+	/** Tiga husk diam, yang terdekat away + 2 blok di depan. */
+	private static void husks(ServerPlayer p, double away) {
+		for (int i = 0; i < 3; i++) {
+			Husk husk = EntityType.HUSK.create(p.serverLevel());
+			husk.setNoAi(true);
+			husk.moveTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i] + away - 1, 180, 0);
+			husk.setYHeadRot(180);
+			husk.setYBodyRot(180);
+			husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(9000);
+			husk.setHealth(9000);
+			p.serverLevel().addFreshEntity(husk);
+		}
 	}
 
 	/** Klik kolom ke-n di baris setinggi y dari tepi atas layar meja. */

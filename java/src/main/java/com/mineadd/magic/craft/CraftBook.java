@@ -96,7 +96,7 @@ public final class CraftBook {
 			return false;
 		}
 		if (shape.spell) {
-			Fx.cast(player.serverLevel(), BeginnerWandItem.tip(player), formula.element());
+			Fx.cast(player.serverLevel(), player, BeginnerWandItem.tip(player), formula.element());
 		}
 		CraftCast.start(player, formula);
 		MovePayload.send(player, shape.move);

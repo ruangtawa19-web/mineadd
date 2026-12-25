@@ -1,6 +1,7 @@
 package com.mineadd.item;
 
 import com.mineadd.Balance;
+import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.magic.Finisher;
@@ -95,6 +96,7 @@ public class BeginnerWandItem extends Item {
 			default -> List.of(Vec3.ZERO, side.scale(bend), side.scale(-bend), up.scale(bend), up.scale(-bend));
 		};
 		bends.forEach(way -> Fx.arc(level, tip, to, way));
+		ArcaneFxEntity.sigilHand(level, player, Element.ARCANE, tip, finisher ? 0.5f : 0.34f, finisher ? 12 : 9, false);
 		Fx.sound(level, player.position(), ModSounds.SWING, 0.7f, 0.9f + step * 0.09f);
 		if (hit != null) {
 			Vitals.of(player).gainMana(Balance.MANA_PER_HIT);
@@ -126,6 +128,9 @@ public class BeginnerWandItem extends Item {
 			return;
 		}
 		Vec3 tip = tip(player);
+		if (held == 5) {
+			ArcaneFxEntity.sigilHand(server, player, Element.ARCANE, tip, 0.8f, 20 * 60, true);
+		}
 		if (held == Balance.LANCE_CHARGE) {
 			Fx.hit(server, tip, Element.ARCANE, 0.45);
 			Fx.sound(server, tip, ModSounds.FULL, 1, 1);

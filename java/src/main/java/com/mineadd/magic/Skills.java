@@ -66,7 +66,7 @@ public final class Skills {
 			return false;
 		}
 		Vec3 from = BeginnerWandItem.tip(player);
-		Fx.cast(level, from, Element.ARCANE);
+		Fx.cast(level, player, from, Element.ARCANE);
 		List<LivingEntity> done = new ArrayList<>();
 		for (float damage : Balance.CHAIN_DAMAGE) {
 			Vec3 to = target.getBoundingBox().getCenter();
@@ -101,6 +101,7 @@ public final class Skills {
 		}
 		Vec3 at = player.position();
 		ArcaneFxEntity.spawn(level, ArcaneFxEntity.Kind.CIRCLE, at.add(0, 0.07, 0), (float) Balance.NOVA_RADIUS * 0.8f, 16);
+		ArcaneFxEntity.sigilHand(level, player, Element.ARCANE, BeginnerWandItem.tip(player), 0.62f, 16, false);
 		Fx.shock(level, at, Element.ARCANE, Balance.NOVA_RADIUS);
 		for (int i = 0; i < 10; i++) {
 			double a = Math.PI * 2 * i / 10;

@@ -1,5 +1,6 @@
 package com.mineadd.showcase;
 
+import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -13,6 +14,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Pembantu efek dari sisi server: partikel, suara, guncangan. */
@@ -62,11 +66,27 @@ public final class Fx {
 		return (float) (pitch * (0.96 + level.getRandom().nextFloat() * 0.08));
 	}
 
-	/** Sihir lepas dari tangan: bunyi elemennya dan kilat kecil di ujung tangan. */
-	public static void cast(ServerLevel level, Vec3 hand, Element element) {
+	/** Sihir lepas dari tangan: lingkaran sihir di depan tangan dan di lantai, bunyi elemennya, dan kilat kecil. */
+	public static void cast(ServerLevel level, LivingEntity caster, Vec3 hand, Element element) {
+		cast(level, caster, hand, element, true);
+	}
+
+	/** floor = false untuk sihir yang sudah punya lingkarannya sendiri di kaki perapalnya. */
+	public static void cast(ServerLevel level, LivingEntity caster, Vec3 hand, Element element, boolean floor) {
+		ArcaneFxEntity.sigilHand(level, caster, element, hand, 0.62f, 16, false);
+		if (floor) {
+			ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, element, ground(level, caster).add(0, 0.06, 0), 1.7f, 22);
+		}
 		big(level, hand, element.flash, 0.35, 0);
 		burst(level, hand, element.bit, 5, 0.08, 0.08);
 		sound(level, hand, ModSounds.cast(element), 0.9f, vary(level, 1));
+	}
+
+	/** Lantai di bawah kaki, paling jauh 3 blok; kalau tidak ada, di kakinya. */
+	private static Vec3 ground(ServerLevel level, LivingEntity who) {
+		Vec3 from = who.position().add(0, 0.5, 0);
+		HitResult floor = level.clip(new ClipContext(from, from.add(0, -3.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who));
+		return floor.getType() == HitResult.Type.MISS ? who.position() : floor.getLocation();
 	}
 
 	/** Dentuman besar dengan guncangan, untuk ledakan penutup. */

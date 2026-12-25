@@ -159,7 +159,7 @@ public final class VitalsHud {
 		if (energy < energyCost) {
 			energyFlash = FLASH;
 		}
-		player.playSound(ModSounds.DENIED, 0.5f, 1);
+		player.playSound(ModSounds.DENIED, 0.7f, 1);
 	}
 
 	/** Seberapa tinggi tumpukan bar di atas nyawa, supaya kotak dialog tidak menimpanya. */
