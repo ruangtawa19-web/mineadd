@@ -187,7 +187,7 @@ def bos_6():
 	}, {"orgel": lambda: (pad("orgel", 41, 70), bass("bas", 29, loud=84)), "maju": lambda: (run, hit, pad("orgel", 48, 54)), "suara": lambda: (run, hit, pad("paduan", 56, 90), pad("dawai", 53, 74)), "napas": lambda: (pluck("harpa", 41, (0, 2, 3, 4, 5, 4, 3, 2), .5, 70, 3), pad("gumam", 53, 56))}, {
 		"baris": ("O..oO.o. | O..oO.oo", 86, "taiko"), "sela": ("O....... | ....o.oo", 80, "taiko"), "gila": ("O.oOo.oo | OoooOooo", 92, "taiko"),
 	}, ["I - bed=orgel drum=sela c", "A trombon bed=maju drum=baris c loud=86", "A terompet,trombon- bed=maju drum=baris loud=88", "B biola bed=suara drum=baris c loud=92", "C paduan bed=maju drum=gila c loud=88", "C selo bed=napas loud=80", "I - bed=orgel drum=sela c", "B terompet- bed=suara drum=baris alto=trombon- c loud=90",
-		"A biola,trombon- bed=suara drum=gila key=2 c loud=92", "B biola,terompet- bed=suara drum=gila key=2 c loud=98", "C biola,trombon- bed=suara drum=gila c loud=94"], hall=(3.2, 3400, .28), loud=-17)
+		"A biola,trombon- bed=suara drum=gila key=2 c loud=92", "B biola,terompet- bed=suara drum=gila key=2 c loud=98", "C biola,trombon- bed=suara drum=gila c loud=94"], hall=(3.2, 3400, .28), loud=-19.5)
 
 
 SONGS = {f.__name__: f for f in (gua_3, gua_4, aman_2, lumut, tanah, pasang, racun, badai, bara, gelap, bos_4, bos_5, bos_6)}

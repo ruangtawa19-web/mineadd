@@ -361,7 +361,7 @@ def bos_2():
 
 def bos_3():
 	"""Lagu Terakhir: C minor dengan orgel dan paduan suara penuh, tiga ketuk cepat, dengan jeda sunyi di tengah."""
-	s = Song(174, 3, loop=True, hall=(3.0, 3600, .26), loud=-17)
+	s = Song(174, 3, loop=True, hall=(3.0, 3600, .26), loud=-19.5)
 	run = pluck("selo", 36, (0, 1, 2, 1, 2, 1), .5, 86, .9)
 	hit = bass("bas", 24, ((0, 2), (2, 1)), 92)
 	a, b = "Cm . Ab . Fm . G . Cm . Eb Bb Ab G Cm .", "Ab Bb Cm . Ab Bb Eb . Fm Cm Ab Eb Fm G Cm ."
