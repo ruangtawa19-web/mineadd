@@ -90,6 +90,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=racik"
 			runDir "build/autopilot-racik"
 		}
+		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
+		autopilotMusik {
+			client()
+			name "Autopilot Musik"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=musik"
+			runDir "build/autopilot-musik"
+		}
 		// Bijih langka di dunia biasa dan Tungku Lebur: java/models/alat/logam.sh
 		autopilotLogam {
 			client()
