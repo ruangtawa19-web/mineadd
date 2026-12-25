@@ -289,6 +289,23 @@ for element in ("arcane", "fire", "soul", "wind", "steel", "holy", "storm", "fro
 	save("hit_" + element, [globals()["hit_" + element](t) for t in range(7)])
 
 
+# --- Kilat: dua bingkai putih di depan benturan, sekejap, supaya kenanya terasa menghentak ---
+def flash(element, t):
+	a = Art(element, 24)
+	reach = [11.5, 12, 9][t]
+	star(a, reach, [3.4, 1.8, .7][t], [0, 0, 1][t], element in ("storm", "rage", "shadow"))
+	if t < 2:
+		star(a, reach * .62, [2.2, 1][t], 0, element not in ("storm", "rage", "shadow"))
+		a.fill(lambda x, y: 0 if max(abs(x), abs(y)) < 3.6 - t * 1.6 else None)
+	return a
+
+
+for element in ("arcane", "fire", "soul", "wind", "steel", "holy", "storm", "frost", "shadow", "spirit", "rage", "stone"):
+	save("flash_" + element, [flash(element, t) for t in range(3)])
+	# Pecahan: kotak polos bertepi gelap, seperti serpihan blok
+	save("bit_" + element, [Art(element, 6).rows(*f.split("/")) for f in ("0011/0112/1123/2233", "011/112/223", "0111/1223", "01/12")])
+
+
 # --- Gelombang di tanah: cincin rebah yang melebar, tepinya bergerigi khas elemen ---
 TEETH = {"arcane": 12, "fire": 18, "soul": 9, "wind": 11, "holy": 8, "storm": 24, "frost": 6, "shadow": 7, "spirit": 10, "rage": 14, "stone": 16}
 def shock(element, t):

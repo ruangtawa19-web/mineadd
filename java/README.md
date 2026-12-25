@@ -8,6 +8,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Aria** ikut bertarung. Kalau tumbang, dia kembali setelah 30 detik.
 - **Gravewarden** (minibos): sebelas jurus yang terbuka per fase (4, 8, lalu 11), semuanya bertanda di lantai dan tidak pernah sama dua kali berturut-turut. Saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.
+- **Level pemain** (1 sampai 100, terpisah dari XP enchant): naik dari membunuh monster dan pertama kali menginjak lantai dungeon seratus lantai. Tiap level menambah damage 1% dan kecepatan 0,2%, dan tiap sepuluh level satu hati. Mob dari spawner, telur, dan perintah tidak bernilai; monster yang 15 level lebih lemah juga tidak; nilainya turun di tempat yang sama sesudah 25 kill; dan hanya damage milik pemain yang dihitung. `/level` menampilkan angkanya, `/level atur <n>` untuk mencoba (perlu izin perintah). Angkanya di `level/LevelRules.java`.
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
 
@@ -49,6 +50,22 @@ Aplikasi yang terpasang memperbarui dirinya dari GitHub Releases. Rilis dibuat o
 
 Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, atau rakit dari 1 Amethyst Shard di atas 2 Stick.
 
+## Logam
+
+Tungku biasa mengubah besi, emas, dan tembaga mentah menjadi logam kasar. Ingot didapat dari Tungku Lebur (5 bata, 1 tungku, 3 batu halus): 2 logam kasar + 1 arang = 1 ingot.
+
+| Logam | Tempat | Beliung minimal | Lebur jadi 1 ingot |
+|---|---|---|---|
+| Glasium | Puncak gunung bersalju, Y 80 sampai 220 | Besi | 2 mentah + ingot besi |
+| Solarit | Gurun dan badlands, Y -40 sampai 50 | Besi | 2 mentah + ingot emas |
+| Viridium | Gua rimbun | Besi | 2 mentah + 2 ingot tembaga |
+| Abisit | Deep Dark | Berlian | 3 mentah + berlian |
+| Infernit | Eroded Badlands, di bawah Y -5 | Berlian | 3 mentah + 2 blok magma |
+| Astralit | Pulau jamur, Y 5 sampai 60 | Berlian | 3 mentah + 8 pecahan ametis |
+| Mitril | Dinding dungeon (belum ditanam, baru ada di mode kreatif) | Berlian | 3 mentah + ingot arcane |
+
+Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat logam terakhir kira-kira satu urat kecil tiap beberapa chunk dan tidak digandakan Fortune. Bijih hanya muncul di chunk yang belum pernah didatangi.
+
 ## Pengembangan
 
 | Perintah | Fungsi |
@@ -61,8 +78,10 @@ Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, ata
 | `models/alat/dunia.sh` | Terbang keliling dunia biasa memakai semua contoh tab Skill dan Dunia, lalu menyusun fotonya di `/tmp`. `DUNIA=skill` (atau `bioma`, `struktur`, `ore`) untuk satu bagian saja |
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg`. `PINTU`, `PETA`, dan `POTRET` memotret gerbang, peta, dan bosnya dari dekat |
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
+| `models/alat/level.sh` | Memotret tampilan level di game asli dan mencoba spawner sungguhan, disusun di `/tmp/level.jpg` |
 | `models/alat/gua.sh` | Menuruni delapan lantai gua dan menyusun fotonya di `/tmp`. `GUA=13` hanya lantai 1 dan 3, `RAMAI=1` dengan HUD dan pendamping |
 | `models/alat/mob.sh` | Memotret semua monster gua di game asli: diam, serangan, aba-aba, dan jurusnya kena. `MOB=hydra` hanya enam monster khusus dungeon Hydra |
+| `models/alat/logam.sh` | Menghitung bijih langka per chunk di dunia biasa, lalu memotret bijih, Tungku Lebur, dan alatnya di `/tmp/logam-*.jpg` |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |
 
 Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request. Paket contoh untuk tes ada di `src/gametest/studio`; `tes-studio.zip` adalah hasil ekspor asli Studio.

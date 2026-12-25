@@ -12,14 +12,21 @@ import net.minecraft.sounds.SoundEvent;
 
 /** Suara buatan sendiri dari java/models/suara.py. */
 public final class ModSounds {
-	/** swing: pukulan tongkat, fall: benda jatuh dari langit, pull: sedotan, ready: skill siap lagi, key: satu huruf kombo. */
+	/** Jarak terdengar dalam blok, harus sama dengan REACH dan FAR di suara.py. Bawaan Minecraft 16, terlalu dekat untuk sihir jarak jauh. */
+	private static final float REACH = 32, FAR = 64;
+	/** swing: pukulan tongkat, cut: senjata kena badan, spike: duri tumbuh, fall: benda jatuh dari langit, pull: sedotan, charge dan full: mengisi tombak, ready: skill siap lagi, key: satu huruf kombo, end_*: penutup rantai pukulan. */
 	public static final SoundEvent CAST = add("cast"), SWING = add("swing"), SLASH = add("slash"), FALL = add("fall"), BOOM = add("boom"),
-			WARD = add("ward"), MEND = add("mend"), PULL = add("pull"), DODGE = add("dodge"), READY = add("ready"), KEY = add("key"), DENIED = add("denied");
-	private static final Map<Element, SoundEvent> HITS = new EnumMap<>(Element.class);
+			LANCE = add("lance"), CUT = add("cut"), SPIKE = add("spike"), DRAIN = add("drain"), CHARGE = add("charge"), FULL = add("full"), BLINK = add("blink"),
+			WARD = add("ward"), MEND = add("mend"), PULL = add("pull"), DODGE = add("dodge"), READY = add("ready"), KEY = add("key"), DENIED = add("denied"),
+			END_BLAST = add("end_blast"), END_THRUST = add("end_thrust"), END_SWEEP = add("end_sweep");
+	private static final Map<Element, SoundEvent> HITS = new EnumMap<>(Element.class), BLASTS = new EnumMap<>(Element.class), CASTS = new EnumMap<>(Element.class);
 
 	static {
 		for (Element element : Element.values()) {
-			HITS.put(element, add("hit_" + element.name().toLowerCase(Locale.ROOT)));
+			String name = element.name().toLowerCase(Locale.ROOT);
+			HITS.put(element, add("hit_" + name));
+			BLASTS.put(element, add("blast_" + name));
+			CASTS.put(element, add("cast_" + name));
 		}
 	}
 
@@ -27,12 +34,23 @@ public final class ModSounds {
 
 	private static SoundEvent add(String name) {
 		ResourceLocation id = Mineadd.id(name);
-		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
+		boolean far = name.startsWith("blast_") || name.equals("boom") || name.equals("fall") || name.equals("lance");
+		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createFixedRangeEvent(id, far ? FAR : REACH));
 	}
 
 	/** Suara kena, berbeda tiap elemen. */
 	public static SoundEvent hit(Element element) {
 		return HITS.get(element);
+	}
+
+	/** Ledakan besar elemen itu. */
+	public static SoundEvent blast(Element element) {
+		return BLASTS.get(element);
+	}
+
+	/** Saat sihir elemen itu lepas dari tangan. */
+	public static SoundEvent cast(Element element) {
+		return CASTS.get(element);
 	}
 
 	/** Memanggilnya cukup untuk mendaftarkan semuanya. */

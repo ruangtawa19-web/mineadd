@@ -1,0 +1,15 @@
+{
+	"type": "mineadd:smelter",
+	"metal": {
+		"item": "mineadd:raw_abyssite"
+	},
+	"metal_count": 3,
+	"mix": {
+		"item": "minecraft:diamond"
+	},
+	"mix_count": 1,
+	"result": {
+		"id": "mineadd:abyssite_ingot"
+	},
+	"time": 600
+}

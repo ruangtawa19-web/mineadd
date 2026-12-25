@@ -24,6 +24,14 @@ Semua di `magic/craft/`. Elemen, efek, atau penguat baru: tambah di AKHIR enum (
 Bentuk baru: satu baris di `Shape` (angka dan nama gerakan dari `client/anim/Moves`) dan satu metode di `CraftCast`. Nama yang sudah dirilis tersimpan di dunia pemain, jangan dihapus atau diganti.
 Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. Foto: `alat/racik.sh`.
 
+## Suara dan partikel
+Semua SFX dibuat `python3 models/suara.py [nama ...]` (butuh numpy dan ffmpeg). Bahannya sintesis sendiri ditambah potongan rekaman CC0 di `suara-bahan/`; asal tiap berkas dicatat di `suara-bahan/SUMBER.md`, dan hanya CC0 yang boleh masuk.
+Suara baru: satu resep di `SOUNDS`, satu event di `ModSounds`, dan `mineadd.sound.<nama>` di dua berkas lang. `SoundTests` menolak yang belum lengkap. `REACH` dan `FAR` di skrip harus sama dengan `ModSounds`.
+Resep yang terasa renyah: jentik tajam (naik di bawah 3 ms), retakan khas bahannya, pukulan rendah pendek, serpihan, lalu gema tipis. Volume di atas 1 di Minecraft hanya menambah jarak, bukan keras.
+Ganti atau tambah elemen: `Element.hit/flash/bit` di `ModParticles`, gambarnya di `partikel.py`, suaranya `hit_`, `blast_`, dan `cast_`.
+Musik ada di `sounds/music/` dan entri `music.*`; `suara.py` tidak menyentuhnya.
+Merekam suara game: tulis berkas alsoft berisi `drivers=wave` di `[general]` dan `[wave] file=...`, lalu jalankan alat foto dengan `ALSOFT_CONF` ke berkas itu.
+
 ## Pelajaran
 - Tekstur batu yang diulang di dinding besar: pakai beberapa variasi (`rocks` di `blok.py`) dan hindari baris gelap mendatar, hasilnya mirip papan kayu. Cek dengan `alat/gua.sh`.
 - Satu bentuk dominan per tokoh (perisai, pedang panjang, topi). Zirah: tengah terang, tepi gelap. Senjata sekitar 1,5 kali badan.

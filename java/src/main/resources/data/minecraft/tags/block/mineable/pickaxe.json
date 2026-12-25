@@ -81,6 +81,16 @@
 		"mineadd:frost_spike",
 		"mineadd:storm_spike",
 		"mineadd:abyss_spike",
-		"mineadd:waystone"
+		"mineadd:waystone",
+		"mineadd:glacium_ore",
+		"mineadd:solarite_ore",
+		"mineadd:deepslate_solarite_ore",
+		"mineadd:viridium_ore",
+		"mineadd:deepslate_viridium_ore",
+		"mineadd:abyssite_ore",
+		"mineadd:infernite_ore",
+		"mineadd:astralite_ore",
+		"mineadd:mythril_ore",
+		"mineadd:smelter"
 	]
 }
