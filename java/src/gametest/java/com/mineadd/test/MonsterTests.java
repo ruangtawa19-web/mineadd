@@ -2,9 +2,11 @@ package com.mineadd.test;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mineadd.combat.Flaw;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.HydraMobs;
 import com.mineadd.entity.monster.UmbraMobs;
+import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModMonsters;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
@@ -17,6 +19,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -312,5 +315,52 @@ public class MonsterTests implements FabricGameTest {
 			helper.assertFalse(rabbit.isActing(), "serudukannya harus berhenti di dinding");
 			helper.succeed();
 		});
+	}
+
+	/** Tiap monster dan bos harus punya kelemahan elemen dan keadaan yang membuka critical. */
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void everyMonsterHasAWeakness(GameTestHelper helper) {
+		List<String> bare = new ArrayList<>();
+		ModMonsters.ALL.forEach((name, type) -> {
+			if (Flaw.of(type) == null) {
+				bare.add(name + " tanpa critical");
+			}
+		});
+		List<EntityType<?>> all = new ArrayList<>(ModMonsters.ALL.values());
+		all.addAll(ModMonsters.BOSSES.values());
+		all.add(ModEntities.GRAVEWARDEN);
+		for (EntityType<?> type : all) {
+			boolean weak = type == ModMonsters.HYDRA_HEAD || type == ModMonsters.HYDRA // disimpan, dan Hydra yang dipukul lewat HydraPart
+					|| type.builtInRegistryHolder().tags().anyMatch(tag -> tag.location().getPath().startsWith("lemah/"));
+			if (!weak) {
+				bare.add(type.toShortString() + " tanpa kelemahan elemen");
+			}
+		}
+		helper.assertTrue(bare.isEmpty(), bare.toString());
+		helper.succeed();
+	}
+
+	/** Pukulan yang sama: dari depan biasa, dari belakang satu setengah kali. */
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void backstabIsCritical(GameTestHelper helper) {
+		arena(helper);
+		CaveMob ant = mob(helper, "killer_ant", new Vec3(3.5, 1, 3.5));
+		ant.setNoAi(true);
+		ant.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
+		ant.getAttribute(Attributes.ARMOR).setBaseValue(0);
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		float[] lost = new float[2];
+		for (int i = 0; i < 2; i++) {
+			Vec3 at = helper.absoluteVec(new Vec3(3.5, 1, i == 0 ? 5.5 : 1.5));
+			player.moveTo(at.x, at.y, at.z);
+			ant.setYBodyRot(0); // menghadap z positif
+			ant.setHealth(400);
+			ant.invulnerableTime = 0;
+			ant.hurt(player.damageSources().playerAttack(player), 10);
+			lost[i] = 400 - ant.getHealth();
+		}
+		player.discard();
+		helper.assertTrue(Math.abs(lost[0] - 10) < 0.01 && Math.abs(lost[1] - 15) < 0.01, "depan " + lost[0] + ", belakang " + lost[1]);
+		helper.succeed();
 	}
 }

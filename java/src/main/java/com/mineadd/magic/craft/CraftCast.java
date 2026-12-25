@@ -1,5 +1,6 @@
 package com.mineadd.magic.craft;
 
+import com.mineadd.combat.Crits;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.GravewardenEntity;
@@ -163,10 +164,10 @@ final class CraftCast {
 	// Kena
 
 	private void hit(LivingEntity e, float part, Vec3 from) {
-		float damage = formula.damage() * strength * part * weapon * Affinity.of(element, player, e);
+		float affinity = Affinity.of(element, player, e), damage = formula.damage() * strength * part * weapon * affinity;
 		float before = e.getHealth() + e.getAbsorptionAmount();
 		e.invulnerableTime = 0; // racikan bisa kena berkali-kali dengan cepat, semuanya harus terhitung
-		e.hurt(formula.shape().spell ? level.damageSources().indirectMagic(player, player) : level.damageSources().playerAttack(player), damage);
+		Crits.withElement(element, affinity >= Affinity.STRONG, () -> e.hurt(formula.shape().spell ? level.damageSources().indirectMagic(player, player) : level.damageSources().playerAttack(player), damage));
 		Fx.hit(level, e.getBoundingBox().getCenter(), element, Mth.clamp(0.7 + damage * 0.04, 0.8, 1.9));
 		if (formula.extras().contains(Extra.LEECH) && leeched[0] < Extra.LEECH_MOST) {
 			// Dari nyawa yang benar-benar hilang, supaya memukul musuh kebal tidak menyembuhkan

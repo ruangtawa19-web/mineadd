@@ -84,6 +84,37 @@ public class HydraTour implements ClientModInitializer {
 			gate(mc);
 			return;
 		}
+		if (System.getenv("KRITIS") != null) {
+			// Pukulan yang sama ke empat monster: biasa dari depan, dari belakang, kepala, dan saat kedinginan
+			String[] names = {"grave_knight", "grave_knight", "lost_miner", "slag_zombie"};
+			add(1, () -> mc.player.connection.sendCommand("jurang 1"));
+			add(200, () -> mc.options.hideGui = false);
+			for (int i = 0; i < names.length; i++) {
+				int n = i;
+				CaveMob[] mob = {null};
+				add(5, () -> server(mc, p -> {
+					p.setYRot(-90);
+					mob[0] = ModMonsters.ALL.get(names[n]).create(p.serverLevel());
+					mob[0].setNoAi(true);
+					mob[0].moveTo(p.getX() + 3.2, p.getY(), p.getZ(), n == 1 ? -90 : 90, 0);
+					mob[0].setYBodyRot(mob[0].getYRot());
+					mob[0].setYHeadRot(mob[0].getYRot());
+					if (n == 3) {
+						mob[0].addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 0));
+					}
+					p.serverLevel().addFreshEntity(mob[0]);
+					p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), -90, n == 2 ? 2 : 12);
+				}));
+				add(20, () -> server(mc, p -> mob[0].hurt(p.damageSources().playerAttack(p), 9)));
+				add(7, () -> shot(mc, "bos-000-kritis-%d".formatted(n)));
+				add(20, () -> server(mc, p -> mob[0].discard()));
+			}
+			add(0, () -> {
+				Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+				mc.stop();
+			});
+			return;
+		}
 		if (System.getenv("POTRET") != null) {
 			for (String floor : System.getenv("POTRET").split(" ")) {
 				portrait(mc, Integer.parseInt(floor) - 1);

@@ -224,6 +224,10 @@ public class Hydra extends HydraBoss {
 		return attacker instanceof CaveMob || attacker instanceof HydraPart;
 	}
 
+	boolean isToppled() {
+		return skill() == topple;
+	}
+
 	boolean canWound(HydraPart part) {
 		if (guarded() || isDeadOrDying()) {
 			return false;

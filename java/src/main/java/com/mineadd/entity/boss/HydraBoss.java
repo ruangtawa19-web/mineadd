@@ -241,6 +241,11 @@ public abstract class HydraBoss extends CaveMob {
 	/** Yang khas dari bos ini saat masuk fase dua. */
 	protected void enrage(ServerLevel server) {}
 
+	/** Sedang lengah: pukulan sekarang lebih sakit dari biasanya. */
+	public boolean isOpen() {
+		return !guarded() && weakness() > 1;
+	}
+
 	/** Damage yang masuk dikali angka ini, misalnya saat titik lemahnya terbuka. */
 	protected float weakness() {
 		return skill() == stagger ? 2 : 1;

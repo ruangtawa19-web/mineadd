@@ -281,6 +281,8 @@ public final class Balance {
 	/** Monster hidup paling banyak di seluruh dungeon, dan jarak dari semua pemain sampai ia kembali menjadi batu. */
 	public static final int HYDRA_ALIVE = 60, HYDRA_FORGET = 72;
 
+	/** Pukulan pemain saat kelemahan musuh terbuka dikali ini. Bos dungeon punya angkanya sendiri di tiap jendela lengahnya. */
+	public static final float CRIT = 1.5f;
 	/** Bos kecil Hydra: jeda antar jurus di fase satu dalam tick, sisa nyawa saat fase dua mulai, tambahan nyawa untuk tiap pemain sesudah yang pertama. */
 	public static final int HYDRA_BOSS_REST = 46;
 	public static final float HYDRA_BOSS_RAGE = 0.5f;
