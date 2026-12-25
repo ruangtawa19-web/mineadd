@@ -9,9 +9,10 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Gravewarden** (minibos): sebelas jurus yang terbuka per fase (4, 8, lalu 11), semuanya bertanda di lantai dan tidak pernah sama dua kali berturut-turut. Saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.
 - **Level pemain** (1 sampai 100, terpisah dari XP enchant): naik dari membunuh monster dan pertama kali menginjak lantai dungeon seratus lantai. Tiap level menambah damage 1% dan kecepatan 0,2%, dan tiap sepuluh level satu hati. Mob dari spawner, telur, dan perintah tidak bernilai; monster yang 15 level lebih lemah juga tidak; nilainya turun di tempat yang sama sesudah 25 kill; dan hanya damage milik pemain yang dihitung. `/level` menampilkan angkanya, `/level atur <n>` untuk mencoba (perlu izin perintah). Angkanya di `level/LevelRules.java`.
+- **Nether dan End ditutup.** Portal tidak bisa dinyalakan, portal lama mati, mata ender tidak terpasang di bingkainya, dan `/tp` ke sana ditolak. Pemain yang tersimpan di sana dipulangkan ke kasur atau titik awal world, bersama tunggangannya. Isi kedua dimensi tidak dihapus: `/gamerule mineaddNetherEnd true` membukanya lagi, `false` menutupnya dan memulangkan semua orang. Bahannya pindah ke monster dan peti dungeon (`realm/Substitutes.java`) dan ke resep pengganti (`models/pengganti.py`).
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
-- **Nether dan End ditutup.** Portal tidak bisa dinyalakan, portal lama mati, mata ender tidak terpasang di bingkainya, dan `/tp` ke sana ditolak. Pemain yang tersimpan di sana dipulangkan ke kasur atau titik awal world, bersama tunggangannya. Isi kedua dimensi tidak dihapus: `/gamerule mineaddNetherEnd true` membukanya lagi, `false` menutupnya dan memulangkan semua orang. Bahannya pindah ke monster dan peti dungeon (`realm/Substitutes.java`) dan ke resep pengganti (`models/pengganti.py`).
+Musik latar karangan sendiri: 39 lagu di `models/lagu.py`, `lagu_permukaan.py`, dan `lagu_dungeon.py`, dimainkan `models/musik.py` dengan MuseScore General SoundFont (MIT). Tempat dan jedanya diatur di `client/sound/Backsound.java`.
 
 ## Paket dari Mineadd Studio
 
@@ -77,6 +78,7 @@ Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat loga
 | `./gradlew runGametest` | Tes logika di server |
 | `./gradlew prodAutopilot -Ptur -PmodLain=<folder>` | Memotret tempat yang sama dengan tiap shader di `build/autopilot/shaderpacks` (folder berisi Iris dan Sodium) |
 | `models/alat/dunia.sh` | Terbang keliling dunia biasa memakai semua contoh tab Skill dan Dunia, lalu menyusun fotonya di `/tmp`. `DUNIA=skill` (atau `bioma`, `struktur`, `ore`) untuk satu bagian saja |
+| `models/alat/musik.sh` | Mendatangi semua tempat yang punya musik, memeriksa lagunya, dan merekam suara gamenya ke `/tmp/musik.wav` |
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg`. `PINTU`, `PETA`, dan `POTRET` memotret gerbang, peta, dan bosnya dari dekat |
 | `models/pengganti.py` | Menulis resep pengganti balok Nether dan End, dan menyembunyikan pencapaian yang tidak bisa diraih lagi |
 | `models/alat/naik.sh` | World dari rilis lama dibuka dengan kode sekarang. `NAIK_DI=the_nether` atau `the_end`: pemainnya disimpan di sana dan harus dipulangkan |

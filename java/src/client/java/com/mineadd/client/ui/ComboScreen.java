@@ -1,6 +1,7 @@
 package com.mineadd.client.ui;
 
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.sound.Backsound;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -55,12 +56,14 @@ public final class ComboScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int y = top() + ROWS * ROW + 6, each = WIDTH / 4;
+		int y = top() + ROWS * ROW + 6, each = WIDTH / 5;
 		button(0, each, y, Component.translatable("mineadd.combo.reset"), Combo::reset);
 		button(1, each, y, Component.translatable("mineadd.combo.numbers", state(DamageNumbers.enabled)), () -> DamageNumbers.enabled ^= true);
 		button(2, each, y, Component.translatable("mineadd.combo.quick", state(Combo.quick)), () -> Combo.quick ^= true)
 				.setTooltip(Tooltip.create(Component.translatable("mineadd.combo.quick.desc", VitalsHud.HOLD.getTranslatedKeyMessage())));
-		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left() + 3 * each, y, each - 4, 20).build());
+		button(3, each, y, Component.translatable("mineadd.combo.music", state(Backsound.enabled)), () -> Backsound.enabled ^= true)
+				.setTooltip(Tooltip.create(Component.translatable("mineadd.combo.music.desc")));
+		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left() + 4 * each, y, each - 4, 20).build());
 	}
 
 	private Button button(int i, int each, int y, Component text, Runnable press) {

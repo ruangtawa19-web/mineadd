@@ -32,7 +32,7 @@ public final class HydraFloors {
 	}
 
 	/** -1 = di luar semua lantai. */
-	static int floorAt(int x) {
+	public static int floorAt(int x) {
 		int floor = Math.floorDiv(x + SPREAD / 2, SPREAD);
 		return floor < 0 || floor >= COUNT ? -1 : floor;
 	}
@@ -42,7 +42,7 @@ public final class HydraFloors {
 	}
 
 	/** Lantai kelima tiap zona: tidak ada monster. */
-	static boolean isSafe(int floor) {
+	public static boolean isSafe(int floor) {
 		return floor % 10 == 4;
 	}
 
