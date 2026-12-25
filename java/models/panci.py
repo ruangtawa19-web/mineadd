@@ -81,7 +81,7 @@ def build():
 	model("cooking_pot_ladle", {"w": "pot_wood"}, [part([7.5, 5, 9], [8.5, 15, 10], "w", rot=(-22.5, "x", [8, 8, 9.5])), part([7, 4, 8.5], [9, 6, 10.5], "w", rot=(-22.5, "x", [8, 8, 9.5]))])
 	write(ASSETS / "blockstates/cooking_pot.json", {"multipart": [{"apply": {"model": tex("cooking_pot")}}, {"when": {"hanging": "true"}, "apply": {"model": tex("cooking_pot_stand")}},
 		*({"when": {"soup": s}, "apply": {"model": tex(f"cooking_pot_{s}")}} for s in ("raw", "boiling", "done"))]})
-	write(ASSETS / "models/item/cooking_pot.json", {"parent": tex("cooking_pot")})
+	write(ASSETS / "models/item/cooking_pot.json", {"parent": tex("cooking_pot"), "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, 2.4, 0], "scale": [0.92] * 3}}})
 	write(DATA / "mineadd/loot_table/blocks/cooking_pot.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "mineadd:cooking_pot"}],
 		"conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 

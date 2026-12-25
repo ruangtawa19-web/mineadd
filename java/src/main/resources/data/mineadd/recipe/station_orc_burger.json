@@ -1,0 +1,29 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "mineadd:orc_meat"
+			},
+			{
+				"item": "mineadd:orc_steak"
+			}
+		],
+		{
+			"item": "minecraft:bread"
+		},
+		{
+			"item": "minecraft:dried_kelp"
+		}
+	],
+	"tools": [
+		"knife",
+		"wok"
+	],
+	"result": {
+		"id": "mineadd:orc_burger",
+		"count": 1
+	},
+	"heat": 5,
+	"time": 220
+}

@@ -1,0 +1,29 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "mineadd:orc_meat"
+			},
+			{
+				"item": "mineadd:orc_steak"
+			}
+		],
+		{
+			"item": "minecraft:wheat"
+		},
+		{
+			"item": "minecraft:egg"
+		}
+	],
+	"tools": [
+		"board",
+		"wok"
+	],
+	"result": {
+		"id": "mineadd:orc_katsu",
+		"count": 1
+	},
+	"heat": 6,
+	"time": 220
+}

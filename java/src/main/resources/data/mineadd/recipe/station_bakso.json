@@ -1,0 +1,35 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "minecraft:beef"
+			},
+			{
+				"item": "minecraft:cooked_beef"
+			}
+		],
+		{
+			"item": "minecraft:wheat"
+		},
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "mineadd:salt"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"pot",
+		"mortar"
+	],
+	"result": {
+		"id": "mineadd:bakso",
+		"count": 1
+	},
+	"heat": 5,
+	"time": 260
+}
