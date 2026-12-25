@@ -60,7 +60,7 @@ public final class VitalsHud {
 
 	private static float mana = Vitals.MAX, energy = Vitals.MAX;
 	private static float shownMana = Vitals.MAX, shownEnergy = Vitals.MAX;
-	private static int attacking, evading;
+	private static int attacking, evading, meal;
 	private static int manaFlash, energyFlash;
 
 	private VitalsHud() {}
@@ -68,6 +68,7 @@ public final class VitalsHud {
 	public static List<KeyMapping> keys() {
 		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN));
 		all.addAll(QUICK);
+		all.addAll(QuickHud.keys());
 		all.addAll(KEYS.values());
 		all.addAll(CraftHud.KEYS);
 		return all;
@@ -78,11 +79,12 @@ public final class VitalsHud {
 		energy = payload.energy();
 		attacking = payload.attacking();
 		evading = payload.evading();
+		meal = payload.meal();
 	}
 
 	public static void clear() {
 		mana = energy = shownMana = shownEnergy = Vitals.MAX;
-		manaFlash = energyFlash = attacking = evading = 0;
+		manaFlash = energyFlash = attacking = evading = meal = 0;
 	}
 
 	public static boolean ready(Skill skill) {
@@ -102,6 +104,7 @@ public final class VitalsHud {
 		energyFlash = Math.max(0, energyFlash - 1);
 		attacking = Math.max(0, attacking - 1);
 		evading = Math.max(0, evading - 1);
+		meal = Math.max(0, meal - 1);
 		KEYS.forEach((skill, key) -> {
 			while (key.consumeClick()) {
 				if (visible(mc.player)) {
@@ -117,6 +120,7 @@ public final class VitalsHud {
 				}
 			}
 		}
+		QuickHud.tick(mc);
 		CraftHud.tick(mc);
 		Combo.tick(mc);
 		while (ComboScreen.OPEN.consumeClick()) {
@@ -137,6 +141,15 @@ public final class VitalsHud {
 		if (ClientPlayNetworking.canSend(SkillPayload.TYPE)) {
 			ClientPlayNetworking.send(new SkillPayload(skill, (float) to.x, (float) to.z));
 		}
+	}
+
+	static float mana() {
+		return mana;
+	}
+
+	/** Sisa tick jeda makan cepat. */
+	static int meal() {
+		return meal;
 	}
 
 	/** Gerakan serangan sebelumnya belum selesai. */
@@ -239,11 +252,16 @@ public final class VitalsHud {
 			action.slot(g, mc, x, y, usable);
 			label(g, mc.font, quickName(i), x + 11, y - 9, usable);
 		}
+		QuickHud.render(g, mc, x + SLOT_SIZE + 1, y);
 	}
 
-	/** Nama tombol cepat, paling banyak tiga huruf. */
 	static String quickName(int i) {
-		String key = QUICK.get(i).isUnbound() ? "-" : QUICK.get(i).getTranslatedKeyMessage().getString();
+		return shortName(QUICK.get(i));
+	}
+
+	/** Nama tombol, paling banyak tiga huruf. */
+	static String shortName(KeyMapping mapping) {
+		String key = mapping.isUnbound() ? "-" : mapping.getTranslatedKeyMessage().getString();
 		return key.length() > 3 ? key.substring(0, 3) : key;
 	}
 
@@ -261,7 +279,7 @@ public final class VitalsHud {
 		}
 	}
 
-	private static void label(GuiGraphics g, Font font, String key, int center, int y, boolean usable) {
+	static void label(GuiGraphics g, Font font, String key, int center, int y, boolean usable) {
 		g.drawCenteredString(font, Component.literal(key), center, y, usable ? 0xFFF7DC84 : 0xFF9AA2B8);
 	}
 }

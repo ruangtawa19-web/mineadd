@@ -64,6 +64,9 @@ public final class Balance {
 	/** Bagian damage yang tersisa kalau energinya habis; efek khas senjatanya juga tidak keluar. */
 	public static final float TIRED_DAMAGE = 0.5f;
 
+	/** Jeda tombol makan cepat, karena makannya langsung selesai. Makan biasa sambil dipegang tidak ikut kena. Angkanya masih tebakan. */
+	public static final int MEAL_REST = 100;
+
 	// Rantai Bintang
 	public static final int CHAIN_MANA = 20;
 	/** Damage tiap lompatan, jadi panjangnya juga jumlah sasaran terbanyak. */
