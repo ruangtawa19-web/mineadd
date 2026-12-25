@@ -3,6 +3,7 @@ package com.mineadd.client.mixin;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.DungeonMap;
 import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import net.minecraft.client.CameraType;
@@ -44,7 +45,7 @@ abstract class GuiMixin {
 	@Inject(method = "renderEffects", at = @At("HEAD"))
 	private void mineadd$lowerEffects(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
 		graphics.pose().pushPose();
-		graphics.pose().translate(0, DungeonHud.objectiveBottom(), 0);
+		graphics.pose().translate(-DungeonMap.rightSide(), DungeonHud.objectiveBottom(), 0);
 	}
 
 	@Inject(method = "renderEffects", at = @At("RETURN"))
