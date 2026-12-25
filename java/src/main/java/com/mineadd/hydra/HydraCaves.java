@@ -137,13 +137,25 @@ final class HydraCaves extends HydraShape {
 			}
 		}
 		if (HydraFloors.isGuarded(floor)) {
-			// Arena bos: ruangan paling lega di lantai ini, selalu kering
+			// Arena bos: ruangan paling lega di lantai ini. Tengahnya selalu kering
 			Room r = rooms[to];
 			arena = (double) size / cells * 0.42;
-			rooms[to] = new Room(r.x, r.y, r.z, arena, 16 + arena * 0.8, r.lobes, 0);
+			rooms[to] = new Room(r.x, r.y, r.z, arena, (16 + arena * 0.8) * HydraDen.height(zone), r.lobes, HydraDen.hasMoat(zone) ? 0.5 : 0);
 		}
 		last = to;
 		exit = BlockPos.containing(rooms[to].x, rooms[to].y, rooms[to].z);
+		if (arena > 0) {
+			Room home = rooms[to];
+			// Arahnya diambil di tepi arena, karena lorongnya berkelok sesudah itu
+			den = new HydraDen(this, zone, tunnels.stream().filter(t -> t.a == last || t.b == last).mapToDouble(t -> {
+				int n = t.x.length, i = 0;
+				while (i < n - 1 && Math.hypot(t.x[t.a == last ? i : n - 1 - i] - home.x, t.z[t.a == last ? i : n - 1 - i] - home.z) < arena) {
+					i++;
+				}
+				i = t.a == last ? i : n - 1 - i;
+				return Math.atan2(t.z[i] - home.z, t.x[i] - home.x);
+			}).toArray());
+		}
 		for (int at = to; at != from; ) {
 			Tunnel t = tunnels.get(before[at]);
 			route.addFirst(t);
@@ -320,16 +332,21 @@ final class HydraCaves extends HydraShape {
 		}
 		sum += nearest;
 		level += nearest == 0 ? 0 : nearest * nearestY;
-		c.clear = path > 1.35 && Math.hypot(x - start.getX(), z - start.getZ()) > 12 && Math.hypot(x - exit.getX(), z - exit.getZ()) > Math.max(12, arena * 0.75);
+		c.clear = path > 1.35 && Math.hypot(x - start.getX(), z - start.getZ()) > 12 && Math.hypot(x - exit.getX(), z - exit.getZ()) > Math.max(12, arena * 0.67);
 		if (sum <= 0) {
+			if (den != null) {
+				den.carve(c, x, z);
+			}
 			return c;
 		}
 		level /= sum;
 		// Cekungan hanya di tempat yang tepinya setinggi ruangan. Lorong yang menurun di dekatnya akan membuat cairannya bocor
 		boolean basin = in != null && in.pool > 0 && room < 1 && nearestY > in.y - 1;
 		double shore = zone.poolShare == 1 ? 1 : 1.3;
-		if (basin && room < 0.9 && path > shore) {
-			dip = Math.min(1, (path - shore) * 3) * Math.min(1, (0.9 - room) * 4) * (noise(x, 9, z, 11) * 9 - (zone.poolShare == 1 ? 0.5 : 2));
+		if (basin && room < (arena > 0 && in == rooms[last] ? 0.99 : 0.9) && path > shore) {
+			boolean moat = arena > 0 && in == rooms[last];
+			dip = Math.min(1, (path - shore) * 3) * Math.min(1, moat ? (0.99 - room) * 12 : (0.9 - room) * 4) * (moat ? Math.min(1, (Math.hypot(x + 0.5 - in.x, z + 0.5 - in.z) / arena - 0.65) * 9) * (3 + noise(x, 9, z, 11) * 3)
+					: noise(x, 9, z, 11) * 9 - (zone.poolShare == 1 ? 0.5 : 2));
 			dip = Math.min(dip, nearestY - in.y + 1);
 		}
 		int ground = Mth.floor(level + noise(x, 20, z, 8) * 1.9 * Math.min(1, path));
@@ -352,6 +369,9 @@ final class HydraCaves extends HydraShape {
 		c.floor = c.isOpen(ground) ? ground : -1;
 		if (dip >= 1 && c.floor >= 0 && c.floor < in.y) {
 			c.pool = (int) in.y - 1;
+		}
+		if (den != null) {
+			den.carve(c, x, z);
 		}
 		dig(c, x, z);
 		return c;

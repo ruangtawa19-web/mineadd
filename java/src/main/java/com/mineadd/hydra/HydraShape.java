@@ -56,6 +56,8 @@ abstract class HydraShape {
 	BlockPos start, exit;
 	/** Jari-jari arena bos di sekitar lubang turun, 0 = tidak ada bos. */
 	double arena;
+	/** Isi arena bosnya, null = tidak ada bos. */
+	HydraDen den;
 
 	HydraShape(long seed, int floor) {
 		this.seed = seed * 31 + floor;

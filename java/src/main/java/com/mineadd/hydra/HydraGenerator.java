@@ -167,6 +167,9 @@ public final class HydraGenerator extends ChunkGenerator {
 				grow(BIG_CELL, BIG_REACH, this::giantPillar);
 				claws();
 			}
+			if (shape.den != null) {
+				shape.den.paint(x0, z0, this::column, (x, y, z, block) -> set(x, y, z, block.defaultBlockState()));
+			}
 			for (int x = x0; x < x0 + 16; x++) {
 				for (int z = z0; z < z0 + 16; z++) {
 					decorate(x, z);
@@ -205,6 +208,8 @@ public final class HydraGenerator extends ChunkGenerator {
 					boolean vein = lair && c.isOpen(y + 1) && Math.abs(shape.noise(x, 50, z, 24) - 0.5) < 0.012 && patch > 0.3;
 					boolean lit = vein || roll < (patch > 0.55 ? 0.1 : 0.012);
 					state = (c.isOpen(y + 1) && !c.hole && !vein ? patch > 0.68 && !safe ? variant : floor : lit ? glow : patch > 0.5 ? variant : rock).defaultBlockState();
+					Block home = shape.den == null || c.hole ? null : shape.den.surface(x, y, z, y == c.floor - 1);
+					state = home == null ? state : home.defaultBlockState();
 				} else {
 					state = rock.defaultBlockState();
 				}
@@ -245,7 +250,7 @@ public final class HydraGenerator extends ChunkGenerator {
 				return;
 			}
 			// Di atas jalan dan kolam hanya boleh menggantung
-			boolean ground = c.clear && c.pool < 0;
+			boolean ground = c.clear && c.pool < 0 && (shape.den == null || !shape.den.isInside(x, z));
 			if (safe && !ground) {
 				return;
 			}
@@ -377,9 +382,10 @@ public final class HydraGenerator extends ChunkGenerator {
 			if (safe || top - y < 5 || get(x, top, z) != AIR || get(x, top + 1, z) == AIR) {
 				return;
 			}
+			Block strand = shape.den == null ? null : shape.den.hanging(x, z);
 			if (plants && hang < 0.15) {
 				for (int i = 0; i < 1 + (int) (hang * 1000) % 6 && top - i > y + 3; i++) {
-					set(x, top - i, z, ModBlocks.HANGING_MOSS.defaultBlockState());
+					set(x, top - i, z, (strand == null ? ModBlocks.HANGING_MOSS : strand).defaultBlockState());
 				}
 			} else if (hang < 0.05) {
 				set(x, top, z, spike.defaultBlockState().setValue(SpikeBlock.HANGING, true));

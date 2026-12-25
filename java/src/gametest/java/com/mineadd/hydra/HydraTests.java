@@ -760,6 +760,21 @@ public class HydraTests implements FabricGameTest {
 			return check(shape, Math.floorDiv(mid.getX(), 16) - 2, Math.floorDiv(mid.getZ(), 16) - 2);
 		}).filter(s -> s != null).toList();
 		helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
+		// Parit di arena bos tidak boleh bocor, dan tiap sarang benar-benar ada isinya
+		bad = IntStream.range(0, 40).parallel().mapToObj(i -> {
+			HydraShape shape = HydraShape.of(i / 10 * 31 + 7, Math.min(i % 10 * 10 + 9, HydraFloors.LAIR - 1));
+			int[] ends = {-3, 0, 3};
+			for (int ox : ends) {
+				for (int oz : ends) {
+					String leak = check(shape, Math.floorDiv(shape.exit.getX(), 16) + ox - 2, Math.floorDiv(shape.exit.getZ(), 16) + oz - 2);
+					if (leak != null) {
+						return leak;
+					}
+				}
+			}
+			return shape.den.size() < 60 ? "sarang lantai " + (shape.floor + 1) + " kosong" : null;
+		}).filter(s -> s != null).toList();
+		helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
 		Mineadd.LOG.info("[hydra] {} potongan dalam {} ms", (40 + pools.length * 8) * 25, (System.nanoTime() - started) / 1_000_000);
 		helper.succeed();
 	}
