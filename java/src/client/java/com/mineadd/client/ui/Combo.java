@@ -107,7 +107,7 @@ public final class Combo {
 		fresh &= ~walking; // tombol yang ditahan berulang sendiri dari sistem operasi, bukan tekanan baru
 		walking &= down;
 		if ((fresh & ~chord) != 0) {
-			mc.player.playSound(ModSounds.KEY, 0.5f, 0.9f + Integer.bitCount(chord) * 0.15f);
+			mc.player.playSound(ModSounds.KEY, 0.7f, 0.9f + Integer.bitCount(chord) * 0.15f);
 		}
 		chord |= fresh;
 		idle = (chord & down) == 0 ? idle + 1 : 0;
@@ -158,7 +158,7 @@ public final class Combo {
 	private static void fire(Minecraft mc) {
 		Action action = match(chord);
 		if (action == null) {
-			mc.player.playSound(ModSounds.DENIED, 0.5f, 1);
+			mc.player.playSound(ModSounds.DENIED, 0.7f, 1);
 		} else {
 			action.press(mc.player);
 		}

@@ -266,7 +266,7 @@ public final class CraftScreen extends Screen {
 
 		private void choose(int button) {
 			press.accept(button);
-			minecraft.player.playSound(ModSounds.KEY, 0.4f, 1.1f);
+			minecraft.player.playSound(ModSounds.KEY, 0.6f, 1.1f);
 		}
 
 		@Override

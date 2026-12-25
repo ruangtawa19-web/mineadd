@@ -12,27 +12,26 @@ import net.minecraft.world.phys.Vec3;
 
 /** Rupa tiap elemen untuk racikan. Yang punya gambar sendiri dari ultimate memakainya; yang tidak memakai bentuk balok berwarna milik Studio. */
 public enum ElementFx {
-	ARCANE(0xA86BF0, ModParticles.ARCANE, ModParticles.RUNE, ArcaneFxEntity.Kind.CIRCLE, ArcaneFxEntity.Kind.BLAST, null),
-	FIRE(0xFF8A2A, ModParticles.EMBER, ModParticles.CINDER, ArcaneFxEntity.Kind.FIRE_CIRCLE, ArcaneFxEntity.Kind.FIRE_BLAST, null),
-	SOUL(0x2FBFD0, ModParticles.WISP, ModParticles.WISP, ArcaneFxEntity.Kind.SOUL_CIRCLE, null, null),
-	WIND(0xB8FBE0, ModParticles.LEAF, ModParticles.DUST, null, null, null),
-	HOLY(0xFFE9A0, ModParticles.MOTE, ModParticles.PETAL, ArcaneFxEntity.Kind.HOLY_CIRCLE, null, null),
-	STORM(0xFFD02A, ModParticles.SPARK, ModParticles.SPARK, ArcaneFxEntity.Kind.STORM_CIRCLE, ArcaneFxEntity.Kind.STORM_BLAST, null),
-	FROST(0x7CC4F6, ModParticles.FLAKE, ModParticles.SHARD, ArcaneFxEntity.Kind.ICE_CIRCLE, ArcaneFxEntity.Kind.ICE_BLAST, ArcaneFxEntity.Kind.ICE_SPIKE),
-	SHADOW(0x6A34B8, ModParticles.SMOKE, ModParticles.EYE, null, ArcaneFxEntity.Kind.SHADOW_BLAST, null),
-	SPIRIT(0x86CC3A, ModParticles.SPIRIT, ModParticles.LEAF, ArcaneFxEntity.Kind.SPIRIT_CIRCLE, ArcaneFxEntity.Kind.SPIRIT_BLAST, null),
-	RAGE(0xF0401E, ModParticles.FURY, ModParticles.CINDER, null, null, null),
-	STONE(0xA08C70, ModParticles.RUBBLE, ModParticles.DUST, null, null, ArcaneFxEntity.Kind.SPIKE);
+	ARCANE(0xA86BF0, ModParticles.ARCANE, ModParticles.RUNE, ArcaneFxEntity.Kind.BLAST, null),
+	FIRE(0xFF8A2A, ModParticles.EMBER, ModParticles.CINDER, ArcaneFxEntity.Kind.FIRE_BLAST, null),
+	SOUL(0x2FBFD0, ModParticles.WISP, ModParticles.WISP, null, null),
+	WIND(0xB8FBE0, ModParticles.LEAF, ModParticles.DUST, null, null),
+	HOLY(0xFFE9A0, ModParticles.MOTE, ModParticles.PETAL, null, null),
+	STORM(0xFFD02A, ModParticles.SPARK, ModParticles.SPARK, ArcaneFxEntity.Kind.STORM_BLAST, null),
+	FROST(0x7CC4F6, ModParticles.FLAKE, ModParticles.SHARD, ArcaneFxEntity.Kind.ICE_BLAST, ArcaneFxEntity.Kind.ICE_SPIKE),
+	SHADOW(0x6A34B8, ModParticles.SMOKE, ModParticles.EYE, ArcaneFxEntity.Kind.SHADOW_BLAST, null),
+	SPIRIT(0x86CC3A, ModParticles.SPIRIT, ModParticles.LEAF, ArcaneFxEntity.Kind.SPIRIT_BLAST, null),
+	RAGE(0xF0401E, ModParticles.FURY, ModParticles.CINDER, null, null),
+	STONE(0xA08C70, ModParticles.RUBBLE, ModParticles.DUST, null, ArcaneFxEntity.Kind.SPIKE);
 
 	public final int color;
 	final ParticleOptions main, second;
-	private final ArcaneFxEntity.Kind circle, blast, spike;
+	private final ArcaneFxEntity.Kind blast, spike;
 
-	ElementFx(int color, ParticleOptions main, ParticleOptions second, ArcaneFxEntity.Kind circle, ArcaneFxEntity.Kind blast, ArcaneFxEntity.Kind spike) {
+	ElementFx(int color, ParticleOptions main, ParticleOptions second, ArcaneFxEntity.Kind blast, ArcaneFxEntity.Kind spike) {
 		this.color = color;
 		this.main = main;
 		this.second = second;
-		this.circle = circle;
 		this.blast = blast;
 		this.spike = spike;
 	}
@@ -43,11 +42,7 @@ public enum ElementFx {
 
 	/** Lingkaran sihir di lantai. */
 	void circle(ServerLevel level, Vec3 at, double radius, int life) {
-		if (circle == null) {
-			SkillFxEntity.spawn(level, SkillFxEntity.Kind.CIRCLE, at.add(0, 0.07, 0), color, (float) radius, 0, life);
-		} else {
-			ArcaneFxEntity.spawn(level, circle, at.add(0, 0.07, 0), (float) radius * 0.85f, life);
-		}
+		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, Element.valueOf(name()), at.add(0, 0.07, 0), (float) radius * 0.95f, life);
 	}
 
 	void blast(ServerLevel level, Vec3 at, double radius) {
@@ -75,8 +70,9 @@ public enum ElementFx {
 		trail(level, from, to, 0.7);
 	}
 
-	/** Batu elemen yang mendarat di at tepat life tick lagi. */
+	/** Batu elemen yang keluar dari lingkaran sihir di langit dan mendarat di at tepat life tick lagi. */
 	void falling(ServerLevel level, Vec3 at, float size, float high, int life) {
+		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_SKY, Element.valueOf(name()), at.add(0, high, 0), size * 1.6f, life + 4);
 		SkillFxEntity.spawn(level, SkillFxEntity.Kind.METEOR, at, color, size, high, life);
 	}
 

@@ -1,5 +1,5 @@
 """Tekstur piksel untuk efek ultimate (ArcaneFxRenderer): batu, kubah, tebasan, matahari, retakan, bayangan, dan gerbang roh. Jalankan: python3 java/models/efek.py"""
-import colorsys, math, pathlib, random
+import math, pathlib, random
 
 from PIL import Image
 
@@ -27,12 +27,6 @@ draw("fx_dome.png", 32, 32, lambda x, y: gold(255) if x % 31 == 0 or y % 31 == 0
 draw("fx_slash.png", 32, 8, lambda x, y: (lambda d: (240, 255, 252, 255) if d < .25 else (120, 246, 226, 255) if d < .6 else (40, 180, 180, 200) if d < 1 else (0, 0, 0, 0))(abs(y - 3.5) / max(.4, 4 * (1 - abs(x - 15.5) / 16))))
 sun = [(200, 60, 24, 255), (240, 112, 42, 255), (255, 160, 60, 255), (255, 204, 90, 255), (255, 244, 180, 255)]
 draw("fx_sun.png", 16, 16, lambda x, y: ramp(sun, noise[x // 3][y // 3] * .55 + noise[y][x] * .3 + .3))
-circle = Image.open(OUT / "magic_circle.png").convert("RGBA")
-def fire(x, y):
-	r, g, b, a = circle.getpixel((x, y))
-	_, l, _ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-	return (255, int(70 + 180 * l), int(20 + 150 * max(0, l - .4)), a)
-draw("magic_circle_fire.png", *circle.size, fire)
 
 # Rhodan: tanah retak membara. Bercabang dari tengah, inti jingga dan tepi hitam.
 def cracks(size, branches):
@@ -64,14 +58,9 @@ draw("fx_slash_shadow.png", 32, 8, lambda x, y: (lambda d: (250, 238, 255, 255) 
 dusk = [(28, 16, 44, 255), (62, 30, 100, 255), (118, 60, 190, 255), (186, 112, 255, 255), (240, 214, 255, 255)]
 draw("fx_dusk.png", 16, 16, lambda x, y: ramp(dusk, noise[x // 3][y // 3] * .6 + noise[y][x] * .35))
 
-# Eldwyn: cahaya roh, lingkaran sihir hijau, bata gerbang berlumut, dan pusaran di dalam gerbang
+# Eldwyn: cahaya roh, bata gerbang berlumut, dan pusaran di dalam gerbang
 spirit = [(78, 132, 34, 255), (124, 190, 48, 255), (168, 232, 72, 255), (206, 255, 120, 255), (244, 255, 208, 255)]
 draw("fx_spirit.png", 16, 16, lambda x, y: ramp(spirit, noise[x // 3][y // 3] * .6 + noise[y][x] * .35))
-def ghost(x, y):
-	r, g, b, a = circle.getpixel((x, y))
-	_, l, _ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-	return (int(60 + 190 * max(0, l - .15)), int(110 + 145 * l), int(20 + 180 * max(0, l - .4)), a)
-draw("magic_circle_spirit.png", *circle.size, ghost)
 moss = [(44, 56, 30, 255), (70, 86, 42, 255), (104, 122, 60, 255)]
 def brick(x, y):
 	row = y // 8
@@ -87,25 +76,7 @@ def swirl(x, y):
 	return ramp([(16, 34, 20, 255), (34, 70, 28, 255), (84, 148, 44, 255), (160, 228, 78, 255), (232, 255, 176, 255)], .5 + .42 * math.sin(a * 3 + r * .55) - r / 48 + noise[x // 2][y // 2] * .12)
 draw("fx_portal.png", 32, 32, swirl)
 
-def soul(x, y):
-	r, g, b, a = circle.getpixel((x, y))
-	_, l, _ = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-	return (int(20 + 200 * max(0, l - .35)), int(110 + 145 * l), int(130 + 120 * l), a)
-draw("magic_circle_soul.png", *circle.size, soul)
-
 # Selin: cahaya suci dan kelopak. Mira: awan, petir. Nesha: es dan lantai beku.
-def tint(name, light, dark):
-	"""Lingkaran sihir dengan warna lain: light di tengah, bergeser ke dark di tepi luar."""
-	def pixel(x, y):
-		half = circle.width / 2
-		k = min(1, max(abs(x + .5 - half), abs(y + .5 - half)) / half) // .125 * .125
-		return (*(int(c + (d - c) * k) for c, d in zip(light, dark)), circle.getpixel((x, y))[3])
-	draw(name, *circle.size, pixel)
-
-
-tint("magic_circle_holy.png", (255, 244, 190), (244, 120, 156))
-tint("magic_circle_storm.png", (255, 250, 170), (240, 170, 30))
-tint("magic_circle_ice.png", (230, 250, 255), (50, 140, 235))
 speck = lambda x, y: noise[x % 16][y % 16]
 glow = [(255, 214, 110, 210), (255, 230, 150, 225), (255, 242, 190, 240), (255, 252, 228, 255)]
 draw("fx_light.png", 16, 16, lambda x, y: ramp(glow, speck(x // 2, 3) * .6 + speck(x, y // 4) * .4))

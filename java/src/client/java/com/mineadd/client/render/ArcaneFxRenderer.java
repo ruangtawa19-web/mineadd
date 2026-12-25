@@ -2,9 +2,14 @@ package com.mineadd.client.render;
 
 import com.mineadd.Mineadd;
 import com.mineadd.entity.ArcaneFxEntity;
+import com.mineadd.registry.ModParticles.Element;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -13,24 +18,21 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
 /** Semua efek ultimate yang berbentuk balok. Teksturnya dari java/models/efek.py. */
 public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
-	private static final ResourceLocation CIRCLE = Mineadd.id("textures/entity/magic_circle.png");
+	private static final Map<Element, ResourceLocation> SIGILS = new EnumMap<>(Element.class);
 	private static final ResourceLocation STAR = Mineadd.id("textures/entity/star.png");
-	private static final ResourceLocation FIRE_CIRCLE = Mineadd.id("textures/entity/magic_circle_fire.png");
-	private static final ResourceLocation SOUL_CIRCLE = Mineadd.id("textures/entity/magic_circle_soul.png");
 	private static final ResourceLocation ROCK = Mineadd.id("textures/entity/fx_rock.png");
 	private static final ResourceLocation DOME = Mineadd.id("textures/entity/fx_dome.png");
 	private static final ResourceLocation SLASH = Mineadd.id("textures/entity/fx_slash.png");
 	private static final ResourceLocation SUN = Mineadd.id("textures/entity/fx_sun.png");
-	private static final ResourceLocation HOLY_CIRCLE = Mineadd.id("textures/entity/magic_circle_holy.png");
 	private static final ResourceLocation LIGHT = Mineadd.id("textures/entity/fx_light.png");
 	private static final ResourceLocation PETAL = Mineadd.id("textures/entity/fx_petal.png");
-	private static final ResourceLocation STORM_CIRCLE = Mineadd.id("textures/entity/magic_circle_storm.png");
 	private static final ResourceLocation CLOUD = Mineadd.id("textures/entity/fx_cloud.png");
 	private static final ResourceLocation BOLT = Mineadd.id("textures/entity/fx_bolt.png");
-	private static final ResourceLocation ICE_CIRCLE = Mineadd.id("textures/entity/magic_circle_ice.png");
 	private static final ResourceLocation ICE = Mineadd.id("textures/entity/fx_ice.png");
 	private static final ResourceLocation ICE_BLOCK = Mineadd.id("textures/entity/fx_ice_block.png");
 	private static final ResourceLocation FROST = Mineadd.id("textures/entity/fx_frost.png");
@@ -38,11 +40,18 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	private static final ResourceLocation SHADOW = Mineadd.id("textures/entity/fx_shadow.png");
 	private static final ResourceLocation SHADOW_SLASH = Mineadd.id("textures/entity/fx_slash_shadow.png");
 	private static final ResourceLocation DUSK = Mineadd.id("textures/entity/fx_dusk.png");
-	private static final ResourceLocation SPIRIT_CIRCLE = Mineadd.id("textures/entity/magic_circle_spirit.png");
 	private static final ResourceLocation SPIRIT = Mineadd.id("textures/entity/fx_spirit.png");
 	private static final ResourceLocation GATE = Mineadd.id("textures/entity/fx_gate.png");
 	private static final ResourceLocation PORTAL = Mineadd.id("textures/entity/fx_portal.png");
 	private static final float FALL_HEIGHT = 12;
+	/** Ukuran tiga cincin di gambar sigil, sama dengan models/lingkaran.py. */
+	private static final int OUTER = 128, MIDDLE = 88, CORE = 40;
+
+	static {
+		for (Element element : Element.values()) {
+			SIGILS.put(element, Mineadd.id("textures/entity/sigil_" + element.name().toLowerCase(Locale.ROOT) + ".png"));
+		}
+	}
 
 	public ArcaneFxRenderer(EntityRendererProvider.Context context) {
 		super(context);
@@ -51,21 +60,16 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	@Override
 	public ResourceLocation getTextureLocation(ArcaneFxEntity entity) {
 		return switch (entity.kind()) {
-			case CIRCLE -> CIRCLE;
-			case FIRE_CIRCLE -> FIRE_CIRCLE;
-			case SOUL_CIRCLE -> SOUL_CIRCLE;
+			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, HOLY_CIRCLE, STORM_CIRCLE, ICE_CIRCLE, SPIRIT_CIRCLE, SIGIL_HAND, SIGIL_FLOOR, SIGIL_SKY -> SIGILS.get(entity.element());
 			case STAR, BLAST -> STAR;
 			case FIRE_BLAST, SUN -> SUN;
 			case SPIKE -> ROCK;
 			case DOME -> DOME;
 			case SLASH -> SLASH;
-			case HOLY_CIRCLE -> HOLY_CIRCLE;
 			case LIGHT_PILLAR -> LIGHT;
 			case LOTUS -> PETAL;
-			case STORM_CIRCLE -> STORM_CIRCLE;
 			case STORM_CLOUD -> CLOUD;
 			case STORM_BLAST, ARROW_RAIN, LIGHTNING, BOLT_ARROW -> BOLT;
-			case ICE_CIRCLE -> ICE_CIRCLE;
 			case ICE_SHARD, ICE_SPIKE, ICE_BLAST -> ICE;
 			case ICE_BLOCK, ICE_BURST -> ICE_BLOCK;
 			case FROST_FLOOR -> FROST;
@@ -73,7 +77,6 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 			case SHADOW_POOL -> SHADOW;
 			case SHADOW_SLASH -> SHADOW_SLASH;
 			case SHADOW_BLAST -> DUSK;
-			case SPIRIT_CIRCLE -> SPIRIT_CIRCLE;
 			case SPIRIT_BLAST -> SPIRIT;
 			case GATE -> GATE;
 		};
@@ -86,7 +89,8 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 				? RenderType.entityCutoutNoCull(getTextureLocation(fx)) : RenderType.entityTranslucentEmissive(getTextureLocation(fx)));
 		pose.pushPose();
 		switch (fx.kind()) {
-			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, HOLY_CIRCLE, STORM_CIRCLE, ICE_CIRCLE, SPIRIT_CIRCLE -> circle(fx, age, pose, out);
+			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, HOLY_CIRCLE, STORM_CIRCLE, ICE_CIRCLE, SPIRIT_CIRCLE, SIGIL_FLOOR, SIGIL_SKY -> sigil(fx, age, pose, out, 1);
+			case SIGIL_HAND -> hand(fx, age, partial, pose, out);
 			case STAR -> star(fx, age, pose, out);
 			case BLAST, FIRE_BLAST, STORM_BLAST, ICE_BLAST, SHADOW_BLAST, SPIRIT_BLAST -> blast(fx, age, pose, out);
 			case SPIKE -> spike(fx, age, pose, out);
@@ -112,16 +116,82 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		super.render(fx, yaw, partial, pose, buffers, light);
 	}
 
-	private static void circle(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float grow = Mth.clamp(age / 10, 0, 1);
-		grow = 1 - (1 - grow) * (1 - grow);
-		float alpha = Mth.clamp((fx.life() - age) / 10, 0, 1);
-		float r = fx.size() * grow;
-		// Dua lapis berputar berlawanan arah, lapis kedua lebih kecil dan sedikit di atas.
-		pose.mulPose(Axis.YP.rotationDegrees(age * 2.5f));
-		flat(pose, out, r, 0, alpha);
-		pose.mulPose(Axis.YP.rotationDegrees(-age * 6));
-		flat(pose, out, r * 0.6f, 0.04f, alpha);
+	/**
+	 * Tiga cincin yang muncul bergantian dari inti ke luar, berputar berlawanan arah, lalu mekar dan memudar.
+	 * Lapisnya bertumpuk ke atas (sumbu y) supaya terlihat berongga, bukan stiker.
+	 */
+	private static void sigil(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out, float strength) {
+		boolean hand = fx.kind() == ArcaneFxEntity.Kind.SIGIL_HAND, floor = !hand && fx.kind() != ArcaneFxEntity.Kind.SIGIL_SKY;
+		float left = fx.life() - age, fade = Math.min(6, fx.life() * 0.35f), gone = Mth.clamp(1 - left / fade, 0, 1);
+		float alpha = (1 - gone) * strength, bloom = 1 + 0.18f * gone * gone, r = fx.size();
+		// Jarak antarlapis: di tangan jauh supaya seperti laras, di lantai rapat dan terangkat saat memudar
+		float gap = hand ? r * 0.3f : 0.035f + r * 0.05f * gone;
+		ring(pose, out, r * bloom * pop(age, 2, 5), 0, age * 2.2f, 0, 0, OUTER, alpha);
+		ring(pose, out, r * bloom * pop(age, 1, 4) * MIDDLE / OUTER, gap, -age * 3.6f, OUTER, 0, MIDDLE, alpha);
+		ring(pose, out, r * pop(age, 0, 3) * CORE / OUTER, gap * 2, hand ? 0 : age * 1.2f, OUTER, MIDDLE, CORE, alpha);
+		if (!floor) {
+			return;
+		}
+		// Gema cincin luar yang naik sekali, dan batang cahaya di sepanjang tepinya
+		float echo = Mth.clamp((age - 5) / 9, 0, 1);
+		if (echo > 0 && echo < 1) {
+			ring(pose, out, r * (1 - 0.12f * echo), Math.min(1.4f, r * 0.6f) * echo, age * 2.2f, 0, 0, OUTER, alpha * (1 - echo) * 0.55f);
+		}
+		int bars = Mth.clamp(Math.round(r * 7), 10, 28);
+		float tall = Math.min(2.2f, 0.5f + r * 0.35f), rise = pop(age, 3, 6);
+		for (int i = 0; i < bars; i++) {
+			pose.pushPose();
+			pose.mulPose(Axis.YP.rotationDegrees(age * 2.2f + 360f * i / bars));
+			float high = tall * rise * (0.55f + 0.45f * Mth.sin(age * 0.35f + i * 2.4f)), wide = 0.05f + r * 0.012f;
+			PoseStack.Pose p = pose.last();
+			float u0 = (OUTER + CORE) / 256f, u1 = u0 + 8 / 256f, v0 = MIDDLE / 128f, v1 = v0 + 32 / 128f, z = r * bloom * 0.9f;
+			vertex(p, out, -wide, high, z, u0, v0, alpha * 0.8f);
+			vertex(p, out, -wide, 0.02f, z, u0, v1, alpha * 0.8f);
+			vertex(p, out, wide, 0.02f, z, u1, v1, alpha * 0.8f);
+			vertex(p, out, wide, high, z, u1, v0, alpha * 0.8f);
+			pose.popPose();
+		}
+	}
+
+	/** Menempel di depan tangan perapalnya dan menghadap ke arah pandangnya. Dari mata pemain sendiri digeser ke samping dan dibuat tipis supaya bidikan tetap terlihat. */
+	private static void hand(ArcaneFxEntity fx, float age, float partial, PoseStack pose, VertexConsumer out) {
+		LivingEntity owner = fx.owner();
+		float yaw = fx.getYRot(), pitch = fx.getXRot(), strength = 1;
+		if (owner != null) {
+			yaw = owner.getViewYRot(partial);
+			pitch = owner.getViewXRot(partial);
+			boolean own = owner == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+			Vec3 look = Vec3.directionFromRotation(pitch, yaw), right = Vec3.directionFromRotation(0, yaw + 90);
+			Vec3 at = owner.getEyePosition(partial).add(look.scale(own ? 1.7 : 1.15)).add(right.scale(own ? 0.85 : 0.3)).add(0, own ? -0.45 : -0.25, 0)
+					.subtract(fx.getPosition(partial));
+			pose.translate(at.x, at.y, at.z);
+			strength = own ? 0.6f : 1;
+		}
+		pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+		pose.mulPose(Axis.XP.rotationDegrees(90 + pitch));
+		sigil(fx, age, pose, out, strength);
+	}
+
+	/** 0 ke 1 mulai tick start selama long tick, sedikit kebablasan di ujungnya supaya terasa menyentak. */
+	private static float pop(float age, float start, float length) {
+		float t = Mth.clamp((age - start) / length, 0, 1) - 1;
+		return 1 + 2.7f * t * t * t + 1.7f * t * t;
+	}
+
+	/** Satu cincin dari gambar sigil: kotak size piksel mulai (u, v). */
+	private static void ring(PoseStack pose, VertexConsumer out, float r, float y, float spin, float u, float v, float size, float alpha) {
+		if (r <= 0 || alpha <= 0) {
+			return;
+		}
+		pose.pushPose();
+		pose.mulPose(Axis.YP.rotationDegrees(spin));
+		PoseStack.Pose p = pose.last();
+		float u0 = u / 256, u1 = (u + size) / 256, v0 = v / 128, v1 = (v + size) / 128;
+		vertex(p, out, -r, y, -r, u0, v0, alpha);
+		vertex(p, out, -r, y, r, u0, v1, alpha);
+		vertex(p, out, r, y, r, u1, v1, alpha);
+		vertex(p, out, r, y, -r, u1, v0, alpha);
+		pose.popPose();
 	}
 
 	private static void star(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {

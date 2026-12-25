@@ -1,6 +1,7 @@
 package com.mineadd.item.gear;
 
 import com.mineadd.Balance;
+import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
@@ -119,7 +120,7 @@ public class StaffItem extends Item {
 				Fx.hit(level, at, Element.FROST, 1);
 			}
 		}
-		Fx.cast(level, tip, Element.FROST);
+		Fx.cast(level, player, tip, Element.FROST);
 		Fx.sound(level, tip, ModSounds.SPIKE, 0.9f, 1.1f);
 		return true;
 	}
@@ -134,7 +135,7 @@ public class StaffItem extends Item {
 		}
 		Fx.hit(level, at, Element.FIRE, 2.4);
 		Fx.burst(level, at, ModParticles.CINDER, 26, 0.6, 0.22);
-		Fx.cast(level, BeginnerWandItem.tip(player), Element.FIRE);
+		Fx.cast(level, player, BeginnerWandItem.tip(player), Element.FIRE);
 		Fx.shake(level, at, 9, 0.25f, 7);
 		return true;
 	}
@@ -157,6 +158,8 @@ public class StaffItem extends Item {
 			hurt(level, player, foe, GearBalance.STORM_DAMAGE / 2);
 			trail(level, at, foe.getBoundingBox().getCenter(), ModParticles.SPARK, 0.25);
 		}
+		Fx.cast(level, player, BeginnerWandItem.tip(player), Element.STORM);
+		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_SKY, Element.STORM, at.add(0, 7, 0), 1.8f, 18);
 		Fx.hit(level, at, Element.STORM, 2);
 		Fx.shock(level, target.position(), Element.STORM, GearBalance.STORM_RADIUS);
 		Fx.sound(level, at, ModSounds.blast(Element.STORM), 0.9f, 1.1f);
@@ -175,6 +178,7 @@ public class StaffItem extends Item {
 		player.heal(GearBalance.UMBRA_HEAL);
 		trail(level, BeginnerWandItem.tip(player), at, ModParticles.SMOKE, 0.5);
 		WeaponItem.drain(level, at, player, 16);
+		Fx.cast(level, player, BeginnerWandItem.tip(player), Element.SHADOW);
 		Fx.hit(level, at, Element.SHADOW, 1.4);
 		Fx.sound(level, at, ModSounds.DRAIN, 1, 1);
 		return true;
