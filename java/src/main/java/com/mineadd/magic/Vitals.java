@@ -20,6 +20,8 @@ public final class Vitals {
 	private int safe;
 	/** Sisa tick gerakan serangan dan gerakan menghindar. Terpisah, supaya pemain selalu bisa menghindar di tengah serangan. */
 	private int attacking, evading;
+	/** Sisa tick sebelum tombol makan cepat bisa dipakai lagi. */
+	private int meal;
 	private Skill last;
 	private VitalsPayload sent;
 
@@ -52,6 +54,7 @@ public final class Vitals {
 		boolean ended = attacking == 1 || evading == 1;
 		attacking = Math.max(0, attacking - 1);
 		evading = Math.max(0, evading - 1);
+		meal = Math.max(0, meal - 1);
 		// Client menghitung temponya sendiri, jadi cukup dikirim saat angkanya berubah dan paling sering 5 kali sedetik
 		if (sent == null || ended || player.tickCount % 4 == 0 && ((int) mana != sent.mana() || (int) energy != sent.energy())) {
 			sync(player);
@@ -60,7 +63,7 @@ public final class Vitals {
 
 	private void sync(ServerPlayer player) {
 		if (ServerPlayNetworking.canSend(player, VitalsPayload.TYPE)) {
-			sent = new VitalsPayload((int) mana, (int) energy, attacking, evading);
+			sent = new VitalsPayload((int) mana, (int) energy, attacking, evading, meal);
 			ServerPlayNetworking.send(player, sent);
 		}
 	}
@@ -113,6 +116,16 @@ public final class Vitals {
 	/** Gerakan serangan sebelumnya belum selesai. */
 	public boolean busy() {
 		return attacking > 0;
+	}
+
+	/** Mulai jeda makan cepat. @return false kalau jeda sebelumnya belum habis */
+	public boolean eat(ServerPlayer player) {
+		if (meal > 0) {
+			return false;
+		}
+		meal = Balance.MEAL_REST;
+		sync(player);
+		return true;
 	}
 
 	/** Bisa langsung menyerang dan menghindar lagi. */

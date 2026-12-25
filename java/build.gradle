@@ -114,6 +114,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=level"
 			runDir "build/autopilot-level"
 		}
+		// Tombol makan, minum ramuan, dan ganti senjata: java/models/alat/cepat.sh
+		autopilotCepat {
+			client()
+			name "Autopilot Cepat"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=cepat"
+			runDir "build/autopilot-cepat"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()
