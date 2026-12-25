@@ -93,6 +93,7 @@ EDGES = { # tinggi tepi (0..1) menurut sudut
 	"soul": lambda a: wave(a, 10, .6) if wave(a, 10, 1) > .4 else 0,
 	"spirit": lambda a: math.sin(wave(a, 14, 1) * math.pi / 2) * .9,
 	"rage": lambda a: wave(a, 11, 1.2) * (1 if int(a / math.tau * 11) % 2 else .6),
+	"water": lambda a: (.5 + .5 * math.sin(a * 12)) ** 2 + .25 * wave(a + .1, 24, 2),
 	"steel": lambda a: 1 if (a / math.tau * 24) % 1 < .5 else 0,
 }
 
@@ -198,6 +199,18 @@ def middle(name):
 	elif name == "rage":
 		d.star(11, 4, 41, 2, 1)
 		d.path([p for i in range(9) for p in (around(9, 41)[i], around(9, 24, -70)[i])], 0, 2)
+	elif name == "water":
+		# Tiga ombak berkejaran, dengan riak di dalamnya
+		for r, shade, wide in ((38, 0, 2), (31, 2, 1), (26, 1, 1)):
+			p = []
+			for i in range(180):
+				a = math.tau * i / 180
+				p.append((math.cos(a) * (r + 3 * math.sin(a * 6 + r)), math.sin(a) * (r + 3 * math.sin(a * 6 + r))))
+			d.path(p, shade, wide)
+		for x, y in around(6, 34.5):
+			d.fill(lambda a, b: math.hypot(a - x, b - y) < 3.2, 0)
+			d.fill(lambda a, b: math.hypot(a - x + .8, b - y + .8) < 1.4, 3)
+		d.ring(20.5, 1, 1.2)
 	elif name == "steel":
 		d.fill(lambda x, y: 34 < math.hypot(x, y) < 37 + 4 * EDGES["stone"]((math.atan2(y, x) + .1) % math.tau), 1)
 		d.star(4, 1, 34, 0, 2)
@@ -220,6 +233,7 @@ EMBLEMS = {
 	"soul": "..00000.. .0000000. 000000000 0...0...0 0...0...0 000000000 .0000000. ..0.0.0.. ..0.0.0..",
 	"spirit": "......000 ....00110 ...011110 ..0111010 .01110110 .0110110. 0.011110. .0.0000.. 0........",
 	"rage": "0...0...0 00..00..0 .00..00.0 .00..00.. ..00..00. ..00..00. ...0...00 ...0....0 .........",
+	"water": "....0.... ....0.... ...000... ..00000.. ..00.00.. .00...00. .0.1...0. .00...00. ..00000..",
 	"steel": "....0.... ...000... ...010... ...010... ...010... ...010... .1111111. ....2.... ...222...",
 }
 
@@ -250,7 +264,7 @@ if __name__ == "__main__":
 	for name, im in sheets.items():
 		im.save(OUT / f"sigil_{name}.png")
 	if len(sys.argv) > 1:
-		view = Image.new("RGB", (4 * 384, 3 * 384), (30, 28, 36))
+		view = Image.new("RGB", (4 * 384, 4 * 384), (30, 28, 36))
 		for i, im in enumerate(sheets.values()):
 			whole = im.crop((0, 0, OUTER, OUTER))
 			whole.alpha_composite(im.crop((OUTER, 0, OUTER + MIDDLE, MIDDLE)), ((OUTER - MIDDLE) // 2,) * 2)

@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"m": {
+			"tag": "mineadd:racik/spirit"
+		},
+		"w": {
+			"item": "mineadd:wand_spirit_common"
+		}
+	},
+	"pattern": [
+		"mAm",
+		"AwA",
+		" A "
+	],
+	"result": {
+		"id": "mineadd:wand_spirit_rare"
+	}
+}

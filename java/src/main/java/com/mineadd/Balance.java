@@ -102,12 +102,27 @@ public final class Balance {
 	public static final double COMET_RADIUS = 6.5;
 	public static final int COMET_STARS = 9;
 
+	// Tongkat memperkuat spell. Urutannya biasa, langka, legenda; angkanya masih tebakan.
+	/** Pengali damage untuk elemen mana pun, dan untuk elemen tongkatnya sendiri. Batasnya sengaja di bawah penguat senjata ke skill (1,75). */
+	public static final float[] WAND_ANY = {1.05f, 1.1f, 1.2f}, WAND_OWN = {1.15f, 1.25f, 1.5f};
+	/** Biaya mana spell seelemen di tongkat legenda. */
+	public static final float WAND_THRIFT = 0.85f;
+
+	// Rank jurus. Tabel rank-nya di magic/art/Rank.
+	/** Satu monster hanya bernilai sekian kali untuk satu jurus, supaya memukuli satu monster terus tidak menaikkan rank. */
+	public static final int RANK_PER_MOB = 4, RANK_PER_BOSS = 30;
+	/** Tempat berburu yang kesegarannya di bawah ini (lihat level/LevelRules) tidak menaikkan rank. */
+	public static final double RANK_FRESH = 0.5;
+
 	// Menghindar
 	public static final int DODGE_ENERGY = 30;
 	public static final int DODGE_SAFE = 10;
 	public static final double DODGE_SPEED = 1.1;
 	public static final int BLINK_ENERGY = 45;
 	public static final double BLINK_REACH = 7;
+	/** Menangkis: lama jendelanya, jeda sesudah menekan (hilang kalau kena), kebal sesudah berhasil, energi yang kembali, lama musuh goyah, dan damage balasan. */
+	public static final int PARRY_ENERGY = 12, PARRY_WINDOW = 8, PARRY_REST = 22, PARRY_SAFE = 6, PARRY_REWARD = 25, PARRY_STAGGER = 30;
+	public static final float PARRY_COUNTER = 5;
 
 	// Tumbang di dungeon
 	public static final int FALL_SAFE = 60;

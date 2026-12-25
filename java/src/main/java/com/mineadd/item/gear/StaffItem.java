@@ -79,8 +79,10 @@ public class StaffItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
 		Gear.tip(this, lines, mana);
+		WandItem.describe(this, lines);
 	}
 
+	/** Damage bawaan tongkat ini sudah termasuk tingkatnya, jadi tidak dikuatkan lagi oleh Wands. */
 	private static void hurt(ServerLevel level, ServerPlayer player, LivingEntity target, float damage) {
 		target.hurt(level.damageSources().indirectMagic(player, player), damage);
 	}

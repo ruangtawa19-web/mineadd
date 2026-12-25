@@ -20,6 +20,7 @@ SHADOW = hexes("0c0616 2a1450 4a2488 6a34b8 b878ff f0d8ff")
 LIME = hexes("16261a 2f5a24 478a2c 86cc3a ccf56a f6ffd0")
 STONE = hexes("1e1a18 4e443c 7a6c5c a08c70 c8b698 ece0c8")
 HOLY = hexes("4a2c1c 9a6a34 d8a850 ffe08a fff1c0 ffffff")
+MANA_PAL = hexes("0a1c48 1748a0 2a78e0 4aa8ff 9cdcff f0fcff")
 VENOM = hexes("141c10 2c5a1c 4a8c22 7ac832 b8f060 ecffb8")
 
 
@@ -156,6 +157,9 @@ def elements():
 	yield "stone", STONE, I().poly([(5, 2), (11, 1), (15, 7), (13, 14), (4, 15), (1, 9)], 3).path((6, 3), (8, 8), (13, 9), tone=1).path((8, 8), (5, 13), tone=1)
 
 
+	yield "water", MANA_PAL, I().poly([(8, 0), (13, 9), (11, 14), (5, 14), (2.5, 9)], 3).dot(5, 9, 5, 2).ring(8, 9.5, 3.2, 5, 1, 20, 100)
+
+
 def extras():
 	I = Icon
 	yield "burn", EMBER, I().poly([(6, 1), (10, 8), (8, 14), (3, 14), (1, 9)], 3).poly([(11, 5), (15, 11), (13, 15), (9, 15), (8, 11)], 4)
@@ -252,6 +256,7 @@ MATERIALS = {
 	"holy": "minecraft:glowstone_dust mineadd:glow_horn", "storm": "minecraft:copper_ingot minecraft:lightning_rod mineadd:crystal_heart",
 	"frost": "minecraft:snowball minecraft:ice minecraft:packed_ice mineadd:azure_shard", "shadow": "minecraft:ink_sac mineadd:umbra_essence mineadd:shade_claw",
 	"spirit": "minecraft:glow_berries minecraft:ender_pearl minecraft:ghast_tear mineadd:venom_fang", "rage": "minecraft:redstone mineadd:slag_plate",
+	"water": "minecraft:kelp minecraft:prismarine_shard minecraft:prismarine_crystals minecraft:nautilus_shell",
 	"stone": "minecraft:flint mineadd:ant_carapace mineadd:grave_iron mineadd:gargoyle_core",
 }
 
@@ -259,8 +264,7 @@ MATERIALS = {
 def data():
 	for name, items in MATERIALS.items():
 		write(DATA / f"mineadd/tags/item/racik/{name}.json", {"values": items.split()})
-	write(DATA / "mineadd/tags/entity_type/lemah/api.json", {"values": ["#minecraft:arthropod", "minecraft:creeper", "mineadd:root_zombie", "mineadd:spore_creeper"]})
-	write(DATA / "mineadd/tags/entity_type/lemah/suci.json", {"values": ["#minecraft:undead", "mineadd:gravewarden", "mineadd:shade_stalker"]})
+	# Kelemahan monster (tags/entity_type/lemah) diisi langsung di berkasnya, jangan ditulis dari sini
 	write(DATA / "minecraft/tags/block/mineable/axe.json", {"values": ["mineadd:spell_bench"]})
 	write(DATA / "mineadd/recipe/spell_bench.json", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["aBa", "LAL", "P P"], "result": {"id": "mineadd:spell_bench"},
 		"key": {k: {"item": v} for k, v in {"a": "minecraft:amethyst_shard", "B": "minecraft:book", "L": "minecraft:lapis_lazuli", "A": "mineadd:arcane_ingot"}.items()} | {"P": {"tag": "minecraft:planks"}}})

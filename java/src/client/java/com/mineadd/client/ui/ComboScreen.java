@@ -2,6 +2,7 @@ package com.mineadd.client.ui;
 
 import com.mineadd.client.render.DamageNumbers;
 import com.mineadd.client.sound.Backsound;
+import com.mineadd.magic.Weapon;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -64,6 +65,7 @@ public final class ComboScreen extends Screen {
 		button(3, each, y, Component.translatable("mineadd.combo.music", state(Backsound.enabled)), () -> Backsound.enabled ^= true)
 				.setTooltip(Tooltip.create(Component.translatable("mineadd.combo.music.desc")));
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left() + 4 * each, y, each - 4, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("mineadd.art.open"), b -> minecraft.setScreen(new ArtScreen(this))).bounds(left() + WIDTH - 88, Math.max(1, top() - 32), 84, 16).build());
 	}
 
 	private Button button(int i, int each, int y, Component text, Runnable press) {
@@ -103,7 +105,7 @@ public final class ComboScreen extends Screen {
 		int over = placeAt(mouseX, mouseY);
 		for (int i = 0; i < Combo.PLACES.length; i++) {
 			int x = placeX(i), y = placeY(i);
-			Action action = Combo.at(i);
+			Action action = Combo.at(Weapon.STAFF, i);
 			g.fill(x, y, x + CELL - 3, y + ROW - 1, i == chosen ? 0xE0333A52 : 0xC0141722);
 			g.renderOutline(x, y, CELL - 3, ROW - 1, i == chosen ? 0xFFF7DC84 : i == over ? 0xFFFFFFFF : 0xFF262A39);
 			if (i < Combo.CHORDS) {
@@ -120,7 +122,7 @@ public final class ComboScreen extends Screen {
 			String name = (action == null ? Component.translatable("mineadd.combo.empty") : action.title()).getString();
 			g.drawString(font, font.plainSubstrByWidth(name, CELL - 45), x + 42, y + 6, action == null ? 0xFF5A6078 : 0xFFE6E8F0);
 		}
-		Action current = Combo.at(chosen), hovered = skillAt(mouseX, mouseY);
+		Action current = Combo.at(Weapon.STAFF, chosen), hovered = skillAt(mouseX, mouseY);
 		for (int i = 0; i < Action.ALL.size(); i++) {
 			Action action = Action.ALL.get(i);
 			int x = left() + LIST + i % PER_ROW * TILE, y = top() + i / PER_ROW * TILE;
@@ -128,7 +130,7 @@ public final class ComboScreen extends Screen {
 			g.renderOutline(x, y, TILE - 2, TILE - 2, action.equals(current) ? 0xFFF7DC84 : action.equals(hovered) ? 0xFFFFFFFF : action.skill() == null ? 0xFF6A4AA8 : 0xFF262A39);
 			action.icon(g, minecraft, x + 3, y + 3);
 		}
-		Action told = hovered != null ? hovered : over >= 0 ? Combo.at(over) : current;
+		Action told = hovered != null ? hovered : over >= 0 ? Combo.at(Weapon.STAFF, over) : current;
 		if (told != null) {
 			int x = left() + LIST, y = top() + Mth.positiveCeilDiv(Action.ALL.size(), PER_ROW) * TILE + 5;
 			g.drawString(font, font.plainSubstrByWidth(told.title().getString(), PER_ROW * TILE), x, y, 0xFFF7DC84);

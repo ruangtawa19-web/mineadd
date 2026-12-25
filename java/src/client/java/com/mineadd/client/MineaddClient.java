@@ -20,6 +20,7 @@ import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.client.ui.Arts;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.DungeonMap;
@@ -116,6 +117,8 @@ public final class MineaddClient implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE, (payload, context) -> DungeonMap.update(payload));
 		CraftHud.register();
+		Arts.register();
+		VitalsHud.registerParry();
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
 		KeyBindingHelper.registerKeyBinding(DungeonMap.OPEN);
@@ -137,6 +140,7 @@ public final class MineaddClient implements ClientModInitializer {
 			VitalsHud.clear();
 			LevelHud.clear();
 			CraftHud.clear();
+			Arts.clear();
 			DamageNumbers.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {

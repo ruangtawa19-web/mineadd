@@ -90,6 +90,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=racik"
 			runDir "build/autopilot-racik"
 		}
+		// Buku Jurus, tongkat, dan semua bentuk jurus: java/models/alat/jurus.sh
+		autopilotJurus {
+			client()
+			name "Autopilot Jurus"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=jurus"
+			runDir "build/autopilot-jurus"
+		}
 		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
 		autopilotMusik {
 			client()
