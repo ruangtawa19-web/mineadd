@@ -339,7 +339,38 @@ def dens():
 	cube("old_bone", [streaks(331 + i, bone, (3, 4, 4), 5) for i in range(2)])
 	cube("bone_dust", ground(333, bone, bone[4:], 10), True)
 	cube("kraken_coral", bumps(341, hexes("3a1230 6b1f4a a8345f d9567a f58c9c ffc9c4"), 8, (2, 3, 3), True), True)
+	hide = hexes("1a0a14 2c0f1a 45182a 5a2130 74303a 96505a")
+	flesh = ground(345, hide, hide[1:4], 14)
+	for x, y in ((3, 3), (11, 5), (5, 11), (13, 13)): # pengisap pucat
+		for i, j, c in ((0, -1, "f0d6bc"), (-1, 0, "c9a08e"), (1, 0, "c9a08e"), (0, 1, "8a5f5c"), (0, 0, "2c0f1a")):
+			flesh.put((x + i) % 16, (y + j) % 16, hexes(c)[0])
+	cube("kraken_flesh", flesh, True)
 	cube("shell_grit", ground(342, hexes("3a4a55 60747c 8a9a9a b3b9ae d8d3c0 f6efe0"), hexes("f58c9c fff6e8 86bfca"), 12), True)
+	kelp = Tile(344)
+	stem = hexes("0d3b3a 176058 2b8f74 57c78f b8ffd0 f4fff0")
+	for y in range(16):
+		x = 7 + round(1.4 * math.sin(y / 16 * math.tau))
+		kelp.put(x, y, stem[2])
+		kelp.put(x + 1, y, stem[1])
+		if y % 5 == 1: # daun bergantian kiri kanan, dengan gelembung menyala di pangkalnya
+			side = 1 if y % 2 else -1
+			for i in range(2, 7):
+				kelp.put(x + side * i, y - i // 2, stem[3 if i < 5 else 2])
+				kelp.put(x + side * i, y - i // 2 + 1, stem[2 if i < 5 else 1])
+			for i, j in ((2, 1), (3, 1), (2, 2), (3, 2)):
+				kelp.put(x - side * i + (side < 0), y + j, stem[5 if j == 1 and i == 2 else 4])
+	save("abyss_kelp", kelp)
+	block("abyss_kelp", cross("abyss_kelp"))
+	# Dinding laut: pita cahaya yang naik pelan, tembus pandang
+	veil = Image.new("RGBA", (16, 256))
+	for f in range(16):
+		for y in range(16):
+			for x in range(16):
+				wave = math.sin((x + 2 * math.sin((y + f) / 16 * math.tau)) / 8 * math.tau) + math.sin((y + f) / 8 * math.tau + math.sin(x / 16 * math.tau))
+				tone = 0 if wave < -.6 else 1 if wave < .9 else 2 if wave < 1.75 else 3
+				veil.putpixel((x, f * 16 + y), ((6, 40, 66, 96), (9, 56, 86, 100), (26, 104, 134, 112), (120, 220, 232, 150))[tone])
+	save("tide_veil", veil, {"animation": {"frametime": 3, "interpolate": True}})
+	block("tide_veil", {"parent": "minecraft:block/cube_all", "textures": {"all": tex("tide_veil")}})
 	cube("pearl", bumps(343, hexes("5a7a98 86a8c0 b4d0dc dbe9ec f4f8f6 ffffff"), 16, (3,)))
 	cap = ground(351, hexes("2c0f3a 4a1a58 6e2878 973c94 c45cae f09cd0"), hexes("f09cd0 f09cd0"), 0)
 	for x, y, r in ((3, 4, 2), (11, 2, 1), (9, 10, 2), (2, 12, 1), (14, 13, 1)):

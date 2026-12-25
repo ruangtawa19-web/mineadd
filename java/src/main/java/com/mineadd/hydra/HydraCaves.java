@@ -143,7 +143,7 @@ final class HydraCaves extends HydraShape {
 			rooms[to] = new Room(r.x, r.y, r.z, arena, (16 + arena * 0.8) * HydraDen.height(zone), r.lobes, HydraDen.hasMoat(zone) ? 0.5 : 0);
 		}
 		last = to;
-		exit = BlockPos.containing(rooms[to].x, rooms[to].y, rooms[to].z);
+		exit = BlockPos.containing(rooms[to].x, rooms[to].y - (arena > 0 ? HydraDen.sink(zone) : 0), rooms[to].z);
 		if (arena > 0) {
 			Room home = rooms[to];
 			// Arahnya diambil di tepi arena, karena lorongnya berkelok sesudah itu

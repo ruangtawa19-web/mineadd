@@ -111,6 +111,18 @@ def alive(s, amp):
 m.motion("idle", 5, alive(5, 4))
 m.motion("walk", 2, alive(2, 8))
 
+# Di air: melayang dengan lengan terjuntai, dan berenang dengan menyentak kedelapan lengannya ke belakang
+FLOAT = pose((-34, -14, -6, 14, 30), curl=16, lean=-4)
+def drift(s, amp):
+	out = {b: hold(v) for b, v in FLOAT.items()}
+	for a in range(8):
+		for i in (0, 2, 4):
+			out[f"a{a}_{i}"] = sway(s, FLOAT[f"a{a}_{i}"], (amp * (.5 + .5 * i), amp * (.3 + .6 * i), 0), (a * .29 + i * .13) % 1, 5)
+	return {**out, "mantle": sway(s, FLOAT["mantle"], (4, 0, 2)), "mantle2": sway(s, FLOAT["mantle2"], (7, 0, 3), .15), "root.position": sway(s, (0, 0, 0), (0, 3, 0), .3)}
+m.motion("hover", 5, drift(5, 7))
+OPEN, SHUT = pose((14, -6, -8, -10, -6), curl=4, lean=14, squash=10, y=-2), pose((-66, -8, 2, 4, 6), curl=0, lean=26, squash=-12, y=5)
+m.motion("swim", 1.6, frames(OPEN, [(0, "linear", {}), (.45, "ease_in", SHUT), (.8, "linear", {**SHUT, "root.position": (0, 6, 0)}), (1.6, "ease_in_out", OPEN)]))
+
 HIGH, DOWN = (76, 14, 10, 6, -14), (4, -6, 0, 2, 0)
 BACK = (62, 14, 10, 14, 26)
 # Tamparan: kena 0,6 detik (tick 12)

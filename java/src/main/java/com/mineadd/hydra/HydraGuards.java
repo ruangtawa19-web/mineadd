@@ -3,6 +3,7 @@ package com.mineadd.hydra;
 import com.mineadd.Balance;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.net.BannerPayload;
+import com.mineadd.registry.ModBlocks;
 import com.mineadd.showcase.Fx;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -173,7 +174,8 @@ final class HydraGuards {
 	}
 
 	static boolean isSealed(ServerLevel level, HydraShape shape, int floor) {
-		return !level.getBlockState(HydraFloors.world(floor, HydraGenerator.stand(shape, shape.exit.getX(), shape.exit.getZ())).below()).isAir();
+		BlockState lid = level.getBlockState(HydraFloors.world(floor, HydraGenerator.stand(shape, shape.exit.getX(), shape.exit.getZ())).below());
+		return !lid.isAir() && !lid.is(ModBlocks.TIDE_VEIL);
 	}
 
 	private static void seal(ServerLevel level, HydraShape shape, int floor) {
@@ -181,7 +183,8 @@ final class HydraGuards {
 	}
 
 	static void open(ServerLevel level, HydraShape shape, int floor) {
-		lid(shape, floor, (p, state) -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+		// Laut tetap di atas lubangnya, ditahan selaput
+		lid(shape, floor, (p, state) -> level.setBlock(p, (level.getFluidState(p.above()).isEmpty() ? Blocks.AIR : ModBlocks.TIDE_VEIL).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
 		Vec3 at = Vec3.atBottomCenterOf(HydraFloors.world(floor, shape.exit));
 		Fx.debris(level, at, 120, 3);
 		Fx.boom(level, at, 2);

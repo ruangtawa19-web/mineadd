@@ -1,0 +1,22 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "mineadd:block/kraken_flesh",
+				"y": 0
+			},
+			{
+				"model": "mineadd:block/kraken_flesh",
+				"y": 90
+			},
+			{
+				"model": "mineadd:block/kraken_flesh",
+				"y": 180
+			},
+			{
+				"model": "mineadd:block/kraken_flesh",
+				"y": 270
+			}
+		]
+	}
+}

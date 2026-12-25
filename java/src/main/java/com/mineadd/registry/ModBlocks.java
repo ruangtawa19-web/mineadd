@@ -5,6 +5,8 @@ import com.mineadd.block.FacingBlock;
 import com.mineadd.block.PropBlock;
 import com.mineadd.block.SpikeBlock;
 import com.mineadd.block.HydraPortalBlock;
+import com.mineadd.block.SeaPlantBlock;
+import com.mineadd.block.VeilBlock;
 import com.mineadd.block.WaystoneBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,7 +126,11 @@ public final class ModBlocks {
 	public static final Block OLD_BONE = add("old_bone", props(MapColor.SAND, 0).sound(SoundType.BONE_BLOCK), Block::new);
 	public static final Block BONE_DUST = add("bone_dust", props(MapColor.SAND, 0).sound(SoundType.SAND), Block::new);
 	public static final Block KRAKEN_CORAL = add("kraken_coral", props(MapColor.COLOR_PINK, 5).sound(SoundType.CORAL_BLOCK), Block::new);
+	public static final Block KRAKEN_FLESH = add("kraken_flesh", props(MapColor.COLOR_RED, 0).sound(SoundType.SLIME_BLOCK), Block::new);
 	public static final Block SHELL_GRIT = add("shell_grit", props(MapColor.SAND, 0).sound(SoundType.GRAVEL), Block::new);
+	public static final Block ABYSS_KELP = add("abyss_kelp", plant(7).sound(SoundType.WET_GRASS), SeaPlantBlock::new);
+	/** Dinding laut di balik gerbang lantai 40 dan di atas lubang turunnya. */
+	public static final Block TIDE_VEIL = add("tide_veil", props(MapColor.COLOR_CYAN, 10).strength(-1, 3600000).noLootTable().noCollission().noOcclusion(), VeilBlock::new);
 	public static final Block PEARL = add("pearl", props(MapColor.QUARTZ, 14).sound(SoundType.AMETHYST), Block::new);
 	public static final Block SHROOM_CAP = add("shroom_cap", props(MapColor.COLOR_MAGENTA, 0).sound(SoundType.WART_BLOCK), Block::new);
 	public static final Block SHROOM_STEM = add("shroom_stem", props(MapColor.WOOL, 0).sound(SoundType.STEM), Block::new);

@@ -1,7 +1,9 @@
 package com.mineadd.hydra;
 
 import com.mineadd.registry.ModBlocks;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.util.Mth;
@@ -18,6 +20,9 @@ final class HydraDen {
 	private static final int HEADROOM = 9;
 	/** Mulut lorong dibiarkan terbuka selebar ini ke kiri dan kanan, dalam radian. */
 	private static final double MOUTH = 0.42;
+	/** Sejauh ini dasar laut turun di bawah gerbangnya, dan dari mana lerengnya mulai dan berakhir. */
+	private static final int SINK = 17;
+	private static final double SHELF = 0.95, SEABED = 0.42;
 
 	/** null = biarkan kosong. */
 	private interface Paint {
@@ -44,6 +49,9 @@ final class HydraDen {
 	private final double[] mouths;
 	private final List<Burrow> burrows = new ArrayList<>();
 	private List<Blob> blobs;
+	/** Ruang yang terendam: semua yang tersambung ke tengah arena tanpa melewati gerbang. Petaknya selebar span dari sudut wetX, wetZ. */
+	private BitSet wet;
+	private int wetX, wetZ, span;
 	private Random random;
 	private HydraShape.Area area;
 
@@ -70,6 +78,7 @@ final class HydraDen {
 		return switch (zone) {
 			case STORM -> 1.45;
 			case SCALES, VENOM -> 1.2;
+			case TIDE -> 1.1;
 			case UMBRA -> 0.85;
 			default -> 1;
 		};
@@ -77,7 +86,17 @@ final class HydraDen {
 
 	/** Parit berisi cairan yang melingkari arena. */
 	static boolean hasMoat(HydraZone zone) {
-		return zone == HydraZone.TIDE || zone == HydraZone.EMBER;
+		return zone == HydraZone.EMBER;
+	}
+
+	/** Seluruh arenanya laut, dari dasar sampai langit-langit. */
+	static boolean isFlooded(HydraZone zone) {
+		return zone == HydraZone.TIDE;
+	}
+
+	/** Sedalam ini pusat arenanya di bawah lorong yang menuju ke sana. */
+	static int sink(HydraZone zone) {
+		return isFlooded(zone) ? SINK : 0;
 	}
 
 	private double far(double x, double z) {
@@ -113,6 +132,16 @@ final class HydraDen {
 	// ---------- bentuk ----------
 
 	void carve(HydraShape.Column c, int x, int z) {
+		if (isFlooded(zone) && c.floor > 0) {
+			// Lereng landas benua: rata di depan gerbang, lalu jatuh ke dasar laut
+			// Garis tingginya berliku dan ada bukit pasir, supaya tidak seperti tangga melingkar
+			double d = far(x, z) + (shape.noise(x, 41, z, 11) - 0.5) * 0.2, t = Mth.smoothstep(Mth.clamp((SHELF - d) / (SHELF - SEABED), 0, 1));
+			int deep = (int) Math.round(t * (SINK - 3 * shape.noise(x, 42, z, 13)));
+			for (int i = 1; i <= deep; i++) {
+				c.open(c.floor - i);
+			}
+			c.floor -= deep;
+		}
 		if (burrows.isEmpty() || far(x, z) > 1.8) {
 			return;
 		}
@@ -121,6 +150,60 @@ final class HydraDen {
 				c.open(y);
 			}
 		}
+	}
+
+	/** Terisi air laut. */
+	boolean isWet(int x, int y, int z) {
+		if (!isFlooded(zone) || y < 0 || y >= HydraShape.HEIGHT) {
+			return false;
+		}
+		BitSet sea = sea();
+		int gx = x - wetX, gz = z - wetZ;
+		return gx >= 0 && gz >= 0 && gx < span && gz < span && sea.get((gz * span + gx) * HydraShape.HEIGHT + y);
+	}
+
+	private synchronized BitSet sea() {
+		if (wet != null) {
+			return wet;
+		}
+		int reach = (int) (radius * 1.35) + 24, high = HydraShape.HEIGHT;
+		span = reach * 2 + 1;
+		wetX = shape.exit.getX() - reach;
+		wetZ = shape.exit.getZ() - reach;
+		BitSet open = new BitSet(span * span * high), sea = new BitSet(span * span * high);
+		HydraShape.Area area = shape.area(wetX, wetZ, wetX + span, wetZ + span);
+		for (int gz = 0; gz < span; gz++) {
+			for (int gx = 0; gx < span; gx++) {
+				int x = wetX + gx, z = wetZ + gz;
+				if (Math.hypot(gx - reach, gz - reach) >= reach || shape.gates().stream().anyMatch(g -> HydraGates.isBehind(g, x, z))) {
+					continue;
+				}
+				HydraShape.Column c = area.column(x, z);
+				for (int y = c.hole ? c.floor : 0; y < high; y++) {
+					if (c.isOpen(y)) {
+						open.set((gz * span + gx) * high + y);
+					}
+				}
+			}
+		}
+		ArrayDeque<Integer> queue = new ArrayDeque<>();
+		int first = (reach * span + reach) * high + area.column(shape.exit.getX(), shape.exit.getZ()).floor + 2;
+		int[] steps = {1, -1, high, -high, span * high, -span * high};
+		sea.set(first);
+		queue.add(first);
+		while (!queue.isEmpty()) {
+			int at = queue.poll();
+			for (int step : steps) {
+				// Kolom di tepi petak selalu tertutup, jadi langkahnya tidak pernah melompati tepi
+				int to = at + step;
+				if (to >= 0 && open.get(to) && !sea.get(to)) {
+					sea.set(to);
+					queue.add(to);
+				}
+			}
+		}
+		wet = sea;
+		return wet;
 	}
 
 	/** Jarak ke dinding liang terdekat, negatif di dalamnya. */
@@ -173,7 +256,7 @@ final class HydraDen {
 			case MOSS -> patch > 0.72 || patch > 0.3 && (line(a, 14) * blocks < 0.6 || Math.abs(Math.IEEEremainder(blocks + 0.8 * Math.cos(14 * a), 7)) < 0.55) ? ModBlocks.SILK_BLOCK : null;
 			// Bekas badan cacing yang melingkar-lingkar
 			case TERRA -> Math.abs(Math.IEEEremainder(blocks + a / (Math.PI * 2) * 9 + wobble * 1.4, 9)) < 1.6 ? ModBlocks.BURROW_WALL : patch > 0.74 ? ModBlocks.BONE_DUST : null;
-			case TIDE -> patch > 0.5 || d > 0.62 ? ModBlocks.SHELL_GRIT : grain < 0.004 ? ModBlocks.PEARL : null;
+			case TIDE -> grain < 0.005 ? ModBlocks.PEARL : patch > 0.42 || d > 0.62 ? ModBlocks.SHELL_GRIT : null;
 			case VENOM -> Math.abs(shape.noise(x, 31, z, 12) - 0.5) < 0.014 ? ModBlocks.SHROOM_GILL : patch > 0.62 ? ModBlocks.SHROOM_CAP : null;
 			case FROST -> patch > 0.6 ? ModBlocks.RIME_ICE : patch < 0.5 ? ModBlocks.RIME_SNOW : null;
 			// Bekas sambaran yang bercabang dari pusat
@@ -224,7 +307,7 @@ final class HydraDen {
 						double rough = b.r > 1.5 ? (shape.noise(x, y, z, 3) - 0.5) * 0.7 : 0;
 						if (dx * dx + dy * dy + dz * dz + rough < 1) {
 							Block block = b.paint.at(x, y, z);
-							if (block != null) {
+							if (block != null && (block != ModBlocks.ABYSS_KELP || isWet(x, y, z))) {
 								out.set(x, y, z, block);
 							}
 						}
@@ -445,6 +528,31 @@ final class HydraDen {
 			// Karang meja di dinding
 			Vec3 shelf = at(a + 0.18, wall, roll(9, 18));
 			ball(shelf, roll(2.5, 4.5) * big, 1.2, coral);
+		}
+		// Hutan rumput laut yang menyala, bergerombol di lereng
+		for (double a : spots(13, random)) {
+			double wall = wall(a);
+			for (int i = 0; i < 9; i++) {
+				Vec3 foot = ground(a + roll(-0.14, 0.14), wall * roll(0.7, 0.97));
+				double x = Mth.floor(foot.x) + 0.5, z = Mth.floor(foot.z) + 0.5;
+				cord(new Vec3(x, foot.y + 0.5, z), new Vec3(x, foot.y + 4, z), new Vec3(x, foot.y + roll(6, 22), z), 0.55, 0.55, plain(ModBlocks.ABYSS_KELP));
+			}
+		}
+		// Rangka mangsa terbesarnya, setengah terkubur di dasar
+		List<Double> free = feet(9);
+		if (!free.isEmpty()) {
+			double a = free.get(random.nextInt(free.size())), along = a + Math.PI / 2;
+			Vec3 way = new Vec3(Math.cos(along), 0, Math.sin(along)), in = new Vec3(-Math.cos(a), 0, -Math.sin(a)), mid = ground(a, radius * 0.72);
+			Paint bone = plain(ModBlocks.OLD_BONE);
+			cord(mid.add(way.scale(-15 * big)), mid.add(0, 2, 0), mid.add(way.scale(15 * big)), 1.3, 1, bone);
+			for (int i = -4; i <= 4; i++) {
+				double tall = (9 - Math.abs(i) * 1.1) * big;
+				Vec3 root = mid.add(way.scale(i * 3 * big));
+				for (int side = -1; side <= 1; side += 2) {
+					cord(root, root.add(in.scale(side * tall * 0.75)).add(0, tall * 0.4, 0), root.add(in.scale(side * tall * 0.3)).add(0, tall, 0), 0.9, 0.6, bone);
+				}
+			}
+			ball(mid.add(way.scale(18 * big)).add(0, 1.5, 0), 3.4 * big, 2.6 * big, bone);
 		}
 		// Lengkung karang yang menyambung dua sisi dinding di atas kepala
 		for (double a : spots(5, random)) {

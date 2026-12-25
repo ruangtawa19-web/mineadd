@@ -98,6 +98,11 @@ abstract class HydraShape {
 		return List.of();
 	}
 
+	/** Terendam laut arena bosnya. */
+	final boolean isSea(int x, int y, int z) {
+		return den != null && den.isWet(x, y, z);
+	}
+
 	/** Tempat peti harta, y = tempat berpijak. Kosong di lantai aman dan sarang. */
 	List<BlockPos> chests() {
 		return List.of();
