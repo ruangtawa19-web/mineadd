@@ -376,13 +376,14 @@ function render(force = false) {
 	if (making && !maker.src) maker.src = "studio/index.html?app";
 	maker.hidden = !making;
 	$("main").hidden = making;
-	const typing = document.activeElement && document.activeElement.id === "search" && document.activeElement.selectionStart;
+	// Teks yang disorot harus tetap disorot, supaya ketikan berikutnya menggantikannya, bukan menempel di depannya.
+	const typing = document.activeElement?.id === "search" && [document.activeElement.selectionStart, document.activeElement.selectionEnd];
 	const main = $("main"), scroll = main.scrollTop;
 	spinning = [];
 	const pack = page === "packs" && state.packs.find(p => p.key === detail);
 	main.replaceChildren(...[making ? [] : pack ? packDetail(pack) : { home, packs, shots, settings, browse: browsePage, project: projectPage, worlds: worldsPage, mods: libraryPage, textures: libraryPage, shaders: libraryPage }[page]()].flat().filter(Boolean));
 	main.scrollTop = scroll;
-	if (typeof typing === "number") { $("search").focus(); $("search").setSelectionRange(typing, typing); }
+	if (typing) { $("search").focus(); $("search").setSelectionRange(...typing); }
 	for (const b of document.querySelectorAll("nav [data-page]")) {
 		const on = b.dataset.page === (page === "project" ? detail.from : page), count = { packs: state.downloads.length, mods: updatesOf("mod").length, textures: updatesOf("resourcepack").length, shaders: updatesOf("shader").length }[b.dataset.page];
 		b.classList.toggle("on", on);
