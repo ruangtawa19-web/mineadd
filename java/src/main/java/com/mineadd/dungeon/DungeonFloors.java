@@ -358,6 +358,10 @@ final class DungeonFloors {
 			for (int step = 0; step < 26 && plan.isReachable(x, y, z); step++) {
 				int nx = x + in.getStepX(), nz = z + in.getStepZ();
 				if (!plan.isOpen(nx, y, nz) && !plan.isOpen(nx, y + 1, nz)) {
+					// Lapisan terluar tidak dilubangi, monsternya akan lahir di dalam batu
+					if (Math.min(nx, nz) < 3 || Math.max(nx, nz) > WIDTH - 4) {
+						break;
+					}
 					BlockPos foot = new BlockPos(x, y, z);
 					// Lubang yang berdekatan akan saling menambal dan mengubur monsternya
 					if (births.stream().anyMatch(b -> b.floor == floor && b.at.distanceToSqr(Vec3.atBottomCenterOf(world(floor, foot))) < 36)) {
