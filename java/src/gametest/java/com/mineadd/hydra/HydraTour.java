@@ -82,6 +82,16 @@ public class HydraTour implements ClientModInitializer {
 			gate(mc);
 			return;
 		}
+		if (System.getenv("PINTU") != null) {
+			for (String floor : System.getenv("PINTU").split(" ")) {
+				door(mc, Integer.parseInt(floor) - 1);
+			}
+			add(0, () -> {
+				Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+				mc.stop();
+			});
+			return;
+		}
 		if (System.getenv("BOS") != null) {
 			for (String floor : System.getenv("BOS").split(" ")) {
 				if (floor.equals("100")) {
@@ -253,8 +263,39 @@ public class HydraTour implements ClientModInitializer {
 		});
 	}
 
+	/** Gerbang ruang bos: tertutup dari jauh, terangkat saat didekati. */
+	private void door(Minecraft mc, int floor) {
+		HydraShape.Gate[] gate = {null};
+		add(180, () -> server(mc, p -> {
+			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
+			gate[0] = HydraFloors.shape(level, floor).gates().stream().filter(HydraShape.Gate::main).findFirst().orElseThrow();
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			before(p, level, floor, gate[0], 16, 3);
+		}));
+		add(2, () -> shot(mc, "bos-%03d-00-gerbang-0".formatted(floor + 1)));
+		add(45, () -> server(mc, p -> {
+			if (!p.serverLevel().getBlockState(HydraFloors.world(floor, gate[0].at())).is(ModBlocks.BOSS_DOOR)) {
+				fail("pintu lantai " + (floor + 1) + " tidak tertutup");
+			}
+			before(p, p.serverLevel(), floor, gate[0], 9, 1);
+		}));
+		add(0, () -> shot(mc, "bos-%03d-00-gerbang-1".formatted(floor + 1)));
+		add(1, () -> server(mc, p -> {
+			if (!p.serverLevel().getBlockState(HydraFloors.world(floor, gate[0].at())).isAir()) {
+				fail("pintu lantai " + (floor + 1) + " tidak terbuka");
+			}
+		}));
+	}
+
+	private static void before(ServerPlayer p, ServerLevel level, int floor, HydraShape.Gate g, int away, double up) {
+		BlockPos at = HydraFloors.world(floor, g.place(0, 0, away));
+		p.teleportTo(level, at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, g.alongX() ? g.out() * 90 : g.out() > 0 ? 180 : 0, -8);
+	}
+
 	/** Datangi arena bos: lubangnya harus tertutup, bosnya bangkit, tiap jurus dipotret, lalu ia dikalahkan dan jalannya terbuka. */
 	private void boss(Minecraft mc, int floor) {
+		door(mc, floor);
 		add(160, () -> server(mc, p -> {
 			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
 			p.getAbilities().flying = true;
@@ -318,6 +359,7 @@ public class HydraTour implements ClientModInitializer {
 
 	/** Turun ke sarang lantai seratus: Hydra bangkit, tiap jurus dipotret, kepalanya diputus satu per satu, lalu ia dikalahkan. */
 	private void lair(Minecraft mc) {
+		door(mc, HydraFloors.LAIR);
 		int[] n = {0};
 		Consumer<String> photo = name -> shot(mc, "bos-100-%02d-%s".formatted(n[0], name));
 		add(200, () -> server(mc, p -> {

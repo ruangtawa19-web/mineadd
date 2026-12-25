@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.magic.Vitals;
 import com.mineadd.Balance;
@@ -16,6 +17,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
@@ -32,8 +34,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
@@ -101,7 +106,9 @@ public final class HydraRun extends SavedData {
 			get(player.server).fall(player);
 			return false;
 		});
-		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !isInside(level) || player.isCreative());
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> mayBreak(level, player, state));
+		// Ditolak sebelum mulai menambang, jadi bloknya tidak retak lalu muncul lagi
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> mayBreak(level, player, level.getBlockState(pos)) ? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa mencari gerbangnya
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurang")
 				.requires(s -> s.hasPermission(2))
@@ -113,6 +120,10 @@ public final class HydraRun extends SavedData {
 
 	public static boolean isInside(Level level) {
 		return level.dimension() == HydraFloors.DIMENSION;
+	}
+
+	private static boolean mayBreak(Level level, Player player, BlockState state) {
+		return !isInside(level) || player.isCreative() || state.is(DungeonEvents.MINEABLE);
 	}
 
 	/** @param floor -1 = lanjut dari lantai mulai terdalam yang sudah dicapai */

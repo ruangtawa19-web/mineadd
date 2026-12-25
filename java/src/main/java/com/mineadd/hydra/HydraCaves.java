@@ -220,6 +220,18 @@ final class HydraCaves extends HydraShape {
 				BlockPos p = g.place(0, 0, away);
 				cost += Math.abs(area.column(p.getX(), p.getZ()).floor - y) * 2;
 			}
+			// Lorongnya harus terus lurus ke luar dan rata sampai ujung pelataran, tidak berbelok ke balik temboknya
+			for (int k = 1; k <= 7; k++) {
+				int j = t.a == last ? i + k : i - k;
+				if (j < 0 || j >= t.x.length) {
+					break;
+				}
+				double side = Math.abs(alongX ? t.z[j] - z : t.x[j] - x);
+				cost += Math.max(0, side - 3) * 3;
+				if (k >= 5) {
+					cost += Math.max(0, Math.abs(area.column(Mth.floor(t.x[j]), Mth.floor(t.z[j])).floor - y) - 1) * 8;
+				}
+			}
 			if (cost < least) {
 				least = cost;
 				best = g;

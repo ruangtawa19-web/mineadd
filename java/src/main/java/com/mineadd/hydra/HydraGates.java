@@ -76,7 +76,7 @@ final class HydraGates {
 			return switch (c) {
 				case '#' -> away == 3 && (wide == 4 || up >= 19) ? null : ModBlocks.WARDEN_BRICKS.defaultBlockState();
 				case 'G' -> away == 1 ? null : ModBlocks.ROYAL_TILES.defaultBlockState();
-				case 'E' -> away == 1 ? glow.defaultBlockState() : null;
+				case 'E' -> away == 1 ? ModBlocks.BOSS_DOOR_EYE.defaultBlockState() : null;
 				case 'o' -> away == 1 ? ModBlocks.BOSS_DOOR.defaultBlockState() : null;
 				default -> null;
 			};
