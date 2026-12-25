@@ -1,6 +1,11 @@
 package com.mineadd.item.gear;
 
+import com.mineadd.Balance;
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Finisher;
+import com.mineadd.magic.Streak;
+import com.mineadd.magic.Vitals;
+import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
@@ -9,6 +14,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -25,7 +31,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Senjata jarak dekat dengan satu efek khas saat kena. Bukan SwordItem, supaya sapuan pedang bawaan tidak ikut keluar. */
+/** Senjata jarak dekat dengan satu efek khas saat kena, dibayar energi tiap pukulan. Energi habis: damage separuh dan efeknya tidak keluar. Bukan SwordItem, supaya sapuan pedang bawaan tidak ikut keluar. */
 public class WeaponItem extends TieredItem {
 	/** Dipanggil di server tiap pukulan yang masuk. */
 	interface Hit {
@@ -33,21 +39,42 @@ public class WeaponItem extends TieredItem {
 	}
 
 	private final Hit hit;
-	private final float backstab;
+	private final float backstab, damage, reach;
+	private final Element element;
+	/** Energi sekali pukul. */
+	public final int energy;
 
-	WeaponItem(int uses, Supplier<Item> repair, float damage, float speed, float reach, float backstab, Hit hit, Properties properties) {
+	WeaponItem(int uses, Supplier<Item> repair, float damage, float speed, float reach, float backstab, Element element, Hit hit, Properties properties) {
 		super(new GearTier(uses, repair), properties.attributes(GearTier.attributes(damage, speed, reach)));
 		this.hit = hit;
+		this.element = element;
+		this.damage = damage;
+		this.reach = reach;
 		this.backstab = backstab;
+		this.energy = Math.round(Balance.SWING_ENERGY / speed);
 	}
 
 	@Override
 	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-		if (attacker instanceof Player player && player.level() instanceof ServerLevel level) {
+		if (attacker instanceof ServerPlayer player && player.level() instanceof ServerLevel level && Vitals.of(player).swing(player, energy)) {
 			Fx.sound(level, target.getBoundingBox().getCenter(), ModSounds.CUT, 0.7f, 0.92f + level.getRandom().nextFloat() * 0.16f);
 			hit.land(level, target, player, stack);
+			chain(level, target, player);
 		}
 		return true;
+	}
+
+	/** Satu langkah rantai pukulan; yang ketiga dan keenam ditutup cabang yang dipilih arah jalan pemain. */
+	private void chain(ServerLevel level, LivingEntity target, ServerPlayer player) {
+		Streak streak = Streak.of(player);
+		if (!streak.canStep(player)) {
+			return; // klik beruntun sebelum ayunannya penuh tidak memajukan rantai
+		}
+		int step = streak.advance(player, (int) (player.getCurrentItemAttackStrengthDelay() * 0.8f));
+		if (Finisher.at(step) && Vitals.of(player).swing(player, step == Streak.LENGTH ? Balance.FINISH_BIG_ENERGY : Balance.FINISH_SMALL_ENERGY)) {
+			Finisher.choose(player).land(level, player, target, target.getBoundingBox().getCenter(), 5 + reach, damage, element, step);
+			HitPayload.send(player, HitPayload.FINISHER);
+		}
 	}
 
 	@Override
@@ -57,6 +84,9 @@ public class WeaponItem extends TieredItem {
 
 	@Override
 	public float getAttackDamageBonus(Entity target, float damage, DamageSource source) {
+		if (source.getDirectEntity() instanceof ServerPlayer player && !player.getAbilities().instabuild && Vitals.of(player).energy() < energy) {
+			return damage * (Balance.TIRED_DAMAGE - 1);
+		}
 		return backstab > 0 && source.getDirectEntity() instanceof Player player && behind(player, target) ? damage * backstab : 0;
 	}
 
@@ -68,6 +98,8 @@ public class WeaponItem extends TieredItem {
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
 		Gear.tip(this, lines);
+		lines.add(net.minecraft.network.chat.Component.translatable("mineadd.combo.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.add(net.minecraft.network.chat.Component.translatable("mineadd.weapon.cost", energy).withStyle(net.minecraft.ChatFormatting.GRAY));
 	}
 
 	/** Penyerang berada di belakang punggung sasaran, dalam 60 derajat ke kiri dan kanan. */
@@ -108,8 +140,7 @@ public class WeaponItem extends TieredItem {
 	static void greatsword(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
 		Vec3 at = target.getBoundingBox().getCenter();
 		Fx.cut(level, at, Element.RAGE, 1.6, 20);
-		if (target.isOnFire() && !player.getCooldowns().isOnCooldown(stack.getItem())) {
-			player.getCooldowns().addCooldown(stack.getItem(), GearBalance.BURST_COOLDOWN);
+		if (target.isOnFire() && player instanceof ServerPlayer sp && Vitals.of(sp).swing(sp, GearBalance.BURST_ENERGY)) {
 			for (LivingEntity foe : foes(level, at, GearBalance.BURST_RADIUS, target)) {
 				foe.hurt(level.damageSources().indirectMagic(player, player), GearBalance.BURST_DAMAGE);
 				foe.igniteForTicks(GearBalance.GREATSWORD_BURN);

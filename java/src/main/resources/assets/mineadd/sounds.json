@@ -1312,5 +1312,74 @@
 				"pitch": 0.95
 			}
 		]
+	},
+	"end_blast": {
+		"subtitle": "mineadd.sound.end_blast",
+		"sounds": [
+			{
+				"name": "mineadd:end_blast_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:end_blast_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:end_blast_1",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:end_blast_2",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			}
+		]
+	},
+	"end_thrust": {
+		"subtitle": "mineadd.sound.end_thrust",
+		"sounds": [
+			{
+				"name": "mineadd:end_thrust_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:end_thrust_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:end_thrust_1",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:end_thrust_2",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			}
+		]
+	},
+	"end_sweep": {
+		"subtitle": "mineadd.sound.end_sweep",
+		"sounds": [
+			{
+				"name": "mineadd:end_sweep_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:end_sweep_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:end_sweep_1",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:end_sweep_2",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			}
+		]
 	}
 }

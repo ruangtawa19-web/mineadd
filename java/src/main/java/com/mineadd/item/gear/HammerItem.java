@@ -1,5 +1,8 @@
 package com.mineadd.item.gear;
 
+import com.mineadd.Balance;
+import com.mineadd.magic.Streak;
+import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -7,6 +10,7 @@ import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import java.util.function.Supplier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -21,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /** Palu Penjaga Makam: klik kanan sambil berpijak menghantam tanah dan melempar musuh di sekitar. */
 public class HammerItem extends WeaponItem {
 	HammerItem(int uses, Supplier<Item> repair, Properties properties) {
-		super(uses, repair, GearBalance.HAMMER_DAMAGE, GearBalance.HAMMER_SPEED, 0, 0, HammerItem::crush, properties);
+		super(uses, repair, GearBalance.HAMMER_DAMAGE, GearBalance.HAMMER_SPEED, 0, 0, Element.STONE, HammerItem::crush, properties);
 	}
 
 	private static void crush(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
@@ -36,12 +40,17 @@ public class HammerItem extends WeaponItem {
 		if (hand != InteractionHand.MAIN_HAND || !player.onGround() || level instanceof ServerLevel server && Showcase.isRunning(server)) {
 			return InteractionResultHolder.pass(stack);
 		}
-		player.getCooldowns().addCooldown(this, GearBalance.SLAM_COOLDOWN);
-		if (player instanceof ServerPlayer sp) {
-			slam(sp);
-			stack.hurtAndBreak(3, player, LivingEntity.getSlotForHand(hand));
+		if (player instanceof ServerPlayer sp && !Vitals.of(sp).busy()) {
+			if (Vitals.of(sp).pay(sp, 0, GearBalance.SLAM_ENERGY, Balance.TEMPO)) {
+				slam(sp);
+				Streak.of(sp).link(sp, "slam");
+				player.swing(hand, true);
+				stack.hurtAndBreak(3, player, LivingEntity.getSlotForHand(hand));
+			} else {
+				player.displayClientMessage(Component.translatable("mineadd.weapon.no_energy", (int) Vitals.of(sp).energy(), GearBalance.SLAM_ENERGY), true);
+			}
 		}
-		return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+		return InteractionResultHolder.consume(stack);
 	}
 
 	/** @return banyaknya musuh yang kena */

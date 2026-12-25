@@ -14,10 +14,11 @@ import net.minecraft.sounds.SoundEvent;
 public final class ModSounds {
 	/** Jarak terdengar dalam blok, harus sama dengan REACH dan FAR di suara.py. Bawaan Minecraft 16, terlalu dekat untuk sihir jarak jauh. */
 	private static final float REACH = 32, FAR = 64;
-	/** swing: pukulan tongkat, cut: senjata kena badan, spike: duri tumbuh, fall: benda jatuh dari langit, pull: sedotan, charge dan full: mengisi tombak, ready: skill siap lagi, key: satu huruf kombo. */
+	/** swing: pukulan tongkat, cut: senjata kena badan, spike: duri tumbuh, fall: benda jatuh dari langit, pull: sedotan, charge dan full: mengisi tombak, ready: skill siap lagi, key: satu huruf kombo, end_*: penutup rantai pukulan. */
 	public static final SoundEvent CAST = add("cast"), SWING = add("swing"), SLASH = add("slash"), FALL = add("fall"), BOOM = add("boom"),
 			LANCE = add("lance"), CUT = add("cut"), SPIKE = add("spike"), DRAIN = add("drain"), CHARGE = add("charge"), FULL = add("full"), BLINK = add("blink"),
-			WARD = add("ward"), MEND = add("mend"), PULL = add("pull"), DODGE = add("dodge"), READY = add("ready"), KEY = add("key"), DENIED = add("denied");
+			WARD = add("ward"), MEND = add("mend"), PULL = add("pull"), DODGE = add("dodge"), READY = add("ready"), KEY = add("key"), DENIED = add("denied"),
+			END_BLAST = add("end_blast"), END_THRUST = add("end_thrust"), END_SWEEP = add("end_sweep");
 	private static final Map<Element, SoundEvent> HITS = new EnumMap<>(Element.class), BLASTS = new EnumMap<>(Element.class), CASTS = new EnumMap<>(Element.class);
 
 	static {

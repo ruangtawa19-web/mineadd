@@ -284,6 +284,10 @@ ONCE = {
 	"blink": (2, lambda v, n: mix(.6, (swell(back(rec("kaca2", 1.4 * v, 1500, 0, 14, .07)), 2), 0, .6), (snap(1.3), .07, 1), (sweep(.07, 420 * v, 2600, 24, 18), 0, .35), (rec("kaca4", 1.5 * v, 2500, 0, 11), .072, .6), (thump(260 * v, 90, .14, 26), .07, .8), (bell(.4, 2093 * v, GLASS, 10), .075, .2), wet=.2)),
 	"spike": (4, lambda v, n: mix(.42, (snap(1.1), 0, .9), (rec(pick(n, "es_krak", "es_retak2", "es_baki", "es_retak"), v, 400, 0, 12), 0, 1), (swell(rec("batu_guling", 2.2 * v, 500, 0, 0, .12)), 0, .3), (rec("kaca4", 1.7 * v, 3000, 0, 18), .02, .4), (thump(260 * v, 110, .1, 34), 0, .6), wet=.12)),
 	"lance": (1, lambda v, n: mix(1.4, (snap(1.1), 0, 1), (sweep(.35, 3400, 160, 9, 16), 0, .5), (rec("petir_dekat", 1.6, 200, 0, 5), .001, .7), (rec("kaca3", .85, 900, 0, 5), .004, .8), (rec("ledak_padat", 1.25, 40, 0, 5), .001, .8), (thump(190, 42, .4, 9), 0, 1), (bell(1.1, 1109, GLASS, 4.5), .01, .3), wet=.24, size=.9, drive=2.4, bright=.9)),
+	# Penutup rantai pukulan (magic/Finisher): ledakan membuka lebar, tusukan melesat kering, sapuan mengayun panjang
+	"end_blast": (2, lambda v, n: mix(.9, (snap(), 0, 1), (rec("ledak_padat", 1.2 * v, 60, 0, 6), 0, .9), (rec("tembok", 1.1 * v, 250, 0, 10), .002, .6), (thump(180 * v, 45, .35, 11), .001, 1), (rec("desir_rendah", 1.3 * v, 150, 0, 8), .03, .4), wet=.2, size=.6, drive=2.4, bright=.9)),
+	"end_thrust": (2, lambda v, n: mix(.6, (rec("desir_tajam", 1.8 * v, 1200, 0, 16), 0, .7), (snap(1.2), .012, 1), (sweep(.14, 2600 * v, 240, 20, 26), .01, .4), (rec("pedang_adu3", 1.25 * v, 1500, 0, 11), .012, .7), (thump(250 * v, 70, .18, 22), .012, .9), wet=.14, drive=2.2, bright=.8)),
+	"end_sweep": (2, lambda v, n: mix(.7, (rec("desir_berat", 1.05 * v, 120, 0, 5), 0, .9), (rec("desir_pedang2", .85 * v, 400, 0, 6), 0, .9), (snap(), .02, .8), (rec("desir_pisau", .85 * v, 900, 0, 8), .02, .8), (rec("kain", 1.1 * v, 120, 0, 10), .03, .6), (thump(190 * v, 70, .2, 18), .02, .6), wet=.12, drive=2, bright=.7)),
 	"charge": (1, lambda v, n: mix(.3, (bell(.28, 988, GLASS, 12), 0, .6), (rec("kaca2", 1.8, 3000, 0, 30), 0, .4), (snap(1.3), 0, .3), wet=.12)),
 	"full": (1, lambda v, n: mix(.8, (snap(1.2), 0, .9), (bell(.7, 1318.5, CHIME, 6), 0, .5), (bell(.6, 1975.5, CHIME, 7), .05, .45), (rec("lonceng_naik", 1.6, 3000, 0, 5, .6), .03, .3), (rec("desir_pedang2", 1.4, 500, 0, 8), 0, .4), wet=.2, size=.6)),
 	"drain": (2, lambda v, n: mix(.9, (swell(back(rec("angin_seram", 1.5 * v, 200, 0, 1, .55)), 1.2), 0, .35), (swell(noise(.5, 500, 5000, .1, .2), 1.5), 0, .35), (rec("sobek", 1.1 * v, 200, 0, 10, .4), 0, .8), (snap(.8), 0, .7), (thump(140 * v, 50, .3, 12), 0, .8), (thump(110 * v, 50, .2, 16), .5, .7), wet=.3, size=.8)),
@@ -307,7 +311,7 @@ def reach(name):
 
 
 # Keras yang dituju dalam dB menurut telinga (lihat loudness). Bawaan Minecraft: -8 sampai -21, umumnya -13
-LEVELS = {"hit": -11.5, "blast": -9.5, "cast": -14, "boom": -9.5, "lance": -9.5, "slash": -12, "cut": -12, "spike": -13, "ward": -12, "mend": -13, "pull": -13, "fall": -12, "drain": -13}
+LEVELS = {"hit": -11.5, "blast": -9.5, "cast": -14, "boom": -9.5, "lance": -9.5, "end": -10.5, "slash": -12, "cut": -12, "spike": -13, "ward": -12, "mend": -13, "pull": -13, "fall": -12, "drain": -13}
 
 
 def loudness(wave):
