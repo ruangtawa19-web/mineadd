@@ -3,6 +3,7 @@ package com.mineadd.client.render;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.item.gear.GearArmorItem;
+import com.mineadd.lab.Lab;
 import com.mineadd.metal.Metals;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -54,7 +55,7 @@ public final class GearRender {
 		ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake().register((model, context) -> {
 			// Model utama item hanya punya topLevelId; model tarikan busur hanya punya resourceId
 			ResourceLocation id = context.topLevelId() == null ? context.resourceId() : context.topLevelId().id();
-			boolean gear = id != null && Stream.concat(Gear.all().stream(), Metals.items().stream()).anyMatch(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(id.getNamespace())
+			boolean gear = id != null && Stream.of(Gear.all(), Metals.items(), Lab.items()).flatMap(java.util.Collection::stream).anyMatch(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(id.getNamespace())
 					&& id.getPath().replace("item/", "").startsWith(BuiltInRegistries.ITEM.getKey(item).getPath()));
 			return model != null && gear && glows(model) ? new Glow(model) : model;
 		}));

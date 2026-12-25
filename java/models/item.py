@@ -10,7 +10,7 @@ import json, math
 
 from PIL import Image
 
-from blok import ASSETS, DATA, GOLD, METALS, hexes, write
+from blok import ASSETS, DATA, FORGED, GOLD, METALS, hexes, write
 from lingkaran import EDGES, EMBLEMS, RAMPS
 
 STEEL = hexes("1b2130 37435a 5d6e88 8c9fb6 bccbd9 f0f7fb")
@@ -858,24 +858,24 @@ def loot():
 
 
 def tags():
-	swords, picks = [f"{m}_sword" for m in METALS], [f"{m}_pickaxe" for m in METALS]
-	melee = [n for names in MOVES.values() for n in names if n != "crystal_bow" and not n.startswith("staff")] + swords
+	swords, picks = [f"{m}_sword" for m in METALS] + FORGED["sword"], [f"{m}_pickaxe" for m in METALS]
+	melee = [n for names in MOVES.values() for n in names if n != "crystal_bow" and not n.startswith("staff")] + swords + FORGED["spear"] + FORGED["greatsword"]
 	def tag(path, names, space="mineadd"):
 		write(DATA / f"{space}/tags/item/{path}.json", {"values": [n if ":" in n else f"mineadd:{n}" for n in names]})
 	tag("materials", MATERIALS)
 	tag("pickaxes", ["miner_pick", *picks], "minecraft")
 	tag("wands", ["wand_beginner", *MOVES["staff"], *WANDS])
 	for move, names in MOVES.items():
-		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names + [*WANDS] * (move == "staff"))
+		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names + FORGED.get(move, []) + [*WANDS] * (move == "staff"))
 	tag("gerak/sword", swords)
 	# Rank senjata untuk adu tangkis (magic/Grade). Yang tidak ada di sini ditebak dari bahannya: kayu dan batu D, besi C, berlian B, netherite A
 	for rank, names in {
 		"c": ["goblin_knife", "miner_pick", *(n for n, (_, t) in WANDS.items() if t == "common")],
-		"b": ["azure_dagger", "thorn_spear", "cinder_spear", "orc_cleaver", "glacium_sword", "solarite_sword", "viridium_sword", "minecraft:trident"],
-		"a": ["ember_greatsword", "umbra_scythe", "crystal_bow", "grave_blade", *OLD_STAFF.values(), *(n for n, (_, t) in WANDS.items() if t == "rare"), "minecraft:mace"],
-		"s": ["warden_hammer", "abyssite_sword", "infernite_sword", "astralite_sword"],
-		"ss": ["mythril_sword"],
-		"sss": [n for n, (_, t) in WANDS.items() if t == "legend"],
+		"b": ["azure_dagger", "thorn_spear", "cinder_spear", "orc_cleaver", "glacium_sword", "solarite_sword", "viridium_sword", "runeblade", "sun_spear", "minecraft:trident"],
+		"a": ["ember_greatsword", "umbra_scythe", "crystal_bow", "grave_blade", "storm_saber", "magma_cleaver", *OLD_STAFF.values(), *(n for n, (_, t) in WANDS.items() if t == "rare"), "minecraft:mace"],
+		"s": ["warden_hammer", "abyssite_sword", "infernite_sword", "astralite_sword", "void_glaive"],
+		"ss": ["mythril_sword", "prism_blade"],
+		"sss": ["starfall", *(n for n, (_, t) in WANDS.items() if t == "legend")],
 	}.items():
 		tag(f"rank/{rank}", names)
 	for group in ("sword", "sharp_weapon", "fire_aspect", "weapon"):

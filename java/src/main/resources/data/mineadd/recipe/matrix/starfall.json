@@ -1,0 +1,40 @@
+{
+	"type": "mineadd:matrix",
+	"size": 7,
+	"element": "arcane",
+	"stability": 35,
+	"energy": 80,
+	"known": false,
+	"pattern": [
+		"    XXX",
+		"   XDRR",
+		"  XRDR ",
+		" XRDR  ",
+		"ARDR   ",
+		" HAR   ",
+		"B  A   "
+	],
+	"key": {
+		"X": {
+			"item": "mineadd:star_metal_ingot"
+		},
+		"D": {
+			"item": "minecraft:diamond"
+		},
+		"R": {
+			"item": "mineadd:rune_steel_ingot"
+		},
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"H": {
+			"item": "mineadd:crystal_heart"
+		},
+		"B": {
+			"item": "minecraft:blaze_rod"
+		}
+	},
+	"result": {
+		"id": "mineadd:starfall"
+	}
+}

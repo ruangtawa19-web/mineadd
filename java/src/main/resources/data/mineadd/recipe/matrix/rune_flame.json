@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "fire",
+	"stability": 90,
+	"energy": 15,
+	"known": false,
+	"pattern": [
+		" SSS ",
+		"SLXLS",
+		"SXEXS",
+		"SLXLS",
+		" SSS "
+	],
+	"key": {
+		"S": {
+			"item": "minecraft:smooth_stone"
+		},
+		"L": {
+			"item": "minecraft:lapis_lazuli"
+		},
+		"X": {
+			"item": "minecraft:blaze_powder"
+		},
+		"E": {
+			"item": "mineadd:rune_steel_ingot"
+		}
+	},
+	"result": {
+		"id": "mineadd:rune_flame"
+	}
+}

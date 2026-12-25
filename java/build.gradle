@@ -106,6 +106,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=musik"
 			runDir "build/autopilot-musik"
 		}
+		// Meja racik 5x5 dan 7x7, Tungku Paduan Arkana: java/models/alat/matriks.sh
+		autopilotMatriks {
+			client()
+			name "Autopilot Matriks"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=matriks"
+			runDir "build/autopilot-matriks"
+		}
 		// Stasiun masak, layarnya, dan semua masakannya: java/models/alat/dapur.sh
 		autopilotDapur {
 			client()
