@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"m": {
+			"tag": "mineadd:racik/arcane"
+		}
+	},
+	"pattern": [
+		" mm",
+		" Sm",
+		"S  "
+	],
+	"result": {
+		"id": "mineadd:wand_arcane_common"
+	}
+}

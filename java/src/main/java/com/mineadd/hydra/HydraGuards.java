@@ -1,6 +1,7 @@
 package com.mineadd.hydra;
 
 import com.mineadd.Balance;
+import com.mineadd.combat.Might;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.registry.ModBlocks;
@@ -19,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -108,9 +108,8 @@ final class HydraGuards {
 		boss.setYBodyRot(boss.getYRot());
 		boss.setYHeadRot(boss.getYRot());
 		// Angka tiap bos sudah ditulis untuk lantainya sendiri, jadi tidak dikali kedalaman lagi seperti monster biasa
-		long crowd = players.stream().filter(p -> far(shape, floor, p) < SEAL).count();
-		boss.getAttribute(Attributes.MAX_HEALTH).setBaseValue(boss.getMaxHealth() * (1 + Balance.HYDRA_BOSS_CROWD * (crowd - 1)));
-		boss.setHealth(boss.getMaxHealth());
+		List<ServerPlayer> fighters = players.stream().filter(p -> far(shape, floor, p) < SEAL).toList();
+		Might.toughen(boss, fighters);
 		boss.setTarget(first);
 		level.addFreshEntity(boss);
 		boss.awaken(at, shape.arena, HydraFloors.depth(floor));

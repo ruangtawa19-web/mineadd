@@ -1,7 +1,7 @@
 #!/bin/bash
 # Datangi beberapa lantai dungeon Hydra di game asli, lalu susun fotonya: /tmp/hydra-<n>.jpg, tiga foto per baris.
 # LANTAI="1 100" hanya memotret lantai itu. BAHAYA=1 menambah foto bahaya zona. GERBANG=1 hanya mencari dan mencoba gerbangnya di dunia biasa.
-# BOS="10 20" hanya memotret bos lantai itu: /tmp/hydra-bos-<lantai>.jpg, enam foto tiap jurus.
+# BOS="10 20" hanya memotret bos lantai itu: /tmp/hydra-bos-<lantai>.jpg, enam foto tiap jurus. LEVEL=100 mencobanya sebagai pemain level itu.
 # PETA="1 10" memotret peta kecil dan peta penuh di lantai itu.
 # POTRET="10 20" memotret bos lantai itu dari dekat.
 # SARANG="10 20" memotret arena bos lantai itu tanpa bosnya.

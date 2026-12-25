@@ -1,9 +1,14 @@
 package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
-import com.mineadd.item.gear.WeaponItem;
+import com.mineadd.item.gear.HammerItem;
+import com.mineadd.magic.Grade;
+import com.mineadd.magic.Parry;
 import com.mineadd.magic.Skill;
+import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.Vitals;
+import com.mineadd.magic.Wands;
+import com.mineadd.magic.Weapon;
 import com.mineadd.net.SkillPayload;
 import com.mineadd.net.VitalsPayload;
 import com.mineadd.registry.ModItems;
@@ -14,17 +19,23 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -53,8 +64,6 @@ public final class VitalsHud {
 	/** Tombol cepat: isinya dipilih di ComboScreen, bawaannya dua skill menghindar. */
 	static final List<KeyMapping> QUICK = List.of(new KeyMapping("key.mineadd.quick1", GLFW.GLFW_KEY_Z, CATEGORY), new KeyMapping("key.mineadd.quick2", GLFW.GLFW_KEY_G, CATEGORY));
 
-	/** Tongkat lain yang memakai mana. */
-	private static final TagKey<Item> WANDS = TagKey.create(Registries.ITEM, Mineadd.id("wands"));
 	private static final ResourceLocation FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
 	private static final int LENGTH = 71, SLOT_SIZE = 22, HOTBAR = 91, FLASH = 12;
 
@@ -66,7 +75,7 @@ public final class VitalsHud {
 	private VitalsHud() {}
 
 	public static List<KeyMapping> keys() {
-		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN));
+		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN, ArtScreen.OPEN));
 		all.addAll(QUICK);
 		all.addAll(QuickHud.keys());
 		all.addAll(KEYS.values());
@@ -92,9 +101,16 @@ public final class VitalsHud {
 		return (skill.evades() ? evading : attacking) <= 0 && player != null && affords(player, skill.mana, skill.energy);
 	}
 
-	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat atau senjata Mineadd. */
+	/** Kapak dan cangkul biasa adalah alat kerja: skillnya hanya keluar selama tombol kombo ditahan, supaya menebang pohon tidak memicu apa-apa. */
+	static boolean tool(LocalPlayer player) {
+		ItemStack stack = player.getMainHandItem();
+		return (stack.getItem() instanceof AxeItem || stack.getItem() instanceof HoeItem) && !stack.is(Weapon.of(stack).tag);
+	}
+
+	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat atau senjata. */
 	static boolean visible(LocalPlayer player) {
-		return player != null && !player.isSpectator() && (Action.inDungeon(player) || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS) || stack.getItem() instanceof WeaponItem || stack.getItem() instanceof SkillWandItem) || CraftHud.usable(player));
+		return player != null && !player.isSpectator() && (Action.inDungeon(player) || Wands.holds(player) || Weapon.of(player.getMainHandItem()) != null && (!tool(player) || HOLD.isDown() || Combo.active())
+				|| player.isHolding(stack -> stack.getItem() instanceof SkillWandItem) || !tool(player) && CraftHud.usable(player));
 	}
 
 	public static void tick(Minecraft mc) {
@@ -128,6 +144,36 @@ public final class VitalsHud {
 				mc.setScreen(new ComboScreen());
 			}
 		}
+		while (ArtScreen.OPEN.consumeClick()) {
+			if (mc.screen == null) {
+				mc.setScreen(new ArtScreen(null));
+			}
+		}
+	}
+
+	/** Klik kanan dengan senjata jarak dekat yang tidak punya kegunaan klik kanan sendiri, dan tangan kiri kosong. Tombolnya ditahan = satu tangkisan. */
+	private static int heldAt = -10;
+
+	public static void registerParry() {
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+			if (Weapon.of(stack) != null) {
+				Rank rank = Grade.of(stack);
+				lines.add(Math.min(1, lines.size()), Component.translatable("mineadd.weapon.rank", rank.name()).withColor(rank.color));
+			}
+		});
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			ItemStack stack = player.getItemInHand(hand);
+			if (!(player instanceof LocalPlayer local) || hand != InteractionHand.MAIN_HAND || !Parry.holds(player) || !player.getOffhandItem().isEmpty() || player.isSpectator()
+					|| Weapon.of(stack) == Weapon.STAFF || stack.getItem() instanceof ProjectileWeaponItem || tool(local) || stack.getItem() instanceof TridentItem || stack.getItem() instanceof HammerItem) {
+				return InteractionResultHolder.pass(stack);
+			}
+			boolean again = local.tickCount - heldAt > 6 || local.tickCount < heldAt;
+			heldAt = local.tickCount;
+			if (again) {
+				press(local, Skill.PARRY, null);
+			}
+			return InteractionResultHolder.fail(stack);
+		});
 	}
 
 	/** way: x = ke kiri, y = ke depan; null = arah pemain sedang berjalan. */
@@ -159,6 +205,15 @@ public final class VitalsHud {
 
 	static boolean affords(LocalPlayer player, int manaCost, int energyCost) {
 		return player.getAbilities().instabuild || mana >= manaCost && energy >= energyCost;
+	}
+
+	/** Belum bisa dipakai: gerakan sebelumnya belum selesai, atau bendanya cocok tapi mana atau energinya kurang. Bunyi dan kedipnya sekalian. */
+	static boolean blocked(LocalPlayer player, boolean holds, int manaCost, int energyCost) {
+		if (busy() || holds && !affords(player, manaCost, energyCost)) {
+			denied(player, busy() ? 0 : manaCost, busy() ? 0 : energyCost);
+			return true;
+		}
+		return false;
 	}
 
 	private static void denied(LocalPlayer player, Skill skill) {

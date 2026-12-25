@@ -222,6 +222,23 @@ def hit_stone(v, n):
 		(grains(.5, 10, lambda: rec(pick(rng.integers(3), "batu_jatuh2", "batu_jatuh", "tembok"), rng.uniform(1, 1.9), 600, 0, 70, .06), 1.3), .05, .55))
 
 
+def bubble(base, length=.07):
+	"""Gelembung pecah: nada pendek yang naik, sama seperti tetes air sungguhan."""
+	t = time(length)
+	return np.sin(2 * np.pi * np.cumsum(base * (1 + 2.2 * t / length)) / RATE) * decay(t, 38, .002)
+
+
+def splash(length, speed):
+	"""Cipratan: desis basah yang bergelombang, tanpa rekaman."""
+	t = time(length)
+	return noise(length, 900, 9000, speed, .004) * (.7 + .3 * np.sin(2 * np.pi * 19 * t + np.sin(2 * np.pi * 5 * t)))
+
+
+def hit_water(v, n):
+	return mix(.6, (snap(1.1), 0, 1.1), (splash(.4, 11), .001, 1.6), (sweep(.14, 620 * v, 150, 20, 26), .001, .4), (thump(150 * v, 52, .22, 16), .001, .6),
+		(grains(.5, 14, lambda: bubble(rng.uniform(420, 1500) * v), 1.3), .03, .6), (rec("desir_bambu", 1.4 * v, 700, 0, 10), 0, .3), wet=.18)
+
+
 # --- Ledakan elemen: untuk benturan besar. Badannya sama, permukaannya khas ---
 def blast(v, length, *parts, **how):
 	return mix(length, (snap(.9), 0, 1), (rec("ledak_padat", v, 40, 0, 3.2), .001, .9), (rec("ledak_sub", .9 * v, 0, 400, 5), .002, .7), (thump(150 * v, 34, .5, 7), .001, .9), *parts,
@@ -241,6 +258,7 @@ BLASTS = {
 	"spirit": lambda v: blast(v, 1.2, (rec("kayu_sobek", .85 * v, 200, 0, 7), 0, 1), (rec("kayu_retak2", .75 * v, 200, 0, 6), .03, .8), (rec("daun", .95 * v, 1000, 0, 3.5), .03, .6), (bell(.5, 294 * v, WOOD, 11), .002, .4)),
 	"rage": lambda v: blast(v, 1.3, (rec("hantam", 1.05 * v, 40, 0, 6), 0, 1), (rec("tinju", .85 * v, 60, 0, 7), .001, .9), (rec("kayu_retak2", .7 * v, 250, 0, 6), .01, .7), (rec("puing", 1.1 * v, 300, 0, 4), .04, .5), drive=3),
 	"stone": lambda v: blast(v, 1.5, (rec("tembok", .7 * v, 150, 0, 6), 0, .9), (rec("batu_jatuh", .75 * v, 100, 0, 5), .003, 1), (rec("puing", v, 200, 0, 2.6), .02, .8), (rec("batu_ember", .9 * v, 300, 0, 3), .09, .6)),
+	"water": lambda v: blast(v, 1.5, (splash(1.2, 3.4), .002, 1), (rec("desir_berat", .8 * v, 80, 0, 4), 0, .8), (sweep(.3, 480 * v, 70, 9, 14), .002, .6), (grains(1.3, 40, lambda: bubble(rng.uniform(300, 1300) * v, .09), 1.4), .1, .55), wet=.28, size=.9),
 }
 
 # --- Merapal: mengembang cepat lalu menjentik lepas. Bunyi pemainnya sendiri, jadi tidak seberat benturan ---
@@ -264,6 +282,7 @@ CASTS = {
 	"spirit": lambda v: cast(v, rec("daun", 1.2 * v, 900, 0, 6, .45), bell(.3, 587 * v, WOOD, 16)),
 	"rage": lambda v: cast(v, rec("kepak", v, 60, 0, 6), rec("api_bola", 1.4 * v, 80, 0, 7, start=.1) * 1.6, drive=2.2),
 	"stone": lambda v: cast(v, rec("batu_ember", 1.1 * v, 250, 0, 7, .45), rec("debuk", v, 50, 0, 9) * 1.6),
+	"water": lambda v: cast(v, splash(.4, 9), grains(.4, 9, lambda: bubble(rng.uniform(600, 1600) * v), 1.1) * 1.4, wet=.2),
 }
 
 
@@ -327,7 +346,7 @@ ONCE = {
 	"key": (1, lambda v, n: mix(.16, (rec("jentik", 1.5, 1200, 0, 70, .05), 0, .6), (rec("kaca2", 1.7, 1200, 0, 30, .15), 0, .9), (rec("es_krak", 1.5, 1200, 0, 45, .08), 0, .6), (thump(380, 190, .06, 55), 0, .4), wet=.05, bright=.2)),
 	"denied": (1, lambda v, n: mix(.38, (rec("percik_gas", .9, 700, 0, 12, .2), 0, .9), (rec("api_korek", 1.6, 600, 0, 18, .2), .03, .6), (rec("debuk", 1.2, 60, 0, 20, .15), .1, 1), (whoosh(.25, 1800, 250, 1.6, .2), .08, .4), wet=.08, bright=.2, drive=1.8)),
 }
-ELEMENTS = "arcane fire soul wind steel holy storm frost shadow spirit rage stone".split()
+ELEMENTS = "arcane fire soul wind steel holy storm frost shadow spirit rage stone water".split()
 SOUNDS = {
 	**ONCE,
 	**{f"hit_{e}": (3, globals()[f"hit_{e}"]) for e in ELEMENTS},
