@@ -139,7 +139,7 @@ SKY = lambda i: pose(4, look=(-34, 8 * (-1) ** i), lean=-14, y=8, a=(8 * (-1) **
 act("bolts", 4.2, [(.7, "ease_in", SHUT), (1, "ease_out", SKY(0)), *[(round(1 + .4 * i, 1), "ease_in_out", SKY(i)) for i in range(1, 7)], (3.8, "ease_in", pose(40))], 3, 3)
 # Cincin luar dilempar seperti gergaji: 1,1 detik (tick 22), terjauh 2,0 detik (tick 40), kembali 2,9 detik (tick 58)
 SAW = lambda far: pose(6, look=(8, 0), z=4, a=(0, 0, 90), ring=(0, -14 if far else 0, -far), spread=16)
-act("saw", 3.6, [(.6, "ease_out", pose(44, a=(0, 0, 90), z=10, lean=-6)), (1.1, "linear", SAW(0)), (2, "ease_out", SAW(170)), (2.9, "ease_in", SAW(0)), (3.05, "ease_out", pose(50, z=16, lean=-10, a=(0, 0, 80)))], 9, 2)
+act("saw", 3.6, [(.6, "ease_out", pose(44, a=(0, 0, 90), z=10, lean=-6)), (1.1, "linear", SAW(0)), (2, "ease_out", SAW(122)), (2.9, "ease_in", SAW(0)), (3.05, "ease_out", pose(50, z=16, lean=-10, a=(0, 0, 80)))], 9, 2)
 # Lenyap 0,7 detik (tick 14), muncul 0,8 detik di balik sasaran, meledak 1,9 detik (tick 38)
 DOT = pose(62, y=6, a=(90, 0, 0), b=(0, 0, 90), hang=(60, 60, 60), spread=0)
 act("blink", 2.8, [(.4, "ease_out", SHUT), (.7, "ease_in", {**DOT, "root.position": (0, 260, 0)}), (.8, "linear", {**DOT, "root.position": (0, 260, 0)}), (.95, "ease_out", DOT), (1.7, "linear", {**SHUT, "root.position": (0, -8, 0)}), (1.9, "ease_in", WIDE), (2.3, "linear", WIDE)], 4, 5)

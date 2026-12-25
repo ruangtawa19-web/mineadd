@@ -132,7 +132,7 @@ public class MawWorm extends HydraBoss {
 				}
 			}
 			double a = random.nextDouble() * Math.PI * 2;
-			Fx.line(server, maw.add(Math.cos(a) * 7, 0.4, Math.sin(a) * 7), maw.add(0, 2, 0));
+			Fx.burst(server, maw.add(Math.cos(a) * 3, 1.4, Math.sin(a) * 3), ModParticles.DUST, 8, 0.6, 0.1);
 			Fx.debris(server, maw.add(Math.cos(a) * 5, 0, Math.sin(a) * 5), 6, 0.6);
 		}
 		if (tick == CHOMP_SIGN) {

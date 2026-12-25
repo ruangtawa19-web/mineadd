@@ -57,7 +57,7 @@ public class PyreCentipede extends HydraBoss {
 	protected boolean harm(LivingEntity e, double factor) {
 		boolean hurt = super.harm(e, factor);
 		if (hurt) {
-			e.igniteForSeconds(3);
+			e.igniteForSeconds(2);
 		}
 		return hurt;
 	}
@@ -149,7 +149,7 @@ public class PyreCentipede extends HydraBoss {
 		}
 		if (tick > 8 && tick < IGNITE && tick % 4 == 0) {
 			double a = random.nextDouble() * Math.PI * 2;
-			Fx.line(server, position().add(Math.cos(a) * PYRE, 0.5, Math.sin(a) * PYRE), position().add(0, 2, 0));
+			Fx.burst(server, position().add(Math.cos(a) * PYRE * 0.6, 0.6, Math.sin(a) * PYRE * 0.6), ModParticles.CINDER, 12, 1, 0.1);
 			Fx.burst(server, position().add(0, 1.5, 0), ModParticles.EMBER, 6 + tick / 3, 1.8, 0.1);
 		} else if (tick == IGNITE) {
 			blast(server, position(), PYRE, 2.4, 0.7);

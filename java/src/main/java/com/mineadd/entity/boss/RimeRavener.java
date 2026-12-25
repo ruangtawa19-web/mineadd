@@ -88,9 +88,9 @@ public class RimeRavener extends HydraBoss {
 	private void flurry(ServerLevel server, int tick) {
 		if (tick == 2) {
 			spot = forward();
-			warn(server, position().add(spot.scale(4.2)), 2.2, FIRST - 2, SIGN);
+			warn(server, position().add(spot.scale(4.6)), 2, FIRST - 2, SIGN);
 		} else if (tick == FIRST) {
-			rake(server, 3.2, 2.2, 0.9, 40);
+			rake(server, 3, 1.9, 0.9, 40);
 			warn(server, position().add(spot.scale(5.5)), 2.6, SECOND - FIRST, SIGN);
 		} else if (tick == SECOND) {
 			rake(server, 3.8, 2.6, 0.9, -40);

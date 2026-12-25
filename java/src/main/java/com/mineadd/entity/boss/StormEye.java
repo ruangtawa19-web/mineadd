@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 public class StormEye extends HydraBoss {
 	private static final int SIGN = 0xFFE440;
 	/** Tinggi pusat matanya di atas lantai. */
-	private static final double PUPIL = 5;
+	private static final double PUPIL = 7;
 	private static final int FIRE = 26, FIRE_END = 46;
 	private static final double RAY = 28, RAY_WIDTH = 1.1;
 	private static final int BOLT = 20, BOLT_END = 68, BOLT_EVERY = 8, BOLT_FALL = 18;
@@ -163,7 +163,7 @@ public class StormEye extends HydraBoss {
 		}
 		if (tick >= CALL && tick < OPEN && tick % 8 == 0) {
 			playSound(SoundEvents.WARDEN_HEARTBEAT, 4, 0.5f + tick * 0.02f);
-			Fx.ring(server, pupil(), 9 - (tick - CALL) * 0.2, 30, ModParticles.EYE);
+			Fx.ring(server, pupil(), 9 - (tick - CALL) * 0.2, 30, ModParticles.SPARK);
 		} else if (tick == OPEN) {
 			playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 4, 0.5f);
 			Fx.shock(server, position(), Element.STORM, 14);

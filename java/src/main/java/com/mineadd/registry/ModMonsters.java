@@ -93,8 +93,8 @@ public final class ModMonsters {
 	public static final EntityType<HydraHead> HYDRA_HEAD = boss("hydra_head", HydraHead::new, 2, 5, 2.2, true, 3200, 16, 0, 14, 0x1B1826, 0x7C3CFF);
 
 	public static final EntityType<MawWorm> MAW_WORM = boss("maw_worm", MawWorm::new, 1.9f, 4.2f, 1.7, false, 1000, 9, 0.2, 12, 0x6B4A30, 0xFFAB1E);
-	public static final EntityType<RimeRavener> RIME_RAVENER = boss("rime_ravener", RimeRavener::new, 1.5f, 3.6f, 1.75, false, 1650, 12, 0.34, 10, 0x3C4858, 0x28C4FF);
-	public static final EntityType<StormEye> STORM_EYE = boss("storm_eye", StormEye::new, 2.2f, 4.8f, 1.5, false, 1950, 13, 0.3, 10, 0x453257, 0xFFE440);
+	public static final EntityType<RimeRavener> RIME_RAVENER = boss("rime_ravener", RimeRavener::new, 1.4f, 3.6f, 1.95, false, 1650, 12, 0.34, 10, 0x3C4858, 0x28C4FF);
+	public static final EntityType<StormEye> STORM_EYE = boss("storm_eye", StormEye::new, 1.8f, 4, 2, false, 1950, 13, 0.3, 10, 0x453257, 0xFFE440);
 	public static final EntityType<PyreCentipede> PYRE_CENTIPEDE = boss("pyre_centipede", PyreCentipede::new, 2, 2.4f, 1.9, true, 2300, 14, 0.32, 16, 0x40322E, 0xFF8418);
 	public static final EntityType<GraveDragon> GRAVE_DRAGON = boss("grave_dragon", GraveDragon::new, 2.6f, 3.6f, 2.2, true, 3200, 16, 0.26, 14, 0xA3947A, 0xFF3420);
 
