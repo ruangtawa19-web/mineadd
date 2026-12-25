@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"type=bottom": {
+			"model": "mineadd:block/clay_tiles_slab"
+		},
+		"type=top": {
+			"model": "mineadd:block/clay_tiles_slab_top"
+		},
+		"type=double": {
+			"model": "mineadd:block/clay_tiles"
+		}
+	}
+}

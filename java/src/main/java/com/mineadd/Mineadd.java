@@ -20,6 +20,7 @@ import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.skill.SkillCast;
+import com.mineadd.vista.Vista;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
@@ -50,6 +51,7 @@ public final class Mineadd implements ModInitializer {
 		QuickItem.register();
 		DungeonEvents.register();
 		HydraRun.register();
+		Vista.register();
 		Levels.register();
 		DungeonDrops.register();
 		SealedRealms.register();

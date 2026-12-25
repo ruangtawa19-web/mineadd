@@ -138,6 +138,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=cepat"
 			runDir "build/autopilot-cepat"
 		}
+		// Desa awal, desa pertama, kerajaan, dan penutup prolog: java/models/alat/desa.sh
+		autopilotDesa {
+			client()
+			name "Autopilot Desa"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=desa"
+			runDir "build/autopilot-desa"
+		}
 		// Prolog dari minibos kalah sampai layar hitam: java/models/alat/prolog.sh
 		autopilotProlog {
 			client()
@@ -224,8 +232,8 @@ tasks.register("prodAutopilot", net.fabricmc.loom.task.prod.ClientProductionRunT
 		mods.from fileTree(project.property("modLain")) { include "*.jar" }
 	}
 	runDir = layout.buildDirectory.dir("autopilot")
-	// -Ptur: keliling dengan tiap shader di folder shaderpacks, bukan memainkan prolog.
-	jvmArgs.add project.hasProperty("tur") ? "-Dmineadd.shadertour=true" : "-Dmineadd.autopilot=true"
+	// -Ptur: keliling dengan tiap shader di folder shaderpacks, bukan memainkan prolog. -Pdesa: seperti models/alat/desa.sh.
+	jvmArgs.add project.hasProperty("tur") ? "-Dmineadd.shadertour=true" : "-Dmineadd.autopilot=" + (project.hasProperty("desa") ? "desa" : "true")
 	programArgs.addAll project.hasProperty("tur") ? ["--width", "960", "--height", "540"] : ["--width", "1280", "--height", "720"]
 	useXVFB = false
 }

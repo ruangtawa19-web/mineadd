@@ -3,12 +3,14 @@ package com.mineadd.client.sound;
 import com.mineadd.Mineadd;
 import com.mineadd.client.mixin.BossHealthOverlayAccessor;
 import com.mineadd.client.mixin.LevelRendererAccessor;
+import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.ui.Skin;
 import com.mineadd.dungeon.CaveMood;
 import com.mineadd.entity.BossBars;
 import com.mineadd.hydra.HydraFloors;
 import com.mineadd.hydra.HydraRun;
 import com.mineadd.story.DeepPlace;
+import com.mineadd.vista.Vista;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -39,6 +41,8 @@ public final class Backsound {
 		SEA(false, 300, "laut", "alam_2"),
 		RAIN(false, 300, "hujan", "hutan"),
 		NIGHT(false, 300, "malam", "malam_2", "malam_3"),
+		/** Penutup prolog. */
+		FAREWELL(true, 0, "menu"),
 		CAVE(false, 200, "gua_1", "gua_3", "gua_4"),
 		DEEP_CAVE(false, 200, "gua_2", "gua_3", "gelap"),
 		CALM(false, 200, "aman", "aman_2"),
@@ -123,7 +127,7 @@ public final class Backsound {
 			nextAge = 0;
 		}
 		boolean moved = place != null && place != Place.TITLE && next != null && next != Place.TITLE;
-		if (next != place && (!moved || next.isFight() || next == Place.JUKEBOX || ++nextAge > SETTLE)) {
+		if (next != place && (!moved || next.isFight() || next == Place.FAREWELL || next == Place.JUKEBOX || ++nextAge > SETTLE)) {
 			place = next;
 			wait = 20;
 		}
@@ -179,6 +183,9 @@ public final class Backsound {
 			}
 			int cave = CaveMood.floorAt(mc.player.position());
 			return cave == CaveMood.SAFE ? Place.CALM : cave >= 0 && cave < CaveMood.SAFE ? Place.CAVE : Place.DEEP_CAVE;
+		}
+		if (Vista.isInside(mc.level)) {
+			return CutsceneCamera.isActive() ? Place.FAREWELL : Place.VILLAGE;
 		}
 		if (mc.level.dimension() != Level.OVERWORLD) {
 			return null;

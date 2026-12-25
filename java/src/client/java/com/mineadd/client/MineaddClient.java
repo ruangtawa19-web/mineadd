@@ -32,6 +32,7 @@ import com.mineadd.client.ui.SmelterScreen;
 import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
+import com.mineadd.client.vista.Horizon;
 import com.mineadd.lab.Lab;
 import com.mineadd.lab.LabBook;
 import com.mineadd.cooking.Kitchen;
@@ -94,7 +95,7 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.TIDE_VEIL, RenderType.translucent());
-		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.SILK_STRAND, ModBlocks.ABYSS_KELP, ModBlocks.LUMA_LEAVES);
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.SILK_STRAND, ModBlocks.ABYSS_KELP, ModBlocks.LUMA_LEAVES, ModBlocks.ROYAL_BANNER, ModBlocks.ROYAL_BANNER_TAIL);
 		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
 		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
 		// Bijih langka juga tembus pandang di atas batu vanilla.
@@ -131,6 +132,7 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE, (payload, context) -> DungeonMap.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(LabBook.Data.TYPE, (payload, context) -> LabScreen.receive(payload));
 		CraftHud.register();
+		Horizon.register();
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
 		KeyBindingHelper.registerKeyBinding(DungeonMap.OPEN);
@@ -172,6 +174,7 @@ public final class MineaddClient implements ClientModInitializer {
 			VitalsHud.tick(client);
 			LevelHud.tick();
 			ShoulderCamera.tick(client);
+			Horizon.tick(client);
 		});
 	}
 

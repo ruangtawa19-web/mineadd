@@ -1,0 +1,20 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "mineadd:block/royal_banner",
+			"y": 0
+		},
+		"facing=east": {
+			"model": "mineadd:block/royal_banner",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "mineadd:block/royal_banner",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "mineadd:block/royal_banner",
+			"y": 270
+		}
+	}
+}
