@@ -1,5 +1,6 @@
 package com.mineadd.metal;
 
+import com.mineadd.registry.ModParticles.Element;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Tier;
@@ -12,19 +13,19 @@ import net.minecraft.world.level.block.Block;
  */
 public enum Metal implements Tier {
 	/** Puncak gunung bersalju. */
-	GLACIUM(1100, 8, 7.5f, false),
+	GLACIUM(1100, 8, 7.5f, false, Element.FROST),
 	/** Bawah tanah gurun dan badlands. */
-	SOLARITE(1000, 8, 7.5f, false),
+	SOLARITE(1000, 8, 7.5f, false, Element.HOLY),
 	/** Gua rimbun. */
-	VIRIDIUM(900, 8, 7, false),
+	VIRIDIUM(900, 8, 7, false, Element.WIND),
 	/** Bioma Deep Dark. */
-	ABYSSITE(2000, 8.5f, 9, true),
-	/** Delta basal di Nether. */
-	INFERNITE(1900, 9, 9, true),
-	/** Dataran tinggi pulau luar End. */
-	ASTRALITE(2300, 10, 10, true),
+	ABYSSITE(2000, 8.5f, 9, true, Element.SHADOW),
+	/** Jauh di bawah Eroded Badlands. */
+	INFERNITE(1900, 9, 9, true, Element.FIRE),
+	/** Di bawah pulau jamur. */
+	ASTRALITE(2300, 10, 10, true, Element.ARCANE),
 	/** Dinding dungeon. */
-	MYTHRIL(2100, 9.5f, 9.5f, true);
+	MYTHRIL(2100, 9.5f, 9.5f, true, Element.SPIRIT);
 
 	public final String id = name().toLowerCase(java.util.Locale.ROOT);
 	public final float sword;
@@ -32,12 +33,15 @@ public enum Metal implements Tier {
 	private final float speed;
 	/** Bijihnya butuh beliung berlian, dan alatnya setara netherite. Yang lain: beliung besi, dan alatnya setara berlian. */
 	public final boolean high;
+	/** Warna tebasan pedangnya. */
+	public final Element element;
 
-	Metal(int uses, float speed, float sword, boolean high) {
+	Metal(int uses, float speed, float sword, boolean high, Element element) {
 		this.uses = uses;
 		this.speed = speed;
 		this.sword = sword;
 		this.high = high;
+		this.element = element;
 	}
 
 	@Override

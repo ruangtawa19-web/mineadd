@@ -23,36 +23,36 @@ final class MetalStrikes {
 		return switch (metal) {
 			case GLACIUM -> (level, target, player, stack) -> {
 				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), player);
-				cut(level, target, Element.FROST);
+				cut(level, target, metal.element);
 			};
 			case SOLARITE -> (level, target, player, stack) -> {
 				if (target.isInvertedHealAndHarm()) {
 					extra(level, target, player, SUN_DAMAGE);
 				}
-				cut(level, target, Element.HOLY);
+				cut(level, target, metal.element);
 			};
 			case VIRIDIUM -> (level, target, player, stack) -> {
 				player.heal(LEAF_HEAL);
 				Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.LEAF, 8, 0.3, 0.08);
-				cut(level, target, Element.WIND);
+				cut(level, target, metal.element);
 			};
 			case ABYSSITE -> (level, target, player, stack) -> {
 				WeaponItem.foes(level, target.getBoundingBox().getCenter(), SHOCK_RADIUS, target).forEach(foe -> foe.hurt(level.damageSources().indirectMagic(player, player), SHOCK_DAMAGE));
-				cut(level, target, Element.SHADOW);
+				cut(level, target, metal.element);
 			};
 			case INFERNITE -> (level, target, player, stack) -> {
 				target.igniteForTicks(100);
-				cut(level, target, Element.FIRE);
+				cut(level, target, metal.element);
 			};
 			case ASTRALITE -> (level, target, player, stack) -> {
 				target.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 14, 2), player);
-				cut(level, target, Element.ARCANE);
+				cut(level, target, metal.element);
 			};
 			case MYTHRIL -> (level, target, player, stack) -> {
 				if (player instanceof ServerPlayer sp) {
 					Vitals.of(sp).gainMana(MANA);
 				}
-				cut(level, target, Element.SPIRIT);
+				cut(level, target, metal.element);
 			};
 		};
 	}

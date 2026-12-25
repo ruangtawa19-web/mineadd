@@ -76,7 +76,7 @@ public final class Metals {
 		}
 		for (Metal metal : Metal.values()) {
 			PICKAXES.put(metal, item(metal.id + "_pickaxe", new MetalPickaxe(metal, properties(metal))));
-			SWORDS.put(metal, item(metal.id + "_sword", new WeaponItem(metal.getUses(), () -> INGOTS.get(metal), metal.sword, 1.6f, 0, 0, MetalStrikes.of(metal), properties(metal))));
+			SWORDS.put(metal, item(metal.id + "_sword", new WeaponItem(metal.getUses(), () -> INGOTS.get(metal), metal.sword, 1.6f, 0, 0, metal.element, MetalStrikes.of(metal), properties(metal))));
 		}
 	}
 

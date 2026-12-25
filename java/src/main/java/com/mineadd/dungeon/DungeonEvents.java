@@ -1,9 +1,9 @@
 package com.mineadd.dungeon;
 
 import com.mineadd.cooking.Cooking;
-import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Later;
 import com.mineadd.magic.Skills;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.SkillPayload;
@@ -27,13 +27,14 @@ public final class DungeonEvents {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Prologue.get(server).tick(server);
 			Vitals.tickAll(server);
+			Streak.tickAll(server);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SkillPayload.TYPE, (payload, context) ->
 				Skills.use(context.player(), payload.skill(), new Vec3(payload.x(), 0, payload.z())));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Showcase.clearAll();
 			Later.clearAll();
-			BeginnerWandItem.clearAll();
+			Streak.clearAll();
 			Vitals.clearAll();
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {

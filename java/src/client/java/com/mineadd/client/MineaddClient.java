@@ -32,6 +32,7 @@ import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.net.ShakePayload;
+import com.mineadd.net.StreakPayload;
 import com.mineadd.net.TalkPayload;
 import com.mineadd.net.VitalsPayload;
 import com.mineadd.registry.ModBlocks;
@@ -98,10 +99,8 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
 		ClientPlayNetworking.registerGlobalReceiver(VitalsPayload.TYPE, (payload, context) -> VitalsHud.update(payload));
-		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> {
-			ShoulderCamera.punch(payload.kind());
-			WandHud.cast(payload.kind());
-		});
+		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.kind()));
+		ClientPlayNetworking.registerGlobalReceiver(StreakPayload.TYPE, (payload, context) -> WandHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) -> {
 			if (context.player().level().getEntity(payload.player()) instanceof AbstractClientPlayer player) {
