@@ -56,6 +56,8 @@ abstract class HydraShape {
 	BlockPos start, exit;
 	/** Jari-jari arena bos di sekitar lubang turun, 0 = tidak ada bos. */
 	double arena;
+	/** Isi arena bosnya, null = tidak ada bos. */
+	HydraDen den;
 
 	HydraShape(long seed, int floor) {
 		this.seed = seed * 31 + floor;
@@ -94,6 +96,11 @@ abstract class HydraShape {
 	/** Semua jalan masuk ke ruang bos, kosong kalau lantai ini tidak punya bos. */
 	List<Gate> gates() {
 		return List.of();
+	}
+
+	/** Terendam laut arena bosnya. */
+	final boolean isSea(int x, int y, int z) {
+		return den != null && den.isWet(x, y, z);
 	}
 
 	/** Tempat peti harta, y = tempat berpijak. Kosong di lantai aman dan sarang. */

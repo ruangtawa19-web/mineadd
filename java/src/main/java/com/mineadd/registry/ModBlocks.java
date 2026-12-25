@@ -5,6 +5,8 @@ import com.mineadd.block.FacingBlock;
 import com.mineadd.block.PropBlock;
 import com.mineadd.block.SpikeBlock;
 import com.mineadd.block.HydraPortalBlock;
+import com.mineadd.block.SeaPlantBlock;
+import com.mineadd.block.VeilBlock;
 import com.mineadd.block.WaystoneBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -114,6 +116,32 @@ public final class ModBlocks {
 	public static final Block HYDRA_FLOOR = stone("abyss_floor", MapColor.COLOR_MAGENTA, 0);
 	public static final Block HYDRA_GLOW = stone("abyss_glow", MapColor.COLOR_MAGENTA, 13);
 	public static final Block HYDRA_SPIKE = spike("abyss_spike", MapColor.COLOR_MAGENTA);
+
+	// Sarang bos (HydraDen)
+	public static final Block ANCIENT_ROOT = add("ancient_root", props(MapColor.COLOR_GRAY, 0).sound(SoundType.WOOD), Block::new);
+	public static final Block SILK_BLOCK = add("silk_block", props(MapColor.WOOL, 0).sound(SoundType.WOOL), Block::new);
+	public static final Block SILK_STRAND = add("silk_strand", plant(0).sound(SoundType.WOOL), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 16, 14), false));
+	public static final Block SPIDER_EGG = add("spider_egg", props(MapColor.COLOR_LIGHT_GREEN, 9).sound(SoundType.SLIME_BLOCK), Block::new);
+	public static final Block BURROW_WALL = add("burrow_wall", props(MapColor.COLOR_BROWN, 0).sound(SoundType.MUD), Block::new);
+	public static final Block OLD_BONE = add("old_bone", props(MapColor.SAND, 0).sound(SoundType.BONE_BLOCK), Block::new);
+	public static final Block BONE_DUST = add("bone_dust", props(MapColor.SAND, 0).sound(SoundType.SAND), Block::new);
+	public static final Block KRAKEN_CORAL = add("kraken_coral", props(MapColor.COLOR_PINK, 5).sound(SoundType.CORAL_BLOCK), Block::new);
+	public static final Block KRAKEN_FLESH = add("kraken_flesh", props(MapColor.COLOR_RED, 0).sound(SoundType.SLIME_BLOCK), Block::new);
+	public static final Block SHELL_GRIT = add("shell_grit", props(MapColor.SAND, 0).sound(SoundType.GRAVEL), Block::new);
+	public static final Block ABYSS_KELP = add("abyss_kelp", plant(7).sound(SoundType.WET_GRASS), SeaPlantBlock::new);
+	/** Dinding laut di balik gerbang lantai 40 dan di atas lubang turunnya. */
+	public static final Block TIDE_VEIL = add("tide_veil", props(MapColor.COLOR_CYAN, 10).strength(-1, 3600000).noLootTable().noCollission().noOcclusion(), VeilBlock::new);
+	public static final Block PEARL = add("pearl", props(MapColor.QUARTZ, 14).sound(SoundType.AMETHYST), Block::new);
+	public static final Block SHROOM_CAP = add("shroom_cap", props(MapColor.COLOR_MAGENTA, 0).sound(SoundType.WART_BLOCK), Block::new);
+	public static final Block SHROOM_STEM = add("shroom_stem", props(MapColor.WOOL, 0).sound(SoundType.STEM), Block::new);
+	public static final Block SHROOM_GILL = add("shroom_gill", props(MapColor.COLOR_LIGHT_GREEN, 12).sound(SoundType.WART_BLOCK), Block::new);
+	public static final Block RIME_ICE = add("rime_ice", props(MapColor.ICE, 4).sound(SoundType.GLASS), Block::new);
+	public static final Block RIME_SNOW = add("rime_snow", props(MapColor.SNOW, 0).sound(SoundType.SNOW), Block::new);
+	public static final Block STORM_GLASS = add("storm_glass", props(MapColor.GOLD, 12).sound(SoundType.GLASS), Block::new);
+	public static final Block MOLT_SHELL = add("molt_shell", props(MapColor.COLOR_RED, 0).sound(SoundType.BONE_BLOCK), Block::new);
+	public static final Block ASH_FLOOR = add("ash_floor", props(MapColor.COLOR_BLACK, 0).sound(SoundType.SAND), Block::new);
+	public static final Block HOLLOW_STONE = stone("hollow_stone", MapColor.COLOR_BLACK, 0);
+	public static final Block PALE_MASK = add("pale_mask", props(MapColor.QUARTZ, 5).sound(SoundType.BONE_BLOCK), Block::new);
 
 	/** Daun pintu ruang bos. Terbuka sendiri saat didekati (HydraGates), jadi tidak bisa dibongkar. */
 	public static final Block BOSS_DOOR = add("boss_door", metal(0).strength(-1, 3600000).noLootTable(), Block::new);

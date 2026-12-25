@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cross",
+	"textures": {
+		"cross": "mineadd:block/silk_strand",
+		"particle": "mineadd:block/silk_strand"
+	}
+}

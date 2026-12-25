@@ -4,6 +4,7 @@
 # BOS="10 20" hanya memotret bos lantai itu: /tmp/hydra-bos-<lantai>.jpg, enam foto tiap jurus.
 # PETA="1 10" memotret peta kecil dan peta penuh di lantai itu.
 # POTRET="10 20" memotret bos lantai itu dari dekat.
+# SARANG="10 20" memotret arena bos lantai itu tanpa bosnya.
 # KRITIS=1 memotret angka pukulan biasa dan critical.
 # PINTU="10 100" hanya memotret gerbang ruang bos lantai itu, tertutup dan terbuka.
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot-hydra; mkdir -p build/autopilot-hydra

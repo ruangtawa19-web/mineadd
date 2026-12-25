@@ -168,15 +168,20 @@ public class HydraTests implements FabricGameTest {
 		ModMonsters.BOSSES.forEach((name, type) -> {
 			for (int i = 0; i < SKILLS; i++) {
 				int index = i;
-				tests.add(new TestFunction("hydra_boss_" + name + "_" + i, "hydra_boss_" + name + "_" + i, EMPTY_STRUCTURE, 6000, 0, true, helper -> bossSkill(helper, type, index)));
+				tests.add(new TestFunction("hydra_boss_" + name + "_" + i, "hydra_boss_" + name + "_" + i, EMPTY_STRUCTURE, 6000, 0, true, helper -> bossSkill(helper, type, index, false)));
 			}
 		});
+		// Gurita bertarung di laut: jurusnya juga harus kena, dan bisa dihindari, di tengah air
+		for (int i = 0; i < SKILLS; i++) {
+			int index = i;
+			tests.add(new TestFunction("hydra_sea_" + i, "hydra_sea_" + i, EMPTY_STRUCTURE, 6000, 0, true, helper -> bossSkill(helper, ModMonsters.ABYSS_KRAKEN, index, true)));
+		}
 		return tests;
 	}
 
 	private static final int SKILLS = 8;
 
-	private static void bossSkill(GameTestHelper helper, EntityType<? extends HydraBoss> type, int index) {
+	private static void bossSkill(GameTestHelper helper, EntityType<? extends HydraBoss> type, int index, boolean sea) {
 		ServerLevel level = helper.getLevel();
 		BlockPos center = helper.absolutePos(new BlockPos(0, 40, 0));
 		HydraBoss boss = type.create(level);
@@ -191,14 +196,18 @@ public class HydraTests implements FabricGameTest {
 		List<BlockPos> slab = BlockPos.betweenClosedStream(center.offset(-22, -1, -22), center.offset(22, -1, 22)).map(BlockPos::immutable).toList();
 		slab.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
 		boss.setPersistenceRequired();
-		Vec3 at = Vec3.atBottomCenterOf(center);
+		// Bak kaca setinggi dua belas blok; bosnya melayang lima blok di atas dasarnya
+		List<BlockPos> tank = !sea ? List.of() : BlockPos.betweenClosedStream(center.offset(-22, 0, -22), center.offset(22, 11, 22)).map(BlockPos::immutable).toList();
+		tank.forEach(p -> level.setBlock(p, (Math.max(Math.abs(p.getX() - center.getX()), Math.abs(p.getZ() - center.getZ())) == 22 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2 | 16));
+		Vec3 at = Vec3.atBottomCenterOf(center).add(0, sea ? 5 : 0, 0);
+		double height = at.y + (sea ? 1.6 : 0);
 		boss.moveTo(at.x, at.y, at.z, 0, 0);
 		double far = Mth.clamp(9, skill.move().min() + 1, skill.move().max() - 1) + boss.getBbWidth() / 2;
 		Mob pig = EntityType.PIG.create(level);
 		pig.setNoAi(true);
 		pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 		pig.setHealth(1000);
-		pig.moveTo(at.x, at.y, at.z + far, 180, 0);
+		pig.moveTo(at.x, height, at.z + far, 180, 0);
 		int length = skill.move().length() + 30;
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
@@ -221,7 +230,7 @@ public class HydraTests implements FabricGameTest {
 					Mineadd.LOG.info("[hydra] {}.{} melukai {}", type.toShortString(), skill.name(), lost);
 					slab.forEach(p -> helper.assertTrue(level.getBlockState(p).is(Blocks.STONE), "lantai arena rusak di " + p));
 					pig.setHealth(1000);
-					pig.moveTo(at.x, at.y, at.z + far, 180, 0);
+					pig.moveTo(at.x, height, at.z + far, 180, 0);
 					pig.setDeltaMovement(Vec3.ZERO);
 					boss.moveTo(at.x, at.y, at.z, 0, 0);
 					boss.setNoAi(false);
@@ -234,7 +243,7 @@ public class HydraTests implements FabricGameTest {
 					} else {
 						// Berlari serong secepat pemain, mulai seperempat detik sesudah tandanya terlihat
 						if (boss.actTick() > skill.move().hit() + 1) {
-							pig.setPos(pig.getX() + 0.2, at.y, pig.getZ() + 0.2);
+							pig.setPos(pig.getX() + 0.2, height, pig.getZ() + 0.2);
 						}
 					}
 				})
@@ -242,6 +251,7 @@ public class HydraTests implements FabricGameTest {
 					helper.assertTrue(pig.getHealth() > 1000 - 60 && (skill.wide() || pig.getHealth() == 1000), type.toShortString() + "." + skill.name() + " tetap mengenai yang berlari: " + (1000 - pig.getHealth()));
 					boss.discard();
 					pig.discard();
+					tank.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
 					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
 					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
@@ -545,7 +555,7 @@ public class HydraTests implements FabricGameTest {
 					if (Math.hypot(x - cx, z - cz) < r && !c.hole) {
 						all++;
 						for (int y = c.floor; c.floor > 0 && y < c.floor + 6; y++) {
-							if (!blocks[y << 8 | (z & 15) << 4 | x & 15].isAir()) {
+							if (blocks[y << 8 | (z & 15) << 4 | x & 15].blocksMotion()) {
 								closed++;
 								break;
 							}
@@ -564,6 +574,30 @@ public class HydraTests implements FabricGameTest {
 			}
 			BlockPos mouth = HydraGuards.mouth(shape);
 			helper.assertTrue(mouth.getY() > 0 && Math.hypot(mouth.getX() - cx, mouth.getZ() - cz) > shape.arena, where + " titik bangkitnya di dalam arena");
+		}
+		helper.succeed();
+	}
+
+	/** Arena gurita terendam dari dasar sampai langit-langit, dan lautnya berhenti tepat di selaput gerbangnya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_sea", timeoutTicks = 1200)
+	public void krakenLivesInTheSea(GameTestHelper helper) {
+		for (int seed = 0; seed < 6; seed++) {
+			HydraShape shape = HydraShape.of(seed * 977 + 3, 39);
+			int x = shape.exit.getX() + 9, z = shape.exit.getZ(), deep = shape.area(x, z, x, z).column(x, z).floor, tall = 0;
+			while (shape.isSea(x, deep + tall, z)) {
+				tall++;
+			}
+			helper.assertTrue(tall > 35, "laut denah " + seed + " hanya setinggi " + tall);
+			for (HydraShape.Gate g : shape.gates()) {
+				String where = "denah " + seed + " " + g;
+				helper.assertTrue(g.at().getY() - deep >= 10, where + " hanya " + (g.at().getY() - deep) + " blok di atas dasar laut");
+				Map<Long, BlockState[]> chunks = new HashMap<>();
+				for (int up = 0; up < 7; up++) {
+					helper.assertTrue(block(shape, chunks, g.place(0, up, -1)).is(ModBlocks.TIDE_VEIL), where + " tanpa selaput");
+					helper.assertTrue(block(shape, chunks, g.place(0, up, -2)).is(Blocks.WATER), where + " kering di balik selaputnya");
+					helper.assertTrue(block(shape, chunks, g.place(0, up, 1)).isAir(), where + " basah di luar selaputnya");
+				}
+			}
 		}
 		helper.succeed();
 	}
@@ -662,9 +696,13 @@ public class HydraTests implements FabricGameTest {
 		return seen;
 	}
 
-	private static boolean free(HydraShape shape, Map<Long, BlockState[]> chunks, BlockPos p, boolean doors) {
+	private static BlockState block(HydraShape shape, Map<Long, BlockState[]> chunks, BlockPos p) {
 		int bx = Math.floorDiv(p.getX(), 16) * 16, bz = Math.floorDiv(p.getZ(), 16) * 16;
-		BlockState state = chunks.computeIfAbsent(key(bx, bz), k -> new HydraGenerator.Painter(shape, bx, bz).paint())[p.getY() << 8 | (p.getZ() & 15) << 4 | p.getX() & 15];
+		return chunks.computeIfAbsent(key(bx, bz), k -> new HydraGenerator.Painter(shape, bx, bz).paint())[p.getY() << 8 | (p.getZ() & 15) << 4 | p.getX() & 15];
+	}
+
+	private static boolean free(HydraShape shape, Map<Long, BlockState[]> chunks, BlockPos p, boolean doors) {
+		BlockState state = block(shape, chunks, p);
 		return !state.blocksMotion() || doors && (state.is(ModBlocks.BOSS_DOOR) || state.is(ModBlocks.BOSS_DOOR_EYE));
 	}
 
@@ -761,6 +799,21 @@ public class HydraTests implements FabricGameTest {
 			List<BlockPos> route = shape.route();
 			BlockPos mid = i % 2 == 0 ? shape.start : route.get(route.size() / 2);
 			return check(shape, Math.floorDiv(mid.getX(), 16) - 2, Math.floorDiv(mid.getZ(), 16) - 2);
+		}).filter(s -> s != null).toList();
+		helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
+		// Parit di arena bos tidak boleh bocor, dan tiap sarang benar-benar ada isinya
+		bad = IntStream.range(0, 40).parallel().mapToObj(i -> {
+			HydraShape shape = HydraShape.of(i / 10 * 31 + 7, Math.min(i % 10 * 10 + 9, HydraFloors.LAIR - 1));
+			int[] ends = {-3, 0, 3};
+			for (int ox : ends) {
+				for (int oz : ends) {
+					String leak = check(shape, Math.floorDiv(shape.exit.getX(), 16) + ox - 2, Math.floorDiv(shape.exit.getZ(), 16) + oz - 2);
+					if (leak != null) {
+						return leak;
+					}
+				}
+			}
+			return shape.den.size() < 60 ? "sarang lantai " + (shape.floor + 1) + " kosong" : null;
 		}).filter(s -> s != null).toList();
 		helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
 		Mineadd.LOG.info("[hydra] {} potongan dalam {} ms", (40 + pools.length * 8) * 25, (System.nanoTime() - started) / 1_000_000);

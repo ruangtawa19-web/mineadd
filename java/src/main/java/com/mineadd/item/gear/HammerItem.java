@@ -37,7 +37,7 @@ public class HammerItem extends WeaponItem {
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (hand != InteractionHand.MAIN_HAND || !player.onGround() || level instanceof ServerLevel server && Showcase.isRunning(server)) {
+		if (hand != InteractionHand.MAIN_HAND || !player.onGround() && !player.isInWater() || level instanceof ServerLevel server && Showcase.isRunning(server)) {
 			return InteractionResultHolder.pass(stack);
 		}
 		if (player instanceof ServerPlayer sp && !Vitals.of(sp).busy()) {

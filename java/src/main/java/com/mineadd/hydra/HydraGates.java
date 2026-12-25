@@ -38,6 +38,18 @@ final class HydraGates {
 			"..G#G#G..",
 			"..G.G.G.."};
 
+	/** Kepala gurita di gerbang laut, simetris: # = karang, o = rongga gelap, E = mata mutiara. */
+	private static final String[] KRAKEN = {
+			"..#####..",
+			".#######.",
+			"#########",
+			"#########",
+			"#oE###Eo#",
+			"##o###o##",
+			".#######.",
+			"#.##.##.#",
+			"#..#.#..#"};
+
 	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
 	/** Baris pintu yang sudah terangkat, tiap gerbang yang pernah didekati sejak server menyala. */
@@ -82,6 +94,45 @@ final class HydraGates {
 			};
 		}
 		return null;
+	}
+
+	/** Gerbang laut: karang dan cangkang, kepala gurita di atas pintunya, dan lengannya yang melilit kedua tiang. */
+	static BlockState seaPart(int side, int up, int away) {
+		int wide = Math.abs(side), depth = Math.abs(away);
+		if (isDoor(side, up)) {
+			return away == 0 ? door(side, up) : null;
+		}
+		if (up >= 0 && up <= 15 && away >= 2 && away <= 4) {
+			// Berpilin: maju mundur dan ke samping bergantian, menipis ke atas
+			double turn = up * 0.55, x = 6.2 + Math.cos(turn) * 1.5, z = 3 + Math.sin(turn);
+			double d = Math.hypot(wide - x, away - z);
+			if (d < 1.25 - up * 0.03) {
+				return (up % 3 == 1 && away == 4 ? ModBlocks.TIDE_GLOW : ModBlocks.KRAKEN_CORAL).defaultBlockState();
+			}
+		}
+		if (away >= 1 && away <= 3 && wide <= 4 && up >= 11 && up < 11 + KRAKEN.length) {
+			return switch (KRAKEN[KRAKEN.length - 1 - (up - 11)].charAt(side + 4)) {
+				case '#' -> away == 3 && (wide == 4 || up >= 18) ? null : ModBlocks.KRAKEN_CORAL.defaultBlockState();
+				case 'E' -> away == 3 ? null : ModBlocks.PEARL.defaultBlockState();
+				case 'o' -> away == 1 ? ModBlocks.BOSS_DOOR.defaultBlockState() : null;
+				default -> null;
+			};
+		}
+		BlockState stone = part(side, up, away, ModBlocks.TIDE_GLOW);
+		if (stone == null || stone.is(ModBlocks.BOSS_DOOR) || stone.is(ModBlocks.BOSS_DOOR_EYE)) {
+			return null;
+		}
+		if (depth > 2) {
+			return ModBlocks.PEARL.defaultBlockState();
+		}
+		return (stone.is(ModBlocks.CRYPT_LANTERN) || stone.is(ModBlocks.CHISELED_WARDEN) ? ModBlocks.PEARL : stone.is(ModBlocks.TIDE_GLOW) ? ModBlocks.TIDE_GLOW
+				: stone.is(ModBlocks.WARDEN_PILLAR) || (wide * 5 + up * 3) % 7 < 2 ? ModBlocks.TIDE_ROCK : ModBlocks.SHELL_GRIT).defaultBlockState();
+	}
+
+	/** Kolom ini ada di tembok gerbang atau di sisi lorongnya. */
+	static boolean isBehind(HydraShape.Gate g, int x, int z) {
+		int dx = x - g.at().getX(), dz = z - g.at().getZ(), away = (g.alongX() ? dx : dz) * g.out();
+		return Math.abs(g.alongX() ? dz : dx) <= WALL && away >= -1 && away <= 9;
 	}
 
 	/** Lubang pintunya melengkung di atas. */

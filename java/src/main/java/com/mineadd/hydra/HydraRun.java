@@ -7,6 +7,7 @@ import com.mineadd.magic.Vitals;
 import com.mineadd.Balance;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.registry.ModBlocks;
+import com.mineadd.registry.ModEffects;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -22,6 +23,7 @@ import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -36,6 +38,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -203,6 +206,12 @@ public final class HydraRun extends SavedData {
 				v.birth = Balance.hydraInterval(floor);
 				births.hunt(level, player, floor);
 			}
+		}
+		if (level.getGameTime() % 10 == 0 && HydraFloors.shape(level, floor).isSea(player.getBlockX() - HydraFloors.centerX(floor), player.getBlockY(), player.getBlockZ())) {
+			if (!player.hasEffect(ModEffects.SEA_BREATH)) {
+				player.displayClientMessage(Component.translatable("mineadd.hydra.sea").withStyle(ChatFormatting.AQUA), true);
+			}
+			player.addEffect(new MobEffectInstance(ModEffects.SEA_BREATH, 60, 0, true, false, true));
 		}
 		BlockPos exit = HydraFloors.shape(level, floor).exit;
 		if (exit == null) {

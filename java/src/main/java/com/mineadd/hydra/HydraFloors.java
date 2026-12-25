@@ -77,6 +77,12 @@ public final class HydraFloors {
 		return floor < 0 ? null : floor == LAIR ? LAIR_MOOD : isSafe(floor) ? SAFE_MOOD : zone(floor).mood;
 	}
 
+	/** Lantai ini punya bos yang bersarang di laut dalam. */
+	public static boolean hasSea(int x) {
+		int floor = floorAt(x);
+		return floor >= 0 && isGuarded(floor) && HydraDen.isFlooded(zone(floor));
+	}
+
 	/** Angka acak dungeon ini, selalu sama untuk world yang sama. */
 	static long seed(RandomState state) {
 		return state.getOrCreateRandomFactory(Mineadd.id("hydra")).at(0, 0, 0).nextLong();

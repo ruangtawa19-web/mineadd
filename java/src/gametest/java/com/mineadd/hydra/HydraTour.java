@@ -125,6 +125,16 @@ public class HydraTour implements ClientModInitializer {
 			});
 			return;
 		}
+		if (System.getenv("SARANG") != null) {
+			for (String floor : System.getenv("SARANG").split(" ")) {
+				den(mc, Integer.parseInt(floor) - 1);
+			}
+			add(0, () -> {
+				Mineadd.LOG.info("[hydra] SEMUA LANGKAH LULUS");
+				mc.stop();
+			});
+			return;
+		}
 		if (System.getenv("PETA") != null) {
 			mc.options.hideGui = false;
 			for (String floor : System.getenv("PETA").split(" ")) {
@@ -370,7 +380,28 @@ public class HydraTour implements ClientModInitializer {
 		p.teleportTo(level, at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, g.alongX() ? g.out() * 90 : g.out() > 0 ? 180 : 0, -8);
 	}
 
-	/** Datangi arena bos: lubangnya harus tertutup, bosnya bangkit, tiap jurus dipotret, lalu ia dikalahkan dan jalannya terbuka. */
+	/** Sarangnya saja, tanpa bos: dari pintu masuk, dari pusat ke empat arah, dan dari atas. Penonton tidak membangunkan bosnya. */
+	private void den(Minecraft mc, int floor) {
+		double[][] views = HydraDen.isFlooded(HydraFloors.zone(floor)) ? new double[][] {{0.85, 0, 22, 20}, {0.1, 2.2, 6, -4}, {0.1, 4.2, 6, -4}, {0.75, 2.6, 20, 25}, {0.6, 1.2, 5, -35}, {0.6, 5, 8, 0}}
+				: new double[][] {{0.8, 0, 3, -8}, {0.1, 2.2, 2, -12}, {0.1, 4.2, 2, -12}, {0.75, 2.6, 13, 14}, {0.45, 1.2, 4, -35}, {0.6, 5, 5, 0}};
+		for (int i = 0; i < views.length; i++) {
+			double[] v = views[i];
+			int n = i;
+			add(i == 0 ? 200 : 30, () -> server(mc, p -> {
+				mc.options.hideGui = true;
+				p.setGameMode(GameType.SPECTATOR);
+				p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20000, 0, false, false));
+				HydraShape shape = HydraFloors.shape(p.server.getLevel(HydraFloors.DIMENSION), floor);
+				BlockPos mouth = HydraGuards.mouth(shape), exit = shape.exit;
+				double a = Math.atan2(mouth.getZ() - exit.getZ(), mouth.getX() - exit.getX()) + v[1];
+				// 0,1 = berdiri di pusat dan melihat ke luar; selain itu melihat ke pusat
+				Vec3 at = Vec3.atBottomCenterOf(HydraFloors.world(floor, exit)).add(Math.cos(a) * v[0] * shape.arena, v[2], Math.sin(a) * v[0] * shape.arena);
+				p.teleportTo(p.server.getLevel(HydraFloors.DIMENSION), at.x, at.y, at.z, (float) Math.toDegrees(a) + (v[0] < 0.2 ? -90 : 90), (float) v[3]);
+			}));
+			add(0, () -> shot(mc, "bos-%03d-sarang-%d".formatted(floor + 1, n)));
+		}
+	}
+
 	/** Bosnya dibekukan lalu difoto dari dekat, dari bawah, menghadap kamera. */
 	private void portrait(Minecraft mc, int floor) {
 		add(1, () -> server(mc, p -> {
@@ -403,6 +434,7 @@ public class HydraTour implements ClientModInitializer {
 		add(40, () -> shot(mc, "bos-%03d-potret-1".formatted(floor + 1)));
 	}
 
+	/** Datangi arena bos: lubangnya harus tertutup, bosnya bangkit, tiap jurus dipotret, lalu ia dikalahkan dan jalannya terbuka. */
 	private void boss(Minecraft mc, int floor) {
 		door(mc, floor);
 		add(160, () -> server(mc, p -> {
@@ -433,6 +465,9 @@ public class HydraTour implements ClientModInitializer {
 			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20000, 4, false, false));
 			p.serverLevel().getEntitiesOfClass(CaveMob.class, p.getBoundingBox().inflate(80), mob -> mob != boss).forEach(CaveMob::discard);
 		}));
+		if (HydraDen.isFlooded(HydraFloors.zone(floor))) {
+			chase(mc, floor);
+		}
 		List<String> names = ModMonsters.BOSSES.values().stream().filter(type -> type == HydraFloors.zone(floor).guard)
 				.flatMap(type -> type.create(mc.level).skills().stream()).map(HydraBoss.Skill::name).filter(name -> !name.equals("emerge")).toList();
 		for (int k = 0; k < names.size(); k++) {
@@ -463,6 +498,28 @@ public class HydraTour implements ClientModInitializer {
 			}
 			Mineadd.LOG.info("[hydra] bos lantai {} kalah, jalannya terbuka, HP pemain sisa {}", floor + 1, p.getHealth());
 			p.setGameMode(GameType.CREATIVE);
+		}));
+	}
+
+	/** Pemain berenang 14 blok di atas gurita: ia harus naik mengejar, dan pemainnya tidak kehabisan napas. */
+	private void chase(Minecraft mc, int floor) {
+		double[] from = {0};
+		add(1, () -> server(mc, p -> {
+			HydraBoss boss = HydraRun.get(p.server).guards.boss(floor);
+			from[0] = boss.getY();
+			look(p, floor, 0.4, 14);
+			boss.setTarget(p);
+		}));
+		for (int i = 0; i < 6; i++) {
+			int n = i;
+			add(20, () -> shot(mc, "bos-%03d-00-renang-%d".formatted(floor + 1, n)));
+		}
+		add(1, () -> server(mc, p -> {
+			double up = HydraRun.get(p.server).guards.boss(floor).getY() - from[0];
+			Mineadd.LOG.info("[hydra] gurita naik {} blok, napas pemain {}, berkah {}", up, p.getAirSupply(), p.getActiveEffects());
+			if (up < 4 || p.getAirSupply() < p.getMaxAirSupply() - 5) {
+				fail("gurita hanya naik " + up + ", napas pemain " + p.getAirSupply());
+			}
 		}));
 	}
 

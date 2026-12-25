@@ -12,6 +12,7 @@ import com.mineadd.net.ModPayloads;
 import com.mineadd.quick.QuickItem;
 import com.mineadd.realm.SealedRealms;
 import com.mineadd.registry.ModBlocks;
+import com.mineadd.registry.ModEffects;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
@@ -36,6 +37,7 @@ public final class Mineadd implements ModInitializer {
 		ModParticles.register();
 		ModSounds.register();
 		ModBlocks.register();
+		ModEffects.register();
 		ModEntities.register();
 		ModItems.register();
 		Gear.register();

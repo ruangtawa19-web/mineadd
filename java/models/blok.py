@@ -2,7 +2,7 @@
 
 Tekniknya dari mempelajari bata dungeon di mod lain (tidak ada tekstur yang disalin): bata besar, tepi atas terang,
 tepi bawah gelap, noda berkelompok dan bukan titik acak, satu warna aksen."""
-import json, pathlib, random
+import json, math, pathlib, random
 
 from PIL import Image
 
@@ -280,6 +280,142 @@ def part(a, b, t, faces="north south east west up down", rot=None, shade=True, u
 	return e if shade else {**e, "shade": False}
 
 
+def streaks(seed, pal, tones, step=3, sway=1):
+	"""Serat memanjang ke bawah: kulit akar, tulang, atau tangkai. Bersambung mulus ke segala arah."""
+	t = Tile(seed, pal[tones[0]])
+	for x in range(16):
+		tone, shift = t.rng.choice(tones), 0
+		for y in range(16):
+			if y % step == 0 and t.rng.random() < .4:
+				tone = t.rng.choice(tones)
+			t.put((x + shift) % 16, y, pal[max(0, min(5, tone + (t.rng.random() < .08)))])
+	for _ in range(3 * sway):
+		x, y = t.rng.randrange(16), t.rng.randrange(16)
+		for j in range(t.rng.randrange(4, 9)):
+			t.put(x % 16, (y + j) % 16, pal[max(0, tones[0] - 1)])
+			t.put((x + 1) % 16, (y + j) % 16, pal[min(5, tones[-1] + 1)])
+			x += t.rng.choice((-1, 0, 0, 0, 1)) * sway
+	return t
+
+
+def bumps(seed, pal, size, tones=(2, 3), hollow=False):
+	"""Butiran bulat rapat: telur, karang, atau mutiara. hollow = tengahnya berlubang seperti karang."""
+	t = Tile(seed, pal[1])
+	for row in range(-1, 16 // size + 1):
+		for col in range(-1, 16 // size + 1):
+			tone = t.rng.choice(tones)
+			for i in range(size):
+				for j in range(size):
+					d = math.hypot(i - (size - 1) / 2, j - (size - 1) / 2)
+					if d <= size / 2 - .3:
+						c = tone + (i + j < size - 1) + (i < size // 2 > j and d < size / 3) - (i + j > size + 1)
+						t.put((col * size + i + row % 2 * size // 2) % 16, (row * size + j) % 16, pal[max(1, min(5, 0 if hollow and d < size / 5 else c))])
+	return t
+
+
+def dens():
+	"""Isi sarang tiap bos (HydraDen)."""
+	root = hexes("171a22 262a35 3a3d49 545565 747487 9a9bab")
+	silk = hexes("6f7a78 98a5a0 bcc8c1 d6dfd7 ebf1ea ffffff")
+	bone = hexes("4b3d33 7a6652 a8937a cdbb9d e6d9bf f8f0dc")
+	cube("ancient_root", [streaks(301 + i, root, (2, 3, 3), 4) for i in range(2)])
+	cube("silk_block", [weave(311 + i, silk) for i in range(2)], True)
+	strand = Tile(313)
+	for x, h in ((3, 13), (7, 16), (12, 10)):
+		for j in range(h):
+			strand.put(x + (j // 5) % 2, j, silk[4 if j % 4 else 5])
+		strand.put(x + ((h - 1) // 5) % 2 - 1, h - 2, silk[2])
+		strand.put(x + ((h - 1) // 5) % 2 + 1, h - 1, silk[3])
+	save("silk_strand", strand)
+	block("silk_strand", cross("silk_strand"))
+	cube("spider_egg", bumps(314, hexes("2c3a1c 4d6a2c 7fa23e b2d25c dcf08e f8ffd0"), 8), True)
+	slime = hexes("1f130d 3a2416 5a3820 7d5230 a3743f d1a35c")
+	burrow = Tile(321, slime[2])
+	for y in range(16):
+		for x in range(16):
+			wave = (y + round(math.sin(x / 16 * math.tau))) % 8
+			burrow.put(x, y, slime[(1, 2, 3, 4, 3, 3, 2, 0)[wave] + (burrow.rng.random() < .12)])
+	cube("burrow_wall", burrow)
+	cube("old_bone", [streaks(331 + i, bone, (3, 4, 4), 5) for i in range(2)])
+	cube("bone_dust", ground(333, bone, bone[4:], 10), True)
+	cube("kraken_coral", bumps(341, hexes("3a1230 6b1f4a a8345f d9567a f58c9c ffc9c4"), 8, (2, 3, 3), True), True)
+	hide = hexes("1a0a14 2c0f1a 45182a 5a2130 74303a 96505a")
+	flesh = ground(345, hide, hide[1:4], 14)
+	for x, y in ((3, 3), (11, 5), (5, 11), (13, 13)): # pengisap pucat
+		for i, j, c in ((0, -1, "f0d6bc"), (-1, 0, "c9a08e"), (1, 0, "c9a08e"), (0, 1, "8a5f5c"), (0, 0, "2c0f1a")):
+			flesh.put((x + i) % 16, (y + j) % 16, hexes(c)[0])
+	cube("kraken_flesh", flesh, True)
+	cube("shell_grit", ground(342, hexes("3a4a55 60747c 8a9a9a b3b9ae d8d3c0 f6efe0"), hexes("f58c9c fff6e8 86bfca"), 12), True)
+	kelp = Tile(344)
+	stem = hexes("0d3b3a 176058 2b8f74 57c78f b8ffd0 f4fff0")
+	for y in range(16):
+		x = 7 + round(1.4 * math.sin(y / 16 * math.tau))
+		kelp.put(x, y, stem[2])
+		kelp.put(x + 1, y, stem[1])
+		if y % 5 == 1: # daun bergantian kiri kanan, dengan gelembung menyala di pangkalnya
+			side = 1 if y % 2 else -1
+			for i in range(2, 7):
+				kelp.put(x + side * i, y - i // 2, stem[3 if i < 5 else 2])
+				kelp.put(x + side * i, y - i // 2 + 1, stem[2 if i < 5 else 1])
+			for i, j in ((2, 1), (3, 1), (2, 2), (3, 2)):
+				kelp.put(x - side * i + (side < 0), y + j, stem[5 if j == 1 and i == 2 else 4])
+	save("abyss_kelp", kelp)
+	block("abyss_kelp", cross("abyss_kelp"))
+	# Dinding laut: pita cahaya yang naik pelan, tembus pandang
+	veil = Image.new("RGBA", (16, 256))
+	for f in range(16):
+		for y in range(16):
+			for x in range(16):
+				wave = math.sin((x + 2 * math.sin((y + f) / 16 * math.tau)) / 8 * math.tau) + math.sin((y + f) / 8 * math.tau + math.sin(x / 16 * math.tau))
+				tone = 0 if wave < -.6 else 1 if wave < .9 else 2 if wave < 1.75 else 3
+				veil.putpixel((x, f * 16 + y), ((6, 40, 66, 96), (9, 56, 86, 100), (26, 104, 134, 112), (120, 220, 232, 150))[tone])
+	save("tide_veil", veil, {"animation": {"frametime": 3, "interpolate": True}})
+	block("tide_veil", {"parent": "minecraft:block/cube_all", "textures": {"all": tex("tide_veil")}})
+	cube("pearl", bumps(343, hexes("5a7a98 86a8c0 b4d0dc dbe9ec f4f8f6 ffffff"), 16, (3,)))
+	cap = ground(351, hexes("2c0f3a 4a1a58 6e2878 973c94 c45cae f09cd0"), hexes("f09cd0 f09cd0"), 0)
+	for x, y, r in ((3, 4, 2), (11, 2, 1), (9, 10, 2), (2, 12, 1), (14, 13, 1)):
+		for i in range(-r, r + 1):
+			for j in range(-r, r + 1):
+				if math.hypot(i, j) <= r + .2:
+					cap.put((x + i) % 16, (y + j) % 16, (216, 255, 134, 255) if i + j <= 0 else (166, 232, 58, 255))
+	cube("shroom_cap", cap, True)
+	cube("shroom_stem", streaks(352, hexes("4a4458 6d6680 978fa6 bcb4c4 dad4dc f2eef0"), (3, 3, 4), 4))
+	gill = Tile(353)
+	for x in range(16):
+		for y in range(16):
+			gill.put(x, y, hexes("4b6b1c 7da82e b4e24a ddf98c")[(1, 2, 3, 0)[x % 4]])
+	cube("shroom_gill", gill)
+	ice = hexes("3f7fae 62a5cf 8cc8e6 b3e2f5 d6f4fd ffffff")
+	cube("rime_ice", [crystal_side(361 + i, [ice[1], ice[1], ice[2], ice[2], ice[3], ice[4]]).crack([ice[5]] * 6, (3 + i * 5, 0), 9) for i in range(2)])
+	cube("rime_snow", ground(363, hexes("9fc0d6 bcd6e6 dcebf4 ecf5fa ffffff ffffff"), hexes("ffffff bcd6e6"), 6), True)
+	glass = hexes("4a3a12 7a5f1e b08c2e e0bc4a fff08c ffffe6")
+	cube("storm_glass", vein(crystal_side(371, [glass[0], glass[0], glass[1], glass[2], glass[2], glass[3]]), glass[1:], 372, 2))
+	shell = hexes("1c0808 38100e 5e1a14 8c2a1a c0482a f08a4a")
+	molt = Tile(381, shell[2])
+	for y in range(16):
+		for x in range(16):
+			band = y % 8
+			molt.put(x, y, shell[(4, 3, 3, 2, 2, 2, 1, 0)[band] + (molt.rng.random() < .1)])
+	cube("molt_shell", molt)
+	cube("ash_floor", ground(382, hexes("141012 221c1e 342c2e 4a4042 64585a 8a7c7c"), hexes("c2431b f0812b"), 3), True)
+	hollow = hexes("07060c 100e18 1a1726 262236 383250 54497a")
+	cube("hollow_stone", [streaks(391 + i, hollow, (2, 2, 3), 6) for i in range(2)])
+	pale = hexes("77707a a59fa4 c6c0c0 d8d3cf e4e0da f3f0ea")
+	mask = streaks(393, pale, (3, 3, 4), 8).crack(pale, (5, 2), 7)
+	cube("pale_mask", mask)
+
+
+def weave(seed, pal):
+	"""Tenunan sutra: benang menyilang tidak rata."""
+	t = Tile(seed, pal[3])
+	for i in range(11):
+		x, y, dx = t.rng.randrange(16), t.rng.randrange(16), t.rng.choice((-1, 1))
+		tone = t.rng.choice((2, 4, 4, 5))
+		for j in range(t.rng.randrange(9, 17)):
+			t.put((x + dx * j) % 16, (y + j * (1 + i % 2) // 2) % 16, pal[tone])
+	return t
+
+
 FACING = {f"facing={d}": {"y": y} for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}
 turned = lambda name: {k: {"model": tex(name), **({"y": v["y"]} if v["y"] else {})} for k, v in FACING.items()}
 NAMES = []
@@ -467,12 +603,13 @@ if __name__ == "__main__":
 		cube(f"{name}_glow", vein(rock(seed + 3, pal), glow, seed))
 	for name in ("azure", "verdant", "ember", "umbra", *ZONES):
 		spike(f"{name}_spike", f"{name}_rock")
+	dens()
 	# Batu pulang: tugu pendek dengan kristal melayang di antara empat cakar emas
 	block("waystone", {"parent": "minecraft:block/block", "textures": {"stone": tex("crypt_pillar_top"), "gold": tex("lantern_gold"), "glow": tex("crystal_block"), "particle": tex("crypt_pillar_top")}, "elements": [
 		part([1, 0, 1], [15, 3, 15], "stone"), part([3, 3, 3], [13, 5, 13], "gold"), *[part([x, 5, z], [x + 2, 10, z + 2], "gold") for x, z in ((2, 2), (12, 2), (2, 12), (12, 12))],
 		part([5, 7, 5], [11, 16, 11], "glow", rot=(45, "y", [8, 8, 8], False), shade=False)]})
 	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in (*NAMES, *ORES, "smelter")]})
-	sheet = Image.new("RGB", (12 * 136, 9 * 136), (60, 60, 66))
+	sheet = Image.new("RGB", (12 * 136, 13 * 136), (60, 60, 66))
 	for i, p in enumerate(sorted((ASSETS / "textures/block").glob("*.png"))):
 		im = Image.open(p).convert("RGBA").crop((0, 0, 16, 16))
 		big = Image.new("RGBA", (32, 32))

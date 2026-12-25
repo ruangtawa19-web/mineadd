@@ -214,6 +214,11 @@ public abstract class HydraBoss extends CaveMob {
 		return home == null || horizontal(target.position()) < leash;
 	}
 
+	/** Pusat arenanya, null = tidak terikat. */
+	protected Vec3 home() {
+		return home;
+	}
+
 	private double horizontal(Vec3 at) {
 		return at.subtract(home).horizontalDistance();
 	}

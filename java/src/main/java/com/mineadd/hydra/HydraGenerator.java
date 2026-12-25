@@ -122,7 +122,7 @@ public final class HydraGenerator extends ChunkGenerator {
 		private final HydraShape.Area area;
 		private final Map<Long, HydraShape.Column> columns = new HashMap<>();
 		private final BlockState[] out = new BlockState[16 * 16 * HydraShape.HEIGHT];
-		private final boolean safe, lair, plants;
+		private final boolean safe, lair, plants, sea;
 		private final Block rock, variant, floor, glow, spike;
 		private final BlockState pool;
 		/** Bijih mitril dalam batu zona ini, null = tidak ada di lantai ini. */
@@ -137,6 +137,7 @@ public final class HydraGenerator extends ChunkGenerator {
 			safe = HydraFloors.isSafe(shape.floor);
 			lair = shape.floor == HydraFloors.LAIR;
 			plants = zone.plants && !safe;
+			sea = shape.den != null && HydraDen.isFlooded(zone);
 			rock = safe ? ModBlocks.CRYSTAL_ROCK : zone.rock;
 			variant = safe ? ModBlocks.CRYSTAL_ROCK : zone.variant;
 			floor = safe ? ModBlocks.MEADOW : zone.floor;
@@ -175,6 +176,9 @@ public final class HydraGenerator extends ChunkGenerator {
 				grow(BIG_CELL, BIG_REACH, this::giantPillar);
 				claws();
 			}
+			if (shape.den != null) {
+				shape.den.paint(x0, z0, this::column, (x, y, z, block) -> set(x, y, z, block.defaultBlockState()));
+			}
 			for (int x = x0; x < x0 + 16; x++) {
 				for (int z = z0; z < z0 + 16; z++) {
 					decorate(x, z);
@@ -205,14 +209,16 @@ public final class HydraGenerator extends ChunkGenerator {
 			for (int y = 0; y < HydraShape.HEIGHT; y++) {
 				BlockState state;
 				if (c.isOpen(y)) {
-					state = y <= c.pool && !c.hole ? pool : AIR;
+					state = sea ? sea(x, y, z, c) : y <= c.pool && !c.hole ? pool : AIR;
 				} else if (c.isOpen(y + 1) || c.isOpen(y - 1) || e.isOpen(y) || w.isOpen(y) || s.isOpen(y) || n.isOpen(y)) {
 					// Bercak mengelompok, bukan titik acak: noda besar dulu, lalu urat menyala di dalamnya
 					double patch = shape.noise(x + 300, y, z, 6), roll = shape.hash(x, y, z);
 					// Tanah sarang retak-retak dan menyala dari dalam
 					boolean vein = lair && c.isOpen(y + 1) && Math.abs(shape.noise(x, 50, z, 24) - 0.5) < 0.012 && patch > 0.3;
 					boolean lit = vein || roll < (patch > 0.55 ? 0.1 : 0.012);
-					state = isMythril(x, y, z, c, e, w, s, n) ? mythril : (c.isOpen(y + 1) && !c.hole && !vein ? patch > 0.68 && !safe ? variant : floor : lit ? glow : patch > 0.5 ? variant : rock).defaultBlockState();
+					boolean ground = c.isOpen(y + 1) && !c.hole && !vein;
+					Block home = shape.den == null || c.hole ? null : shape.den.surface(x, y, z, y == c.floor - 1);
+					state = isMythril(x, y, z, c, e, w, s, n) ? mythril : (home != null ? home : ground ? patch > 0.68 && !safe ? variant : floor : lit ? glow : patch > 0.5 ? variant : rock).defaultBlockState();
 				} else {
 					state = rock.defaultBlockState();
 				}
@@ -224,6 +230,18 @@ public final class HydraGenerator extends ChunkGenerator {
 					set(x, y, z, glow.defaultBlockState());
 				}
 			}
+		}
+
+		/** Air laut arena, selaput di atas lubang turunnya, dan batu di celah yang membuatnya tumpah ke lorong. */
+		private BlockState sea(int x, int y, int z, HydraShape.Column c) {
+			if (shape.isSea(x, y, z)) {
+				return Blocks.WATER.defaultBlockState();
+			}
+			if (c.hole && y < c.floor) {
+				return y == c.floor - 1 && shape.isSea(x, y + 1, z) ? ModBlocks.TIDE_VEIL.defaultBlockState() : AIR;
+			}
+			boolean beside = shape.isSea(x + 1, y, z) || shape.isSea(x - 1, y, z) || shape.isSea(x, y, z + 1) || shape.isSea(x, y, z - 1) || shape.isSea(x, y + 1, z);
+			return beside ? rock.defaultBlockState() : y <= c.pool && !c.hole ? pool : AIR;
 		}
 
 		/** Gerombol kecil di dinding yang terjangkau dari tanah di depannya. Sekali ditambang tidak tumbuh lagi. */
@@ -266,7 +284,7 @@ public final class HydraGenerator extends ChunkGenerator {
 				return;
 			}
 			// Di atas jalan dan kolam hanya boleh menggantung
-			boolean ground = c.clear && c.pool < 0;
+			boolean ground = c.clear && c.pool < 0 && (shape.den == null || !shape.den.isInside(x, z));
 			if (safe && !ground) {
 				return;
 			}
@@ -341,7 +359,7 @@ public final class HydraGenerator extends ChunkGenerator {
 				disc(x, y + way * i, z, thick * (1 - Math.max(0, i) / (double) length) + 0.3, block);
 			}
 			int end = y + way * length;
-			if (tip && isOpen(x, end, z) && isOpen(x, end + way, z)) {
+			if (tip && isOpen(x, end, z) && isOpen(x, end + way, z) && !(sea && shape.isSea(x, end, z))) {
 				set(x, end, z, spike.defaultBlockState().setValue(SpikeBlock.HANGING, way < 0));
 			}
 		}
@@ -398,9 +416,10 @@ public final class HydraGenerator extends ChunkGenerator {
 			if (safe || top - y < 5 || get(x, top, z) != AIR || get(x, top + 1, z) == AIR) {
 				return;
 			}
+			Block strand = shape.den == null ? null : shape.den.hanging(x, z);
 			if (plants && hang < 0.15) {
 				for (int i = 0; i < 1 + (int) (hang * 1000) % 6 && top - i > y + 3; i++) {
-					set(x, top - i, z, ModBlocks.HANGING_MOSS.defaultBlockState());
+					set(x, top - i, z, (strand == null ? ModBlocks.HANGING_MOSS : strand).defaultBlockState());
 				}
 			} else if (hang < 0.05) {
 				set(x, top, z, spike.defaultBlockState().setValue(SpikeBlock.HANGING, true));
@@ -425,11 +444,11 @@ public final class HydraGenerator extends ChunkGenerator {
 					HydraShape.Column c = column(x, z);
 					for (int up = -8; up < 24; up++) {
 						int y = corner.getY() + up;
-						BlockState state = HydraGates.part(side, up, away, glow);
+						BlockState state = sea ? HydraGates.seaPart(side, up, away) : HydraGates.part(side, up, away, glow);
 						if (state != null) {
 							set(x, y, z, state);
 						} else if (HydraGates.isDoor(side, up) && Math.abs(away) == 1) {
-							set(x, y, z, AIR);
+							set(x, y, z, sea && away < 0 ? ModBlocks.TIDE_VEIL.defaultBlockState() : AIR);
 						} else if (up < 0) {
 							// Lantai rata di bawah pintu dan pelatarannya
 							if (wide <= 7 && (up == -1 || get(x, y, z) == null || !get(x, y, z).isSolid())) {
@@ -439,7 +458,7 @@ public final class HydraGenerator extends ChunkGenerator {
 							// Sisa lorong di kiri, kanan, dan atas gerbang tertutup batu
 							set(x, y, z, (shape.noise(x + 300, y, z, 6) > 0.5 ? variant : rock).defaultBlockState());
 						} else if (wide <= 7 && up < (away > 0 ? 21 - Math.max(0, away - 4) * 2 : 10) - Math.max(0, wide - 4) && Math.abs(away) > 1) {
-							set(x, y, z, AIR);
+							set(x, y, z, sea && away < 0 ? Blocks.WATER.defaultBlockState() : AIR);
 						}
 					}
 				}

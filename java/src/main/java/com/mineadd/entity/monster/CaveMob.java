@@ -128,6 +128,16 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 		return moveTick;
 	}
 
+	/** Serangan biasanya sampai ke ketinggian sasaran. */
+	protected boolean isLevel(LivingEntity target) {
+		return attack.max > 5 || Math.abs(target.getY() - getY()) < 2.2;
+	}
+
+	/** Gerakan berulang saat tidak menyerang. */
+	protected String stance(boolean moving) {
+		return moving ? "walk" : "idle";
+	}
+
 	/** Mundur kalau sasaran lebih dekat dari ini. */
 	protected double keepAway() {
 		return 0;
@@ -295,11 +305,10 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		RawAnimation idle = RawAnimation.begin().thenLoop("idle"), walk = RawAnimation.begin().thenLoop("walk");
 		RawAnimation death = RawAnimation.begin().thenPlayAndHold("death");
 		controllers.add(new AnimationController<>(this, "move", 4, state -> {
 			state.getController().setAnimationSpeed(frozen() && !isDeadOrDying() ? 0 : 1);
-			return state.setAndContinue(isDeadOrDying() ? death : state.getLimbSwingAmount() > 0.05f ? walk : idle);
+			return state.setAndContinue(isDeadOrDying() ? death : RawAnimation.begin().thenLoop(stance(state.getLimbSwingAmount() > 0.05f)));
 		}));
 		AnimationController<CaveMob> acts = new AnimationController<>(this, ACT, 2, state -> PlayState.STOP);
 		animations().forEach(name -> acts.triggerableAnim(name, RawAnimation.begin().thenPlay(name)));
@@ -382,7 +391,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 			double gap = gap(target);
 			boolean clear = getSensing().hasLineOfSight(target);
 			if (clear && pause == 0 && flee == 0) {
-				boolean level = attack.max > 5 || Math.abs(target.getY() - getY()) < 2.2;
+				boolean level = isLevel(target);
 				Move pick = recharge == 0 ? pickSpecial(target, gap) : null;
 				if (pick != null) {
 					begin(pick);
