@@ -6,6 +6,7 @@ import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.craft.CraftContent;
+import com.mineadd.metal.Metals;
 import com.mineadd.net.ModPayloads;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
@@ -37,6 +38,7 @@ public final class Mineadd implements ModInitializer {
 		Gear.register();
 		Cooking.register();
 		CraftContent.register();
+		Metals.register();
 		ModPayloads.register();
 		DungeonEvents.register();
 		HydraRun.register();

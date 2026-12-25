@@ -28,14 +28,14 @@ import net.minecraft.world.phys.Vec3;
 /** Senjata jarak dekat dengan satu efek khas saat kena. Bukan SwordItem, supaya sapuan pedang bawaan tidak ikut keluar. */
 public class WeaponItem extends TieredItem {
 	/** Dipanggil di server tiap pukulan yang masuk. */
-	interface Hit {
+	public interface Hit {
 		void land(ServerLevel level, LivingEntity target, Player player, ItemStack stack);
 	}
 
 	private final Hit hit;
 	private final float backstab;
 
-	WeaponItem(int uses, Supplier<Item> repair, float damage, float speed, float reach, float backstab, Hit hit, Properties properties) {
+	public WeaponItem(int uses, Supplier<Item> repair, float damage, float speed, float reach, float backstab, Hit hit, Properties properties) {
 		super(new GearTier(uses, repair), properties.attributes(GearTier.attributes(damage, speed, reach)));
 		this.hit = hit;
 		this.backstab = backstab;
@@ -76,7 +76,7 @@ public class WeaponItem extends TieredItem {
 	}
 
 	/** Musuh lain di sekitar titik ini. Hewan, warga desa, teman, dan pemain tidak pernah ikut kena. */
-	static List<LivingEntity> foes(ServerLevel level, Vec3 at, double radius, Entity except) {
+	public static List<LivingEntity> foes(ServerLevel level, Vec3 at, double radius, Entity except) {
 		return level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(radius),
 				e -> e != except && e instanceof Enemy && BeginnerWandItem.canHurt(e) && e.getBoundingBox().getCenter().distanceTo(at) <= radius + e.getBbWidth() / 2);
 	}

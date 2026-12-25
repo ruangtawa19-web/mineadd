@@ -21,8 +21,10 @@ import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.SmelterScreen;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
+import com.mineadd.metal.Metals;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.DamagePayload;
@@ -49,6 +51,7 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.NoopRenderer;
@@ -79,6 +82,9 @@ public final class MineaddClient implements ClientModInitializer {
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.LUMA_LEAVES);
 		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
 		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
+		// Bijih langka juga tembus pandang di atas batu vanilla.
+		Metals.ores().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
+		MenuScreens.register(Metals.SMELTER_MENU, SmelterScreen::new);
 		StudioScreen.addTitleButton();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();

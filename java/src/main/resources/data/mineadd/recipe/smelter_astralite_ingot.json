@@ -1,0 +1,15 @@
+{
+	"type": "mineadd:smelter",
+	"metal": {
+		"item": "mineadd:raw_astralite"
+	},
+	"metal_count": 3,
+	"mix": {
+		"item": "minecraft:netherite_scrap"
+	},
+	"mix_count": 1,
+	"result": {
+		"id": "mineadd:astralite_ingot"
+	},
+	"time": 800
+}

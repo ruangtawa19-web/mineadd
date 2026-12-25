@@ -90,6 +90,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=racik"
 			runDir "build/autopilot-racik"
 		}
+		// Bijih langka di dunia biasa dan Tungku Lebur: java/models/alat/logam.sh
+		autopilotLogam {
+			client()
+			name "Autopilot Logam"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=logam"
+			runDir "build/autopilot-logam"
+		}
 		// Dunia lama dibuka lagi sesudah batas bangun dinaikkan: java/models/alat/tinggi.sh
 		autopilotTinggi {
 			client()

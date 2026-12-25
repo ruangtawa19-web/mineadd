@@ -1,0 +1,15 @@
+{
+	"type": "mineadd:smelter",
+	"metal": {
+		"item": "mineadd:raw_infernite"
+	},
+	"metal_count": 3,
+	"mix": {
+		"item": "minecraft:blaze_powder"
+	},
+	"mix_count": 2,
+	"result": {
+		"id": "mineadd:infernite_ingot"
+	},
+	"time": 600
+}
