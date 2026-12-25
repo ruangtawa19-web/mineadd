@@ -56,7 +56,7 @@ record Action(Skill skill, int craft) {
 		return Component.translatable(skill != null ? "mineadd.skill." + skill.id() + ".desc" : "mineadd.combo.crafted.desc");
 	}
 
-	/** Benda di tangan dan tempatnya cocok, tanpa melihat mana atau jedanya. */
+	/** Benda di tangan dan tempatnya cocok, tanpa melihat mananya. */
 	boolean fits(LocalPlayer player) {
 		if (skill == null) {
 			Formula formula = CraftHud.get(craft);
@@ -81,7 +81,7 @@ record Action(Skill skill, int craft) {
 		}
 	}
 
-	/** Kotak 22x22 dengan ikon dan sisa jedanya. */
+	/** Kotak 22x22 dengan ikonnya. */
 	void slot(GuiGraphics g, Minecraft mc, int x, int y, boolean lit) {
 		if (skill != null) {
 			VitalsHud.slot(g, mc, skill, x, y, lit);

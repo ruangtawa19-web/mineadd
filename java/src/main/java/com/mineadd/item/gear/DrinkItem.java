@@ -16,7 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-/** Ramuan sekali minum yang bisa ditumpuk. Semua jenis berbagi satu jeda, supaya tidak ditenggak beruntun saat hampir kalah. */
+/** Ramuan sekali minum yang bisa ditumpuk. Semua jenis berbagi satu jeda, supaya tidak ditenggak beruntun saat hampir kalah. Satu-satunya jeda yang tersisa di mod ini: tanpanya Ramuan Mana membuat sihir tanpa batas. */
 public class DrinkItem extends Item {
 	private final Consumer<ServerPlayer> effect;
 
