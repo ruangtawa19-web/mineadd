@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -36,12 +37,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class CookingStationBlock extends BaseEntityBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+	/** Hiasan menurut levelnya: 0 polos, 1 emas, 2 emas dan kristal. */
+	public static final IntegerProperty LOOK = IntegerProperty.create("look", 0, 2);
 	private static final MapCodec<CookingStationBlock> CODEC = simpleCodec(CookingStationBlock::new);
 	private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
 
 	CookingStationBlock(Properties properties) {
 		super(properties);
-		BlockState state = stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false);
+		BlockState state = stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false).setValue(LOOK, 0);
 		for (Tool tool : Tool.values()) {
 			state = state.setValue(tool.placed, false);
 		}
@@ -55,7 +58,7 @@ public class CookingStationBlock extends BaseEntityBlock {
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, LIT);
+		builder.add(FACING, LIT, LOOK);
 		for (Tool tool : Tool.values()) {
 			builder.add(tool.placed);
 		}

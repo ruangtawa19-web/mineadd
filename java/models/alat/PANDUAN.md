@@ -27,6 +27,7 @@ Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. F
 ## Masakan
 Masakan baru: satu baris di `Kitchen.java`, gambar di `DISHES` dan resep di `RECIPES` (`models/dapur.py`), nama di dua berkas lang, lalu jalankan `python3 models/dapur.py`. Ubah juga jumlah resep di `StationTests.everyDishHasItsRecipe`; tes itu menolak resep yang direbut resep lain.
 Alat baru: tambah di AKHIR enum `Tool`. Nomor slot bahan bakar dan hasil bergeser kalau jumlah alat berubah, jadi stasiun yang sudah ada di dunia pemain harus dipindahkan isinya di `loadAdditional`.
+Level stasiun: manfaat dan biaya di `Upgrade.java`, tulisannya `mineadd.station.level.<n>` di dua berkas lang, hiasannya `trim` di `dapur.py` (tinggi model paling jauh 32).
 Stasiun yang sudah lengkap alatnya untuk bangunan: `CookingStationBlockEntity.furnish()`. Peti dapur: `mineadd:chests/pantry`. Foto: `alat/dapur.sh`.
 
 ## Suara dan partikel

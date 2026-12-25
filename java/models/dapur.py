@@ -284,7 +284,13 @@ def station():
 					t.put(x, y, LAVA[4 if k < high * .3 else 3 if k < high * .6 else 2 if k < high * .85 else 1])
 		strip.paste(t.image(), (0, f * 16))
 	save("kitchen_fire", strip, {"animation": {"frametime": 3}})
-	textures = {"w": tex("kitchen_wood"), "p": tex("kitchen_post"), "s": tex("kitchen_stone"), "k": tex("kitchen_steel"), "b": tex("kitchen_bamboo"), "c": tex("kitchen_board"), "i": tex("pot_iron"), "r": tex("pot_rim"),
+	save("kitchen_gold", Tile(408, YOLK[0]).slab(0, 0, 16, 16, YOLK, 4))
+	glow = Tile(409)
+	for x in range(16):
+		for y in range(16):
+			glow.put(x, y, JELLY[5 if (x - y) % 8 == 0 else 4 if (x - y) % 8 < 3 else 3 if (x + y) % 6 else 2])
+	save("kitchen_crystal", glow)
+	textures = {"g": tex("kitchen_gold"), "z": tex("kitchen_crystal"), "w": tex("kitchen_wood"), "p": tex("kitchen_post"), "s": tex("kitchen_stone"), "k": tex("kitchen_steel"), "b": tex("kitchen_bamboo"), "c": tex("kitchen_board"), "i": tex("pot_iron"), "r": tex("pot_rim"),
 		"f": tex("kitchen_fire"), "m": tex("smelter_mouth"), "o": tex("pot_boiling"), "particle": tex("kitchen_wood")}
 
 	def body(lit):
@@ -308,11 +314,24 @@ def station():
 		"steamer": [box([1.6, 3, 3.5], [7.4, 5.4, 9.3], "b"), box([1.6, 5.6, 3.5], [7.4, 8, 9.3], "b"), box([1.3, 5.3, 3.2], [7.7, 5.7, 9.6], "p"), box([1.3, 8, 3.2], [7.7, 8.6, 9.6], "b"), box([4, 8.6, 5.9], [5, 9.2, 6.9], "p")],
 		"mortar": [box([2, 13, 9], [5, 14, 12], "s"), box([1.6, 14, 8.6], [5.4, 16, 12.4], "s"), box([3, 14.5, 10], [3.9, 18.5, 10.9], "p", rot=(22.5, "z", [3.5, 15, 10.5]))],
 	}
+	# Hiasan level (Upgrade.java): emas dari level 5, kristal di level 10
+	crystal = lambda x, y, z, w, h: [box([x, y, z], [x + w, y + h, z + w], "z", shade=False), box([x + w / 4, y + h, z + w / 4], [x + w * 3 / 4, y + h + w / 2, z + w * 3 / 4], "z", shade=False)]
+	trim = {
+		"gold": [box([-.7, 11.6, .3], [16.7, 12.4, 1], "g"), box([-.8, 11.6, .3], [-.4, 12.4, 16], "g"), box([16.4, 11.6, .3], [16.8, 12.4, 16], "g"),
+			*[box([x, y, 12.8], [x + 1.9, y + 1, 14.7], "g") for x in (-.2, 14.3) for y in (13, 26.6)], box([-1.4, 27.8, 12.6], [-.6, 30.2, 14.9], "g"), box([16.6, 27.8, 12.6], [17.4, 30.2, 14.9], "g"),
+			# Lentera kecil di ujung palang
+			box([15.6, 26, 10.6], [16.2, 28.4, 11.2], "g"), box([15.6, 28.2, 10.6], [16.2, 28.8, 13], "g"), box([14.9, 25.4, 9.9], [16.9, 26, 11.9], "g"), box([15.1, 23, 10.1], [16.7, 25.4, 11.7], "f", shade=False, at=(5, 11)), box([14.9, 22.5, 9.9], [16.9, 23, 11.9], "g")],
+		"crystal": [*crystal(-.1, 30, 13, 1.6, 1.2), *crystal(14.5, 30, 13, 1.6, 1.2), *crystal(6.5, 27.2, 12, 3, 3.3), box([6, 26.8, 11.8], [10, 27.6, 15.2], "g"), # tinggi model paling jauh 32
+			box([15.9, 4, 6], [16.3, 9, 11], "z", "north south east up down", shade=False), box([15.9, 3.4, 5.4], [16.2, 9.6, 11.6], "g"), box([-.2, 4, 6], [.1, 9, 11], "z", "north south west up down", shade=False), box([-.1, 3.4, 5.4], [.2, 9.6, 11.6], "g"),
+			box([9.6, 8.7, 1.2], [14.4, 9.9, 1.6], "z", shade=False)],
+	}
 	used = lambda elements: {k: v for k, v in textures.items() if k == "particle" or any(f["texture"] == "#" + k for e in elements for f in e["faces"].values())}
 	model = lambda name, elements, **more: write(ASSETS / f"models/{name}.json", {"parent": "minecraft:block/block", "textures": used(elements), "elements": elements, **more})
 	model("block/cooking_station", body(False))
 	model("block/cooking_station_lit", body(True))
 	for name, elements in gear.items():
+		model(f"block/cooking_station_{name}", elements)
+	for name, elements in trim.items():
 		model(f"block/cooking_station_{name}", elements)
 	# Di tas: lengkap dengan semua alatnya, dikecilkan karena tingginya hampir dua blok
 	small = lambda rotation, scale, move: {"rotation": rotation, "translation": move, "scale": [scale] * 3}
@@ -325,9 +344,11 @@ def station():
 			parts.append({"when": {"facing": side, "lit": lit}, "apply": {"model": tex("cooking_station" + ("_lit" if lit == "true" else "")), **turn}})
 		for name in gear:
 			parts.append({"when": {"facing": side, name: "true"}, "apply": {"model": tex(f"cooking_station_{name}"), **turn}})
+		for name, look in (("gold", "1|2"), ("crystal", "2")):
+			parts.append({"when": {"facing": side, "look": look}, "apply": {"model": tex(f"cooking_station_{name}"), **turn}})
 	write(ASSETS / "blockstates/cooking_station.json", {"multipart": parts})
 	write(DATA / "mineadd/loot_table/blocks/cooking_station.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "mineadd:cooking_station",
-		"functions": [{"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_name"]}]}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+		"functions": [{"function": "minecraft:copy_components", "source": "block_entity", "include": ["minecraft:custom_name", "mineadd:station_level"]}]}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 
 
 # ---- Resep ----
