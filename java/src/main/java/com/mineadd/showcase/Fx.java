@@ -84,9 +84,12 @@ public final class Fx {
 		big(level, at.add(0, 0.04 + lift, 0), element.scar, radius * 0.75, 0);
 	}
 
-	/** Sabetan senjata; roll memutar sabitnya dalam derajat, 0 = dari atas ke bawah. */
+	/** Sabetan senjata; roll memutar sabitnya dalam derajat, 0 = dari atas ke bawah. Elemen tanpa gambar sabetan memakai sabit baja dengan percikan warnanya sendiri. */
 	public static void cut(ServerLevel level, Vec3 at, Element element, double size, double roll) {
-		big(level, at, element.cut, size, Math.toRadians(roll));
+		big(level, at, element.cut == null ? Element.STEEL.cut : element.cut, size, Math.toRadians(roll));
+		if (element.cut == null) {
+			burst(level, at, element.streak, 6, size * 0.12, 0.25);
+		}
 	}
 
 	/** Jumlah 0 berarti tepat satu partikel dan "kecepatannya" sampai apa adanya di client, jadi dipakai membawa ukuran. */
