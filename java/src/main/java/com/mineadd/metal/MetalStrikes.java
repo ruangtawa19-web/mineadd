@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /** Efek khas pedang tiap logam saat kena. 20 tick = 1 detik. */
 final class MetalStrikes {
@@ -57,8 +58,13 @@ final class MetalStrikes {
 		};
 	}
 
+	/** Hanya beberapa elemen punya gambar sabetan; sisanya memakai sabetan angin ditambah benturan warnanya sendiri. */
 	private static void cut(ServerLevel level, LivingEntity target, Element element) {
-		Fx.cut(level, target.getBoundingBox().getCenter(), element, 1.3, level.getRandom().nextInt(180));
+		Vec3 at = target.getBoundingBox().getCenter();
+		Fx.cut(level, at, element.cut == null ? Element.WIND : element, 1.3, level.getRandom().nextInt(180));
+		if (element.cut == null) {
+			Fx.hit(level, at, element, 0.7);
+		}
 	}
 
 	/** Damage kedua dalam pukulan yang sama; tanpa ini tertahan jeda kebal sasaran. */
