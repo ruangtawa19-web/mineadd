@@ -121,6 +121,9 @@ public final class DeepPlace {
 			for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
 				high = Math.max(high, top(x + d[0], z + d[1], half(x + d[0], z + d[1])));
 			}
+			if (x >= QUIET - 1 && x < DOOR && Math.abs(z) > half - 5) {
+				high = (int) height(QUIET); // cakaran di dinding naik melewati langit-langit yang melandai di tepi
+			}
 			ceiling = open ? high + 4 : near ? (int) Math.max(height(x), Math.max(height(x - 5), height(x + 5))) + 4 : 0;
 		}
 

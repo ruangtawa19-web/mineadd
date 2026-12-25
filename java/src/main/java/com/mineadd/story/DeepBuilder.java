@@ -11,7 +11,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 /** Memasang dungeon kedua sedikit demi sedikit di latar, sementara pemain masih di dungeon pertama. */
 final class DeepBuilder {
 	/** Naikkan kalau bentuk di DeepPlace berubah, supaya world lama dipasang ulang. */
-	static final int VERSION = 4;
+	static final int VERSION = 5;
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 	private static final int WIDE = (DeepPlace.LENGTH + 16) / 16 + 1, DEEP = DeepPlace.SIDE / 16 + 1;
 	/** Potongan 16x16 berikutnya. */
