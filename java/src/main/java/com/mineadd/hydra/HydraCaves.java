@@ -31,6 +31,9 @@ final class HydraCaves extends HydraShape {
 	private final List<Tunnel> tunnels = new ArrayList<>();
 	private final List<Tunnel> route = new ArrayList<>();
 	private List<BlockPos> chests;
+	private List<Gate> gates;
+	/** Ruangan yang lantainya berlubang turun. */
+	private int last;
 	/** Lorong route[i] dilalui dari b ke a. */
 	private final List<Boolean> backwards = new ArrayList<>();
 
@@ -139,6 +142,7 @@ final class HydraCaves extends HydraShape {
 			arena = (double) size / cells * 0.42;
 			rooms[to] = new Room(r.x, r.y, r.z, arena, 16 + arena * 0.8, r.lobes, 0);
 		}
+		last = to;
 		exit = BlockPos.containing(rooms[to].x, rooms[to].y, rooms[to].z);
 		for (int at = to; at != from; ) {
 			Tunnel t = tunnels.get(before[at]);
@@ -177,6 +181,63 @@ final class HydraCaves extends HydraShape {
 			}
 		}
 		return chests;
+	}
+
+	/** Satu di tiap lorong yang bermuara di arena, di tempatnya yang paling sempit dan rata. */
+	@Override
+	synchronized List<Gate> gates() {
+		if (gates == null) {
+			gates = new ArrayList<>();
+			if (arena > 0) {
+				int reach = (int) arena + 48;
+				Area area = area(exit.getX() - reach, exit.getZ() - reach, exit.getX() + reach, exit.getZ() + reach);
+				tunnels.stream().filter(t -> t.a == last || t.b == last).forEach(t -> gates.add(gate(area, t)));
+			}
+		}
+		return gates;
+	}
+
+	private Gate gate(Area area, Tunnel t) {
+		Room from = rooms[last], to = rooms[t.a == last ? t.b : t.a];
+		boolean alongX = Math.abs(to.x - from.x) > Math.abs(to.z - from.z);
+		int out = (alongX ? to.x > from.x : to.z > from.z) ? 1 : -1;
+		Gate best = null;
+		double least = 1e9;
+		for (int i = 0; i < t.x.length; i++) {
+			int x = Mth.floor(t.x[i]), z = Mth.floor(t.z[i]);
+			double far = Math.hypot(x - from.x, z - from.z);
+			int y = area.column(x, z).floor;
+			if (far < arena + 1 || far > arena + 18 || y < 0) {
+				continue;
+			}
+			Gate g = new Gate(new BlockPos(x, y, z), alongX, out, t == route.getLast());
+			double cost = (far - arena) * 0.3;
+			for (int side = -18; side <= 18; side++) {
+				BlockPos p = g.place(side, 6, 0);
+				cost += area.column(p.getX(), p.getZ()).isOpen(p.getY()) ? 1 : 0;
+			}
+			for (int away = -8; away <= 8; away += 4) {
+				BlockPos p = g.place(0, 0, away);
+				cost += Math.abs(area.column(p.getX(), p.getZ()).floor - y) * 2;
+			}
+			// Lorongnya harus terus lurus ke luar dan rata sampai ujung pelataran, tidak berbelok ke balik temboknya
+			for (int k = 1; k <= 7; k++) {
+				int j = t.a == last ? i + k : i - k;
+				if (j < 0 || j >= t.x.length) {
+					break;
+				}
+				double side = Math.abs(alongX ? t.z[j] - z : t.x[j] - x);
+				cost += Math.max(0, side - 3) * 3;
+				if (k >= 5) {
+					cost += Math.max(0, Math.abs(area.column(Mth.floor(t.x[j]), Mth.floor(t.z[j])).floor - y) - 1) * 8;
+				}
+			}
+			if (cost < least) {
+				least = cost;
+				best = g;
+			}
+		}
+		return best;
 	}
 
 	@Override

@@ -44,7 +44,7 @@ if [ -n "${UJI:-}" ]; then
 	python3 - <<'PY'
 import json
 notes = json.load(open("notes.json"))
-notes.insert(0, {"title": "Versi uji coba", "points": ["Tidak ada cooldown lagi: senjata memakai energi, sihir memakai mana", "Kombo enam pukulan. Pukulan ketiga dan keenam ikut arah jalan: diam meledak, maju menembus, samping menyapu. Skill bisa disambung di tengahnya", "Skill langsung: ketuk huruf W A S D bersamaan tanpa menahan Alt. Z dan G menghindar, J memilih skill", "Buat world baru dengan perintah (cheat) menyala", "Ketik /hydra 1 untuk masuk, /hydra 10 untuk loncat ke lantai 10, /hydra keluar untuk pulang", "Terpisah dari Mineadd biasa: world lamamu tidak muncul dan tidak disentuh"]})
+notes.insert(0, {"title": "Versi uji coba", "points": ["Tidak ada cooldown lagi: senjata memakai energi, sihir memakai mana", "Kombo enam pukulan. Pukulan ketiga dan keenam ikut arah jalan: diam meledak, maju menembus, samping menyapu. Skill bisa disambung di tengahnya", "Skill langsung: ketuk huruf W A S D bersamaan tanpa menahan Alt. Z dan G menghindar, J memilih skill", "Buat world baru dengan perintah (cheat) menyala", "Peta ada di kiri atas, M membuka peta penuh, panah emas menunjuk ruang bos", "Ketik /jurang 1 untuk masuk, /jurang 10 untuk loncat ke lantai 10, /jurang keluar untuk pulang", "Terpisah dari Mineadd biasa: world lamamu tidak muncul dan tidak disentuh"]})
 json.dump(notes, open("notes.json", "w"), ensure_ascii=False)
 PY
 fi

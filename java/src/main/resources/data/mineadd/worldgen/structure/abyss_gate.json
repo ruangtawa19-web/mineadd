@@ -1,0 +1,7 @@
+{
+	"type": "mineadd:abyss_gate",
+	"biomes": "#mineadd:has_structure/abyss_gate",
+	"step": "surface_structures",
+	"spawn_overrides": {},
+	"terrain_adaptation": "beard_thin"
+}
