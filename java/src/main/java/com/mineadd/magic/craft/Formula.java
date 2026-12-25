@@ -82,12 +82,6 @@ public record Formula(Shape shape, Element element, List<Extra> extras, List<Boo
 		return shape.size * power(Boost.WIDE_SIZE, count(Boost.WIDE));
 	}
 
-	/** Ikut memanjang dengan biayanya. Energi pulih cepat, jadi untuk skill jedalah yang membatasi. */
-	public int cooldown() {
-		float heavy = (float) cost() / shape.cost;
-		return Math.max(40, Math.round(shape.cooldown * (shape.spell ? 0.5f + heavy / 2 : heavy) * power(Boost.SWIFT_COOLDOWN, count(Boost.SWIFT))));
-	}
-
 	public int ticks(Extra extra) {
 		return Math.round(extra.ticks * power(Boost.LASTING_TICKS, count(Boost.LASTING)));
 	}

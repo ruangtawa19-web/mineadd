@@ -64,7 +64,7 @@ public final class CraftContent {
 		if (!parts.getSiblings().isEmpty()) {
 			lines.add(parts.withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
-		lines.add(Component.translatable(f.shape().spell ? "mineadd.craft.tip.spell" : "mineadd.craft.tip.skill", f.price(), number(f.total()), number(f.cooldown() / 20f)).withStyle(ChatFormatting.AQUA));
+		lines.add(Component.translatable(f.shape().spell ? "mineadd.craft.tip.spell" : "mineadd.craft.tip.skill", f.price(), number(f.total())).withStyle(ChatFormatting.AQUA));
 		lines.add(Component.translatable("mineadd.craft.tip.learn").withStyle(ChatFormatting.DARK_GRAY));
 	}
 

@@ -11,19 +11,38 @@ public final class Balance {
 	public static final int WAVE_SIZE = 5;
 
 	// Tongkat Pemula
-	public static final int WAND_COOLDOWN = 15;
+	/** Jarak antar pukulan tongkat, dalam tick; sesudah penutup sedikit lebih lama. Ini tempo gerakannya, tidak tampil sebagai jeda. */
+	public static final int WAND_TEMPO = 10, WAND_END_TEMPO = 16;
 	public static final double WAND_RANGE = 24;
-	/** Damage pukulan pertama, kedua, dan penutup. */
-	public static final float[] COMBO_DAMAGE = {6, 6, 9};
-	/** Rapalan berikutnya dalam waktu ini melanjutkan rantai; lewat dari ini kembali ke pukulan pertama. */
-	public static final int COMBO_WINDOW = 35;
-	/** Jeda sesudah penutup, lebih lama dari WAND_COOLDOWN. */
-	public static final int COMBO_END_COOLDOWN = 24;
-	public static final double COMBO_SPLASH_RADIUS = 3;
-	public static final float COMBO_SPLASH_DAMAGE = 5;
+	/** Damage enam pukulan beruntun. Yang ketiga dan keenam bercabang, lihat magic/Finisher. */
+	public static final float[] COMBO_DAMAGE = {5, 5, 7, 6, 6, 10};
+	/** Damage dasar penutup tongkat. */
+	public static final float WAND_FINISH = 6;
+
+	// Kombo, untuk tongkat dan semua senjata Mineadd. Angkanya masih tebakan.
+	/** Sesudah gerakan pukulan selesai, pukulan berikutnya masih menyambung selama ini. */
+	public static final int COMBO_WINDOW = 25;
+	/** Rantai pukulan bertahan selama ini sejak skill keluar, supaya skill bisa dipakai di tengahnya. */
+	public static final int LINK_HOLD = 50;
+	/** Hitungan kena hilang kalau selama ini tidak ada yang kena. */
+	public static final int STREAK_WINDOW = 60;
+	/** Sesudah STREAK_FREE kena, tiap kena menambah damage STREAK_STEP, paling banyak STREAK_MAX. */
+	public static final int STREAK_FREE = 5;
+	public static final float STREAK_STEP = 0.01f, STREAK_MAX = 0.25f;
+	/** Tambahan hitungan saat menyambung skill yang belum dipakai di kombo itu. */
+	public static final int LINK_HITS = 3;
+	/** Damage penutup langkah 3 dan 6, dikali damage dasar senjatanya. */
+	public static final float FINISH_SMALL = 0.5f, FINISH_BIG = 1;
+	/** Bagian damage tusukan yang juga mengenai sasaran yang dibidik. */
+	public static final float THRUST_TARGET = 0.6f;
+	/** Energi penutup senjata jarak dekat, kecil dan besar. Kurang = penutupnya tidak keluar. */
+	public static final int FINISH_SMALL_ENERGY = 6, FINISH_BIG_ENERGY = 12;
+	/** Blok per tick: lebih pelan dari ini dianggap diam. */
+	public static final double BRANCH_SPEED = 0.03;
+
+	// Tongkat Pemula, lanjutan
 	/** Tahan klik kanan selama ini untuk Tombak Bintang. */
 	public static final int LANCE_CHARGE = 24;
-	public static final int LANCE_COOLDOWN = 160;
 	public static final double LANCE_WIDTH = 1.2;
 	public static final float LANCE_DAMAGE = 18;
 	/** Bantuan bidik: target diperbesar segini blok. Penting untuk layar sentuh. */
@@ -32,23 +51,27 @@ public final class Balance {
 	public static final int LANCE_MANA = 25;
 
 	// Mana dan energi pemain, penuh = 100
+	/** Tidak ada jeda per skill. Yang membatasi hanya mana dan energi, dan satu skill baru bisa keluar sesudah gerakan sebelumnya selesai. */
+	public static final int TEMPO = 10;
 	public static final float MANA_REGEN = 5; // per detik
 	/** Mana kembali tiap pukulan tongkat yang kena, supaya menyerang biasa tetap berguna. */
-	public static final float MANA_PER_HIT = 2;
-	public static final float ENERGY_REGEN = 20; // per detik
-	/** Energi baru pulih sesudah selama ini tidak menghindar. */
+	public static final float MANA_PER_HIT = 1.5f;
+	public static final float ENERGY_REGEN = 15; // per detik
+	/** Energi baru pulih sesudah selama ini tidak menghindar atau memakai skill senjata. Pukulan biasa tidak menahannya. */
 	public static final int ENERGY_REST = 20;
+	/** Energi tiap detik memukul terus dengan senjata Mineadd, senjata cepat maupun lambat. Lebih besar dari ENERGY_REGEN, jadi habis sesudah sekitar 14 detik. */
+	public static final float SWING_ENERGY = 22;
+	/** Bagian damage yang tersisa kalau energinya habis; efek khas senjatanya juga tidak keluar. */
+	public static final float TIRED_DAMAGE = 0.5f;
 
 	// Rantai Bintang
 	public static final int CHAIN_MANA = 20;
-	public static final int CHAIN_COOLDOWN = 120;
 	/** Damage tiap lompatan, jadi panjangnya juga jumlah sasaran terbanyak. */
 	public static final float[] CHAIN_DAMAGE = {12, 9, 7, 5};
 	public static final double CHAIN_JUMP = 7;
 
 	// Ledakan Bintang
 	public static final int NOVA_MANA = 30;
-	public static final int NOVA_COOLDOWN = 200;
 	public static final double NOVA_RADIUS = 5;
 	public static final float NOVA_DAMAGE = 14;
 
@@ -78,11 +101,9 @@ public final class Balance {
 
 	// Menghindar
 	public static final int DODGE_ENERGY = 30;
-	public static final int DODGE_COOLDOWN = 12;
 	public static final int DODGE_SAFE = 10;
 	public static final double DODGE_SPEED = 1.1;
 	public static final int BLINK_ENERGY = 45;
-	public static final int BLINK_COOLDOWN = 60;
 	public static final double BLINK_REACH = 7;
 
 	// Tumbang di dungeon

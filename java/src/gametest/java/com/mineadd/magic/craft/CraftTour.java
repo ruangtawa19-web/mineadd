@@ -148,7 +148,7 @@ public class CraftTour implements ClientModInitializer {
 		add(1, () -> shot(mc, "baris-jeda"));
 		add(5, () -> key(mc, GLFW.GLFW_KEY_LEFT_ALT, false));
 		add(1, () -> server(mc, p -> {
-			if (CraftBook.cooldown(p, Shape.SPEAR) == 0) {
+			if (Vitals.of(p).mana() > Vitals.MAX - 5) {
 				Mineadd.LOG.error("[racik] GAGAL: WW tidak mengeluarkan racikan pertama");
 			}
 		}));
@@ -176,7 +176,6 @@ public class CraftTour implements ClientModInitializer {
 						p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 12);
 						p.setDeltaMovement(Vec3.ZERO);
 						Vitals.of(p).refill();
-						CraftBook.refill(p);
 						CraftBook.set(p, 3, new Formula(shape, element, List.of(), List.of()));
 					});
 				});
@@ -184,7 +183,7 @@ public class CraftTour implements ClientModInitializer {
 				add(PEAK[shape.ordinal()] + 1, () -> ClientPlayNetworking.send(new CraftPayloads.Use(3)));
 				String name = "bentuk-%02d-%d".formatted(shape.ordinal(), i);
 				add(1, () -> server(mc, p -> {
-					if (CraftBook.cooldown(p, shape) == 0) {
+					if (Vitals.of(p).mana() >= Vitals.MAX && Vitals.of(p).energy() >= Vitals.MAX) {
 						Mineadd.LOG.error("[racik] GAGAL: {} tidak keluar", shape);
 					}
 				}));

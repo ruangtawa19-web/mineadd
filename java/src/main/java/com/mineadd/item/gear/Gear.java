@@ -3,6 +3,7 @@ package com.mineadd.item.gear;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Vitals;
 import com.mineadd.registry.ModParticles;
+import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -65,19 +66,19 @@ public final class Gear {
 
 	// Senjata
 	public static final Item AZURE_DAGGER = add("azure_dagger", new WeaponItem(700, () -> AZURE_SHARD, GearBalance.DAGGER_DAMAGE, GearBalance.DAGGER_SPEED, 0,
-			GearBalance.BACKSTAB, WeaponItem::dagger, rarity(Rarity.UNCOMMON)));
+			GearBalance.BACKSTAB, Element.WIND, WeaponItem::dagger, rarity(Rarity.UNCOMMON)));
 	public static final Item THORN_SPEAR = add("thorn_spear", new WeaponItem(900, () -> VENOM_FANG, GearBalance.SPEAR_DAMAGE, GearBalance.SPEAR_SPEED, GearBalance.SPEAR_REACH,
-			0, WeaponItem::spear, rarity(Rarity.UNCOMMON)));
+			0, Element.WIND, WeaponItem::spear, rarity(Rarity.UNCOMMON)));
 	public static final Item EMBER_GREATSWORD = add("ember_greatsword", new WeaponItem(1400, () -> EMBER_CORE, GearBalance.GREATSWORD_DAMAGE, GearBalance.GREATSWORD_SPEED,
-			GearBalance.GREATSWORD_REACH, 0, WeaponItem::greatsword, rarity(Rarity.RARE).fireResistant()));
+			GearBalance.GREATSWORD_REACH, 0, Element.RAGE, WeaponItem::greatsword, rarity(Rarity.RARE).fireResistant()));
 	public static final Item UMBRA_SCYTHE = add("umbra_scythe", new WeaponItem(1400, () -> UMBRA_ESSENCE, GearBalance.SCYTHE_DAMAGE, GearBalance.SCYTHE_SPEED,
-			GearBalance.SCYTHE_REACH, 0, WeaponItem::scythe, rarity(Rarity.RARE)));
+			GearBalance.SCYTHE_REACH, 0, Element.SHADOW, WeaponItem::scythe, rarity(Rarity.RARE)));
 	public static final Item WARDEN_HAMMER = add("warden_hammer", new HammerItem(2000, () -> WARDEN_BONE, rarity(Rarity.EPIC)));
 	public static final Item CRYSTAL_BOW = add("crystal_bow", new CrystalBowItem(rarity(Rarity.RARE).durability(800)));
 
 	// Senjata yang dipakai mob
 	public static final Item GOBLIN_KNIFE = add("goblin_knife", new WeaponItem(300, () -> Items.IRON_INGOT, GearBalance.KNIFE_DAMAGE, GearBalance.KNIFE_SPEED, 0,
-			GearBalance.KNIFE_BACKSTAB, WeaponItem::dagger, rarity(Rarity.COMMON)));
+			GearBalance.KNIFE_BACKSTAB, Element.WIND, WeaponItem::dagger, rarity(Rarity.COMMON)));
 	public static final Item MINER_PICK = add("miner_pick", new PickaxeItem(new GearTier(500, () -> Items.IRON_INGOT),
 			rarity(Rarity.COMMON).attributes(GearTier.attributes(GearBalance.PICK_DAMAGE, GearBalance.PICK_SPEED, 0))) {
 		@Override
@@ -86,11 +87,11 @@ public final class Gear {
 		}
 	});
 	public static final Item CINDER_SPEAR = add("cinder_spear", new WeaponItem(600, () -> HOUND_FANG, GearBalance.CINDER_DAMAGE, GearBalance.CINDER_SPEED,
-			GearBalance.CINDER_REACH, 0, WeaponItem::cinder, rarity(Rarity.UNCOMMON).fireResistant()));
+			GearBalance.CINDER_REACH, 0, Element.FIRE, WeaponItem::cinder, rarity(Rarity.UNCOMMON).fireResistant()));
 	public static final Item ORC_CLEAVER = add("orc_cleaver", new WeaponItem(600, () -> Items.IRON_INGOT, GearBalance.CLEAVER_DAMAGE, GearBalance.CLEAVER_SPEED, 0,
-			0, WeaponItem::cleaver, rarity(Rarity.UNCOMMON)));
+			0, Element.RAGE, WeaponItem::cleaver, rarity(Rarity.UNCOMMON)));
 	public static final Item GRAVE_BLADE = add("grave_blade", new WeaponItem(900, () -> GRAVE_IRON, GearBalance.GRAVE_DAMAGE, GearBalance.GRAVE_SPEED, 0,
-			0, WeaponItem::grave, rarity(Rarity.RARE)));
+			0, Element.SHADOW, WeaponItem::grave, rarity(Rarity.RARE)));
 	public static final Item GRAVE_SHIELD = add("grave_shield", new ShieldItem(rarity(Rarity.RARE).durability(700)) {
 		@Override
 		public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
@@ -99,10 +100,10 @@ public final class Gear {
 	});
 
 	// Tongkat
-	public static final StaffItem STAFF_FROST = staff("staff_frost", GearBalance.FROST_MANA, GearBalance.FROST_COOLDOWN, StaffItem::frost);
-	public static final StaffItem STAFF_EMBER = staff("staff_ember", GearBalance.EMBER_MANA, GearBalance.EMBER_COOLDOWN, StaffItem::ember);
-	public static final StaffItem STAFF_STORM = staff("staff_storm", GearBalance.STORM_MANA, GearBalance.STORM_COOLDOWN, StaffItem::storm);
-	public static final StaffItem STAFF_UMBRA = staff("staff_umbra", GearBalance.UMBRA_MANA, GearBalance.UMBRA_COOLDOWN, StaffItem::umbra);
+	public static final StaffItem STAFF_FROST = staff("staff_frost", GearBalance.FROST_MANA, StaffItem::frost);
+	public static final StaffItem STAFF_EMBER = staff("staff_ember", GearBalance.EMBER_MANA, StaffItem::ember);
+	public static final StaffItem STAFF_STORM = staff("staff_storm", GearBalance.STORM_MANA, StaffItem::storm);
+	public static final StaffItem STAFF_UMBRA = staff("staff_umbra", GearBalance.UMBRA_MANA, StaffItem::umbra);
 
 	// Zirah: helm, dada, celana, sepatu
 	public static final List<GearArmorItem> AZURE_SET = armor("azure", 22, new int[] {2, 5, 4, 2}, 0, 0, 20, () -> AZURE_SHARD, Rarity.UNCOMMON);
@@ -157,8 +158,8 @@ public final class Gear {
 		return Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), item);
 	}
 
-	private static StaffItem staff(String id, int mana, int cooldown, StaffItem.Spell spell) {
-		return add(id, new StaffItem(mana, cooldown, spell, rarity(Rarity.RARE).stacksTo(1)));
+	private static StaffItem staff(String id, int mana, StaffItem.Spell spell) {
+		return add(id, new StaffItem(mana, spell, rarity(Rarity.RARE).stacksTo(1)));
 	}
 
 	private static Item drink(String id, Consumer<ServerPlayer> effect) {

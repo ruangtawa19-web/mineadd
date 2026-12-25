@@ -21,7 +21,7 @@ import net.minecraft.world.phys.HitResult;
 
 /** Memainkan gerakan pemain di atas pose bawaan Minecraft: serangan beruntun per senjata, skill, menghindar, dan sikap memegang senjata. */
 public final class PlayerMoves {
-	private static final int BLEND_IN = 2, BLEND_OUT = 4, FORGET = 24;
+	private static final int BLEND_IN = 2, BLEND_OUT = 4, FORGET = 14;
 	private static final float RAD = Mth.DEG_TO_RAD;
 
 	private static final class State {
@@ -86,7 +86,7 @@ public final class PlayerMoves {
 			return; // pukulan sebelumnya belum selesai mengenai
 		}
 		String family = weapon == null ? "fist" : weapon.id();
-		s.chain = family.equals(s.family) && age < FORGET && Moves.ALL.containsKey(family + (s.chain + 1)) ? s.chain + 1 : 1;
+		s.chain = family.equals(s.family) && s.clip != null && age < s.clip.length + FORGET && Moves.ALL.containsKey(family + (s.chain + 1)) ? s.chain + 1 : 1;
 		s.family = family;
 		play(player, family + s.chain);
 	}

@@ -91,18 +91,12 @@ public class CraftTests implements FabricGameTest {
 		}
 	}
 
-	/** Damage per tick kalau dipakai terus-menerus: dibatasi jedanya, dan untuk spell juga oleh mana yang pulih. */
-	private static float steady(Formula f) {
-		float rested = f.total() / f.cooldown();
-		return f.shape().spell ? Math.min(rested, f.total() / f.cost() * Balance.MANA_REGEN / 20) : rested;
-	}
-
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void everyCombinationIsFair(GameTestHelper helper) {
 		int valid = 0;
 		for (Shape shape : Shape.values()) {
 			Formula base = plain(shape);
-			float perCost = base.total() / base.cost(), steady = steady(base);
+			float perCost = base.total() / base.cost();
 			for (List<Extra> extras : choices(Extra.values(), Formula.EXTRAS, false)) {
 				for (List<Boost> boosts : choices(Boost.values(), Formula.BOOSTS, true)) {
 					Formula f = new Formula(shape, Element.ARCANE, extras, boosts);
@@ -110,10 +104,10 @@ public class CraftTests implements FabricGameTest {
 						continue;
 					}
 					valid += Formula.ELEMENTS.size();
-					// 1,02: biaya dibulatkan ke bilangan utuh
-					helper.assertTrue(f.total() / f.cost() <= perCost * 1.02f, "lebih hemat daripada bentuk polosnya: " + f);
-					helper.assertTrue(steady(f) <= steady * 1.5f, "terlalu kuat kalau dipakai terus-menerus: " + steady(f) + " dari " + steady + ": " + f);
-					helper.assertTrue(f.cost() <= Vitals.MAX && f.cooldown() >= 40, "biaya " + f.cost() + ", jeda " + f.cooldown() + ": " + f);
+					// Tanpa jeda, damage tiap mana atau energi itulah yang menentukan. Hanya SWIFT yang menghemat; 1,03: biaya dibulatkan ke bilangan utuh
+					double saving = Math.pow(1 / Boost.SWIFT.cost, f.count(Boost.SWIFT));
+					helper.assertTrue(f.total() / f.cost() <= perCost * 1.03 * saving, "lebih hemat daripada bentuk polosnya: " + f);
+					helper.assertTrue(f.cost() <= Vitals.MAX, "biaya " + f.cost() + ": " + f);
 				}
 			}
 			helper.assertTrue(base.problem() == null, "bentuk polos harus bisa dibuat: " + shape);
@@ -306,11 +300,12 @@ public class CraftTests implements FabricGameTest {
 		float untouched = vitals.mana();
 		boolean cast = CraftBook.use(player, 0);
 		float mana = vitals.mana();
-		boolean twin = CraftBook.use(player, 1); // bentuk sama, jedanya bersama
+		boolean twin = CraftBook.use(player, 1); // gerakannya belum selesai
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.EMBER_GREATSWORD));
+		vitals.rest();
 		boolean swung = CraftBook.use(player, 2);
 		float energy = vitals.energy();
-		CraftBook.refill(player);
+		vitals.rest();
 		vitals.capMana(5);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
 		boolean broke = CraftBook.use(player, 0);
