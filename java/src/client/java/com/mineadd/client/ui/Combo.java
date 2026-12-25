@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mineadd.Mineadd;
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.magic.Skill;
 import com.mineadd.magic.Weapon;
@@ -42,7 +43,7 @@ public final class Combo {
 	static final int CHORDS = 11;
 	private static final List<Skill> DEFAULTS = List.of(Skill.METEOR, Skill.CHAIN, Skill.ICE, Skill.WARD, Skill.MEND, Skill.NOVA,
 			Skill.STORM, Skill.VOID, Skill.GALE, Skill.QUAKE, Skill.COMET, Skill.DODGE, Skill.BLINK);
-	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik";
+	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik", GRADES = "rank_musuh";
 	/** Kombo keluar tanpa menahan tombol kombo. */
 	static boolean quick = true;
 	/** Isi tiap tempat; null = kosong. */
@@ -287,6 +288,7 @@ public final class Combo {
 		try {
 			JsonObject json = JsonParser.parseString(Files.readString(SAVED)).getAsJsonObject();
 			DamageNumbers.enabled = !json.has(NUMBERS) || json.get(NUMBERS).getAsBoolean();
+			GradeTag.enabled = !json.has(GRADES) || json.get(GRADES).getAsBoolean();
 			Backsound.enabled = !json.has(MUSIC) || json.get(MUSIC).getAsBoolean();
 			quick = !json.has(QUICK) || json.get(QUICK).getAsBoolean();
 			if (json.has(Skill.METEOR.id())) { // sampai mod 0.7.9 isinya skill -> huruf
@@ -334,6 +336,7 @@ public final class Combo {
 		JsonObject json = new JsonObject();
 		json.addProperty(NUMBERS, DamageNumbers.enabled);
 		json.addProperty(QUICK, quick);
+		json.addProperty(GRADES, GradeTag.enabled);
 		json.addProperty(MUSIC, Backsound.enabled);
 		for (int i = 0; i < PICKED.length; i++) {
 			json.addProperty(key(i), PICKED[i] == null ? "" : PICKED[i].id());

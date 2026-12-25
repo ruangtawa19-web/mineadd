@@ -2,6 +2,7 @@ package com.mineadd.magic.art;
 
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
+import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.ui.ArtScreen;
 import com.mineadd.client.ui.ComboScreen;
 import com.mineadd.item.gear.Gear;
@@ -248,11 +249,19 @@ public class ArtTour implements ClientModInitializer {
 				Skeleton archer = EntityType.SKELETON.create(p.serverLevel());
 				archer.setNoAi(true);
 				archer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-				archer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+				archer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Gear.GRAVE_BLADE)); // rank A, di atas pedang berlian
 				archer.moveTo(STAND.x, STAND.y, STAND.z + 7, 180, 0);
 				p.serverLevel().addFreshEntity(archer);
 			});
 		});
+		add(20, () -> look(STAND.add(1.1, 2.1, 2), STAND.add(0, 1.6, 7)));
+		add(1, () -> {
+			if (GradeTag.shown() != Rank.A) {
+				Mineadd.LOG.error("[jurus] GAGAL: rank musuh yang tampil {}, seharusnya A", GradeTag.shown());
+			}
+			shot(mc, "layar-9-rank-musuh");
+		});
+		add(4, () -> look(STAND.add(-3.2, 2.2, -1.6), STAND.add(0, 1.2, 1.6)));
 		add(2, () -> KeyMapping.click(InputConstants.getKey(mc.options.keyUse.saveString())));
 		add(4, () -> server(mc, p -> {
 			Arrow arrow = EntityType.ARROW.create(p.serverLevel());

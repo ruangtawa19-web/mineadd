@@ -1163,5 +1163,7 @@
 	"item.mineadd.wand_water_legend": "Thalassa, Air Mata Samudra",
 	"mineadd.weapon.rank": "Rank senjata: %s",
 	"mineadd.parry.worn": "Rank musuh %s, senjatamu %s: senjata cepat habis!",
-	"mineadd.parry.strained": "Rank musuh %s, senjatamu %s: energimu terkuras!"
+	"mineadd.parry.strained": "Rank musuh %s, senjatamu %s: energimu terkuras!",
+	"mineadd.combo.grades": "Rank musuh: %s",
+	"mineadd.combo.grades.desc": "Huruf rank di atas musuh yang dibidik. Merah = di atas rank senjatamu, menangkisnya membuat senjata cepat habis. Bos tidak ditandai."
 }

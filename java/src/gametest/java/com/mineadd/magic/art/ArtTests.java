@@ -16,6 +16,8 @@ import com.mineadd.magic.craft.Affinity;
 import com.mineadd.magic.craft.Blow;
 import com.mineadd.magic.craft.Formula;
 import com.mineadd.magic.craft.Power;
+import com.mineadd.net.GradePayload;
+import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles.Element;
 import java.io.IOException;
@@ -412,6 +414,10 @@ public class ArtTests implements FabricGameTest {
 				if (!raised || hurt || (c.share == 1 ? !own.isEmpty() : lost != want)) {
 					bad.add(c + " keluar " + raised + ", kena " + hurt + ", aus " + lost + " seharusnya " + want);
 				}
+			}
+			var boss = ModEntities.GRAVEWARDEN.create(level);
+			if (!GradePayload.shows(foe) || GradePayload.shows(boss) || GradePayload.shows(player)) {
+				bad.add("label rank harus ada di monster dan tidak ada di bos");
 			}
 			Vitals vitals = Vitals.of(player);
 			vitals.refill();

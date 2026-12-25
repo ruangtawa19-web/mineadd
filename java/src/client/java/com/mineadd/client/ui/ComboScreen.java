@@ -1,6 +1,7 @@
 package com.mineadd.client.ui;
 
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.magic.Weapon;
 import net.minecraft.client.KeyMapping;
@@ -65,6 +66,10 @@ public final class ComboScreen extends Screen {
 		button(3, each, y, Component.translatable("mineadd.combo.music", state(Backsound.enabled)), () -> Backsound.enabled ^= true)
 				.setTooltip(Tooltip.create(Component.translatable("mineadd.combo.music.desc")));
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(left() + 4 * each, y, each - 4, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("mineadd.combo.grades", state(GradeTag.enabled)), b -> {
+			GradeTag.enabled ^= true;
+			rebuildWidgets();
+		}).bounds(left() + 4, Math.max(1, top() - 32), 104, 16).build()).setTooltip(Tooltip.create(Component.translatable("mineadd.combo.grades.desc")));
 		addRenderableWidget(Button.builder(Component.translatable("mineadd.art.open"), b -> minecraft.setScreen(new ArtScreen(this))).bounds(left() + WIDTH - 88, Math.max(1, top() - 32), 84, 16).build());
 	}
 

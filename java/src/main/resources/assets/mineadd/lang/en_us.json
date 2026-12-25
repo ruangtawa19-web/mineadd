@@ -1163,5 +1163,7 @@
 	"item.mineadd.wand_water_legend": "Thalassa, Tear of the Ocean",
 	"mineadd.weapon.rank": "Weapon rank: %s",
 	"mineadd.parry.worn": "Enemy rank %s, your weapon %s: it is wearing out fast!",
-	"mineadd.parry.strained": "Enemy rank %s, your weapon %s: your energy drains!"
+	"mineadd.parry.strained": "Enemy rank %s, your weapon %s: your energy drains!",
+	"mineadd.combo.grades": "Enemy rank: %s",
+	"mineadd.combo.grades.desc": "Rank letter above the enemy you aim at. Red = above your weapon rank, parrying it wears the weapon out fast. Bosses are not marked."
 }
