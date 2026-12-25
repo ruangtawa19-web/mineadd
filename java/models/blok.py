@@ -37,7 +37,7 @@ ZONES = {
 VOID = (0, 0, 0, 0)
 # Logam langka (models/logam.py) dan bloknya, disebut di sini karena berkas tag dipakai bersama
 METALS = ("glacium", "solarite", "viridium", "abyssite", "infernite", "astralite", "mythril")
-ORES = ("glacium_ore", "solarite_ore", "deepslate_solarite_ore", "viridium_ore", "deepslate_viridium_ore", "abyssite_ore", "infernite_ore", "blackstone_infernite_ore", "astralite_ore", "mythril_ore")
+ORES = ("glacium_ore", "solarite_ore", "deepslate_solarite_ore", "viridium_ore", "deepslate_viridium_ore", "abyssite_ore", "infernite_ore", "astralite_ore", "mythril_ore")
 
 
 class Tile:

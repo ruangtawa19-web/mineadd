@@ -41,9 +41,9 @@ SPOTS = {"glacium": ((2, 2, 0), (9, 1, 1), (10, 9, 0), (3, 10, 1), (7, 6, 2)), "
 	"infernite": ((2, 2, 0), (9, 1, 1), (10, 8, 0), (2, 10, 1), (7, 6, 2), (13, 4, 2)), "astralite": ((1, 2, 0), (10, 1, 1), (9, 8, 0), (3, 10, 1), (7, 6, 2), (14, 6, 2), (7, 14, 2)),
 	"mythril": ((2, 2, 0), (10, 2, 1), (9, 9, 0), (2, 10, 1), (7, 7, 2))}
 # Batu tiap bijih: tekstur samping dan atas dari Minecraft (atau blok kita untuk mitril)
-HOST = {"deepslate_": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"), "blackstone_": ("minecraft:block/blackstone", "minecraft:block/blackstone_top"),
-	"abyssite_ore": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"), "infernite_ore": ("minecraft:block/basalt_side", "minecraft:block/basalt_top"),
-	"astralite_ore": ("minecraft:block/end_stone",) * 2, "mythril_ore": ("mineadd:block/umbra_rock",) * 2}
+HOST = {"deepslate_": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"),
+	"abyssite_ore": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"), "infernite_ore": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"),
+	"mythril_ore": ("mineadd:block/umbra_rock",) * 2}
 metal_of = lambda ore: next(m for m in METALS if m in ore)
 host_of = lambda ore: next((h for k, h in HOST.items() if ore.startswith(k)), ("minecraft:block/stone",) * 2)
 
@@ -211,7 +211,7 @@ FURNACE = {"iron": (("raw_iron", "iron_ore", "deepslate_iron_ore"), .7), "gold":
 COAL = {"tag": "minecraft:coals"}
 SMELT = {"iron_ingot": ("iron_bloom", 2, COAL, 1, 10), "gold_ingot": ("gold_bloom", 2, COAL, 1, 10), "copper_ingot": ("copper_bloom", 2, COAL, 1, 10),
 	"glacium_ingot": ("raw_glacium", 2, "minecraft:iron_ingot", 1, 20), "solarite_ingot": ("raw_solarite", 2, "minecraft:gold_ingot", 1, 20), "viridium_ingot": ("raw_viridium", 2, "minecraft:copper_ingot", 2, 20),
-	"abyssite_ingot": ("raw_abyssite", 3, "minecraft:diamond", 1, 30), "infernite_ingot": ("raw_infernite", 3, "minecraft:blaze_powder", 2, 30), "astralite_ingot": ("raw_astralite", 3, "minecraft:netherite_scrap", 1, 40),
+	"abyssite_ingot": ("raw_abyssite", 3, "minecraft:diamond", 1, 30), "infernite_ingot": ("raw_infernite", 3, "minecraft:magma_block", 2, 30), "astralite_ingot": ("raw_astralite", 3, "minecraft:amethyst_shard", 8, 40),
 	"mythril_ingot": ("raw_mythril", 3, "mineadd:arcane_ingot", 1, 30)}
 
 
@@ -240,16 +240,15 @@ def recipes():
 
 
 # ---- Letak di dunia ----
-# Bioma, (batu yang diganti, bijih), isi satu urat, urat per chunk, ketinggian terendah dan tertinggi. Ditaruh hanya kalau titiknya sendiri di bioma itu.
+# Bioma, (batu yang diganti, bijih), isi satu urat, urat per chunk (1 / 3 = satu tiap tiga chunk), ketinggian terendah dan tertinggi. Ditaruh hanya kalau titiknya sendiri di bioma itu.
 STONE, DEEP = {"predicate_type": "minecraft:tag_match", "tag": "minecraft:stone_ore_replaceables"}, {"predicate_type": "minecraft:tag_match", "tag": "minecraft:deepslate_ore_replaceables"}
-only = lambda name: {"predicate_type": "minecraft:block_match", "block": f"minecraft:{name}"}
 WORLD = {
 	"glacium": (["frozen_peaks", "jagged_peaks", "snowy_slopes"], [(STONE, "glacium_ore")], 5, 3, 80, 220),
-	"solarite": (["desert", "badlands", "eroded_badlands", "wooded_badlands"], [(STONE, "solarite_ore"), (DEEP, "deepslate_solarite_ore")], 5, 1, -40, 50),
+	"solarite": (["desert", "badlands", "wooded_badlands"], [(STONE, "solarite_ore"), (DEEP, "deepslate_solarite_ore")], 5, 1, -40, 50),
 	"viridium": (["lush_caves"], [(STONE, "viridium_ore"), (DEEP, "deepslate_viridium_ore")], 5, 3, -50, 90),
 	"abyssite": (["deep_dark"], [(DEEP, "abyssite_ore")], 5, 3, -62, -8),
-	"infernite": (["basalt_deltas"], [(only("basalt"), "infernite_ore"), (only("blackstone"), "blackstone_infernite_ore")], 4, 3, 8, 118),
-	"astralite": (["end_highlands", "end_midlands"], [(only("end_stone"), "astralite_ore")], 4, 2, 10, 75),
+	"infernite": (["eroded_badlands"], [(DEEP, "infernite_ore")], 4, 1 / 2, -60, -5),
+	"astralite": (["mushroom_fields"], [(STONE, "astralite_ore")], 4, 1 / 3, 5, 60),
 }
 
 
@@ -258,7 +257,8 @@ def world():
 		write(DATA / f"mineadd/tags/worldgen/biome/ore/{metal}.json", {"values": [f"minecraft:{b}" for b in biomes]})
 		write(DATA / f"mineadd/worldgen/configured_feature/ore/{metal}.json", {"type": "minecraft:ore", "config": {"size": size, "discard_chance_on_air_exposure": 0,
 			"targets": [{"target": t, "state": {"Name": f"mineadd:{b}"}} for t, b in targets]}})
-		write(DATA / f"mineadd/worldgen/placed_feature/ore/{metal}.json", {"feature": f"mineadd:ore/{metal}", "placement": [{"type": "minecraft:count", "count": count}, {"type": "minecraft:in_square"},
+		often = {"type": "minecraft:count", "count": count} if count >= 1 else {"type": "minecraft:rarity_filter", "chance": round(1 / count)}
+		write(DATA / f"mineadd/worldgen/placed_feature/ore/{metal}.json", {"feature": f"mineadd:ore/{metal}", "placement": [often, {"type": "minecraft:in_square"},
 			{"type": "minecraft:height_range", "height": {"type": "minecraft:uniform", "min_inclusive": {"absolute": low}, "max_inclusive": {"absolute": high}}}, {"type": "minecraft:biome"}]})
 
 

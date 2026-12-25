@@ -28,7 +28,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
@@ -139,9 +138,9 @@ public class MetalTour implements ClientModInitializer {
 
 	/** Menghitung bijih di sekitar bioma terdekat, memastikan tidak ada yang di luar bioma itu, lalu membuka batu di depan salah satunya. */
 	private void find(ServerPlayer p, Metal metal) {
-		ServerLevel level = p.server.getLevel(metal == Metal.INFERNITE ? Level.NETHER : metal == Metal.ASTRALITE ? Level.END : Level.OVERWORLD);
+		ServerLevel level = p.server.overworld();
 		TagKey<net.minecraft.world.level.biome.Biome> home = TagKey.create(Registries.BIOME, Mineadd.id("ore/" + metal.id));
-		var found = level.findClosestBiome3d(b -> b.is(home), metal == Metal.ASTRALITE ? new BlockPos(1500, 60, 0) : new BlockPos(0, 40, 0), 6400, 32, 32);
+		var found = level.findClosestBiome3d(b -> b.is(home), new BlockPos(0, 40, 0), 12800, 32, 32);
 		if (found == null) {
 			Mineadd.LOG.error("[logam] {}: bioma tidak ditemukan", metal.id);
 			failed = true;

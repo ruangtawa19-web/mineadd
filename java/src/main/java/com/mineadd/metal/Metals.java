@@ -48,8 +48,7 @@ public final class Metals {
 	public static final Block VIRIDIUM_ORE = ore("viridium_ore", SoundType.STONE, 3);
 	public static final Block DEEPSLATE_VIRIDIUM_ORE = ore("deepslate_viridium_ore", SoundType.DEEPSLATE, 4.5f);
 	public static final Block ABYSSITE_ORE = ore("abyssite_ore", SoundType.DEEPSLATE, 6);
-	public static final Block INFERNITE_ORE = ore("infernite_ore", SoundType.BASALT, 5);
-	public static final Block BLACKSTONE_INFERNITE_ORE = ore("blackstone_infernite_ore", SoundType.STONE, 5);
+	public static final Block INFERNITE_ORE = ore("infernite_ore", SoundType.DEEPSLATE, 6);
 	public static final Block ASTRALITE_ORE = ore("astralite_ore", SoundType.STONE, 6);
 	public static final Block MYTHRIL_ORE = ore("mythril_ore", SoundType.DEEPSLATE, 6);
 

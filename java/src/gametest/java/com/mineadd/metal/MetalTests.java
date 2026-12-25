@@ -88,8 +88,8 @@ public class MetalTests implements FabricGameTest {
 
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void oresStayInTheirBiomes(GameTestHelper helper) {
-		Map<String, List<String>> home = Map.of("glacium", List.of("frozen_peaks", "jagged_peaks", "snowy_slopes"), "solarite", List.of("desert", "badlands", "eroded_badlands", "wooded_badlands"),
-				"viridium", List.of("lush_caves"), "abyssite", List.of("deep_dark"), "infernite", List.of("basalt_deltas"), "astralite", List.of("end_highlands", "end_midlands"));
+		Map<String, List<String>> home = Map.of("glacium", List.of("frozen_peaks", "jagged_peaks", "snowy_slopes"), "solarite", List.of("desert", "badlands", "wooded_badlands"),
+				"viridium", List.of("lush_caves"), "abyssite", List.of("deep_dark"), "infernite", List.of("eroded_badlands"), "astralite", List.of("mushroom_fields"));
 		for (var biome : helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME).holders().toList()) {
 			var steps = biome.value().getGenerationSettings().features();
 			int step = GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();

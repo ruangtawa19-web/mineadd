@@ -59,8 +59,8 @@ Tungku biasa mengubah besi, emas, dan tembaga mentah menjadi logam kasar. Ingot 
 | Solarit | Gurun dan badlands, Y -40 sampai 50 | Besi | 2 mentah + ingot emas |
 | Viridium | Gua rimbun | Besi | 2 mentah + 2 ingot tembaga |
 | Abisit | Deep Dark | Berlian | 3 mentah + berlian |
-| Infernit | Delta basal di Nether | Berlian | 3 mentah + 2 bubuk blaze |
-| Astralit | Dataran tinggi End | Berlian | 3 mentah + kepingan netherite |
+| Infernit | Eroded Badlands, di bawah Y -5 | Berlian | 3 mentah + 2 blok magma |
+| Astralit | Pulau jamur, Y 5 sampai 60 | Berlian | 3 mentah + 8 pecahan ametis |
 | Mitril | Dinding dungeon (belum ditanam, baru ada di mode kreatif) | Berlian | 3 mentah + ingot arcane |
 
 Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat logam terakhir kira-kira satu urat kecil tiap beberapa chunk dan tidak digandakan Fortune. Bijih hanya muncul di chunk yang belum pernah didatangi.
@@ -79,7 +79,7 @@ Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat loga
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
 | `models/alat/gua.sh` | Menuruni delapan lantai gua dan menyusun fotonya di `/tmp`. `GUA=13` hanya lantai 1 dan 3, `RAMAI=1` dengan HUD dan pendamping |
 | `models/alat/mob.sh` | Memotret semua monster gua di game asli: diam, serangan, aba-aba, dan jurusnya kena. `MOB=hydra` hanya enam monster khusus dungeon Hydra |
-| `models/alat/logam.sh` | Menghitung bijih langka per chunk di dunia biasa, Nether, dan End, lalu memotret bijih, Tungku Lebur, dan alatnya di `/tmp/logam-*.jpg` |
+| `models/alat/logam.sh` | Menghitung bijih langka per chunk di dunia biasa, lalu memotret bijih, Tungku Lebur, dan alatnya di `/tmp/logam-*.jpg` |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |
 
 Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request. Paket contoh untuk tes ada di `src/gametest/studio`; `tes-studio.zip` adalah hasil ekspor asli Studio.

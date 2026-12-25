@@ -5,9 +5,9 @@
 	},
 	"metal_count": 3,
 	"mix": {
-		"item": "minecraft:netherite_scrap"
+		"item": "minecraft:amethyst_shard"
 	},
-	"mix_count": 1,
+	"mix_count": 8,
 	"result": {
 		"id": "mineadd:astralite_ingot"
 	},
