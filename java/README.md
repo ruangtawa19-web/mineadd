@@ -76,6 +76,12 @@ Untuk mencoba tanpa prolog (perlu cheat): `/desa awal`, `/desa pertama`, `/desa 
 
 Bentuk tanah ada di `vista/Relief`, bangunan di `vista/Builds` dan `vista/Places`. Tekstur bloknya dibuat `python3 models/desa.py`.
 
+## Stasiun masak
+Dibuat di meja kerja, dan butuh satu blok kosong di atasnya. Grid 3x3 untuk bahan; pisau, talenan, panci, wajan, kukusan, dan cobek punya slot sendiri dan tidak habis dipakai. Klik resep di kanan untuk mengisi bahan dari tas (Shift: 4 porsi).
+Api bergoyang sendiri. Klik api atau putar roda tetikus supaya jarumnya tetap di Perfect Zone: makin lama di zona hijau, makin bagus mutunya (Biasa, Lezat, Sempurna), dan terlalu panas membuatnya gosong. Bahan bakar sihir (Inti Bara, Api Jiwa) tidak bergoyang.
+39 masakan: 31 baru dan 8 yang sudah ada. Campuran tanpa resep menjadi Masakan Rumahan menurut sifat bahannya. Cabai, bawang putih, dan padi jatuh dari rumput; garam dari ember air dan pasir. Panci masak yang lama tetap berfungsi.
+Semua gambar, model, dan resepnya dihasilkan `python3 models/dapur.py`.
+
 ## Pengembangan
 
 | Perintah | Fungsi |
@@ -96,6 +102,7 @@ Bentuk tanah ada di `vista/Relief`, bangunan di `vista/Builds` dan `vista/Places
 | `models/alat/gua.sh` | Menuruni delapan lantai gua dan menyusun fotonya di `/tmp`. `GUA=13` hanya lantai 1 dan 3, `RAMAI=1` dengan HUD dan pendamping |
 | `models/alat/mob.sh` | Memotret semua monster gua di game asli: diam, serangan, aba-aba, dan jurusnya kena. `MOB=hydra` hanya enam monster khusus dungeon Hydra |
 | `models/alat/logam.sh` | Menghitung bijih langka per chunk di dunia biasa, lalu memotret bijih, Tungku Lebur, dan alatnya di `/tmp/logam-*.jpg` |
+| `models/alat/dapur.sh` | Memotret stasiun masak, layarnya, dan masakannya di `/tmp/dapur-*.jpg`; `KECIL=1` untuk layar 427x240 |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |
 
 Angka yang sering diubah (damage, jarak, jeda) ada di `Balance.java`. GitHub Actions menjalankan build dan kedua tes itu di setiap pull request. Paket contoh untuk tes ada di `src/gametest/studio`; `tes-studio.zip` adalah hasil ekspor asli Studio.

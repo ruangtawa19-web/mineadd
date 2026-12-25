@@ -43,6 +43,7 @@ public class VistaTour implements ClientModInitializer {
 	private static final int CHUNKS = Integer.parseInt(System.getenv().getOrDefault("JARAK", "8"));
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
+	private static volatile boolean failed;
 	private boolean finished, reopened;
 	private int frames, frameTicks;
 	private double startX;
@@ -116,8 +117,8 @@ public class VistaTour implements ClientModInitializer {
 		}
 		if (PARTS.contains("p")) {
 			add(40, () -> server(mc, p -> {
-				p.setGameMode(GameType.SURVIVAL);
 				Ending.leave(p);
+				p.setGameMode(GameType.SURVIVAL);
 				p.teleportTo(p.server.overworld(), startX, -60, 0.5, 0, 0);
 			}));
 			add(1, () -> server(mc, p -> check("penutup dimulai", Ending.play(p.server, List.of(p), () -> {
@@ -157,8 +158,8 @@ public class VistaTour implements ClientModInitializer {
 		}
 		if (PARTS.contains("q")) {
 			add(40, () -> server(mc, p -> {
-				p.setGameMode(GameType.SURVIVAL);
 				Ending.leave(p);
+				p.setGameMode(GameType.SURVIVAL);
 				p.teleportTo(p.server.overworld(), startX, -60, 0.5, 70, 0);
 			}));
 			add(400, () -> server(mc, p -> Ending.play(p.server, List.of(p), () -> {})));
@@ -169,12 +170,16 @@ public class VistaTour implements ClientModInitializer {
 				mc.disconnect(new GenericMessageScreen(Component.empty()));
 				mc.setScreen(new TitleScreen());
 			});
+			add(5, () -> server(mc, p -> Mineadd.LOG.info("[desa] masuk lagi di {} {}, arah {}, mode {}, asal x {}", p.level().dimension().location(), p.position(), p.getYRot(), p.gameMode.getGameModeForPlayer(), startX)));
 			add(40, () -> server(mc, p -> check("masuk lagi: pulang ke tempat semula", p.level().dimension() == Level.OVERWORLD && p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
 					&& Math.abs(p.getX() - startX) < 1 && Math.abs(p.getYRot() - 70) < 1 && !Ending.isPlaying())));
 			add(5, () -> check("layar tidak tertinggal hitam", !CutsceneCamera.isActive()));
 		}
 		add(20, () -> {
 			Mineadd.LOG.info("[desa] SELESAI");
+			if (failed) {
+				Runtime.getRuntime().halt(1);
+			}
 			mc.stop();
 		});
 	}
@@ -260,6 +265,7 @@ public class VistaTour implements ClientModInitializer {
 			Mineadd.LOG.info("[desa] LULUS: {}", what);
 		} else {
 			Mineadd.LOG.error("[desa] GAGAL: {}", what);
+			failed = true;
 		}
 	}
 

@@ -1,0 +1,46 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "mineadd:orc_meat"
+			},
+			{
+				"item": "mineadd:orc_steak"
+			}
+		],
+		[
+			{
+				"item": "minecraft:rabbit"
+			},
+			{
+				"item": "minecraft:cooked_rabbit"
+			}
+		],
+		{
+			"item": "minecraft:golden_carrot"
+		},
+		[
+			{
+				"item": "minecraft:potato"
+			},
+			{
+				"item": "minecraft:baked_potato"
+			}
+		],
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"knife",
+		"board",
+		"pot"
+	],
+	"result": {
+		"id": "mineadd:hero_feast",
+		"count": 1
+	},
+	"heat": 5,
+	"time": 360
+}

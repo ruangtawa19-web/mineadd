@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "minecraft:salmon"
+			},
+			{
+				"item": "minecraft:cooked_salmon"
+			}
+		],
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "mineadd:chili"
+		},
+		{
+			"item": "mineadd:salt"
+		}
+	],
+	"tools": [
+		"knife",
+		"steamer"
+	],
+	"result": {
+		"id": "mineadd:steamed_fish",
+		"count": 1
+	},
+	"heat": 5,
+	"time": 220
+}
