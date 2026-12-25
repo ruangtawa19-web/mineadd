@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -47,7 +48,7 @@ public final class Metals {
 	public static final Block ABYSSITE_ORE = ore("abyssite_ore", SoundType.DEEPSLATE, 6);
 	public static final Block INFERNITE_ORE = ore("infernite_ore", SoundType.DEEPSLATE, 6);
 	public static final Block ASTRALITE_ORE = ore("astralite_ore", SoundType.STONE, 6);
-	public static final Block MYTHRIL_ORE = ore("mythril_ore", SoundType.DEEPSLATE, 6);
+	public static final Block MYTHRIL_ORE = ore("mythril_ore", SoundType.DEEPSLATE, 6, MythrilOreBlock::new);
 
 	public static final Block SMELTER = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("smelter"), new SmelterBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_RED).strength(3.5f, 6).requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(SmelterBlock.LIT) ? 13 : 0)));
@@ -106,7 +107,11 @@ public final class Metals {
 	}
 
 	private static Block ore(String id, SoundType sound, float strength) {
-		Block block = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id), new DropExperienceBlock(UniformInt.of(3, 7),
+		return ore(id, sound, strength, DropExperienceBlock::new);
+	}
+
+	private static Block ore(String id, SoundType sound, float strength, BiFunction<UniformInt, BlockBehaviour.Properties, Block> make) {
+		Block block = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id), make.apply(UniformInt.of(3, 7),
 				BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(strength, 6).requiresCorrectToolForDrops().sound(sound)));
 		Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), new BlockItem(block, new Item.Properties()));
 		ORES.add(block);

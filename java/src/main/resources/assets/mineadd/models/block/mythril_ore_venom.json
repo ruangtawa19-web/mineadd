@@ -1,0 +1,8 @@
+{
+	"parent": "mineadd:block/mythril_ore",
+	"textures": {
+		"side": "mineadd:block/venom_rock",
+		"top": "mineadd:block/venom_rock",
+		"particle": "mineadd:block/venom_rock"
+	}
+}

@@ -44,6 +44,8 @@ SPOTS = {"glacium": ((2, 2, 0), (9, 1, 1), (10, 9, 0), (3, 10, 1), (7, 6, 2)), "
 HOST = {"deepslate_": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"),
 	"abyssite_ore": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"), "infernite_ore": ("minecraft:block/deepslate", "minecraft:block/deepslate_top"),
 	"mythril_ore": ("mineadd:block/umbra_rock",) * 2}
+# Batu zona dungeon tempat mitril tumbuh, sama dengan MythrilOreBlock.Rock
+ROCKS = ("umbra", "tide", "venom", "frost", "storm", "ember", "abyss")
 metal_of = lambda ore: next(m for m in METALS if m in ore)
 host_of = lambda ore: next((h for k, h in HOST.items() if ore.startswith(k)), ("minecraft:block/stone",) * 2)
 
@@ -73,7 +75,11 @@ def ores():
 		side, top = host_of(ore)
 		cube = lambda key: {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {f: {"uv": [0, 0, 16, 16], "texture": "#top" if key == "side" and f in ("up", "down") else f"#{key}", "cullface": f}
 			for f in ("north", "south", "east", "west", "up", "down")}}
-		block(ore, {"parent": "minecraft:block/block", "textures": {"side": side, "top": top, "ore": tex(f"{metal_of(ore)}_overlay"), "particle": side}, "elements": [cube("side"), cube("ore")]})
+		block(ore, {"parent": "minecraft:block/block", "textures": {"side": side, "top": top, "ore": tex(f"{metal_of(ore)}_overlay"), "particle": side}, "elements": [cube("side"), cube("ore")]},
+			{f"rock={r}": {"model": tex(ore if r == "umbra" else f"{ore}_{r}")} for r in ROCKS} if ore == "mythril_ore" else None)
+		if ore == "mythril_ore":
+			for r in ROCKS[1:]:
+				write(ASSETS / f"models/block/{ore}_{r}.json", {"parent": tex(ore), "textures": {k: tex(f"{r}_rock") for k in ("side", "top", "particle")}})
 		metal = metal_of(ore)
 		silk = {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}
 		# Fortune hanya berlaku untuk tiga logam rendah, supaya empat yang terkuat tetap langka.
