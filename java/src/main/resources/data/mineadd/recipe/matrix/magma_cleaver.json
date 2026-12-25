@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "fire",
+	"stability": 55,
+	"energy": 30,
+	"known": false,
+	"pattern": [
+		"  KKK",
+		" KMMR",
+		" KMR ",
+		" BR  ",
+		"B    "
+	],
+	"key": {
+		"K": {
+			"item": "mineadd:cinder_steel_ingot"
+		},
+		"M": {
+			"item": "minecraft:magma_block"
+		},
+		"R": {
+			"item": "mineadd:rune_steel_ingot"
+		},
+		"B": {
+			"item": "minecraft:blaze_rod"
+		}
+	},
+	"result": {
+		"id": "mineadd:magma_cleaver"
+	}
+}

@@ -1,0 +1,34 @@
+{
+	"type": "mineadd:matrix",
+	"size": 7,
+	"element": "shadow",
+	"stability": 45,
+	"energy": 45,
+	"known": false,
+	"pattern": [
+		"     VV",
+		"    VOV",
+		"   UVV ",
+		"   EU  ",
+		"  E    ",
+		" E     ",
+		"U      "
+	],
+	"key": {
+		"V": {
+			"item": "mineadd:void_steel_ingot"
+		},
+		"O": {
+			"item": "minecraft:obsidian"
+		},
+		"U": {
+			"item": "mineadd:umbra_essence"
+		},
+		"E": {
+			"item": "minecraft:bone"
+		}
+	},
+	"result": {
+		"id": "mineadd:void_glaive"
+	}
+}
