@@ -2,6 +2,7 @@ package com.mineadd.test;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mineadd.Mineadd;
 import com.mineadd.combat.Flaw;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.HydraMobs;
@@ -19,6 +20,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
@@ -361,6 +364,15 @@ public class MonsterTests implements FabricGameTest {
 		}
 		player.discard();
 		helper.assertTrue(Math.abs(lost[0] - 10) < 0.01 && Math.abs(lost[1] - 15) < 0.01, "depan " + lost[0] + ", belakang " + lost[1]);
+		helper.succeed();
+	}
+
+	/** Item tanpa berkas model tampil sebagai kotak ungu hitam, dan itu hanya jadi peringatan di log. */
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void everyItemHasModel(GameTestHelper helper) {
+		List<String> missing = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(Mineadd.ID)).map(ResourceLocation::getPath)
+				.filter(name -> Mineadd.class.getResource("/assets/mineadd/models/item/" + name + ".json") == null).toList();
+		helper.assertTrue(missing.isEmpty(), "tanpa model: " + missing);
 		helper.succeed();
 	}
 }
