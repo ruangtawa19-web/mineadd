@@ -1,0 +1,26 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "mineadd:rice"
+		},
+		{
+			"item": "minecraft:brown_mushroom"
+		},
+		{
+			"item": "mineadd:salt"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"pot"
+	],
+	"result": {
+		"id": "mineadd:mushroom_porridge",
+		"count": 1
+	},
+	"heat": 3,
+	"time": 220
+}
