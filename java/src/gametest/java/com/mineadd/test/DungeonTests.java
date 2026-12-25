@@ -8,11 +8,14 @@ import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.GuardianEntity;
 import com.mineadd.entity.LioShadowEntity;
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Finisher;
 import com.mineadd.magic.Skill;
 import com.mineadd.magic.Skills;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModItems;
+import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.AriaStarfall;
 import com.mineadd.showcase.EldwynGuardianGate;
 import com.mineadd.showcase.GarranFortress;
@@ -461,7 +464,7 @@ public class DungeonTests implements FabricGameTest {
 			level.addFreshEntity(husks[i]);
 		}
 		int steps = 0;
-		for (int i = 0; i < 3; i++) {
+		for (int i = 0; i < Streak.LENGTH; i++) {
 			husks[0].invulnerableTime = 0;
 			steps = steps * 10 + BeginnerWandItem.strike(level, player);
 		}
@@ -474,12 +477,108 @@ public class DungeonTests implements FabricGameTest {
 			husk.discard();
 		}
 		player.discard();
-		float[] want = Balance.COMBO_DAMAGE;
-		helper.assertTrue(steps == 123 && Math.abs(combo - want[0] - want[1] - want[2]) < 0.1f && Math.abs(splash - Balance.COMBO_SPLASH_DAMAGE) < 0.1f,
+		float want = 0;
+		for (float damage : Balance.COMBO_DAMAGE) {
+			want += damage;
+		}
+		helper.assertTrue(steps == 123456 && Math.abs(combo - want) < 0.1f && Math.abs(splash - Balance.WAND_FINISH * (Balance.FINISH_SMALL + Balance.FINISH_BIG)) < 0.1f,
 				"urutan " + steps + ", damage " + combo + ", ledakan " + splash);
 		helper.assertTrue(paid == Balance.LANCE_MANA, "Tombak Bintang memotong mana " + paid);
 		helper.assertTrue(pierced == 2 && again == -1 && Math.abs(lance - Balance.LANCE_DAMAGE) < 0.1f, "tombak kena " + pierced + ", ulang " + again + ", damage " + lance);
 		helper.succeed();
+	}
+
+	/** Arah jalan memilih penutup, dan tiap penutup mengenai musuh yang berbeda. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "finishers")
+	public void finishersBranch(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Vec3 at = helper.absoluteVec(new Vec3(0, 80, 0));
+		player.moveTo(at.x, at.y, at.z, -90, 0); // menghadap +x
+		Vec3 ahead = new Vec3(0.2, 0, 0), side = new Vec3(0.05, 0, -0.2);
+		boolean chosen = Finisher.choose(Vec3.ZERO, -90) == Finisher.BLAST && Finisher.choose(ahead.scale(-1), -90) == Finisher.BLAST
+				&& Finisher.choose(ahead, -90) == Finisher.THRUST && Finisher.choose(side, -90) == Finisher.SWEEP;
+		// Sasaran, musuh di samping sasaran, musuh jauh segaris, musuh di samping pemain agak ke depan, musuh di belakang
+		Vec3[] where = {new Vec3(4, 0, 0), new Vec3(4, 0, 2), new Vec3(12, 0, 0), new Vec3(1.5, 0, -4), new Vec3(-3, 0, 0)};
+		Husk[] husks = new Husk[where.length];
+		for (int i = 0; i < where.length; i++) {
+			husks[i] = EntityType.HUSK.create(level);
+			husks[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
+			husks[i].getAttribute(Attributes.ARMOR).setBaseValue(0);
+			husks[i].setNoAi(true);
+			husks[i].setNoGravity(true);
+			husks[i].moveTo(at.add(where[i]));
+			level.addFreshEntity(husks[i]);
+		}
+		StringBuilder found = new StringBuilder();
+		for (Finisher finisher : Finisher.values()) {
+			for (Husk husk : husks) {
+				husk.setHealth(200);
+			}
+			finisher.land(level, player, husks[0], husks[0].getBoundingBox().getCenter(), 20, 10, ModParticles.Element.ARCANE, Streak.LENGTH);
+			for (Husk husk : husks) {
+				found.append(Math.round(200 - husk.getHealth())).append(' ');
+			}
+			found.append("| ");
+		}
+		for (Husk husk : husks) {
+			husk.discard();
+		}
+		player.discard();
+		helper.assertTrue(chosen, "cabang dari arah jalan salah");
+		helper.assertTrue(found.toString().equals("0 10 0 0 0 | 6 0 10 0 0 | 0 10 0 10 0 | "), "yang kena tiap penutup: " + found);
+		helper.succeed();
+	}
+
+	/** Damage naik sesudah lima kena, skill berbeda menambah hitungan sekali saja, terluka memotong separuh, dan diam terlalu lama menghapusnya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "streak", timeoutTicks = 400)
+	public void streakGrowsAndBreaks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Vec3 at = helper.absoluteVec(new Vec3(0, 100, 0));
+		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.setNoGravity(true);
+		Husk husk = EntityType.HUSK.create(level);
+		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
+		husk.setNoAi(true);
+		husk.setNoGravity(true);
+		husk.moveTo(at.add(3, 0, 0));
+		level.addFreshEntity(husk);
+		husk.setHealth(1000);
+		// Pukulan pendamping tepat sebelumnya tidak menelan pukulan pemain yang lebih lemah
+		husk.hurt(level.damageSources().generic(), 30);
+		husk.hurt(level.damageSources().playerAttack(player), 5);
+		boolean counted = Math.abs(1000 - husk.getHealth() - 35) < 0.1f;
+		Streak streak = Streak.of(player);
+		float[] last = new float[1];
+		var run = helper.startSequence();
+		for (int i = 0; i < 40; i++) {
+			run = run.thenExecuteAfter(5, () -> {
+				husk.setHealth(1000);
+				husk.invulnerableTime = 0;
+				husk.hurt(level.damageSources().playerAttack(player), 10);
+				last[0] = 1000 - husk.getHealth();
+			});
+		}
+		int[] seen = new int[4];
+		run.thenExecute(() -> {
+			seen[0] = streak.hits();
+			streak.link(player, "a");
+			streak.link(player, "a");
+			seen[1] = streak.hits();
+			player.getAbilities().invulnerable = false;
+			player.getAbilities().instabuild = false;
+			player.invulnerableTime = 0;
+			streak.hurt();
+			seen[2] = streak.hits();
+		}).thenExecuteAfter(Balance.STREAK_WINDOW + 5, () -> {
+			seen[3] = streak.hits();
+			husk.discard();
+			player.discard();
+			helper.assertTrue(counted && seen[0] == 41 && seen[1] == 44 && seen[2] == 22 && seen[3] == 0, "hitungan " + java.util.Arrays.toString(seen));
+			helper.assertTrue(Math.abs(last[0] - 10 * (1 + Balance.STREAK_MAX)) < 0.1f, "damage di puncak kombo " + last[0]);
+		}).thenSucceed();
 	}
 
 	/** Rantai melompat ke semua sasaran dengan damage menurun; ledakan mengenai yang dekat saja; keduanya memotong mana dan menunggu jeda. */
@@ -506,6 +605,7 @@ public class DungeonTests implements FabricGameTest {
 		}
 		boolean chained = Skills.use(player, Skill.CHAIN, Vec3.ZERO), again = Skills.use(player, Skill.CHAIN, Vec3.ZERO);
 		float[] chain = {200 - husks[0].getHealth(), 200 - husks[1].getHealth(), 200 - husks[2].getHealth()};
+		Vitals.of(player).rest();
 		boolean burst = Skills.use(player, Skill.NOVA, Vec3.ZERO);
 		float near = 200 - husks[0].getHealth() - chain[0], far = 200 - husks[2].getHealth() - chain[2];
 		float mana = Vitals.of(player).mana();

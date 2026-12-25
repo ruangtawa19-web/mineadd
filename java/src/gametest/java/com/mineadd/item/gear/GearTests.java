@@ -1,7 +1,9 @@
 package com.mineadd.item.gear;
 
+import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.dungeon.DungeonDrops;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.registry.ModEntities;
 import java.util.HashMap;
@@ -139,6 +141,7 @@ public class GearTests implements FabricGameTest {
 		// Sabit: tetangga di depan ikut kena, nyawa pulih sebanyak yang kena
 		next.invulnerableTime = 0;
 		player.setHealth(10);
+		Vitals.of(player).refill();
 		Gear.UMBRA_SCYTHE.hurtEnemy(new ItemStack(Gear.UMBRA_SCYTHE), back, player);
 		float swept = lost(next) - burst, healed = player.getHealth() - 10;
 
@@ -153,6 +156,73 @@ public class GearTests implements FabricGameTest {
 		helper.assertTrue(near(swept, GearBalance.SCYTHE_DAMAGE * GearBalance.SCYTHE_SPLASH) && near(healed, 2 * GearBalance.SCYTHE_HEAL), "sabit " + swept + ", pulih " + healed);
 		helper.assertTrue(slowed && slammed == 2, "tombak " + slowed + ", palu kena " + slammed);
 		helper.succeed();
+	}
+
+	/** Tiap pukulan memotong energi. Kalau habis, damagenya separuh dan efek khasnya tidak keluar. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_energy")
+	public void meleeSpendsEnergy(GameTestHelper helper) {
+		ServerPlayer player = player(helper, 140, Gear.THORN_SPEAR);
+		Vec3 at = player.position();
+		Husk foe = husk(helper.getLevel(), at.add(2, 0, 0), 90);
+		int cost = ((WeaponItem) Gear.THORN_SPEAR).energy, hits = 0;
+		Vitals vitals = Vitals.of(player);
+		float full = 0, tired = 0;
+		boolean poisoned = false, still = false;
+		for (; hits < 20 && tired == 0; hits++) {
+			for (int i = 0; i < 30; i++) {
+				player.doTick();
+			}
+			player.moveTo(at.x, at.y, at.z, -90, 0);
+			foe.setHealth(200);
+			foe.invulnerableTime = 0;
+			foe.removeAllEffects();
+			boolean enough = vitals.energy() >= cost;
+			player.attack(foe);
+			if (enough) {
+				full = lost(foe);
+				poisoned = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+			} else {
+				tired = lost(foe);
+				still = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+			}
+		}
+		foe.discard();
+		player.discard();
+		helper.assertTrue(hits == Vitals.MAX / cost + 1, "energi habis sesudah " + hits + " pukulan, biaya " + cost);
+		helper.assertTrue(near(full, GearBalance.SPEAR_DAMAGE) && near(tired, full * Balance.TIRED_DAMAGE) && poisoned && !still, "penuh " + full + ", lelah " + tired + ", efek " + poisoned + still);
+		helper.succeed();
+	}
+
+	/** Enam pukulan sungguhan membentuk satu rantai: penutup keluar di yang ketiga dan keenam, dan klik yang terlalu cepat tidak memajukannya. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_chain", timeoutTicks = 200)
+	public void meleeChain(GameTestHelper helper) {
+		ServerPlayer player = player(helper, 160, Gear.CINDER_SPEAR);
+		Vec3 at = player.position();
+		Husk foe = husk(helper.getLevel(), at.add(2, 0, 0), 90), beside = husk(helper.getLevel(), at.add(3.5, 0, 0), 90);
+		StringBuilder steps = new StringBuilder();
+		var chain = helper.startSequence();
+		for (int hit = 0; hit < 6; hit++) {
+			chain = chain.thenExecuteAfter(18, () -> {
+				Vitals.of(player).refill();
+				player.moveTo(at.x, at.y, at.z, -90, 0);
+				for (int i = 0; i < 20; i++) {
+					player.doTick();
+				}
+				player.moveTo(at.x, at.y, at.z, -90, 0);
+				beside.setHealth(200);
+				foe.invulnerableTime = 0;
+				player.attack(foe);
+				player.attack(foe); // klik kedua di tick yang sama
+				steps.append(Math.round(lost(beside))).append(' ');
+			});
+		}
+		chain.thenExecute(() -> {
+			foe.discard();
+			beside.discard();
+			player.discard();
+			int small = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_SMALL), big = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_BIG);
+			helper.assertTrue(steps.toString().equals("0 0 " + small + " 0 0 " + big + " "), "damage penutup ke musuh sebelah: " + steps);
+		}).thenSucceed();
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_staff")
@@ -175,12 +245,15 @@ public class GearTests implements FabricGameTest {
 			beside.setHealth(200);
 			near.invulnerableTime = beside.invulnerableTime = 0;
 			vitals.refill();
+			for (int n = 0; n < 4; n++) {
+				Streak.of(player).hurt(); // tanpa tambahan damage dari kombo tongkat sebelumnya
+			}
 			boolean cast = staffs[i].cast(player), again = staffs[i].cast(player);
 			if (!cast || again || !near(lost(near), first[i]) || !near(lost(beside), second[i]) || !near(100 - vitals.mana(), cost[i])) {
 				wrong.append(staffs[i]).append(' ').append(cast).append(again).append(' ').append(lost(near)).append('/').append(lost(beside)).append(" mana ").append(vitals.mana()).append("; ");
 			}
 		}
-		player.getCooldowns().removeCooldown(Gear.STAFF_FROST);
+		vitals.rest();
 		vitals.capMana(5);
 		boolean broke = Gear.STAFF_FROST.cast(player);
 		float healed = player.getHealth() - 10, behind = lost(cow);

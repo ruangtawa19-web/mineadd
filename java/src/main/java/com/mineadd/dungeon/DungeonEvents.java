@@ -1,9 +1,10 @@
 package com.mineadd.dungeon;
 
+import com.mineadd.Mineadd;
 import com.mineadd.cooking.Cooking;
-import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Later;
 import com.mineadd.magic.Skills;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.SkillPayload;
@@ -13,12 +14,18 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
 public final class DungeonEvents {
+	/** Bijih yang boleh ditambang di dalam dungeon; blok lainnya di sana tidak bisa dihancurkan. */
+	public static final TagKey<Block> MINEABLE = TagKey.create(Registries.BLOCK, Mineadd.id("dungeon_mineable"));
+
 	private DungeonEvents() {}
 
 	public static void register() {
@@ -27,13 +34,14 @@ public final class DungeonEvents {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Prologue.get(server).tick(server);
 			Vitals.tickAll(server);
+			Streak.tickAll(server);
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SkillPayload.TYPE, (payload, context) ->
 				Skills.use(context.player(), payload.skill(), new Vec3(payload.x(), 0, payload.z())));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Showcase.clearAll();
 			Later.clearAll();
-			BeginnerWandItem.clearAll();
+			Streak.clearAll();
 			Vitals.clearAll();
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
@@ -55,6 +63,6 @@ public final class DungeonEvents {
 		// Dinding dungeon tidak bisa dibongkar, supaya pintu harta tidak bisa dilewati.
 		// Api unggun dan panci boleh, supaya pemain bisa berkemah lalu membawa pancinya lagi.
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
-				level.dimension() != Prologue.DIMENSION || player.isCreative() || state.is(BlockTags.CAMPFIRES) || state.is(Cooking.POT));
+				level.dimension() != Prologue.DIMENSION || player.isCreative() || state.is(BlockTags.CAMPFIRES) || state.is(Cooking.POT) || state.is(MINEABLE));
 	}
 }

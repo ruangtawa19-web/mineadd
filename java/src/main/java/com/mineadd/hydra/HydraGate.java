@@ -43,8 +43,8 @@ public final class HydraGate extends Structure {
 	}
 
 	static void register() {
-		Registry.register(BuiltInRegistries.STRUCTURE_TYPE, Mineadd.id("hydra_gate"), TYPE);
-		Registry.register(BuiltInRegistries.STRUCTURE_PIECE, Mineadd.id("hydra_gate"), PIECE);
+		Registry.register(BuiltInRegistries.STRUCTURE_TYPE, Mineadd.id("abyss_gate"), TYPE);
+		Registry.register(BuiltInRegistries.STRUCTURE_PIECE, Mineadd.id("abyss_gate"), PIECE);
 	}
 
 	@Override

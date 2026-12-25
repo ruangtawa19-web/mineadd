@@ -13,8 +13,8 @@ public final class GearBalance {
 	public static final float BACKSTAB = 1;
 	public static final int SPEAR_POISON = 80;
 	public static final int GREATSWORD_BURN = 80;
-	/** Memukul musuh yang sudah terbakar meledakkannya, paling cepat sekali tiap jeda ini. */
-	public static final int BURST_COOLDOWN = 40;
+	/** Memukul musuh yang sudah terbakar meledakkannya, dengan energi tambahan ini. */
+	public static final int BURST_ENERGY = 15;
 	public static final double BURST_RADIUS = 3;
 	public static final float BURST_DAMAGE = 7;
 	public static final double SCYTHE_RADIUS = 3;
@@ -23,7 +23,7 @@ public final class GearBalance {
 	public static final int SCYTHE_TARGETS = 4;
 	public static final double SLAM_RADIUS = 4.5;
 	public static final float SLAM_DAMAGE = 10;
-	public static final int SLAM_COOLDOWN = 160;
+	public static final int SLAM_ENERGY = 55;
 	/** Panah penuh Busur Kristal pecah mengenai musuh lain di sekitar sasaran. */
 	public static final double BOW_BONUS = 1;
 	public static final double BOW_SPLASH_RADIUS = 3;
@@ -35,10 +35,9 @@ public final class GearBalance {
 	public static final float KNIFE_BACKSTAB = 0.75f, CINDER_REACH = 1.5f;
 	public static final int CINDER_BURN = 80, GRAVE_WITHER = 60;
 
-	// Tongkat: mana (penuh = 100), jeda, dan damage
+	// Tongkat: mana (penuh = 100) dan damage
 	public static final double STAFF_RANGE = 24;
 	public static final int FROST_MANA = 15, EMBER_MANA = 20, STORM_MANA = 22, UMBRA_MANA = 15;
-	public static final int FROST_COOLDOWN = 30, EMBER_COOLDOWN = 40, STORM_COOLDOWN = 45, UMBRA_COOLDOWN = 25;
 	public static final float FROST_DAMAGE = 8, EMBER_DAMAGE = 12, STORM_DAMAGE = 14, UMBRA_DAMAGE = 9;
 	public static final double FROST_RANGE = 8, EMBER_RADIUS = 3.5, STORM_RADIUS = 2.5;
 	/** Kosinus setengah sudut semburan salju. */

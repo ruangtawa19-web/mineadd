@@ -62,7 +62,7 @@ public class Autopilot implements ClientModInitializer {
 	private static final String[] COMBOS = {"WA METEOR", "WS ICE", "AS WARD", "SD MEND", "WAD STORM", "WAS VOID", "WSD GALE", "ASD QUAKE", "WASD COMET", "WD CHAIN", "AD NOVA"};
 	private Vec3 comboStart, beforeSkills = Vec3.ZERO;
 	private volatile String failure;
-	/** Skill yang jedanya pernah terlihat berjalan. Hanya disentuh server. */
+	/** Skill yang pernah terlihat keluar. Hanya disentuh server. */
 	private final EnumSet<Skill> seen = EnumSet.noneOf(Skill.class);
 	private int step;
 	private int wait = 40;
@@ -168,7 +168,7 @@ public class Autopilot implements ClientModInitializer {
 		}
 		if (now == 24) {
 			server(mc, p -> {
-				if (Vitals.of(p).cooldowns().get(skill.ordinal()) == 0) {
+				if (Vitals.of(p).last() != skill) {
 					failure = "kombo " + letters + " tidak mengeluarkan " + skill;
 				}
 			});
@@ -177,6 +177,69 @@ public class Autopilot implements ClientModInitializer {
 			if (now == after) {
 				shot(mc, "022-kombo-%02d-%s-%d".formatted(i, skill.id(), after));
 			}
+		}
+		return false;
+	}
+
+	/** Rantai enam pukulan lewat tombol sungguhan: tongkat dengan tusukan, skill di tengah, lalu sapuan; sesudahnya tombak sambil diam. @return true kalau sudah semua */
+	private boolean chain(Minecraft mc, int t) {
+		int half = 150, now = t % half;
+		boolean wand = t < half;
+		if (now == 0) {
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			server(mc, p -> {
+				Vitals.of(p).refill();
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wand ? ModItems.WAND_BEGINNER : com.mineadd.item.gear.Gear.THORN_SPEAR));
+				p.teleportTo(p.serverLevel(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10);
+				p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+				for (int n = 0; n < 3; n++) {
+					Mob husk = EntityType.HUSK.create(p.serverLevel());
+					husk.moveTo(p.position().add((wand ? 7 : 2.5) + n * 1.8, 0, n == 0 ? 0 : n * 3 - 4.5));
+					husk.setNoAi(true);
+					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
+					husk.setHealth(500);
+					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // supaya tetap dalam jangkauan tombak
+					p.serverLevel().addFreshEntity(husk);
+				}
+			});
+		}
+		int[] presses = wand ? new int[] {20, 34, 48, 78, 92, 106} : new int[] {20, 40, 60, 80, 100, 120};
+		for (int i = 0; i < presses.length; i++) {
+			hold(wand ? "key.mouse.right" : "key.mouse.left", now, presses[i], presses[i] + 2);
+			int step = i + 1;
+			if (now == presses[i] + 5) {
+				shot(mc, "024-rantai-%s-%d".formatted(wand ? "tongkat" : "tombak", step));
+				server(mc, p -> Mineadd.LOG.info("[autopilot] rantai {} pukulan {}: {} kena, cabang {}, energi {}, mana {}", wand ? "tongkat" : "tombak", step,
+						com.mineadd.magic.Streak.of(p).hits(), com.mineadd.magic.Finisher.choose(p), Vitals.of(p).energy(), Vitals.of(p).mana()));
+			}
+			if (now == presses[i] + 8 && step % 3 == 0) {
+				shot(mc, "024-rantai-%s-%d-akhir".formatted(wand ? "tongkat" : "tombak", step));
+			}
+		}
+		if (wand) {
+			hold("key.keyboard.w", now, 40, 54);
+			hold("key.keyboard.d", now, 98, 112);
+			hold("key.keyboard.s", now, 61, 64);
+			hold("key.keyboard.d", now, 61, 64);
+			if (now == 70) {
+				shot(mc, "024-rantai-tongkat-3-skill");
+			}
+		}
+		if (now == (wand ? 116 : 130)) {
+			com.mineadd.net.StreakPayload seen = com.mineadd.client.ui.WandHud.streak();
+			Mineadd.LOG.info("[autopilot] kombo di layar: {}", seen);
+			// Di bawah 10 fps (shader tanpa kartu grafis) klik tiba bergerombol dan satu bisa jatuh sebelum temponya selesai; di sana cukup dipastikan rantainya tidak kembali ke awal
+			int lost = mc.getFps() < 10 ? 2 : 0;
+			if (seen.step() < 6 - lost || seen.links() != (wand ? 1 : 0) || seen.hits() < (wand ? 9 : 6) - lost) {
+				failure = "rantai pukulan putus: " + seen;
+			}
+		}
+		if (t == 2 * half - 1) {
+			server(mc, p -> {
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
+				p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+			});
+			return true;
 		}
 		return false;
 	}
@@ -317,7 +380,7 @@ public class Autopilot implements ClientModInitializer {
 						Skill skill = QUICK[i];
 						boolean last = t == press + 30;
 						server(mc, p -> {
-							if (Vitals.of(p).cooldowns().get(skill.ordinal()) > 0) {
+							if (Vitals.of(p).last() == skill) {
 								seen.add(skill);
 							}
 							if (last && !seen.contains(skill)) {
@@ -336,7 +399,7 @@ public class Autopilot implements ClientModInitializer {
 				hold("key.keyboard.d", t, 216, 228);
 				if (t == 236) {
 					server(mc, p -> {
-						if (Vitals.of(p).cooldowns().get(Skill.CHAIN.ordinal()) > 0) {
+						if (Vitals.of(p).last() == Skill.CHAIN) {
 							failure = "berjalan serong mengeluarkan skill";
 						}
 					});
@@ -350,7 +413,12 @@ public class Autopilot implements ClientModInitializer {
 				if (t < 250) {
 					return;
 				}
-				if (!combos(mc, t - 250)) {
+				int chain = 250 + COMBOS.length * 84 + 9;
+				if (t < chain) {
+					combos(mc, t - 250);
+					return;
+				}
+				if (!chain(mc, t - chain)) {
 					return;
 				}
 				frame = 0;

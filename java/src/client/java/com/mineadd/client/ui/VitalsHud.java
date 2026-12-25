@@ -1,14 +1,15 @@
 package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
+import com.mineadd.item.gear.WeaponItem;
 import com.mineadd.magic.Skill;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.SkillPayload;
 import com.mineadd.net.VitalsPayload;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModSounds;
+import com.mineadd.studio.skill.SkillWandItem;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -59,7 +60,7 @@ public final class VitalsHud {
 
 	private static float mana = Vitals.MAX, energy = Vitals.MAX;
 	private static float shownMana = Vitals.MAX, shownEnergy = Vitals.MAX;
-	private static final int[] COOLDOWN = new int[Skill.values().length];
+	private static int attacking, evading;
 	private static int manaFlash, energyFlash;
 
 	private VitalsHud() {}
@@ -75,25 +76,23 @@ public final class VitalsHud {
 	public static void update(VitalsPayload payload) {
 		mana = payload.mana();
 		energy = payload.energy();
-		for (int i = 0; i < COOLDOWN.length && i < payload.cooldowns().size(); i++) {
-			COOLDOWN[i] = payload.cooldowns().get(i);
-		}
+		attacking = payload.attacking();
+		evading = payload.evading();
 	}
 
 	public static void clear() {
 		mana = energy = shownMana = shownEnergy = Vitals.MAX;
-		Arrays.fill(COOLDOWN, 0);
-		manaFlash = energyFlash = 0;
+		manaFlash = energyFlash = attacking = evading = 0;
 	}
 
 	public static boolean ready(Skill skill) {
 		LocalPlayer player = Minecraft.getInstance().player;
-		return COOLDOWN[skill.ordinal()] <= 0 && player != null && (player.getAbilities().instabuild || mana >= skill.mana && energy >= skill.energy);
+		return (skill.evades() ? evading : attacking) <= 0 && player != null && affords(player, skill.mana, skill.energy);
 	}
 
-	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat. */
+	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat atau senjata Mineadd. */
 	static boolean visible(LocalPlayer player) {
-		return player != null && !player.isSpectator() && (Action.inDungeon(player) || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS)) || CraftHud.usable(player));
+		return player != null && !player.isSpectator() && (Action.inDungeon(player) || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS) || stack.getItem() instanceof WeaponItem || stack.getItem() instanceof SkillWandItem) || CraftHud.usable(player));
 	}
 
 	public static void tick(Minecraft mc) {
@@ -101,11 +100,8 @@ public final class VitalsHud {
 		shownEnergy = Mth.lerp(0.4f, shownEnergy, energy);
 		manaFlash = Math.max(0, manaFlash - 1);
 		energyFlash = Math.max(0, energyFlash - 1);
-		for (int i = 0; i < COOLDOWN.length; i++) {
-			if (COOLDOWN[i] > 0 && --COOLDOWN[i] == 0 && Skill.values()[i].cooldown > 40 && visible(mc.player)) {
-				mc.player.playSound(ModSounds.READY, 0.35f, 1);
-			}
-		}
+		attacking = Math.max(0, attacking - 1);
+		evading = Math.max(0, evading - 1);
 		KEYS.forEach((skill, key) -> {
 			while (key.consumeClick()) {
 				if (visible(mc.player)) {
@@ -141,6 +137,11 @@ public final class VitalsHud {
 		if (ClientPlayNetworking.canSend(SkillPayload.TYPE)) {
 			ClientPlayNetworking.send(new SkillPayload(skill, (float) to.x, (float) to.z));
 		}
+	}
+
+	/** Gerakan serangan sebelumnya belum selesai. */
+	static boolean busy() {
+		return attacking > 0;
 	}
 
 	static boolean affords(LocalPlayer player, int manaCost, int energyCost) {
@@ -250,19 +251,12 @@ public final class VitalsHud {
 		return ready(skill) && (skill == Skill.LANCE ? mc.player.isHolding(ModItems.WAND_BEGINNER) : Action.of(skill).fits(mc.player));
 	}
 
-	/** Satu kotak skill dengan ikon dan sisa jedanya. */
+	/** Satu kotak skill dengan ikonnya, meredup kalau mana atau energinya kurang. */
 	static void slot(GuiGraphics g, Minecraft mc, Skill skill, int x, int y, boolean lit) {
 		g.blitSprite(lit ? READY : SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
 		g.blitSprite(Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
-		int left = COOLDOWN[skill.ordinal()];
-		if (left > 0) {
-			int tall = Mth.ceil(16f * left / skill.cooldown);
-			g.fill(x + 3, y + 3, x + 19, y + 19, 0x70101018);
-			g.fill(x + 3, y + 19 - tall, x + 19, y + 19, 0xB0101018);
-			if (skill.cooldown > 40) {
-				g.drawCenteredString(mc.font, String.valueOf(Mth.positiveCeilDiv(left, 20)), x + 11, y + 7, 0xFFFFFFFF);
-			}
-		} else if (!usable(mc, skill)) {
+		// Setengah detik gerakan serangan tidak ikut meredupkan, supaya semua kotak tidak berkedip tiap skill keluar
+		if (!Action.of(skill).fits(mc.player) || !affords(mc.player, skill.mana, skill.energy)) {
 			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
 		}
 	}

@@ -26,7 +26,9 @@ final class HydraCavern extends HydraShape {
 
 	private double inside(int x, int z) {
 		double half = size / 2.0 - 8;
-		return (x * (double) x + z * (double) z) / (half * half) + (noise(x, 0, z, lair ? 120 : 24) - 0.5) * (lair ? 0.12 : 0.3);
+		// Tepinya boleh berkelok, tapi tidak pernah keluar dari batu yang membungkus lantai ini
+		double shell = Math.max(0, Math.hypot(x, z) - (size / 2.0 - 20)) / 26;
+		return shell + (x * (double) x + z * (double) z) / (half * half) + (noise(x, 0, z, lair ? 120 : 24) - 0.5) * (lair ? 0.12 : 0.3);
 	}
 
 	private double calm(int x, int z) {
@@ -87,6 +89,13 @@ final class HydraCavern extends HydraShape {
 		}
 		dig(c, x, z);
 		return c;
+	}
+
+	/** Di sarang gerbangnya berdiri sendiri di jalan, tepat sebelum bibir mangkuknya. */
+	@Override
+	List<Gate> gates() {
+		int x = -RIDGE - 34;
+		return lair ? List.of(new Gate(new BlockPos(x, ground(x, bend(x)), bend(x)), true, -1, true)) : List.of();
 	}
 
 	@Override

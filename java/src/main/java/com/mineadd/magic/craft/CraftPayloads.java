@@ -10,7 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-/** Semua paket racikan. Dari client hanya permintaan; bahan, jarak, biaya, dan jeda diperiksa server. */
+/** Semua paket racikan. Dari client hanya permintaan; bahan, jarak, dan biaya diperiksa server. */
 public final class CraftPayloads {
 	private CraftPayloads() {}
 
@@ -37,11 +37,10 @@ public final class CraftPayloads {
 		}
 	}
 
-	/** Ke client: isi semua slot, dan sisa jeda tiap slot dalam tick. */
-	public record Slots(List<Optional<Formula>> slots, List<Integer> cooldowns) implements CustomPacketPayload {
+	/** Ke client: isi semua slot. */
+	public record Slots(List<Optional<Formula>> slots) implements CustomPacketPayload {
 		public static final Type<Slots> TYPE = new Type<>(Mineadd.id("craft_slots"));
-		static final StreamCodec<RegistryFriendlyByteBuf, Slots> CODEC = StreamCodec.composite(ByteBufCodecs.optional(Formula.STREAM_CODEC).apply(ByteBufCodecs.list(CraftBook.SLOTS)), Slots::slots,
-				ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(CraftBook.SLOTS)), Slots::cooldowns, Slots::new);
+		static final StreamCodec<RegistryFriendlyByteBuf, Slots> CODEC = StreamCodec.composite(ByteBufCodecs.optional(Formula.STREAM_CODEC).apply(ByteBufCodecs.list(CraftBook.SLOTS)), Slots::slots, Slots::new);
 
 		@Override
 		public Type<Slots> type() {
