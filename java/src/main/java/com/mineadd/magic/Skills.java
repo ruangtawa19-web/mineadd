@@ -3,6 +3,7 @@ package com.mineadd.magic;
 import com.mineadd.Balance;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.ArcaneFxEntity;
+import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
@@ -40,7 +41,8 @@ public final class Skills {
 			case CHAIN -> wand && chain(level, player);
 			case NOVA -> wand && nova(level, player);
 			case METEOR, ICE, WARD, MEND, STORM, VOID, GALE, QUAKE, COMET -> wand && Spells.cast(level, player, skill);
-			case DODGE -> (wand || level.dimension() == Prologue.DIMENSION) && dodge(level, player, direction);
+			case DODGE -> (wand || inDungeon(level)) && dodge(level, player, direction);
+			case BLINK -> (wand || inDungeon(level)) && blink(level, player, direction);
 		};
 		if (cast) {
 			MovePayload.send(player, skill, direction);
@@ -126,6 +128,46 @@ public final class Skills {
 		Fx.burst(level, player.position().add(0, 0.9, 0), ModParticles.ARCANE, 14, 0.3, 0.05);
 		Fx.debris(level, player.position(), 5, 0.3);
 		Fx.sound(level, player.position(), ModSounds.DODGE, 0.8f, 1);
+		return true;
+	}
+
+	private static boolean inDungeon(ServerLevel level) {
+		return level.dimension() == Prologue.DIMENSION || HydraRun.isInside(level);
+	}
+
+	/** Kedip Bintang: pindah sekejap ke arah jalan, atau ke depan kalau diam. Berhenti di depan tembok, naik paling tinggi satu blok tiap langkah. */
+	private static boolean blink(ServerLevel level, ServerPlayer player, Vec3 direction) {
+		Vec3 flat = direction.multiply(1, 0, 1);
+		if (!Double.isFinite(flat.lengthSqr()) || flat.lengthSqr() < 1e-4) {
+			flat = Vec3.directionFromRotation(0, player.getYRot());
+		}
+		Vec3 from = player.position(), to = from, stride = flat.normalize().scale(0.25);
+		AABB body = player.getBoundingBox().move(from.scale(-1));
+		for (double gone = 0; gone < Balance.BLINK_REACH; gone += 0.25) {
+			Vec3 next = to.add(stride);
+			if (!level.noCollision(player, body.move(next))) {
+				next = next.add(0, 1, 0);
+				if (!level.noCollision(player, body.move(next))) {
+					break;
+				}
+			}
+			to = next;
+		}
+		if (player.isPassenger() || to.distanceToSqr(from) < 1) {
+			return false;
+		}
+		if (!Vitals.of(player).spend(player, Skill.BLINK)) {
+			return false;
+		}
+		Vitals.of(player).protect(Balance.DODGE_SAFE);
+		player.stopUsingItem();
+		player.teleportTo(to.x, to.y, to.z);
+		player.resetFallDistance();
+		Vec3 waist = new Vec3(0, 0.9, 0);
+		Fx.burst(level, from.add(waist), ModParticles.ARCANE, 18, 0.35, 0.05);
+		Fx.burst(level, to.add(waist), ModParticles.RUNE, 8, 0.4, 0.1);
+		Fx.arc(level, from.add(waist), to.add(waist), Vec3.ZERO);
+		Fx.sound(level, to, ModSounds.DODGE, 0.9f, 1.5f);
 		return true;
 	}
 

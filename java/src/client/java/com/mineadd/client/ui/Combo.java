@@ -8,9 +8,9 @@ import com.mineadd.magic.Skill;
 import com.mineadd.registry.ModSounds;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.EnumMap;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -18,9 +18,9 @@ import net.minecraft.client.Options;
 import net.minecraft.world.phys.Vec2;
 
 /**
- * Skill lewat gabungan W A S D: tahan tombol kombo, tekan dua sampai empat huruf dalam urutan bebas, lalu lepas.
- * Ketukan singkat tanpa huruf = menghindar. Selama ditahan, huruf yang baru ditekan tidak menggerakkan pemain,
- * tapi arah yang sudah ditahan sebelumnya tetap berjalan.
+ * Skill lewat gabungan W A S D: ketuk dua sampai empat huruf bersamaan lalu langsung lepas. Huruf yang ditahan tetap untuk berjalan.
+ * Menahan tombol kombo (Alt) masih bisa: daftarnya muncul, hurufnya boleh ditekan satu-satu, dan tidak menggerakkan pemain.
+ * Apa yang keluar dari tiap gabungan, dan dari dua tombol cepat, dipilih pemain di ComboScreen.
  */
 public final class Combo {
 	public static final int W = 1, A = 2, S = 4, D = 8;
@@ -30,15 +30,22 @@ public final class Combo {
 	/** Semua huruf sudah dilepas selama ini: gabungannya dianggap selesai, tanpa menunggu tombol kombo dilepas. Cukup lama untuk yang mengetik hurufnya satu-satu. */
 	private static final int SETTLE = 8;
 	private static final Path SAVED = FabricLoader.getInstance().getConfigDir().resolve("mineadd-kombo.json");
-	private static final Map<Skill, Integer> DEFAULTS = new EnumMap<>(Map.ofEntries(
-			Map.entry(Skill.METEOR, W | A), Map.entry(Skill.CHAIN, W | D), Map.entry(Skill.ICE, W | S),
-			Map.entry(Skill.WARD, A | S), Map.entry(Skill.MEND, S | D), Map.entry(Skill.NOVA, A | D),
-			Map.entry(Skill.STORM, W | A | D), Map.entry(Skill.VOID, W | A | S), Map.entry(Skill.GALE, W | S | D),
-			Map.entry(Skill.QUAKE, A | S | D), Map.entry(Skill.COMET, W | A | S | D)));
-	/** Yang bisa diberi kombo, urut seperti di layar. */
-	static final List<Skill> SKILLS = List.copyOf(DEFAULTS.keySet());
-	private static final String NUMBERS = "angka_damage";
-	private static Map<Skill, Integer> chords = load();
+	/** Ketukan tanpa Alt: huruf terakhir paling lambat sekian tick sesudah yang pertama, dan semuanya sudah lepas sekian tick sesudahnya. Lebih lama = berjalan serong. */
+	private static final int SPREAD = 3, FLICK = 5;
+	/** Gabungan huruf tiap tempat, lalu tombol cepat (0). */
+	static final int[] PLACES = {W | A, W | D, W | S, A | S, S | D, A | D, W | A | D, W | A | S, W | S | D, A | S | D, W | A | S | D, 0, 0};
+	static final int CHORDS = 11;
+	private static final List<Skill> DEFAULTS = List.of(Skill.METEOR, Skill.CHAIN, Skill.ICE, Skill.WARD, Skill.MEND, Skill.NOVA,
+			Skill.STORM, Skill.VOID, Skill.GALE, Skill.QUAKE, Skill.COMET, Skill.DODGE, Skill.BLINK);
+	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt";
+	/** Kombo keluar tanpa menahan tombol kombo. */
+	static boolean quick = true;
+	/** Isi tiap tempat; null = kosong. */
+	private static final Action[] PICKED = new Action[PLACES.length];
+
+	static {
+		load();
+	}
 
 	private static boolean holding, used;
 	private static int age, idle, chord;
@@ -48,6 +55,9 @@ public final class Combo {
 	private static int walking;
 	/** Huruf kombo yang belum dilepas sesudah skillnya keluar. */
 	private static int muted;
+
+	/** Huruf ketukan tanpa Alt yang sedang berlangsung, dan umurnya. */
+	private static int flick, flickAge;
 
 	private Combo() {}
 
@@ -70,13 +80,17 @@ public final class Combo {
 		before = down;
 		if (mc.screen != null || !VitalsHud.visible(mc.player) || !mc.player.isAlive()) {
 			holding = false;
-			chord = 0;
+			chord = flick = 0;
 			return;
 		}
 		if (!holding) {
 			if (!pressed) {
+				if (quick) {
+					flick(mc, again, down);
+				}
 				return;
 			}
+			flick = 0;
 			holding = true;
 			used = false;
 			age = idle = chord = 0;
@@ -118,12 +132,35 @@ public final class Combo {
 		}
 	}
 
+	private static void flick(Minecraft mc, int again, int down) {
+		flickAge++;
+		if (again != 0) {
+			// Huruf sebelumnya sudah lepas atau sudah lama = langkah biasa, mulai menghitung lagi
+			boolean joins = flick != 0 && flickAge <= SPREAD && (flick & ~down) == 0;
+			if (!joins) {
+				flickAge = 0;
+			}
+			flick = joins ? flick | again : again;
+		}
+		if (flickAge > FLICK) {
+			flick = 0;
+		}
+		if (flick != 0 && (flick & down) == 0) {
+			Action action = match(flick);
+			// Benda di tangan tidak cocok: pemainnya hanya berjalan, jadi diam saja
+			if (Integer.bitCount(flick) >= 2 && action != null && action.fits(mc.player)) {
+				action.press(mc.player);
+			}
+			flick = 0;
+		}
+	}
+
 	private static void fire(Minecraft mc) {
-		Skill skill = match(chord);
-		if (skill == null) {
+		Action action = match(chord);
+		if (action == null) {
 			mc.player.playSound(ModSounds.DENIED, 0.5f, 1);
 		} else {
-			VitalsHud.press(mc.player, skill, null);
+			action.press(mc.player);
 		}
 	}
 
@@ -155,20 +192,38 @@ public final class Combo {
 		return chord;
 	}
 
-	static Skill match(int bits) {
-		return SKILLS.stream().filter(s -> of(s) == bits).findFirst().orElse(null);
+	/** @return null kalau gabungan ini kosong */
+	static Action match(int bits) {
+		for (int i = 0; i < CHORDS; i++) {
+			if (PLACES[i] == bits) {
+				return PICKED[i];
+			}
+		}
+		return null;
 	}
 
-	static int of(Skill skill) {
-		return chords.getOrDefault(skill, 0);
+	static Action at(int place) {
+		return PICKED[place];
 	}
 
-	static void set(Skill skill, int bits) {
-		chords.put(skill, bits);
+	/** Kalau skill ini sudah ada di tempat lain, keduanya bertukar. */
+	static void pick(int place, Action action) {
+		for (int i = 0; action != null && i < PICKED.length; i++) {
+			if (action.equals(PICKED[i])) {
+				PICKED[i] = PICKED[place];
+			}
+		}
+		PICKED[place] = action;
 	}
 
 	static void reset() {
-		chords = new EnumMap<>(DEFAULTS);
+		for (int i = 0; i < PICKED.length; i++) {
+			PICKED[i] = Action.of(DEFAULTS.get(i));
+		}
+	}
+
+	private static String key(int place) {
+		return place < CHORDS ? letters(PLACES[place]) : "cepat" + (place - CHORDS + 1);
 	}
 
 	static String letters(int bits) {
@@ -181,34 +236,55 @@ public final class Combo {
 		return out.toString();
 	}
 
-	private static Map<Skill, Integer> load() {
-		Map<Skill, Integer> out = new EnumMap<>(DEFAULTS);
-		if (Files.exists(SAVED)) {
-			try {
-				JsonObject json = JsonParser.parseString(Files.readString(SAVED)).getAsJsonObject();
-				DamageNumbers.enabled = !json.has(NUMBERS) || json.get(NUMBERS).getAsBoolean();
-				for (Skill skill : SKILLS) {
-					if (json.has(skill.id())) {
-						int bits = 0;
-						for (char c : json.get(skill.id()).getAsString().toUpperCase().toCharArray()) {
-							int at = LETTERS.indexOf(c);
-							bits |= at < 0 ? 0 : 1 << at;
+	private static void load() {
+		reset();
+		if (!Files.exists(SAVED)) {
+			return;
+		}
+		try {
+			JsonObject json = JsonParser.parseString(Files.readString(SAVED)).getAsJsonObject();
+			DamageNumbers.enabled = !json.has(NUMBERS) || json.get(NUMBERS).getAsBoolean();
+			quick = !json.has(QUICK) || json.get(QUICK).getAsBoolean();
+			if (json.has(Skill.METEOR.id())) { // sampai mod 0.7.9 isinya skill -> huruf
+				Arrays.fill(PICKED, 0, CHORDS, null);
+				for (int i = 0; i < CHORDS; i++) {
+					Skill skill = DEFAULTS.get(i);
+					int bits = json.has(skill.id()) ? bits(json.get(skill.id()).getAsString()) : PLACES[i];
+					for (int place = 0; place < CHORDS; place++) {
+						if (PLACES[place] == bits && PICKED[place] == null) {
+							PICKED[place] = Action.of(skill);
 						}
-						out.put(skill, bits);
 					}
 				}
-			} catch (Exception e) { // berkas yang diedit tangan bisa berisi apa saja
-				Mineadd.LOG.warn("Kombo tersimpan tidak bisa dibaca, memakai bawaan", e);
-				return new EnumMap<>(DEFAULTS);
+				return;
 			}
+			for (int i = 0; i < PICKED.length; i++) {
+				if (json.has(key(i))) {
+					PICKED[i] = Action.byId(json.get(key(i)).getAsString());
+				}
+			}
+		} catch (Exception e) { // berkas yang diedit tangan bisa berisi apa saja
+			Mineadd.LOG.warn("Kombo tersimpan tidak bisa dibaca, memakai bawaan", e);
+			reset();
 		}
-		return out;
+	}
+
+	private static int bits(String letters) {
+		int bits = 0;
+		for (char c : letters.toUpperCase(Locale.ROOT).toCharArray()) {
+			int at = LETTERS.indexOf(c);
+			bits |= at < 0 ? 0 : 1 << at;
+		}
+		return bits;
 	}
 
 	static void save() {
 		JsonObject json = new JsonObject();
 		json.addProperty(NUMBERS, DamageNumbers.enabled);
-		SKILLS.forEach(s -> json.addProperty(s.id(), letters(of(s))));
+		json.addProperty(QUICK, quick);
+		for (int i = 0; i < PICKED.length; i++) {
+			json.addProperty(key(i), PICKED[i] == null ? "" : PICKED[i].id());
+		}
 		try {
 			Files.writeString(SAVED, json.toString());
 		} catch (java.io.IOException e) {

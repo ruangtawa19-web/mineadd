@@ -67,6 +67,12 @@ public final class CraftHud {
 		}
 	}
 
+	static boolean ready(LocalPlayer player, int slot) {
+		Formula formula = SLOTS[slot];
+		return formula != null && COOLDOWN[slot] <= 0 && CraftBook.holds(player, formula)
+				&& VitalsHud.affords(player, formula.shape().spell ? formula.price() : 0, formula.shape().spell ? 0 : formula.price());
+	}
+
 	static void press(LocalPlayer player, int slot) {
 		Formula formula = SLOTS[slot];
 		if (formula == null) {
@@ -96,8 +102,7 @@ public final class CraftHud {
 		for (int i = 0; i < SLOTS.length; i++) {
 			int x = left + 2 + i % columns * CARD, y = top + 2 + i / columns * ROW;
 			Formula formula = SLOTS[i];
-			boolean possible = formula != null && (chord == 0 || chord == 1 << i), usable = formula != null && COOLDOWN[i] <= 0 && CraftBook.holds(mc.player, formula)
-					&& VitalsHud.affords(mc.player, formula.shape().spell ? formula.price() : 0, formula.shape().spell ? 0 : formula.price());
+			boolean possible = formula != null && (chord == 0 || chord == 1 << i), usable = ready(mc.player, i);
 			slot(g, mc, i, x + (CARD - SLOT) / 2, y, chord == 1 << i, usable);
 			String letter = String.valueOf(Combo.LETTERS.charAt(i));
 			g.drawCenteredString(mc.font, letter + letter, x + CARD / 2, y + SLOT + 2, usable ? 0xFFF7DC84 : 0xFF6A7090);

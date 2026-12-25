@@ -13,7 +13,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -29,26 +28,30 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
-/** Mana di atas nyawa, energi di atas makanan, dan empat kotak skill di kanan bar tombol. Juga tombol langsung untuk memakainya; kombonya di Combo. */
+/** Mana di atas nyawa, energi di atas makanan, dan kotak tombol cepat di kanan bar tombol. Juga tombol langsung untuk memakainya; kombonya di Combo. */
 public final class VitalsHud {
 	static final String CATEGORY = "key.categories.mineadd";
 	/** Ketuk = menghindar, tahan = kombo, lihat Combo. */
 	public static final KeyMapping HOLD = new KeyMapping("key.mineadd.dodge", GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
 	/**
-	 * Satu tombol langsung untuk tiap skill, di samping kombonya. Kebanyakan sengaja kosong dan bisa diisi di menu Kontrol.
+	 * Satu tombol langsung untuk tiap skill, di samping kombonya. Sengaja kosong dan bisa diisi di menu Kontrol.
 	 * Tombol bawaan harus yang belum dipakai Minecraft (C dan X sudah) maupun Iris (R, K, dan O sudah).
 	 */
 	private static final Map<Skill, KeyMapping> KEYS = new EnumMap<>(Skill.class);
 
 	static {
-		for (Skill skill : Combo.SKILLS) {
-			String id = skill == Skill.CHAIN ? "star_chain" : skill.id();
-			KEYS.put(skill, new KeyMapping("key.mineadd." + id, skill == Skill.CHAIN ? GLFW.GLFW_KEY_Z : skill == Skill.NOVA ? GLFW.GLFW_KEY_G : GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
+		for (Skill skill : Skill.values()) {
+			if (skill != Skill.LANCE && skill != Skill.DODGE) {
+				// Dua ini dulu memakai Z dan G. Namanya diganti supaya pengaturan lama yang tersimpan tidak merebut tombol cepat
+				String id = skill == Skill.CHAIN || skill == Skill.NOVA ? "direct." + skill.id() : skill.id();
+				KEYS.put(skill, new KeyMapping("key.mineadd." + id, GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
+			}
 		}
 	}
 
-	/** Yang selalu tampil di samping bar tombol. Sisanya ada di daftar kombo. */
-	private static final List<Skill> SHOWN = List.of(Skill.LANCE, Skill.CHAIN, Skill.NOVA, Skill.DODGE);
+	/** Tombol cepat: isinya dipilih di ComboScreen, bawaannya dua skill menghindar. */
+	static final List<KeyMapping> QUICK = List.of(new KeyMapping("key.mineadd.quick1", GLFW.GLFW_KEY_Z, CATEGORY), new KeyMapping("key.mineadd.quick2", GLFW.GLFW_KEY_G, CATEGORY));
+
 	/** Tongkat lain yang memakai mana. */
 	private static final TagKey<Item> WANDS = TagKey.create(Registries.ITEM, Mineadd.id("wands"));
 	private static final ResourceLocation FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
@@ -63,6 +66,7 @@ public final class VitalsHud {
 
 	public static List<KeyMapping> keys() {
 		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN));
+		all.addAll(QUICK);
 		all.addAll(KEYS.values());
 		all.addAll(CraftHud.KEYS);
 		return all;
@@ -89,7 +93,7 @@ public final class VitalsHud {
 
 	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat. */
 	static boolean visible(LocalPlayer player) {
-		return player != null && !player.isSpectator() && (Skin.inDungeon() || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS)) || CraftHud.usable(player));
+		return player != null && !player.isSpectator() && (Action.inDungeon(player) || player.isHolding(ModItems.WAND_BEGINNER) || player.isHolding(stack -> stack.is(WANDS)) || CraftHud.usable(player));
 	}
 
 	public static void tick(Minecraft mc) {
@@ -109,6 +113,14 @@ public final class VitalsHud {
 				}
 			}
 		});
+		for (int i = 0; i < QUICK.size(); i++) {
+			Action action = Combo.at(Combo.CHORDS + i);
+			while (QUICK.get(i).consumeClick()) {
+				if (visible(mc.player) && action != null) {
+					action.press(mc.player);
+				}
+			}
+		}
 		CraftHud.tick(mc);
 		Combo.tick(mc);
 		while (ComboScreen.OPEN.consumeClick()) {
@@ -208,27 +220,34 @@ public final class VitalsHud {
 	private static void renderSkills(GuiGraphics g, Minecraft mc) {
 		int x = g.guiWidth() / 2 + HOTBAR + 8, y = g.guiHeight() - SLOT_SIZE;
 		// Layar sempit: pindah ke atas bar energi, menempel tepi kanan
-		if (x + SHOWN.size() * (SLOT_SIZE + 1) > g.guiWidth()) {
-			x = g.guiWidth() - SHOWN.size() * (SLOT_SIZE + 1) - 2;
+		int count = 1 + QUICK.size();
+		if (x + count * (SLOT_SIZE + 1) > g.guiWidth()) {
+			x = g.guiWidth() - count * (SLOT_SIZE + 1) - 2;
 			y -= 44;
 		}
-		for (Skill skill : SHOWN) {
-			boolean usable = usable(mc, skill);
-			slot(g, mc, skill, x, y, usable);
-			if (skill == Skill.LANCE) {
-				g.blitSprite(MOUSE, x + 8, y - 10, 7, 9);
-			} else {
-				KeyMapping mapping = skill == Skill.DODGE ? HOLD : KEYS.get(skill);
-				String key = mapping.isUnbound() ? Combo.letters(Combo.of(skill))
-						: KeyBindingHelper.getBoundKeyOf(mapping).getValue() == GLFW.GLFW_KEY_LEFT_ALT ? "Alt" : mapping.getTranslatedKeyMessage().getString();
-				label(g, mc.font, key.length() > 3 ? key.substring(0, 3) : key, x + 11, y - 9, usable);
-			}
+		slot(g, mc, Skill.LANCE, x, y, usable(mc, Skill.LANCE));
+		g.blitSprite(MOUSE, x + 8, y - 10, 7, 9);
+		for (int i = 0; i < QUICK.size(); i++) {
 			x += SLOT_SIZE + 1;
+			Action action = Combo.at(Combo.CHORDS + i);
+			if (action == null) {
+				g.blitSprite(SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
+				continue;
+			}
+			boolean usable = action.ready(mc.player);
+			action.slot(g, mc, x, y, usable);
+			label(g, mc.font, quickName(i), x + 11, y - 9, usable);
 		}
 	}
 
+	/** Nama tombol cepat, paling banyak tiga huruf. */
+	static String quickName(int i) {
+		String key = QUICK.get(i).isUnbound() ? "-" : QUICK.get(i).getTranslatedKeyMessage().getString();
+		return key.length() > 3 ? key.substring(0, 3) : key;
+	}
+
 	private static boolean usable(Minecraft mc, Skill skill) {
-		return ready(skill) && (skill == Skill.DODGE || mc.player.isHolding(ModItems.WAND_BEGINNER));
+		return ready(skill) && (skill == Skill.LANCE ? mc.player.isHolding(ModItems.WAND_BEGINNER) : Action.of(skill).fits(mc.player));
 	}
 
 	/** Satu kotak skill dengan ikon dan sisa jedanya. */

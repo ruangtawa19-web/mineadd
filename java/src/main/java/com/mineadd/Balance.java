@@ -81,6 +81,9 @@ public final class Balance {
 	public static final int DODGE_COOLDOWN = 12;
 	public static final int DODGE_SAFE = 10;
 	public static final double DODGE_SPEED = 1.1;
+	public static final int BLINK_ENERGY = 45;
+	public static final int BLINK_COOLDOWN = 60;
+	public static final double BLINK_REACH = 7;
 
 	// Tumbang di dungeon
 	public static final int FALL_SAFE = 60;

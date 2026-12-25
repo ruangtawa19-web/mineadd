@@ -18,7 +18,9 @@ public enum Skill {
 	VOID(40, 0, 300),
 	GALE(20, 10, 130),
 	QUAKE(25, 25, 240),
-	COMET(80, 40, 900);
+	COMET(80, 40, 900),
+	/** Menghindar kedua: pindah sekejap, lebih jauh tapi lebih mahal. */
+	BLINK(0, Balance.BLINK_ENERGY, Balance.BLINK_COOLDOWN);
 
 	public final int mana, energy, cooldown;
 
@@ -26,6 +28,11 @@ public enum Skill {
 		this.mana = mana;
 		this.energy = energy;
 		this.cooldown = cooldown;
+	}
+
+	/** Skill menghindar: tidak perlu tongkat selama di dungeon. */
+	public boolean evades() {
+		return this == DODGE || this == BLINK;
 	}
 
 	public String id() {

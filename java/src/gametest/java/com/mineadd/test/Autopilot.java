@@ -57,9 +57,10 @@ import net.minecraft.world.phys.Vec3;
  * -Dmineadd.autopilot=true. Kalau ada langkah yang gagal, game keluar dengan kode 1.
  */
 public class Autopilot implements ClientModInitializer {
-	private static final String[] SKILL_KEYS = {"key.keyboard.z", "key.keyboard.g", "key.keyboard.left.alt"};
-	private static final String[] COMBOS = {"WA METEOR", "WS ICE", "AS WARD", "SD MEND", "WAD STORM", "WAS VOID", "WSD GALE", "ASD QUAKE", "WASD COMET"};
-	private Vec3 comboStart;
+	private static final String[] SKILL_KEYS = {"key.keyboard.z", "key.keyboard.g"};
+	private static final Skill[] QUICK = {Skill.DODGE, Skill.BLINK};
+	private static final String[] COMBOS = {"WA METEOR", "WS ICE", "AS WARD", "SD MEND", "WAD STORM", "WAS VOID", "WSD GALE", "ASD QUAKE", "WASD COMET", "WD CHAIN", "AD NOVA"};
+	private Vec3 comboStart, beforeSkills = Vec3.ZERO;
 	private volatile String failure;
 	/** Skill yang jedanya pernah terlihat berjalan. Hanya disentuh server. */
 	private final EnumSet<Skill> seen = EnumSet.noneOf(Skill.class);
@@ -79,7 +80,7 @@ public class Autopilot implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 350)) {
+		if (++total > 20 * (System.getenv("MINEADD_KATALOG") != null ? 480 : 370)) {
 			finish(mc, "waktu habis di langkah " + step);
 			return;
 		}
@@ -105,7 +106,7 @@ public class Autopilot implements ClientModInitializer {
 		}
 	}
 
-	/** Semua kombo bawaan lewat tombol keyboard yang sebenarnya: tahan Alt, tekan hurufnya, lepas. @return true kalau sudah semua */
+	/** Semua kombo bawaan lewat tombol keyboard yang sebenarnya: kebanyakan diketuk bersamaan, tiap yang ketiga sambil menahan Alt. @return true kalau sudah semua */
 	private boolean combos(Minecraft mc, int t) {
 		int each = 84, i = t / each, now = t % each;
 		if (i == COMBOS.length) {
@@ -117,7 +118,19 @@ public class Autopilot implements ClientModInitializer {
 				if (!(mc.screen instanceof com.mineadd.client.ui.ComboScreen)) {
 					failure = "layar kombo tidak terbuka";
 				}
-				mc.setScreen(null);
+				// Pasang Rantai Bintang, kotak pertama di daftar kanan, ke WA; tempatnya bertukar dengan Meteor
+				if (mc.screen != null) {
+					mc.screen.mouseClicked((mc.screen.width - 428) / 2 + 289, Math.max(32, (mc.screen.height - 175) / 2) + 5, 0);
+					mc.screen.onClose();
+				}
+				try {
+					String saved = java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("mineadd-kombo.json"));
+					if (!saved.contains("\"WA\":\"chain\"") || !saved.contains("\"WD\":\"meteor\"")) {
+						failure = "memilih skill tidak tersimpan: " + saved;
+					}
+				} catch (java.io.IOException e) {
+					failure = "pilihan skill tidak tersimpan: " + e;
+				}
 			}
 			return now > 8;
 		}
@@ -140,13 +153,16 @@ public class Autopilot implements ClientModInitializer {
 			comboStart = mc.player.position();
 			mc.options.setCameraType(i % 4 == 1 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK); // dari kedua kamera, supaya gerakan tangannya juga terlihat
 		}
-		hold("key.keyboard.left.alt", now, 4, 16);
+		boolean alt = i % 3 == 2;
+		if (alt) {
+			hold("key.keyboard.left.alt", now, 4, 16);
+		}
 		for (int k = 0; k < letters.length(); k++) {
-			hold("key.keyboard." + Character.toLowerCase(letters.charAt(k)), now, 6 + k, 15);
+			hold("key.keyboard." + Character.toLowerCase(letters.charAt(k)), now, 6 + (alt ? k : k / 2), alt ? 15 : 10);
 		}
 		if (now == 14) {
 			shot(mc, "022-kombo-%02d-%s-0".formatted(i, skill.id()));
-			if (mc.player.position().distanceTo(comboStart) > 0.3) {
+			if (mc.player.position().distanceTo(comboStart) > (alt ? 0.3 : 1.2)) {
 				failure = "huruf kombo menggerakkan pemain " + mc.player.position().distanceTo(comboStart);
 			}
 		}
@@ -298,7 +314,7 @@ public class Autopilot implements ClientModInitializer {
 					}
 					// Dilihat tiap tick: jeda menghindar hanya 12 tick, dan di 2 fps server bisa melewatinya di antara dua gambar
 					if (t > press && t <= press + 30) {
-						Skill skill = Skill.values()[i + 1];
+						Skill skill = QUICK[i];
 						boolean last = t == press + 30;
 						server(mc, p -> {
 							if (Vitals.of(p).cooldowns().get(skill.ordinal()) > 0) {
@@ -314,6 +330,22 @@ public class Autopilot implements ClientModInitializer {
 							shot(mc, "021-skill-%d-%02d".formatted(i + 1, after));
 						}
 					}
+				}
+				// Berjalan serong dengan huruf yang sama tidak boleh dianggap kombo
+				hold("key.keyboard.w", t, 216, 228);
+				hold("key.keyboard.d", t, 216, 228);
+				if (t == 236) {
+					server(mc, p -> {
+						if (Vitals.of(p).cooldowns().get(Skill.CHAIN.ordinal()) > 0) {
+							failure = "berjalan serong mengeluarkan skill";
+						}
+					});
+				}
+				if (t == 149) {
+					server(mc, p -> beforeSkills = p.position());
+				}
+				if (t == 240) {
+					server(mc, p -> p.teleportTo(p.serverLevel(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10));
 				}
 				if (t < 250) {
 					return;
