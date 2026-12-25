@@ -1,0 +1,39 @@
+{
+	"type": "mineadd:alloy",
+	"element": "shadow",
+	"heat": 2000,
+	"time": 400,
+	"pressure": 65,
+	"pollution": 25,
+	"known": false,
+	"ingredients": [
+		{
+			"ingredient": {
+				"item": "mineadd:rune_steel_ingot"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:obsidian"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:amethyst_shard"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:umbra_essence"
+			},
+			"count": 2
+		}
+	],
+	"result": {
+		"id": "mineadd:void_steel_ingot",
+		"count": 2
+	}
+}

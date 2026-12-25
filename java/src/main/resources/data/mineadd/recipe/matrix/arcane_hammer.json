@@ -1,0 +1,28 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "stone",
+	"stability": 100,
+	"energy": 5,
+	"known": true,
+	"pattern": [
+		" RAR ",
+		" RRR ",
+		"  S  ",
+		"  S  "
+	],
+	"key": {
+		"R": {
+			"item": "mineadd:rune_steel_ingot"
+		},
+		"A": {
+			"item": "minecraft:amethyst_shard"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		}
+	},
+	"result": {
+		"id": "mineadd:arcane_hammer"
+	}
+}

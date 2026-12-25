@@ -38,6 +38,9 @@ VOID = (0, 0, 0, 0)
 # Logam langka (models/logam.py) dan bloknya, disebut di sini karena berkas tag dipakai bersama
 METALS = ("glacium", "solarite", "viridium", "abyssite", "infernite", "astralite", "mythril")
 ORES = ("glacium_ore", "solarite_ore", "deepslate_solarite_ore", "viridium_ore", "deepslate_viridium_ore", "abyssite_ore", "infernite_ore", "astralite_ore", "mythril_ore")
+# Stasiun racik dan senjata paduan (models/matriks.py), disebut di sini karena alasan yang sama
+STATIONS = ("mega_matrix", "master_matrix", "alloy_smelter")
+FORGED = {"sword": ["runeblade", "storm_saber", "prism_blade"], "spear": ["sun_spear", "void_glaive"], "greatsword": ["magma_cleaver", "starfall"]}
 
 
 class Tile:
@@ -608,7 +611,7 @@ if __name__ == "__main__":
 	block("waystone", {"parent": "minecraft:block/block", "textures": {"stone": tex("crypt_pillar_top"), "gold": tex("lantern_gold"), "glow": tex("crystal_block"), "particle": tex("crypt_pillar_top")}, "elements": [
 		part([1, 0, 1], [15, 3, 15], "stone"), part([3, 3, 3], [13, 5, 13], "gold"), *[part([x, 5, z], [x + 2, 10, z + 2], "gold") for x, z in ((2, 2), (12, 2), (2, 12), (12, 12))],
 		part([5, 7, 5], [11, 16, 11], "glow", rot=(45, "y", [8, 8, 8], False), shade=False)]})
-	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in (*NAMES, *ORES, "smelter")]})
+	write(DATA / "minecraft/tags/block/mineable/pickaxe.json", {"values": [f"mineadd:{n}" for n in (*NAMES, *ORES, "smelter", *STATIONS)]})
 	sheet = Image.new("RGB", (12 * 136, 13 * 136), (60, 60, 66))
 	for i, p in enumerate(sorted((ASSETS / "textures/block").glob("*.png"))):
 		im = Image.open(p).convert("RGBA").crop((0, 0, 16, 16))

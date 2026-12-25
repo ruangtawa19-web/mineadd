@@ -1,0 +1,51 @@
+{
+	"type": "mineadd:alloy",
+	"element": "arcane",
+	"heat": 2200,
+	"time": 800,
+	"pressure": 95,
+	"pollution": 30,
+	"known": false,
+	"ingredients": [
+		{
+			"ingredient": {
+				"item": "mineadd:abyssite_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:infernite_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:astralite_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:mythril_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:arcane_ingot"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:diamond"
+			},
+			"count": 2
+		}
+	],
+	"result": {
+		"id": "mineadd:star_metal_ingot",
+		"count": 4
+	}
+}
