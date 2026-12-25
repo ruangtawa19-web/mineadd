@@ -1,6 +1,8 @@
 package com.mineadd.magic.craft;
 
+import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.magic.Weapon;
 import com.mineadd.net.HitPayload;
@@ -13,11 +15,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -36,8 +36,6 @@ public final class CraftBook {
 	private static final TagKey<Item> WANDS = TagKey.create(Registries.ITEM, Mineadd.id("wands"));
 	private static final AttachmentType<Map<String, Formula>> SAVED = AttachmentRegistry.<Map<String, Formula>>builder()
 			.persistent(Codec.unboundedMap(Codec.STRING, Formula.CODEC)).copyOnDeath().buildAndRegister(Mineadd.id("racikan"));
-	/** Tick dunia saat tiap bentuk siap lagi. Per bentuk, bukan per slot, supaya empat racikan kembar tidak melewati jedanya. */
-	private static final Map<ServerPlayer, long[]> READY = new WeakHashMap<>();
 
 	private CraftBook() {}
 
@@ -49,7 +47,6 @@ public final class CraftBook {
 			}
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> READY.clear());
 	}
 
 	/** @return null kalau slotnya kosong atau nomornya salah */
@@ -79,22 +76,10 @@ public final class CraftBook {
 		return weapon != null && weapon != Weapon.STAFF && weapon != Weapon.BOW && weapon != Weapon.CROSSBOW;
 	}
 
-	private static long[] ready(ServerPlayer player) {
-		return READY.computeIfAbsent(player, p -> new long[Shape.values().length]);
-	}
-
-	static int cooldown(ServerPlayer player, Shape shape) {
-		return (int) Math.max(0, ready(player)[shape.ordinal()] - player.server.overworld().getGameTime());
-	}
-
-	static void refill(ServerPlayer player) {
-		READY.remove(player);
-	}
-
 	/** @return false kalau tidak jadi, tanpa biaya */
 	public static boolean use(ServerPlayer player, int slot) {
 		Formula formula = get(player, slot);
-		if (formula == null || !player.isAlive() || player.isSpectator() || cooldown(player, formula.shape()) > 0) {
+		if (formula == null || !player.isAlive() || player.isSpectator() || Vitals.of(player).busy()) {
 			return false;
 		}
 		Shape shape = formula.shape();
@@ -106,17 +91,16 @@ public final class CraftBook {
 			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
 			return false;
 		}
-		if (!Vitals.of(player).pay(player, shape.spell ? formula.price() : 0, shape.spell ? 0 : formula.price())) {
+		if (!Vitals.of(player).pay(player, shape.spell ? formula.price() : 0, shape.spell ? 0 : formula.price(), Balance.TEMPO)) {
 			return false;
 		}
-		ready(player)[shape.ordinal()] = player.server.overworld().getGameTime() + formula.cooldown();
 		if (shape.spell) {
 			Fx.sound(player.serverLevel(), player.position(), ModSounds.CAST, 0.9f, 1);
 		}
 		CraftCast.start(player, formula);
 		MovePayload.send(player, shape.move);
+		Streak.of(player).link(player, "craft" + slot);
 		HitPayload.send(player, HitPayload.SKILL);
-		sync(player);
 		return true;
 	}
 
@@ -174,12 +158,10 @@ public final class CraftBook {
 			return;
 		}
 		List<Optional<Formula>> slots = new ArrayList<>();
-		List<Integer> cooldowns = new ArrayList<>();
 		for (int i = 0; i < SLOTS; i++) {
 			Formula formula = get(player, i);
 			slots.add(Optional.ofNullable(formula));
-			cooldowns.add(formula == null ? 0 : cooldown(player, formula.shape()));
 		}
-		ServerPlayNetworking.send(player, new CraftPayloads.Slots(slots, cooldowns));
+		ServerPlayNetworking.send(player, new CraftPayloads.Slots(slots));
 	}
 }

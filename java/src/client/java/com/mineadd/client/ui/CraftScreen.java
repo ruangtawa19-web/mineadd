@@ -178,7 +178,6 @@ public final class CraftScreen extends Screen {
 		line = y + 59;
 		boolean heavy = f.cost() > 100;
 		g.drawString(font, Component.translatable(shape.spell ? "mineadd.craft.mana" : "mineadd.craft.energy", f.cost()), x, line, heavy ? BAD : TEXT);
-		g.drawString(font, Component.translatable("mineadd.craft.cooldown", CraftContent.number(f.cooldown() / 20f)), x + room / 2, line, TEXT);
 		g.drawString(font, Component.translatable("mineadd.craft.damage", CraftContent.number(f.total())), x, line + 11, TEXT);
 		g.drawString(font, Component.translatable("mineadd.craft.size", CraftContent.number(f.size())), x + room / 2, line + 11, TEXT);
 		String problem = f.problem();

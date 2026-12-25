@@ -1,6 +1,8 @@
 package com.mineadd.item.gear;
 
+import com.mineadd.Balance;
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.registry.ModParticles;
@@ -29,35 +31,34 @@ import net.minecraft.world.phys.Vec3;
 
 /** Tongkat elemen: satu sihir lewat klik kanan, dibayar dengan mana yang sama dengan Tongkat Pemula. */
 public class StaffItem extends Item {
-	/** @return false kalau tidak jadi dirapal; mana dan jeda tidak terpakai */
+	/** @return false kalau tidak jadi dirapal; mana tidak terpakai */
 	interface Spell {
 		boolean cast(ServerLevel level, ServerPlayer player);
 	}
 
-	private final int mana, cooldown;
+	private final int mana;
 	private final Spell spell;
 
-	StaffItem(int mana, int cooldown, Spell spell, Properties properties) {
+	StaffItem(int mana, Spell spell, Properties properties) {
 		super(properties);
 		this.mana = mana;
-		this.cooldown = cooldown;
 		this.spell = spell;
 	}
 
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (player instanceof ServerPlayer sp && !cast(sp)) {
-			return InteractionResultHolder.fail(stack);
+		if (player instanceof ServerPlayer sp && cast(sp)) {
+			player.swing(hand, true); // dari server: client tidak tahu sihirnya jadi keluar atau tidak
 		}
-		return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+		return InteractionResultHolder.consume(stack);
 	}
 
 	public boolean cast(ServerPlayer player) {
 		ServerLevel level = player.serverLevel();
 		Vitals vitals = Vitals.of(player);
 		boolean free = player.getAbilities().instabuild;
-		if (Showcase.isRunning(level) || player.getCooldowns().isOnCooldown(this)) {
+		if (Showcase.isRunning(level) || vitals.busy()) {
 			return false;
 		}
 		if (!free && vitals.mana() < mana) {
@@ -68,17 +69,15 @@ public class StaffItem extends Item {
 			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
 			return false;
 		}
-		if (!free) {
-			vitals.capMana(vitals.mana() - mana);
-		}
-		player.getCooldowns().addCooldown(this, cooldown);
+		vitals.pay(player, mana, 0, Balance.TEMPO);
+		Streak.of(player).link(player, getDescriptionId());
 		HitPayload.send(player, HitPayload.SKILL);
 		return true;
 	}
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		Gear.tip(this, lines, mana, cooldown / 20f);
+		Gear.tip(this, lines, mana);
 	}
 
 	private static void hurt(ServerLevel level, ServerPlayer player, LivingEntity target, float damage) {

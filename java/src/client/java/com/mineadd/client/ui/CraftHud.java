@@ -26,7 +26,6 @@ public final class CraftHud {
 	private static final int CARD = 27, ROW = 34;
 
 	private static final Formula[] SLOTS = new Formula[CraftBook.SLOTS];
-	private static final int[] COOLDOWN = new int[CraftBook.SLOTS];
 
 	private CraftHud() {}
 
@@ -34,7 +33,6 @@ public final class CraftHud {
 		ClientPlayNetworking.registerGlobalReceiver(CraftPayloads.Slots.TYPE, (payload, context) -> {
 			for (int i = 0; i < SLOTS.length && i < payload.slots().size(); i++) {
 				SLOTS[i] = payload.slots().get(i).orElse(null);
-				COOLDOWN[i] = i < payload.cooldowns().size() ? payload.cooldowns().get(i) : 0;
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(CraftPayloads.Open.TYPE, (payload, context) -> context.client().setScreen(new CraftScreen(payload.pos())));
@@ -42,7 +40,6 @@ public final class CraftHud {
 
 	public static void clear() {
 		Arrays.fill(SLOTS, null);
-		Arrays.fill(COOLDOWN, 0);
 	}
 
 	static Formula get(int slot) {
@@ -55,10 +52,7 @@ public final class CraftHud {
 	}
 
 	static void tick(Minecraft mc) {
-		for (int i = 0; i < COOLDOWN.length; i++) {
-			if (COOLDOWN[i] > 0 && --COOLDOWN[i] == 0 && VitalsHud.visible(mc.player)) {
-				mc.player.playSound(ModSounds.READY, 0.35f, 1);
-			}
+		for (int i = 0; i < KEYS.size(); i++) {
 			while (KEYS.get(i).consumeClick()) {
 				if (mc.player != null && mc.screen == null) {
 					press(mc.player, i);
@@ -69,7 +63,7 @@ public final class CraftHud {
 
 	static boolean ready(LocalPlayer player, int slot) {
 		Formula formula = SLOTS[slot];
-		return formula != null && COOLDOWN[slot] <= 0 && CraftBook.holds(player, formula)
+		return formula != null && CraftBook.holds(player, formula)
 				&& VitalsHud.affords(player, formula.shape().spell ? formula.price() : 0, formula.shape().spell ? 0 : formula.price());
 	}
 
@@ -81,8 +75,8 @@ public final class CraftHud {
 			return;
 		}
 		int mana = formula.shape().spell ? formula.price() : 0, energy = formula.shape().spell ? 0 : formula.price();
-		if (COOLDOWN[slot] > 0 || CraftBook.holds(player, formula) && !VitalsHud.affords(player, mana, energy)) {
-			VitalsHud.denied(player, COOLDOWN[slot] > 0 ? 0 : mana, COOLDOWN[slot] > 0 ? 0 : energy);
+		if (VitalsHud.busy() || CraftBook.holds(player, formula) && !VitalsHud.affords(player, mana, energy)) {
+			VitalsHud.denied(player, VitalsHud.busy() ? 0 : mana, VitalsHud.busy() ? 0 : energy);
 			return;
 		}
 		if (ClientPlayNetworking.canSend(CraftPayloads.Use.TYPE)) {
@@ -119,12 +113,7 @@ public final class CraftHud {
 			return;
 		}
 		icon(g, formula, x + 3, y + 3);
-		if (COOLDOWN[slot] > 0) {
-			int tall = Mth.clamp(Mth.ceil(16f * COOLDOWN[slot] / formula.cooldown()), 0, 16);
-			g.fill(x + 3, y + 3, x + 19, y + 19, 0x70101018);
-			g.fill(x + 3, y + 19 - tall, x + 19, y + 19, 0xB0101018);
-			g.drawCenteredString(mc.font, String.valueOf(Mth.positiveCeilDiv(COOLDOWN[slot], 20)), x + 11, y + 7, 0xFFFFFFFF);
-		} else if (!usable) {
+if (!usable) {
 			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
 		}
 	}

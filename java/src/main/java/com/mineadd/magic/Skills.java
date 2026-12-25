@@ -46,6 +46,9 @@ public final class Skills {
 		};
 		if (cast) {
 			MovePayload.send(player, skill, direction);
+			if (!skill.evades()) {
+				Streak.of(player).link(player, skill.id());
+			}
 		}
 		return cast;
 	}
