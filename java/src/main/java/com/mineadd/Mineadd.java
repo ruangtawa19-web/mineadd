@@ -5,6 +5,7 @@ import com.mineadd.dungeon.DungeonDrops;
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.gear.Gear;
+import com.mineadd.level.Levels;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.net.ModPayloads;
 import com.mineadd.registry.ModBlocks;
@@ -40,6 +41,7 @@ public final class Mineadd implements ModInitializer {
 		ModPayloads.register();
 		DungeonEvents.register();
 		HydraRun.register();
+		Levels.register();
 		DungeonDrops.register();
 		SkillCast.register();
 		StudioContent.register();

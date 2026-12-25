@@ -600,5 +600,12 @@
 	"mineadd.hydra.burned": "Kepala itu tidak akan tumbuh lagi",
 	"mineadd.hydra.regrown": "Satu kepala tumbuh kembali",
 	"mineadd.hydra.topple": "Kakinya patah! Serang kepalanya sekarang!",
-	"entity.mineadd.hydra_part": "Hydra"
+	"entity.mineadd.hydra_part": "Hydra",
+	"mineadd.level.short": "Level %s",
+	"mineadd.level.title": "Level %s",
+	"mineadd.level.up": "Naik level!",
+	"mineadd.level.weak": "Terlalu lemah, tanpa XP",
+	"mineadd.level.drained": "XP di sini habis",
+	"mineadd.level.info": "Level %s (%s/%s XP). %s",
+	"mineadd.level.stats": "Damage +%s%%, hati +%s, kecepatan +%s%%"
 }

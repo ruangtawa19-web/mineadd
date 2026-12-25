@@ -8,6 +8,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Aria** ikut bertarung. Kalau tumbang, dia kembali setelah 30 detik.
 - **Gravewarden** (minibos): sebelas jurus yang terbuka per fase (4, 8, lalu 11), semuanya bertanda di lantai dan tidak pernah sama dua kali berturut-turut. Saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.
+- **Level pemain** (1 sampai 100, terpisah dari XP enchant): naik dari membunuh monster dan pertama kali menginjak lantai dungeon seratus lantai. Tiap level menambah damage 1% dan kecepatan 0,2%, dan tiap sepuluh level satu hati. Mob dari spawner, telur, dan perintah tidak bernilai; monster yang 15 level lebih lemah juga tidak; nilainya turun di tempat yang sama sesudah 25 kill; dan hanya damage milik pemain yang dihitung. `/level` menampilkan angkanya, `/level atur <n>` untuk mencoba (perlu izin perintah). Angkanya di `level/LevelRules.java`.
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
 
@@ -61,6 +62,7 @@ Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, ata
 | `models/alat/dunia.sh` | Terbang keliling dunia biasa memakai semua contoh tab Skill dan Dunia, lalu menyusun fotonya di `/tmp`. `DUNIA=skill` (atau `bioma`, `struktur`, `ore`) untuk satu bagian saja |
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg` |
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
+| `models/alat/level.sh` | Memotret tampilan level di game asli dan mencoba spawner sungguhan, disusun di `/tmp/level.jpg` |
 | `models/alat/gua.sh` | Menuruni delapan lantai gua dan menyusun fotonya di `/tmp`. `GUA=13` hanya lantai 1 dan 3, `RAMAI=1` dengan HUD dan pendamping |
 | `models/alat/mob.sh` | Memotret semua monster gua di game asli: diam, serangan, aba-aba, dan jurusnya kena. `MOB=hydra` hanya enam monster khusus dungeon Hydra |
 | `./gradlew runAutopilot` | Memainkan prolog dan memunculkan mob paket contoh, lalu mengambil screenshot |

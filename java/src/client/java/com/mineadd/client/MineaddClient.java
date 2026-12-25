@@ -21,6 +21,7 @@ import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
+import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import com.mineadd.client.ui.WandHud;
 import com.mineadd.net.BannerPayload;
@@ -28,6 +29,7 @@ import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.DamagePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
+import com.mineadd.net.LevelPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.net.TalkPayload;
@@ -92,6 +94,7 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(TalkPayload.TYPE, (payload, context) -> DungeonHud.talk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(BannerPayload.TYPE, (payload, context) -> DungeonHud.show(payload));
 		ClientPlayNetworking.registerGlobalReceiver(VitalsPayload.TYPE, (payload, context) -> VitalsHud.update(payload));
+		ClientPlayNetworking.registerGlobalReceiver(LevelPayload.TYPE, (payload, context) -> LevelHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> {
 			ShoulderCamera.punch(payload.kind());
 			WandHud.cast(payload.kind());
@@ -109,6 +112,7 @@ public final class MineaddClient implements ClientModInitializer {
 		HudRenderCallback.EVENT.register((graphics, delta) -> {
 			WandHud.render(graphics);
 			VitalsHud.render(graphics);
+			LevelHud.render(graphics);
 			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
 			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 		});
@@ -118,6 +122,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonHud.clear();
 			WandHud.clear();
 			VitalsHud.clear();
+			LevelHud.clear();
 			CraftHud.clear();
 			DamageNumbers.clear();
 		}));
@@ -134,6 +139,7 @@ public final class MineaddClient implements ClientModInitializer {
 			WandHud.tick();
 			DamageNumbers.tick();
 			VitalsHud.tick(client);
+			LevelHud.tick();
 			ShoulderCamera.tick(client);
 		});
 	}

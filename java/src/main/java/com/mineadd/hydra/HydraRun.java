@@ -1,6 +1,7 @@
 package com.mineadd.hydra;
 
 import com.mineadd.dungeon.Prologue;
+import com.mineadd.level.Levels;
 import com.mineadd.magic.Vitals;
 import com.mineadd.Balance;
 import com.mineadd.net.BannerPayload;
@@ -178,6 +179,7 @@ public final class HydraRun extends SavedData {
 				setDirty();
 			}
 			announce(player, floor);
+			Levels.reached(player, floor);
 		}
 		// Lantai aman dan sarang tidak melahirkan monster dan tidak berbahaya
 		if (!HydraFloors.isSafe(floor) && floor != HydraFloors.LAIR && !guards.isFighting(level, player, floor)) {

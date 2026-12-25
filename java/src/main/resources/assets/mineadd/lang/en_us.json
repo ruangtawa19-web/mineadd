@@ -600,5 +600,12 @@
 	"mineadd.hydra.burned": "That head will not grow back",
 	"mineadd.hydra.regrown": "A head has grown back",
 	"mineadd.hydra.topple": "Its leg gave way! Strike the heads now!",
-	"entity.mineadd.hydra_part": "Hydra"
+	"entity.mineadd.hydra_part": "Hydra",
+	"mineadd.level.short": "Level %s",
+	"mineadd.level.title": "Level %s",
+	"mineadd.level.up": "Level up!",
+	"mineadd.level.weak": "Too weak, no XP",
+	"mineadd.level.drained": "No XP left here",
+	"mineadd.level.info": "Level %s (%s/%s XP). %s",
+	"mineadd.level.stats": "Damage +%s%%, hearts +%s, speed +%s%%"
 }
