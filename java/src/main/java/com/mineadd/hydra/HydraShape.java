@@ -80,6 +80,22 @@ abstract class HydraShape {
 	/** Jalan dari titik masuk ke lubang turun, tiap titik berjarak satu atau dua blok. */
 	abstract List<BlockPos> route();
 
+	/**
+	 * Gerbang ruang bos: berdiri melintang di mulut lorong. at = tengah ambangnya, y = tempat berpijak. alongX = lorongnya
+	 * searah sumbu x. out = arah ke luar arena di sumbu itu, 1 atau -1. main = yang dilewati jalan utama.
+	 */
+	record Gate(BlockPos at, boolean alongX, int out, boolean main) {
+		/** @param side ke samping, @param away ke luar arena */
+		BlockPos place(int side, int up, int away) {
+			return alongX ? at.offset(away * out, up, side) : at.offset(side, up, away * out);
+		}
+	}
+
+	/** Semua jalan masuk ke ruang bos, kosong kalau lantai ini tidak punya bos. */
+	List<Gate> gates() {
+		return List.of();
+	}
+
 	/** Tempat peti harta, y = tempat berpijak. Kosong di lantai aman dan sarang. */
 	List<BlockPos> chests() {
 		return List.of();

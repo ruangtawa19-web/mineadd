@@ -1,7 +1,0 @@
-{
-	"type": "mineadd:hydra_gate",
-	"biomes": "#mineadd:has_structure/hydra_gate",
-	"step": "surface_structures",
-	"spawn_overrides": {},
-	"terrain_adaptation": "beard_thin"
-}

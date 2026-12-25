@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Vitals;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
@@ -33,8 +35,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
@@ -46,7 +51,7 @@ public final class HydraRun extends SavedData {
 	/** Sejauh ini dari lubang turun, lantai berikutnya mulai dibentuk. */
 	private static final int PREPARE = 70;
 
-	private static final String GUARDS = "guards", LAIR = "lair";
+	private static final String GUARDS = "guards", LAIR = "lair", MAPS = "maps";
 
 	/** Tenang sebentar sesudah tiba di lantai baru. */
 	private static final int FIRST_BIRTH = 160;
@@ -66,6 +71,8 @@ public final class HydraRun extends SavedData {
 	final HydraBirths births = new HydraBirths();
 	final HydraHazards hazards = new HydraHazards();
 	final HydraGuards guards = new HydraGuards(this::setDirty);
+	final HydraMaps maps = new HydraMaps(this::setDirty);
+	final HydraGates gates = new HydraGates();
 	final HydraLair lair = new HydraLair(this::setDirty);
 
 	public static HydraRun get(MinecraftServer server) {
@@ -82,6 +89,8 @@ public final class HydraRun extends SavedData {
 				get(server).hazards.tick(level);
 				get(server).guards.tick(level);
 				get(server).lair.tick(level);
+				get(server).gates.tick(level);
+				get(server).maps.tick(level);
 				List.copyOf(level.players()).forEach(p -> get(server).tick(level, p));
 			}
 		});
@@ -100,9 +109,11 @@ public final class HydraRun extends SavedData {
 			get(player.server).fall(player);
 			return false;
 		});
-		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> !isInside(level) || player.isCreative());
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> mayBreak(level, player, state));
+		// Ditolak sebelum mulai menambang, jadi bloknya tidak retak lalu muncul lagi
+		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> mayBreak(level, player, level.getBlockState(pos)) ? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa mencari gerbangnya
-		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("hydra")
+		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurang")
 				.requires(s -> s.hasPermission(2))
 				.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), -1))
 				.then(Commands.literal("keluar").executes(c -> get(c.getSource().getServer()).leave(c.getSource().getPlayerOrException())))
@@ -112,6 +123,10 @@ public final class HydraRun extends SavedData {
 
 	public static boolean isInside(Level level) {
 		return level.dimension() == HydraFloors.DIMENSION;
+	}
+
+	private static boolean mayBreak(Level level, Player player, BlockState state) {
+		return !isInside(level) || player.isCreative() || state.is(DungeonEvents.MINEABLE);
 	}
 
 	/** @param floor -1 = lanjut dari lantai mulai terdalam yang sudah dicapai */
@@ -251,6 +266,7 @@ public final class HydraRun extends SavedData {
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
 		tag.put(GUARDS, guards.save());
 		tag.putLong(LAIR, lair.returns);
+		tag.put(MAPS, maps.save());
 		visits.forEach((id, v) -> {
 			CompoundTag t = new CompoundTag();
 			t.putString("level", v.level.location().toString());
@@ -267,8 +283,9 @@ public final class HydraRun extends SavedData {
 		HydraRun run = new HydraRun();
 		run.guards.load(tag.getCompound(GUARDS));
 		run.lair.returns = tag.getLong(LAIR);
+		run.maps.load(tag.getCompound(MAPS));
 		for (String id : tag.getAllKeys()) {
-			if (id.equals(GUARDS) || id.equals(LAIR)) {
+			if (id.equals(GUARDS) || id.equals(LAIR) || id.equals(MAPS)) {
 				continue;
 			}
 			CompoundTag t = tag.getCompound(id);

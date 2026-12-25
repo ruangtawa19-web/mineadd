@@ -12,6 +12,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.playS2C().register(HudPayload.TYPE, HudPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LevelPayload.TYPE, LevelPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(VitalsPayload.TYPE, VitalsPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(MapPayload.TYPE, MapPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(MovePayload.TYPE, MovePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SkillPayload.TYPE, SkillPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(StreakPayload.TYPE, StreakPayload.CODEC);

@@ -3,10 +3,10 @@ from ashfox import Model
 from gerak import hold, sway
 from monster import INK, act, bone, die, flesh, front, glow
 
-SCALE = ("fill = scale; grain = grains.clustered; pattern blotch { paint = fill.light; scale = (2px, 1px, 2px); density = 0.2; phase = 4; } "
-	"pattern blotch { paint = fill.shadow; scale = (2px, 1px, 2px); density = 0.24; phase = 9; } pattern border { paint = fill.shadow; width = 1px; edges = bottom; } pattern ao { strength = 0.6; radius = 3u; }")
+SCALE = ("fill = scale; grain = grains.clustered; pattern blotch { paint = fill.light; scale = (2px, 1px, 2px); density = 0.12; phase = 4; } "
+	"pattern blotch { paint = fill.shadow; scale = (2px, 1px, 2px); density = 0.12; phase = 9; } pattern border { paint = fill.shadow; width = 1px; edges = bottom; } pattern ao { strength = 0.6; radius = 3u; }")
 m = Model("hydra_spawn", {**INK,
-	"scale": "(#163a34, #2c6a55, #5aa884)", "belly": "(#6c5a78, #a894b4, #dccce4)", "glow": "(#b02ee0, #dc5aff, #f8c8ff)",
+	"scale": "(#17132a, #433a66, #9084c4)", "belly": "(#5a5278, #a89cc8, #e0d6f4)", "glow": "(#5a1fd0, #7c3cff, #a878ff)",
 	"gum": "(#4a1040, #862a72, #bc58a4)", "fang": "(#b8b09c, #ece6d0, #fffdf0)", "eye": "(#ffc83a, #ffe070, #fff6c0)",
 }, {"scale": SCALE, "belly": flesh("belly", density=.12), "glow": glow("glow"), "gum": bone("gum"), "fang": bone("fang"), "eye": glow("eye")})
 m.joint("root", (0, 0, 0))
@@ -79,4 +79,4 @@ FLAT = {**STANCE, "chest": (74, 0, 0), "hips.position": (0, -1, 0), "r_neck": (1
 die(m, STANCE, [(.35, "ease_in_out", {**IN, "r_neck": (-20, 0, 40), "l_neck": (-20, 0, -40)}), (.75, "ease_in", FLAT), (1, "linear", FLAT)])
 
 if __name__ == "__main__":
-	m.export(glow=lambda r, g, b: (b > 215 and r - g > 40) or (r > 240 and g > 190 and b < 205))
+	m.export(glow=lambda r, g, b: (b > 195 and r < 190 and b - g > 70) or (r > 240 and g > 190 and b < 205))
