@@ -38,6 +38,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Mendatangi semua tempat yang punya musik dan memeriksa lagunya: models/alat/musik.sh. Aktif hanya dengan -Dmineadd.autopilot=musik. */
 public class MusicTour implements ClientModInitializer {
+	/** Awalan lagu tenang dan nama musik bawaan, yang berselang-seling dengan lagu medieval di alam terbuka. */
+	private static final String PLAIN = "alami_|bawaan";
 	private static final int LIMIT = 20 * 40;
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
@@ -77,8 +79,16 @@ public class MusicTour implements ClientModInitializer {
 		until(() -> mc.player != null);
 		wait(40);
 		biome(mc, "plains");
-		expect(mc, "siang", Place.DAY, "alam_", 100);
-		if (!"dungeon".equals(System.getenv("BAGIAN"))) {
+		expect(mc, "siang", Place.DAY, "alam_|" + PLAIN, 100);
+		String part = System.getenv("BAGIAN");
+		if (!"dungeon".equals(part)) {
+			nature(mc);
+		}
+		if ("alam".equals(part)) {
+			finish(mc);
+			return;
+		}
+		if (!"dungeon".equals(part)) {
 			overworld(mc);
 		}
 		server(mc, p -> {
@@ -116,7 +126,7 @@ public class MusicTour implements ClientModInitializer {
 		});
 		wait(60);
 		biome(mc, "plains");
-		expect(mc, "kembali", Place.DAY, "alam_", 60);
+		expect(mc, "kembali", Place.DAY, "alam_|" + PLAIN, 60);
 		steps.add(() -> {
 			Backsound.enabled = false;
 			mc.setScreen(new ComboScreen());
@@ -124,20 +134,50 @@ public class MusicTour implements ClientModInitializer {
 		expect(mc, "saklar dimatikan", null, "-", 20);
 		steps.add(() -> shot(mc, "musik-layar"));
 		wait(10);
+		finish(mc);
+	}
+
+	private void finish(Minecraft mc) {
 		steps.add(() -> {
 			Mineadd.LOG.info("[musik] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
 	}
 
-	private void overworld(Minecraft mc) {
-		for (var stop : new Object[][] {{"desert", Place.DESERT, "gurun|alam_4"}, {"snowy_plains", Place.SNOW, "salju|alam_3"}, {"ocean", Place.SEA, "laut|alam_2"}, {"forest", Place.FOREST, "hutan|alam_1|alam_3"}}) {
+	private void nature(Minecraft mc) {
+		for (var stop : new Object[][] {{"desert", Place.DESERT, "gurun|alam_4|"}, {"snowy_plains", Place.SNOW, "salju|alam_3|"}, {"ocean", Place.SEA, "laut|alam_2|"}, {"forest", Place.FOREST, "hutan|alam_1|alam_3|"}}) {
 			biome(mc, (String) stop[0]);
-			expect(mc, "bioma " + stop[0], (Place) stop[1], (String) stop[2], 60);
+			expect(mc, "bioma " + stop[0], (Place) stop[1], stop[2] + PLAIN, 60);
 		}
 		command(mc, "weather rain");
-		expect(mc, "hujan", Place.RAIN, "hujan|hutan", 60);
+		expect(mc, "hujan", Place.RAIN, "hujan|hutan|" + PLAIN, 60);
 		command(mc, "weather clear");
+		// Lagu dihentikan paksa sampai empat kali berganti dan musik bawaan ikut terpilih, sambil memeriksa kedua jenis berselang-seling
+		biome(mc, "snowy_plains");
+		expect(mc, "salju lagi", Place.SNOW, "salju|alam_3|" + PLAIN, 100);
+		String[] last = {""};
+		int[] heard = {0};
+		until(() -> {
+			String name = Backsound.playing();
+			if (name.equals("-") || name.equals(last[0])) {
+				return false;
+			}
+			if (!last[0].isEmpty() && Backsound.isPlain(name) == Backsound.isPlain(last[0])) {
+				Mineadd.LOG.error("[musik] GAGAL berselang-seling: {} sesudah {}", name, last[0]);
+				Runtime.getRuntime().halt(1);
+			}
+			Mineadd.LOG.info("[musik] berselang-seling: {} (detik {})", name, total / 20);
+			last[0] = name;
+			if (++heard[0] >= 4 && name.equals("bawaan")) {
+				return true;
+			}
+			mc.getSoundManager().stop();
+			return false;
+		});
+		expect(mc, "musik bawaan", Place.SNOW, "bawaan", 20 * 20);
+	}
+
+	private void overworld(Minecraft mc) {
 		server(mc, p -> {
 			ServerLevel level = p.serverLevel();
 			level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
@@ -154,7 +194,7 @@ public class MusicTour implements ClientModInitializer {
 			p.onUpdateAbilities();
 			p.teleportTo(p.getX() + 300, 200, p.getZ() + 300);
 		});
-		expect(mc, "malam", Place.NIGHT, "malam", 120);
+		expect(mc, "malam", Place.NIGHT, "malam|" + PLAIN, 120);
 		server(mc, p -> room(p, 30));
 		expect(mc, "gua Overworld", Place.CAVE, "gua_1|gua_3|gua_4", 100);
 		server(mc, p -> {
@@ -188,7 +228,7 @@ public class MusicTour implements ClientModInitializer {
 		steps.add(new Runnable() {
 			@Override
 			public void run() {
-				boolean right = Backsound.place() == place && java.util.Arrays.stream(songs.split("\\|")).anyMatch(s -> Backsound.playing().startsWith(s));
+				boolean right = Backsound.place() == place && (place == null || Backsound.playing().equals("-") || place.songs.contains(Backsound.playing())) && java.util.Arrays.stream(songs.split("\\|")).anyMatch(s -> Backsound.playing().startsWith(s));
 				if (!right) {
 					if (++age[0] > LIMIT) {
 						Mineadd.LOG.error("[musik] GAGAL {}: {} memutar {}", what, Backsound.place(), Backsound.playing());

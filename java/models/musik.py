@@ -1,4 +1,4 @@
-"""Musik latar Mineadd: lagunya ditulis di lagu.py, lagu_permukaan.py, dan lagu_dungeon.py, dimainkan FluidSynth, lalu diberi gema ruangan dan disamakan kerasnya.
+"""Musik latar Mineadd: lagunya ditulis di lagu.py, lagu_permukaan.py, lagu_dungeon.py, dan lagu_alami.py, dimainkan FluidSynth, lalu diberi gema ruangan dan disamakan kerasnya.
 Menulis sounds/music/*.ogg dan baris "music.*" di sounds.json. Kapan tiap lagu diputar diatur client/sound/Backsound.java.
 Jalankan: python3 java/models/musik.py [nama lagu ...]
 Perlu numpy, ffmpeg, fluidsynth, dan musescore-general-soundfont (lisensi MIT, hasil rekamannya bebas disebarkan)."""
@@ -11,7 +11,7 @@ SOUNDS = OUT.parent.parent / "sounds.json"
 FONT = "/usr/share/sounds/sf3/MuseScore_General_Full.sf3"
 RATE, TICKS = 44100, 480
 
-# nama: (program General MIDI, keras 0-127, kiri 0 - kanan 127, jenis). petik = dibiarkan berdengung, tiup = tiap nada membesar lalu mengecil
+# nama: (program General MIDI, keras 0-127, kiri 0 - kanan 127, jenis). petik = dibiarkan berdengung, pedal = juga, tapi ditahan sampai akhir birama, tiup = tiap nada membesar lalu mengecil
 BAND = {
 	"kecapi": (24, 106, 50, "petik"), "harpa": (46, 112, 78, "petik"), "dulcimer": (15, 118, 84, "petik"), "siter": (6, 100, 40, "petik"), "lonceng": (14, 98, 64, "petik"),
 	"kaca": (9, 95, 90, "petik"), "pizzicato": (45, 88, 46, "petik"),
@@ -19,11 +19,14 @@ BAND = {
 	"fagot": (70, 92, 48, "tiup"), "biola": (40, 96, 44, "tiup"), "selo": (42, 98, 82, "tiup"), "gaita": (109, 84, 70, "tahan"),
 	"dawai": (48, 76, 60, "tahan"), "dawai_pelan": (49, 84, 66, "tahan"), "getar": (44, 74, 60, "tahan"), "bas": (43, 100, 70, "tahan"), "paduan": (52, 84, 64, "tahan"),
 	"gumam": (53, 98, 60, "tahan"), "orgel": (19, 86, 64, "tahan"), "terompet": (60, 84, 52, "tahan"), "trombon": (57, 80, 78, "tahan"),
+	"piano": (0, 104, 60, "pedal"), "elektrik": (4, 90, 72, "pedal"), "selesta": (8, 92, 86, "pedal"), "vibrafon": (11, 94, 48, "pedal"), "gitar": (25, 94, 46, "pedal"),
+	"marimba": (12, 98, 42, "petik"), "kabut": (89, 72, 64, "tahan"),
 	"timpani": (47, 104, 66, "petik"), "taiko": (116, 110, 62, "petik"), "genderang": (None, 122, 64, "petik"),
 }
 DRUM = {"o": 41, "t": 45, "k": 36, "x": 54, "s": 82, "r": 37, "c": 49, "T": 81}  # o/t tabor rendah/tinggi, x rebana, s kerincing, c simbal, T segitiga
 STEPS = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
-CHORDS = {"": (0, 4, 7), "m": (0, 3, 7), "5": (0, 7), "dim": (0, 3, 6), "sus4": (0, 5, 7), "sus2": (0, 2, 7), "7": (0, 4, 7, 10), "m7": (0, 3, 7, 10)}
+CHORDS = {"": (0, 4, 7), "m": (0, 3, 7), "5": (0, 7), "dim": (0, 3, 6), "sus4": (0, 5, 7), "sus2": (0, 2, 7), "7": (0, 4, 7, 10), "m7": (0, 3, 7, 10),
+	"M7": (0, 4, 7, 11), "9": (0, 2, 4, 7), "m9": (0, 2, 3, 7)}  # 9 dan m9 tanpa septim
 
 
 def pitch(name):
@@ -267,6 +270,8 @@ def midi(song):
 		notes = sorted((n for n in song.notes if n[0] == who), key=lambda n: n[1])
 		ends = {}
 		for _, start, length, p, loud in notes:
+			if kind == "pedal":
+				length = max(length, (int((start + .1) // song.bar) + 1) * song.bar - start)
 			a, b = round(start * TICKS), round((start + length * (.97 if kind == "tiup" else 1)) * TICKS)
 			ends.setdefault(p, []).append((a, b, loud))
 			if kind == "tiup":
@@ -341,7 +346,7 @@ def clashes(song):
 	bad = []
 	for who, start, length, p, _ in song.notes:
 		bar = int((start + .1) // song.bar)
-		if BAND[who][3] == "tiup" and bar in song.harmony and length >= song.bar / 3 and abs(start - bar * song.bar) < .15:
+		if BAND[who][3] in ("tiup", "pedal") and bar in song.harmony and length >= song.bar / 3 and abs(start - bar * song.bar) < .15:
 			root, parts = chord(song.harmony[bar][0])
 			if (p - song.harmony[bar][1] - root) % 12 not in parts:
 				bad.append(f"{who} birama {bar} nada {p} di atas {song.harmony[bar][0]}")
@@ -350,15 +355,15 @@ def clashes(song):
 
 if __name__ == "__main__":
 	sys.path.insert(0, str(pathlib.Path(__file__).parent))
-	import lagu, lagu_dungeon, lagu_permukaan
+	import lagu, lagu_alami, lagu_dungeon, lagu_permukaan
 
-	every = lagu.SONGS | lagu_permukaan.SONGS | lagu_dungeon.SONGS
+	every = lagu.SONGS | lagu_permukaan.SONGS | lagu_dungeon.SONGS | lagu_alami.SONGS
 	picked = [a for a in sys.argv[1:] if a in every] or list(every)
 	songs = {name: every[name]() for name in picked}
 	with concurrent.futures.ThreadPoolExecutor(4) as pool:
 		for name, (length, peak) in zip(songs, pool.map(lambda n: render(n, songs[n]), songs)):
 			size = (OUT / f"{name}.ogg").stat().st_size
-			print(f"{name:10} {length:5.1f} detik {size / 1024:5.0f} KB  puncak {peak:.2f}  {'; '.join(clashes(songs[name]))}")
+			print(f"{name:13} {length:5.1f} detik {size / 1024:5.0f} KB  puncak {peak:.2f}  {'; '.join(clashes(songs[name]))}")
 	defs = {k: v for k, v in json.loads(SOUNDS.read_text()).items() if not k.startswith("music.")}
 	defs |= {f"music.{name}": {"sounds": [{"name": f"mineadd:music/{name}", "stream": True}]} for name in every}
 	SOUNDS.write_text(json.dumps(defs, indent="\t") + "\n")
