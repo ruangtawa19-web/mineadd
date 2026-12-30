@@ -1382,6 +1382,70 @@
 			}
 		]
 	},
+	"beast_breath": {
+		"subtitle": "mineadd.sound.beast_breath",
+		"sounds": [
+			{
+				"name": "mineadd:beast_breath_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_breath_2",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_breath_1",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:beast_breath_2",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			}
+		]
+	},
+	"beast_growl": {
+		"subtitle": "mineadd.sound.beast_growl",
+		"sounds": [
+			{
+				"name": "mineadd:beast_growl_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_growl_2",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:beast_growl_1",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:beast_growl_2",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			}
+		]
+	},
+	"beast_roar": {
+		"subtitle": "mineadd.sound.beast_roar",
+		"sounds": [
+			{
+				"name": "mineadd:beast_roar",
+				"attenuation_distance": 64
+			}
+		]
+	},
+	"crush": {
+		"subtitle": "mineadd.sound.crush",
+		"sounds": [
+			{
+				"name": "mineadd:crush",
+				"attenuation_distance": 32
+			}
+		]
+	},
 	"music.menu": {
 		"sounds": [
 			{
@@ -1694,67 +1758,99 @@
 			}
 		]
 	},
-	"beast_breath": {
-		"subtitle": "mineadd.sound.beast_breath",
+	"music.alami_padang": {
 		"sounds": [
 			{
-				"name": "mineadd:beast_breath_1",
-				"attenuation_distance": 64
-			},
-			{
-				"name": "mineadd:beast_breath_2",
-				"attenuation_distance": 64
-			},
-			{
-				"name": "mineadd:beast_breath_1",
-				"attenuation_distance": 64,
-				"pitch": 0.95
-			},
-			{
-				"name": "mineadd:beast_breath_2",
-				"attenuation_distance": 64,
-				"pitch": 0.95
+				"name": "mineadd:music/alami_padang",
+				"stream": true
 			}
 		]
 	},
-	"beast_growl": {
-		"subtitle": "mineadd.sound.beast_growl",
+	"music.alami_awan": {
 		"sounds": [
 			{
-				"name": "mineadd:beast_growl_1",
-				"attenuation_distance": 64
-			},
-			{
-				"name": "mineadd:beast_growl_2",
-				"attenuation_distance": 64
-			},
-			{
-				"name": "mineadd:beast_growl_1",
-				"attenuation_distance": 64,
-				"pitch": 0.95
-			},
-			{
-				"name": "mineadd:beast_growl_2",
-				"attenuation_distance": 64,
-				"pitch": 0.95
+				"name": "mineadd:music/alami_awan",
+				"stream": true
 			}
 		]
 	},
-	"beast_roar": {
-		"subtitle": "mineadd.sound.beast_roar",
+	"music.alami_sungai": {
 		"sounds": [
 			{
-				"name": "mineadd:beast_roar",
-				"attenuation_distance": 64
+				"name": "mineadd:music/alami_sungai",
+				"stream": true
 			}
 		]
 	},
-	"crush": {
-		"subtitle": "mineadd.sound.crush",
+	"music.alami_daun": {
 		"sounds": [
 			{
-				"name": "mineadd:crush",
-				"attenuation_distance": 32
+				"name": "mineadd:music/alami_daun",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_pasir": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_pasir",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_putih": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_putih",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_ombak": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_ombak",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_rintik": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_rintik",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_bintang": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_bintang",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_embun": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_embun",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_pulang": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_pulang",
+				"stream": true
+			}
+		]
+	},
+	"music.alami_fajar": {
+		"sounds": [
+			{
+				"name": "mineadd:music/alami_fajar",
+				"stream": true
 			}
 		]
 	},
