@@ -1,6 +1,6 @@
 #!/bin/bash
 # Datangi semua tempat yang punya musik di game asli dan periksa lagunya. Suara gamenya direkam ke /tmp/musik.wav (container tidak punya pengeras suara).
-# BAGIAN=dungeon melewati desa, malam, gua, piringan hitam, dan bos pertama.
+# BAGIAN=alam hanya bioma, hujan, dan pergantian dua jenis lagu. BAGIAN=dungeon melewati itu semua, desa, malam, gua, piringan hitam, dan bos pertama.
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot-musik; mkdir -p build/autopilot-musik
 printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\nsoundCategory_master:1.0\nsoundCategory_music:1.0\n' > build/autopilot-musik/options.txt
 printf '[general]\ndrivers=wave\n[wave]\nfile=/tmp/musik.wav\n' > /tmp/alsoft.conf

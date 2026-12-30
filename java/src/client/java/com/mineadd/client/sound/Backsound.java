@@ -16,6 +16,7 @@ import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.sounds.Musics;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
@@ -25,20 +26,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 
-/** Musik latar sesuai tempat, menggantikan musik bawaan. Nether, End, dan dimensi mod lain tetap memakai musiknya sendiri. Lagunya: models/musik.py. */
+/** Musik latar sesuai tempat, menggantikan musik bawaan. Di alam terbuka lagu medieval berselang-seling dengan lagu tenang dan musik bawaan. Nether, End, dan dimensi mod lain tetap memakai musiknya sendiri. Lagunya: models/musik.py. */
 public final class Backsound {
 	/** loop = menyambung tanpa jeda. Yang lain selesai dulu, lalu hening antara rest dan dua kali rest (tick) sebelum lagu berikutnya. */
 	public enum Place {
 		TITLE(true, 0, "menu"),
 		VILLAGE(false, 100, "desa_1", "desa_2", "desa_4"),
 		VILLAGE_NIGHT(false, 100, "desa_3", "desa_2"),
-		DAY(false, 300, "alam_1", "alam_2", "alam_3", "alam_4"),
-		FOREST(false, 300, "hutan", "alam_1", "alam_3"),
-		DESERT(false, 300, "gurun", "alam_4"),
-		SNOW(false, 300, "salju", "alam_3"),
-		SEA(false, 300, "laut", "alam_2"),
-		RAIN(false, 300, "hujan", "hutan"),
-		NIGHT(false, 300, "malam", "malam_2", "malam_3"),
+		DAY(false, 300, "alam_1", "alam_2", "alam_3", "alam_4", "alami_padang", "alami_awan", "alami_sungai", "alami_pulang", "alami_fajar", Backsound.VANILLA),
+		FOREST(false, 300, "hutan", "alam_1", "alam_3", "alami_daun", "alami_sungai", "alami_awan", Backsound.VANILLA),
+		DESERT(false, 300, "gurun", "alam_4", "alami_pasir", "alami_pulang", Backsound.VANILLA),
+		SNOW(false, 300, "salju", "alam_3", "alami_putih", "alami_embun", Backsound.VANILLA),
+		SEA(false, 300, "laut", "alam_2", "alami_ombak", "alami_awan", Backsound.VANILLA),
+		RAIN(false, 300, "hujan", "hutan", "alami_rintik", "alami_daun", Backsound.VANILLA),
+		NIGHT(false, 300, "malam", "malam_2", "malam_3", "alami_bintang", "alami_embun", "alami_ombak", Backsound.VANILLA),
 		CAVE(false, 200, "gua_1", "gua_3", "gua_4"),
 		DEEP_CAVE(false, 200, "gua_2", "gua_3", "gelap"),
 		CALM(false, 200, "aman", "aman_2"),
@@ -89,6 +90,9 @@ public final class Backsound {
 	private static final int JUKEBOX_RANGE = 48;
 	/** Lagu yang menyambung diganti sesudah selama ini kalau tempatnya punya lagu lain: pertarungan panjang tidak mengulang satu lagu terus. */
 	private static final int LOOP_LIMIT = 20 * 270;
+
+	/** Bukan lagu sendiri: musik bawaan Minecraft untuk bioma tempat pemain berdiri. */
+	private static final String VANILLA = "bawaan";
 
 	private static final RandomSource RANDOM = RandomSource.create();
 
@@ -143,13 +147,19 @@ public final class Backsound {
 		if (place == null || place.songs.isEmpty() || --wait > 0 || mc.options.getSoundSourceVolume(SoundSource.MUSIC) <= 0) {
 			return;
 		}
-		song = new Song(pick(place.songs), place.loop);
+		song = new Song(pick(place.songs), place.loop, mc);
 		mc.getSoundManager().play(song);
 	}
 
-	/** Acak, tetapi separuh lagu yang paling baru diputar tidak ikut diundi. */
-	private static String pick(List<String> songs) {
-		List<String> fresh = new ArrayList<>(songs);
+	/** Lagu tenang yang tidak medieval. Hanya ada di alam terbuka. */
+	public static boolean isPlain(String song) {
+		return song.startsWith("alami_") || song.equals(VANILLA);
+	}
+
+	/** Lagu medieval dan lagu tenang berselang-seling, mulai dari yang tenang. Di dalam jenisnya acak, tetapi separuh yang paling baru diputar tidak ikut diundi. */
+	private static String pick(List<String> all) {
+		boolean plain = all.stream().anyMatch(Backsound::isPlain) && (HISTORY.isEmpty() || !isPlain(HISTORY.getFirst()));
+		List<String> songs = all.stream().filter(song -> isPlain(song) == plain).toList(), fresh = new ArrayList<>(songs);
 		HISTORY.stream().filter(songs::contains).limit(songs.size() / 2).forEach(fresh::remove);
 		String name = fresh.get(RANDOM.nextInt(fresh.size()));
 		HISTORY.remove(name);
@@ -234,8 +244,9 @@ public final class Backsound {
 		int lost;
 		private int fade, age;
 
-		Song(String name, boolean loop) {
-			super(SoundEvent.createVariableRangeEvent(Mineadd.id("music." + name)), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+		Song(String name, boolean loop, Minecraft mc) {
+			super(name.equals(VANILLA) ? mc.level.getBiome(mc.player.blockPosition()).value().getBackgroundMusic().orElse(Musics.GAME).getEvent().value()
+					: SoundEvent.createVariableRangeEvent(Mineadd.id("music." + name)), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
 			this.name = name;
 			looping = loop;
 			attenuation = Attenuation.NONE;
