@@ -30,7 +30,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -152,7 +152,7 @@ public final class HydraRun extends SavedData {
 
 	/** Masuk lewat lubang gerbang. Pulangnya ke tanah di samping gerbang, bukan kembali ke dalam lubangnya. */
 	public void enterGate(ServerPlayer player, BlockPos portal) {
-		ServerLevel from = player.serverLevel();
+		ServerLevel from = player.level();
 		enter(player, -1);
 		if (!isInside(player.level())) {
 			return;
@@ -209,7 +209,7 @@ public final class HydraRun extends SavedData {
 		}
 		if (level.getGameTime() % 10 == 0 && HydraFloors.shape(level, floor).isSea(player.getBlockX() - HydraFloors.centerX(floor), player.getBlockY(), player.getBlockZ())) {
 			if (!player.hasEffect(ModEffects.SEA_BREATH)) {
-				player.displayClientMessage(Component.translatable("mineadd.hydra.sea").withStyle(ChatFormatting.AQUA), true);
+				player.sendOverlayMessage(Component.translatable("mineadd.hydra.sea").withStyle(ChatFormatting.AQUA));
 			}
 			player.addEffect(new MobEffectInstance(ModEffects.SEA_BREATH, 60, 0, true, false, true));
 		}
@@ -237,7 +237,7 @@ public final class HydraRun extends SavedData {
 		player.setDeltaMovement(Vec3.ZERO);
 		player.resetFallDistance();
 		player.teleportTo(level, at.x, at.y, at.z, -90, 0);
-		Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 1.5f, 0.6f);
+		Fx.sound(level, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.5f, 0.6f);
 		Fx.debris(level, at.add(0, 0.3, 0), 30, 0.8);
 	}
 
@@ -249,12 +249,12 @@ public final class HydraRun extends SavedData {
 		}
 		ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.floor.title", floor + 1), name, zone.color));
 		if (HydraFloors.isCheckpoint(floor)) {
-			player.displayClientMessage(Component.translatable("mineadd.hydra.start"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.hydra.start"));
 		}
 	}
 
 	private void fall(ServerPlayer player) {
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		Fx.burst(level, player.position().add(0, 1, 0), ModParticles.WISP, 24, 0.4, 0.08);
 		player.setHealth(player.getMaxHealth());
 		player.clearFire();
@@ -299,7 +299,7 @@ public final class HydraRun extends SavedData {
 			}
 			CompoundTag t = tag.getCompound(id);
 			Visit v = new Visit();
-			v.level = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("level")));
+			v.level = ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getString("level")));
 			v.pos = new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
 			v.checkpoint = Math.clamp(t.getInt("checkpoint"), 0, HydraFloors.LAIR);
 			run.visits.put(UUID.fromString(id), v);

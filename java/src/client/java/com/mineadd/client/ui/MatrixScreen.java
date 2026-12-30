@@ -14,7 +14,7 @@ import com.mineadd.lab.MatrixMenu;
 import com.mineadd.lab.MatrixRecipe;
 import com.mineadd.lab.Support;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,7 @@ public final class MatrixScreen extends LabScreen<MatrixRecipe, MatrixMenu> {
 	}
 
 	@Override
-	protected void drawStation(GuiGraphics g, int mouseX, int mouseY) {
+	protected void drawStation(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = leftPos, y = topPos;
 		g.blitSprite(art("inset"), x + menu.slots.getFirst().x - 4, y + menu.slots.getFirst().y - 4, menu.side * 18 + 6, menu.side * 18 + 6);
 		for (int i = 0; i < SLOTS.length; i++) {

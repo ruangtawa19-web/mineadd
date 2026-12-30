@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class BaseFireBlockMixin {
 	@ModifyReturnValue(method = "inPortalDimension", at = @At("RETURN"))
 	private static boolean mineadd$sealed(boolean original, Level level) {
-		return original && (level.isClientSide || SealedRealms.isOpen(level));
+		return original && (level.isClientSide() || SealedRealms.isOpen(level));
 	}
 }

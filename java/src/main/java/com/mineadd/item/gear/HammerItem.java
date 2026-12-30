@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -35,10 +35,10 @@ public class HammerItem extends WeaponItem {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (hand != InteractionHand.MAIN_HAND || !player.onGround() && !player.isInWater() || level instanceof ServerLevel server && Showcase.isRunning(server)) {
-			return InteractionResultHolder.pass(stack);
+			return InteractionResult.PASS;
 		}
 		if (player instanceof ServerPlayer sp && !Vitals.of(sp).busy()) {
 			if (Vitals.of(sp).pay(sp, 0, GearBalance.SLAM_ENERGY, Balance.TEMPO)) {
@@ -47,15 +47,15 @@ public class HammerItem extends WeaponItem {
 				player.swing(hand, true);
 				stack.hurtAndBreak(3, player, LivingEntity.getSlotForHand(hand));
 			} else {
-				player.displayClientMessage(Component.translatable("mineadd.weapon.no_energy", (int) Vitals.of(sp).energy(), GearBalance.SLAM_ENERGY), true);
+				player.sendOverlayMessage(Component.translatable("mineadd.weapon.no_energy", (int) Vitals.of(sp).energy(), GearBalance.SLAM_ENERGY));
 			}
 		}
-		return InteractionResultHolder.consume(stack);
+		return InteractionResult.CONSUME;
 	}
 
 	/** @return banyaknya musuh yang kena */
 	public static int slam(ServerPlayer player) {
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		Vec3 at = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(1.2));
 		int count = 0;
 		for (LivingEntity foe : foes(level, at.add(0, 0.8, 0), GearBalance.SLAM_RADIUS, player)) {

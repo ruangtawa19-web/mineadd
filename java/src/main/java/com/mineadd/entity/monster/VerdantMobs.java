@@ -46,7 +46,7 @@ public final class VerdantMobs {
 				MobBolt.shoot(this, forward().scale(aim.horizontalDistance()).add(0, aim.y, 0).scale(0.7), WEB, 0.4f, Element.WIND, ModParticles.MOTE, 0.4)
 						.then((level, victim) -> {
 							if (victim != null) {
-								victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 2), this);
+								victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 70, 2), this);
 							}
 						});
 			}
@@ -81,7 +81,7 @@ public final class VerdantMobs {
 			if (tick == MARK) {
 				mark = getTarget() == null ? position().add(forward().scale(4)) : getTarget().position();
 				warn(server, mark, RADIUS, special.hit() - MARK, ROOT);
-				playSound(SoundEvents.ROOTED_DIRT_BREAK, 1.5f, 0.6f);
+				playSound(SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(), 1.5f, 0.6f);
 			} else if (tick > MARK && tick < special.hit()) {
 				Vec3 at = position().lerp(mark, (tick - MARK) / (double) (special.hit() - MARK));
 				Fx.debris(server, at, 4, 0.2);
@@ -97,7 +97,7 @@ public final class VerdantMobs {
 					if (harm(e, 1.2)) {
 						Vec3 pull = position().subtract(e.position()).multiply(0.18, 0, 0.18);
 						e.setDeltaMovement(pull.x, 0.35, pull.z);
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 					}
 				}
 			}
@@ -127,8 +127,8 @@ public final class VerdantMobs {
 				Fx.shock(server, position(), Element.RAGE, 5);
 				Fx.sound(server, position(), SoundEvents.RAVAGER_ROAR, 1, 1.7f);
 				for (CaveMob mob : level().getEntitiesOfClass(CaveMob.class, getBoundingBox().inflate(CALL_RANGE, 6, CALL_RANGE), LivingEntity::isAlive)) {
-					mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 1));
-					mob.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 160, 0));
+					mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 160, 1));
+					mob.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 160, 0));
 					Fx.burst(server, mob.getEyePosition().add(0, 0.4, 0), ModParticles.FURY, 3, 0.3, 0);
 					if (mob.getTarget() == null) {
 						mob.setTarget(getTarget());

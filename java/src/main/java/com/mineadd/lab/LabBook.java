@@ -19,7 +19,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -62,12 +62,12 @@ public final class LabBook {
 	}
 
 	/** Isi buku. log: yang terbaru di depan. */
-	public record Data(Set<ResourceLocation> known, Set<ResourceLocation> made, List<Entry> log) implements CustomPacketPayload {
+	public record Data(Set<Identifier> known, Set<Identifier> made, List<Entry> log) implements CustomPacketPayload {
 		static final Data EMPTY = new Data(Set.of(), Set.of(), List.of());
-		private static final Codec<Set<ResourceLocation>> IDS = ResourceLocation.CODEC.listOf().xmap(LinkedHashSet::new, List::copyOf);
+		private static final Codec<Set<Identifier>> IDS = Identifier.CODEC.listOf().xmap(LinkedHashSet::new, List::copyOf);
 		static final Codec<Data> CODEC = RecordCodecBuilder.create(i -> i.group(IDS.optionalFieldOf("known", Set.of()).forGetter(Data::known), IDS.optionalFieldOf("made", Set.of()).forGetter(Data::made),
 				Entry.CODEC.listOf().optionalFieldOf("log", List.of()).forGetter(Data::log)).apply(i, Data::new));
-		private static final StreamCodec<io.netty.buffer.ByteBuf, Set<ResourceLocation>> IDS_STREAM = ByteBufCodecs.collection(LinkedHashSet::new, ResourceLocation.STREAM_CODEC).map(s -> s, LinkedHashSet::new);
+		private static final StreamCodec<io.netty.buffer.ByteBuf, Set<Identifier>> IDS_STREAM = ByteBufCodecs.collection(LinkedHashSet::new, Identifier.STREAM_CODEC).map(s -> s, LinkedHashSet::new);
 		static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM = StreamCodec.composite(IDS_STREAM, Data::known, IDS_STREAM, Data::made, Entry.STREAM.apply(ByteBufCodecs.list()), Data::log, Data::new);
 		public static final Type<Data> TYPE = new Type<>(Mineadd.id("lab_book"));
 
@@ -82,7 +82,7 @@ public final class LabBook {
 	private LabBook() {}
 
 	static void register() {
-		PayloadTypeRegistry.playS2C().register(Data.TYPE, Data.STREAM);
+		PayloadTypeRegistry.clientboundPlay().register(Data.TYPE, Data.STREAM);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
 	}
 
@@ -95,14 +95,14 @@ public final class LabBook {
 	}
 
 	/** Pemain ini sudah pernah berhasil membuatnya, termasuk yang cacat. Contoh id: mineadd:matrix/runeblade, mineadd:alloy/rune_steel. */
-	public static boolean made(ServerPlayer player, ResourceLocation recipe) {
+	public static boolean made(ServerPlayer player, Identifier recipe) {
 		return of(player).made.contains(recipe);
 	}
 
 	/** @return false kalau sudah tahu */
-	public static boolean teach(ServerPlayer player, ResourceLocation recipe) {
+	public static boolean teach(ServerPlayer player, Identifier recipe) {
 		Data data = of(player);
-		Set<ResourceLocation> known = new LinkedHashSet<>(data.known);
+		Set<Identifier> known = new LinkedHashSet<>(data.known);
 		if (!known.add(recipe)) {
 			return false;
 		}
@@ -112,7 +112,7 @@ public final class LabBook {
 
 	static void write(ServerPlayer player, RecipeHolder<? extends LabRecipe<?>> recipe, Outcome outcome, Optional<Item> result, List<Item> parts, int value) {
 		Data data = of(player);
-		Set<ResourceLocation> known = new LinkedHashSet<>(data.known), made = new LinkedHashSet<>(data.made);
+		Set<Identifier> known = new LinkedHashSet<>(data.known), made = new LinkedHashSet<>(data.made);
 		if (recipe != null) {
 			known.add(recipe.id());
 			if (outcome == Outcome.SUCCESS || outcome == Outcome.UNSTABLE) {

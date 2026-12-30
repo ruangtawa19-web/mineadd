@@ -7,11 +7,11 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Model zombie untuk mob yang tidak punya model atau modelnya rusak. */
 public class StudioFallbackRenderer extends HumanoidMobRenderer<StudioMob, HumanoidModel<StudioMob>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/zombie/zombie.png");
+	private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/entity/zombie/zombie.png");
 	private final float scale;
 
 	public StudioFallbackRenderer(EntityRendererProvider.Context context, StudioMobDef def) {
@@ -25,7 +25,7 @@ public class StudioFallbackRenderer extends HumanoidMobRenderer<StudioMob, Human
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(StudioMob mob) {
+	public Identifier getTextureLocation(StudioMob mob) {
 		return TEXTURE;
 	}
 }

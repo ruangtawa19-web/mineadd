@@ -23,7 +23,7 @@ public class WaystoneBlock extends PropBlock {
 			if (player instanceof ServerPlayer visitor) {
 				HydraRun.get(visitor.server).leave(visitor);
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 		if (level.dimension() != Prologue.DIMENSION) {
 			return InteractionResult.PASS;
@@ -31,6 +31,6 @@ public class WaystoneBlock extends PropBlock {
 		if (player instanceof ServerPlayer visitor) {
 			Prologue.get(visitor.server).run().useWaystone(visitor);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 }

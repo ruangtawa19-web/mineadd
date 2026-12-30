@@ -10,7 +10,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 abstract class GuiMixin {
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
-	private void mineadd$cutsceneHud(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+	private void mineadd$cutsceneHud(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
 		if (CutsceneCamera.isActive()) {
 			CutsceneCamera.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			ci.cancel();
@@ -30,38 +30,38 @@ abstract class GuiMixin {
 
 	/** Chat naik sebaris supaya tidak menimpa bar mana. Saat kotak chat dibuka tetap di tempatnya, supaya kliknya tidak meleset. */
 	@Inject(method = "renderChat", at = @At("HEAD"))
-	private void mineadd$raiseChat(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+	private void mineadd$raiseChat(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
 		graphics.pose().pushPose();
 		graphics.pose().translate(0, mc.gui.getChat().isChatFocused() ? 0 : -Math.max(VitalsHud.chatLift(mc), LevelHud.chatLift(mc)), 0);
 	}
 
 	@Inject(method = "renderChat", at = @At("RETURN"))
-	private void mineadd$restoreChat(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+	private void mineadd$restoreChat(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
 		graphics.pose().popPose();
 	}
 
 	/** Ikon efek turun ke bawah papan tujuan dungeon. */
 	@Inject(method = "renderEffects", at = @At("HEAD"))
-	private void mineadd$lowerEffects(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+	private void mineadd$lowerEffects(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
 		graphics.pose().pushPose();
 		graphics.pose().translate(-DungeonMap.rightSide(), DungeonHud.objectiveBottom(), 0);
 	}
 
 	@Inject(method = "renderEffects", at = @At("RETURN"))
-	private void mineadd$restoreEffects(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+	private void mineadd$restoreEffects(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
 		graphics.pose().popPose();
 	}
 
 	/** Nama benda di tangan dan pesan di atas hotbar naik ke atas bar mana dan energi. */
 	@Inject(method = {"renderSelectedItemName", "renderOverlayMessage"}, at = @At("HEAD"))
-	private void mineadd$raiseText(GuiGraphics graphics, CallbackInfo ci) {
+	private void mineadd$raiseText(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		graphics.pose().pushPose();
 		graphics.pose().translate(0, -VitalsHud.textLift(Minecraft.getInstance()), 0);
 	}
 
 	@Inject(method = {"renderSelectedItemName", "renderOverlayMessage"}, at = @At("RETURN"))
-	private void mineadd$restoreText(GuiGraphics graphics, CallbackInfo ci) {
+	private void mineadd$restoreText(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		graphics.pose().popPose();
 	}
 

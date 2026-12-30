@@ -134,7 +134,7 @@ final class GravewardenMoves {
 			if (far > 0.1) {
 				aim = to.scale(1 / far);
 			}
-			double hit = open(level, Mth.clamp(far, 2, Balance.LEAP_RANGE));
+			double hit = open(level, Math.clamp(far, 2, Balance.LEAP_RANGE));
 			spot = boss.position().add(aim.scale(hit));
 			goal = boss.position().add(aim.scale(Math.max(0, hit - 2.2)));
 			ArcaneFxEntity.spawn(level, Kind.SOUL_CIRCLE, spot.add(0, 0.07, 0), (float) Balance.LEAP_RADIUS, LEAP_LAND - LEAP_LOCK);
@@ -361,7 +361,7 @@ final class GravewardenMoves {
 
 	private boolean cross(ServerLevel level, int tick) {
 		if (tick == 0) {
-			Fx.sound(level, boss.position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+			Fx.sound(level, boss.position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		}
 		for (int set = 0; set < 2; set++) {
 			int hit = CROSS_HIT[set], from = set == 0 ? LOCK : CROSS_HIT[0] + 2;

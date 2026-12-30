@@ -30,7 +30,7 @@ public final class NeshaEternalWinter {
 		Vec3 home = caster.position(), ground = stage.ground;
 		stage.at(6, () -> {
 			ArcaneFxEntity.spawn(level, Kind.ICE_CIRCLE, home.add(0, 0.05, 0), 2, 40);
-			Fx.sound(level, home, SoundEvents.POWDER_SNOW_STEP, 2, 0.5f);
+			Fx.sound(level, home, SoundEvents.POWDER_SNOW.stepSound().orElseThrow().value(), 2, 0.5f);
 			Fx.sound(level, home, SoundEvents.PLAYER_HURT_FREEZE, 2, 0.6f);
 		});
 		for (int t = 8; t < 40; t += 3) {
@@ -38,7 +38,7 @@ public final class NeshaEternalWinter {
 		}
 		stage.at(Stage.CUT, () -> {
 			ArcaneFxEntity.spawn(level, Kind.FROST_FLOOR, ground.add(0, 0.03, 0), 7, LENGTH - 46);
-			Fx.sound(level, ground, SoundEvents.GLASS_PLACE, 3, 0.5f);
+			Fx.sound(level, ground, SoundEvents.GLASS.placeSound().orElseThrow().value(), 3, 0.5f);
 			Fx.sound(level, ground, SoundEvents.PLAYER_HURT_FREEZE, 3, 0.5f);
 		});
 		for (int t = Stage.CUT; t < SHATTER; t += 6) {
@@ -61,7 +61,7 @@ public final class NeshaEternalWinter {
 			Fx.hit(level, target.getBoundingBox().getCenter(), Element.FROST, 3);
 			Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.FLAKE, 40, 1, 0.1);
 			Fx.sound(level, ground, SoundEvents.ANVIL_LAND, 1.4f, 1.4f);
-			Fx.sound(level, ground, SoundEvents.GLASS_PLACE, 3, 0.6f);
+			Fx.sound(level, ground, SoundEvents.GLASS.placeSound().orElseThrow().value(), 3, 0.6f);
 			Fx.shake(level, ground, 48, 0.4f, 8);
 		});
 		stage.at(SHATTER, () -> {
@@ -76,7 +76,7 @@ public final class NeshaEternalWinter {
 			Fx.shake(level, ground, 48, 0.8f, 24);
 			stage.hit(ground, Balance.WINTER_RADIUS, Balance.WINTER_DAMAGE);
 			for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(ground, 24, 12, 24), e -> e instanceof Enemy)) {
-				e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, LENGTH - SHATTER + Balance.WINTER_SLOW, 2, false, false));
+				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, LENGTH - SHATTER + Balance.WINTER_SLOW, 2, false, false));
 			}
 		});
 		return stage.play("eternal_winter", LENGTH, SHATTER, 0xDDF6FF, 1, 0.6);

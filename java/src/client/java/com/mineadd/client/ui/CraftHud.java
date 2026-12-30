@@ -12,7 +12,7 @@ import java.util.stream.IntStream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -70,7 +70,7 @@ public final class CraftHud {
 	static void press(LocalPlayer player, int slot) {
 		Formula formula = SLOTS[slot];
 		if (formula == null) {
-			player.displayClientMessage(Component.translatable("mineadd.craft.empty_slot"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.craft.empty_slot"));
 			player.playSound(ModSounds.DENIED, 0.7f, 1);
 			return;
 		}
@@ -84,7 +84,7 @@ public final class CraftHud {
 	}
 
 	/** Slot racikan dua kali dua di kiri daftar kombo, supaya bidikan di tengah layar tetap terlihat. Layar yang terlalu sempit memakai satu baris di atas daftarnya. */
-	static void renderBeside(GuiGraphics g, Minecraft mc, int panelLeft, int panelTop, int panelTall, int chord) {
+	static void renderBeside(GuiGraphicsExtractor g, Minecraft mc, int panelLeft, int panelTop, int panelTall, int chord) {
 		if (Arrays.stream(SLOTS).allMatch(f -> f == null)) {
 			return;
 		}
@@ -105,7 +105,7 @@ public final class CraftHud {
 		}
 	}
 
-	static void slot(GuiGraphics g, Minecraft mc, int slot, int x, int y, boolean lit, boolean usable) {
+	static void slot(GuiGraphicsExtractor g, Minecraft mc, int slot, int x, int y, boolean lit, boolean usable) {
 		g.blitSprite(Mineadd.id(lit ? "skill/slot_ready" : "skill/slot"), x, y, SLOT, SLOT);
 		Formula formula = SLOTS[slot];
 		if (formula == null) {
@@ -118,17 +118,17 @@ public final class CraftHud {
 	}
 
 	/** Ikon bentuknya, diwarnai elemennya. */
-	static void icon(GuiGraphics g, Formula formula, int x, int y) {
+	static void icon(GuiGraphicsExtractor g, Formula formula, int x, int y) {
 		tinted(g, "craft/" + formula.shape().id(), ElementFx.of(formula.element()).color, x, y);
 	}
 
-	static void tinted(GuiGraphics g, String sprite, int color, int x, int y) {
+	static void tinted(GuiGraphicsExtractor g, String sprite, int color, int x, int y) {
 		tint(g, color);
 		g.blitSprite(Mineadd.id(sprite), x, y, 16, 16);
 		g.setColor(1, 1, 1, 1);
 	}
 
-	static void tint(GuiGraphics g, int color) {
+	static void tint(GuiGraphicsExtractor g, int color) {
 		g.setColor(channel(color >> 16), channel(color >> 8), channel(color), 1);
 	}
 

@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 base {
@@ -183,7 +183,7 @@ repositories {
 			}
 		}
 		filter {
-			includeGroup "software.bernie.geckolib"
+			includeGroup "com.geckolib"
 		}
 	}
 }
@@ -195,12 +195,11 @@ configurations {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Ikut dibungkus di dalam jar (lisensi MIT), jadi pemain tidak perlu memasangnya sendiri.
-	include modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
+	include implementation("com.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
 }
 
 // Source set tes memakai ulang classpath main + client.
@@ -226,16 +225,9 @@ def gametestJar = tasks.register("gametestJar", Jar) {
 	archiveClassifier = "gametest-dev"
 	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
 }
-def remapGametestJar = tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
-	inputFile = gametestJar.flatMap { it.archiveFile }
-	classpath.from sourceSets.gametest.compileClasspath
-	addNestedDependencies = false
-	archiveClassifier = "gametest"
-	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
-}
 tasks.register("prodAutopilot", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	dependsOn "copyStudioPacksForAutopilot"
-	mods.from remapGametestJar
+	mods.from gametestJar
 	if (project.hasProperty("modLain")) {
 		mods.from fileTree(project.property("modLain")) { include "*.jar" }
 	}
@@ -257,10 +249,11 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.encoding = "UTF-8"
-	it.options.release = 21
+	it.options.release = 25
+	it.options.compilerArgs += ["-Xmaxerrs", "20000"]
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }

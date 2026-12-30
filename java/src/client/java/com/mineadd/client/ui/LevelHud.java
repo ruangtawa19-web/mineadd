@@ -2,7 +2,7 @@ package com.mineadd.client.ui;
 
 import com.mineadd.net.LevelPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -48,7 +48,7 @@ public final class LevelHud {
 		return rows < 2 ? 0 : 1 + (rows - 1) * Math.max(3, 12 - rows) + (mc.player.getArmorValue() > 0 ? 10 : 0);
 	}
 
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (now == null || mc.options.hideGui || mc.player == null || mc.player.isSpectator() || !mc.gameMode.canHurtPlayer() || mc.screen instanceof ChatScreen) {
 			return;
@@ -57,7 +57,7 @@ public final class LevelHud {
 		Fonts.outlined(g, mc.font, Fonts.name(Component.translatable("mineadd.level.short", now.level())), x, y - 4, GOLD);
 		g.fill(x - 1, y - 1, x + BAR + 1, y + 6, 0xFF0B0C12);
 		g.fill(x, y, x + BAR, y + 5, 0xFF262A39);
-		int width = Mth.ceil(BAR * Mth.clamp(shown, 0, 1));
+		int width = Mth.ceil(BAR * Math.clamp(shown, 0, 1));
 		g.fill(x, y, x + width, y + 5, 0xFFC98F2C);
 		g.fill(x, y, x + width, y + 2, 0xFFF0C558);
 		if (age < NOTE) {

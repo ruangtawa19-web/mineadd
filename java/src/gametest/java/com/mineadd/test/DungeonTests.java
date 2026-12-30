@@ -40,7 +40,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -161,7 +161,7 @@ public class DungeonTests implements FabricGameTest {
 			near.getAttribute(Attributes.ARMOR).setBaseValue(0);
 			helper.runAfterDelay(Balance.NESHA_SKILL_INTERVAL, () -> {
 				float lost = 20 - near.getHealth();
-				finish(helper, run, Math.abs(lost - 3 * Balance.NESHA_SKILL_DAMAGE) < 0.1f && near.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+				finish(helper, run, Math.abs(lost - 3 * Balance.NESHA_SKILL_DAMAGE) < 0.1f && near.hasEffect(MobEffects.SLOWNESS),
 						"tiga serpihan harus kena dan memperlambat, damage " + lost, nesha, near, far);
 			});
 		});
@@ -440,7 +440,7 @@ public class DungeonTests implements FabricGameTest {
 		float full = boss.getHealth();
 		boss.hurt(boss.damageSources().mobAttack(kael), 10);
 		float fromKael = full - boss.getHealth();
-		boss.invulnerableTime = 0;
+		boss.setInvulnerableTime(0);
 		boss.hurt(boss.damageSources().playerAttack(player), 10);
 		float fromPlayer = full - fromKael - boss.getHealth();
 		boss.discard();
@@ -470,11 +470,11 @@ public class DungeonTests implements FabricGameTest {
 		}
 		int steps = 0;
 		for (int i = 0; i < Streak.LENGTH; i++) {
-			husks[0].invulnerableTime = 0;
+			husks[0].setInvulnerableTime(0);
 			steps = steps * 10 + BeginnerWandItem.strike(level, player);
 		}
 		float combo = 200 - husks[0].getHealth(), splash = 200 - husks[1].getHealth();
-		husks[0].invulnerableTime = husks[1].invulnerableTime = 0;
+		husks[0].invulnerableTime = husks[1].setInvulnerableTime(0);
 		float mana = Vitals.of(player).mana();
 		int pierced = BeginnerWandItem.lance(level, player), again = BeginnerWandItem.lance(level, player);
 		float lance = 200 - husks[1].getHealth() - splash, paid = mana - Vitals.of(player).mana();
@@ -561,7 +561,7 @@ public class DungeonTests implements FabricGameTest {
 		for (int i = 0; i < 40; i++) {
 			run = run.thenExecuteAfter(5, () -> {
 				husk.setHealth(1000);
-				husk.invulnerableTime = 0;
+				husk.setInvulnerableTime(0);
 				husk.hurt(level.damageSources().playerAttack(player), 10);
 				last[0] = 1000 - husk.getHealth();
 			});
@@ -574,7 +574,7 @@ public class DungeonTests implements FabricGameTest {
 			seen[1] = streak.hits();
 			player.getAbilities().invulnerable = false;
 			player.getAbilities().instabuild = false;
-			player.invulnerableTime = 0;
+			player.setInvulnerableTime(0);
 			streak.hurt();
 			seen[2] = streak.hits();
 		}).thenExecuteAfter(Balance.STREAK_WINDOW + 5, () -> {
@@ -762,7 +762,7 @@ public class DungeonTests implements FabricGameTest {
 		BlockPos top = new BlockPos(helper.absolutePos(BlockPos.ZERO).getX(), 1000, helper.absolutePos(BlockPos.ZERO).getZ());
 		boolean placed = overworld.setBlockAndUpdate(top, Blocks.STONE.defaultBlockState()) && overworld.getBlockState(top).is(Blocks.STONE);
 		overworld.removeBlock(top, false);
-		helper.assertTrue(placed && overworld.getMinBuildHeight() == -64, "batas " + overworld.getMinBuildHeight() + " sampai " + overworld.getMaxBuildHeight());
+		helper.assertTrue(placed && overworld.getMinY() == -64, "batas " + overworld.getMinY() + " sampai " + overworld.getMaxBuildHeight());
 		helper.succeed();
 	}
 }

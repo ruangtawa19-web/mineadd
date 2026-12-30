@@ -112,13 +112,13 @@ public final class Mastery {
 		if (now == Rank.of(uses)) {
 			return;
 		}
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.READY, 1, 0.7f + now.ordinal() * 0.1f);
+		Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 0.7f + now.ordinal() * 0.1f);
 		Component text = Component.translatable("mineadd.art.up", art.name(), now.name()).withColor(now.color);
 		// Judul besar menutupi layar, jadi hanya untuk rank S ke atas
 		if (now.compareTo(Rank.S) >= 0 && ServerPlayNetworking.canSend(player, BannerPayload.TYPE)) {
 			ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.art.rank", now.name()), art.name(), now.color));
 		} else {
-			player.displayClientMessage(text, true);
+			player.sendOverlayMessage(text);
 		}
 	}
 

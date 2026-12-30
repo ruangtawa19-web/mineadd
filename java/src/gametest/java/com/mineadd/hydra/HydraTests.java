@@ -122,7 +122,7 @@ public class HydraTests implements FabricGameTest {
 			helper.assertTrue(still.getActiveEffects().isEmpty() && level.getBlockState(center.below()).is(ModBlocks.TERRA_ROCK), strike + " menyambar sebelum tandanya habis");
 			hazards.tick(level);
 			boolean felt = switch (strike) {
-				case SNARE -> still.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				case SNARE -> still.hasEffect(MobEffects.SLOWNESS);
 				case COLLAPSE -> level.getBlockState(center.below(3)).isAir() && !level.getBlockState(center.below(4)).isAir();
 				case GEYSER -> still.getDeltaMovement().y > 0.8;
 				case LIGHTNING -> true;
@@ -202,7 +202,7 @@ public class HydraTests implements FabricGameTest {
 		Vec3 at = Vec3.atBottomCenterOf(center).add(0, sea ? 5 : 0, 0);
 		double height = at.y + (sea ? 1.6 : 0);
 		boss.moveTo(at.x, at.y, at.z, 0, 0);
-		double far = Mth.clamp(9, skill.move().min() + 1, skill.move().max() - 1) + boss.getBbWidth() / 2;
+		double far = Math.clamp(9, skill.move().min() + 1, skill.move().max() - 1) + boss.getBbWidth() / 2;
 		Mob pig = EntityType.PIG.create(level);
 		pig.setNoAi(true);
 		pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);

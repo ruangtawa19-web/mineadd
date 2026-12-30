@@ -10,7 +10,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -40,7 +40,7 @@ public final class Upgrade {
 	private Upgrade() {}
 
 	private static Item metal(String id) {
-		return BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(Mineadd.ID, id)).orElseThrow();
+		return BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath(Mineadd.ID, id)).orElseThrow();
 	}
 
 	private static List<ItemStack> cost(Object... pairs) {

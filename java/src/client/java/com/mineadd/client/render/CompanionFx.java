@@ -28,7 +28,7 @@ final class CompanionFx {
 
 	/** Pilar cahaya turun dari langit; size = setengah lebarnya. */
 	static void pillar(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float drop = Mth.clamp(age / 3, 0, 1), fade = Mth.clamp((fx.life() - age) / 9, 0, 1);
+		float drop = Math.clamp(age / 3, 0, 1), fade = Math.clamp((fx.life() - age) / 9, 0, 1);
 		float r = fx.size() * (0.35f + 0.65f * fade) * (1 + 0.04f * Mth.sin(age * 0.9f));
 		float y = SKY * (1 - drop);
 		pose.mulPose(Axis.YP.rotationDegrees(age * 3));
@@ -46,9 +46,9 @@ final class CompanionFx {
 
 	/** Teratai tiga lapis yang kelopaknya membuka pelan; size = panjang kelopak luar. */
 	static void lotus(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float open = Mth.clamp(age / 44, 0, 1), fade = Mth.clamp((fx.life() - age) / 10, 0, 1);
+		float open = Math.clamp(age / 44, 0, 1), fade = Math.clamp((fx.life() - age) / 10, 0, 1);
 		open = open * open * (3 - 2 * open);
-		float grow = Mth.clamp(age / 10, 0, 1) * (0.4f + 0.6f * fade);
+		float grow = Math.clamp(age / 10, 0, 1) * (0.4f + 0.6f * fade);
 		pose.mulPose(Axis.YP.rotationDegrees(age * 0.6f));
 		for (int layer = 0; layer < 3; layer++) {
 			float length = fx.size() * (1 - layer * 0.22f) * grow, angle = Mth.lerp(open, 6, 76 - layer * 21);
@@ -72,7 +72,7 @@ final class CompanionFx {
 
 	/** Gumpalan awan mendung yang berputar pelan dan berkedip dari dalam; size = jari-jarinya. */
 	static void cloud(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float grow = Mth.clamp(age / 14, 0, 1), fade = Mth.clamp((fx.life() - age) / 10, 0, 1);
+		float grow = Math.clamp(age / 14, 0, 1), fade = Math.clamp((fx.life() - age) / 10, 0, 1);
 		grow = grow * (2 - grow);
 		pose.mulPose(Axis.YP.rotationDegrees(age * 0.8f));
 		for (int i = 0; i < 26; i++) {
@@ -99,7 +99,7 @@ final class CompanionFx {
 			float angle = hash(seed) * Mth.TWO_PI, dist = fx.size() * Mth.sqrt(hash(seed + 1));
 			float x = Mth.cos(angle) * dist, z = Mth.sin(angle) * dist;
 			float y = ArcaneFxEntity.STORM_HEIGHT * Math.max(0, 1 - t / ARROW_FALL);
-			float alpha = Mth.clamp((ARROW_CYCLE - t) / 4, 0, 1);
+			float alpha = Math.clamp((ARROW_CYCLE - t) / 4, 0, 1);
 			float lean = 0.22f, tall = t < ARROW_FALL ? 1.5f : 0.9f;
 			prism(pose, out, x + y * lean, y, z, x + (y + tall) * lean, y + tall, z, 0.045f, alpha);
 			if (t >= ARROW_FALL && t < ARROW_FALL + 3) {
@@ -112,7 +112,7 @@ final class CompanionFx {
 	/** Petir patah-patah dari awan ke tanah, bentuknya berganti tiap 3 tick; size = tebalnya. */
 	static void lightning(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
 		int seed = fx.getId() * 53 + (int) (age / 3) * 17, parts = 7;
-		float alpha = Mth.clamp((fx.life() - age) / 5, 0, 1), r = 0.09f * fx.size();
+		float alpha = Math.clamp((fx.life() - age) / 5, 0, 1), r = 0.09f * fx.size();
 		float x = (hash(seed) - 0.5f) * 3, z = (hash(seed + 9) - 0.5f) * 3, top = ArcaneFxEntity.STORM_HEIGHT + 0.2f;
 		for (int i = 1; i <= parts; i++) {
 			float left = 1 - (float) i / parts, y = ArcaneFxEntity.STORM_HEIGHT * left;
@@ -131,7 +131,7 @@ final class CompanionFx {
 	/** Panah petir melesat ke depan (sumbu z) dan meninggalkan jejak yang menipis; size = jaraknya. */
 	static void boltArrow(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
 		aim(fx, pose);
-		float head = fx.size() * Mth.clamp((age + 1) / 3, 0, 1), alpha = Mth.clamp((fx.life() - age) / (fx.life() - 2f), 0, 1);
+		float head = fx.size() * Math.clamp((age + 1) / 3, 0, 1), alpha = Math.clamp((fx.life() - age) / (fx.life() - 2f), 0, 1);
 		float r = 0.05f * alpha;
 		cuboid(pose, out, -r, -r, 0, r, r, head, alpha);
 		cuboid(pose, out, -r * 2, -r * 2, 0, r * 2, r * 2, head, alpha * 0.22f);
@@ -146,7 +146,7 @@ final class CompanionFx {
 	/** Serpihan es runcing yang terbang ke sasaran sambil berputar; size = jaraknya. */
 	static void shard(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
 		aim(fx, pose);
-		float t = Mth.clamp((age + 1) / 4, 0, 1), alpha = Mth.clamp((fx.life() - age) / 3, 0, 1);
+		float t = Math.clamp((age + 1) / 4, 0, 1), alpha = Math.clamp((fx.life() - age) / 3, 0, 1);
 		cuboid(pose, out, -0.03f, -0.03f, fx.size() * t * 0.4f, 0.03f, 0.03f, fx.size() * t, alpha * 0.5f);
 		pose.translate(0, 0, fx.size() * t);
 		pose.mulPose(Axis.ZP.rotationDegrees(age * 40));
@@ -158,12 +158,12 @@ final class CompanionFx {
 	/** Lantai membeku per kotak dari tengah ke luar dengan tepi yang tidak rata; size = jari-jarinya. */
 	static void frost(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
 		int r = Mth.ceil(fx.size());
-		float fade = Mth.clamp((fx.life() - age) / 12, 0, 1);
+		float fade = Math.clamp((fx.life() - age) / 12, 0, 1);
 		PoseStack.Pose p = pose.last();
 		for (int x = -r; x < r; x++) {
 			for (int z = -r; z < r; z++) {
 				float dist = Mth.sqrt((x + 0.5f) * (x + 0.5f) + (z + 0.5f) * (z + 0.5f)) + hash(x * 71 + z * 13) * 1.6f;
-				float grow = Mth.clamp(age * 0.55f - dist, 0, 1), alpha = grow * fade * (0.6f + 0.3f * hash(x * 7 + z * 131));
+				float grow = Math.clamp(age * 0.55f - dist, 0, 1), alpha = grow * fade * (0.6f + 0.3f * hash(x * 7 + z * 131));
 				if (dist > fx.size() || alpha <= 0) {
 					continue;
 				}
@@ -178,7 +178,7 @@ final class CompanionFx {
 
 	/** Kristal es: satu tiang utama dan dua anak yang condong keluar, masing-masing meruncing. */
 	static void iceSpike(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float s = fx.size(), up = Mth.clamp(age / 4, 0, 1), alpha = Mth.clamp((fx.life() + 1 - age) / 2, 0, 1);
+		float s = fx.size(), up = Math.clamp(age / 4, 0, 1), alpha = Math.clamp((fx.life() + 1 - age) / 2, 0, 1);
 		up = up * (2 - up);
 		for (int i = 0; i < 3; i++) {
 			int seed = fx.getId() * 13 + i;
@@ -192,7 +192,7 @@ final class CompanionFx {
 
 	/** Bongkahan es yang membungkus sasaran, retak dan bergetar menjelang pecah; size = tinggi sasaran. */
 	static void iceBlock(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float h = fx.size(), grow = Mth.clamp(age / 5, 0, 1), end = Mth.clamp((age - fx.life() + 8) / 8, 0, 1);
+		float h = fx.size(), grow = Math.clamp(age / 5, 0, 1), end = Math.clamp((age - fx.life() + 8) / 8, 0, 1);
 		grow = grow * (2 - grow);
 		pose.translate(0.05f * end * Mth.sin(age * 5), 0, 0.05f * end * Mth.cos(age * 6));
 		box(pose, out, 0.4f * h, 0, h * 1.12f * grow, 0.62f);
@@ -210,7 +210,7 @@ final class CompanionFx {
 
 	/** Pecahan es beterbangan lalu jatuh; size = tinggi sasaran yang tadinya terbungkus. */
 	static void iceBurst(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float fade = Mth.clamp((fx.life() - age) / 8, 0, 1);
+		float fade = Math.clamp((fx.life() - age) / 8, 0, 1);
 		for (int i = 0; i < 46; i++) {
 			int seed = fx.getId() * 91 + i * 5;
 			float angle = hash(seed) * Mth.TWO_PI, speed = 0.12f + 0.3f * hash(seed + 1), r = 0.1f + 0.2f * hash(seed + 2);

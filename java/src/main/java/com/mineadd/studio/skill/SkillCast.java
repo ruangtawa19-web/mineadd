@@ -20,7 +20,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -475,7 +475,7 @@ public final class SkillCast {
 		// Gesekan udara menghabiskan kira-kira 9% kecepatan per tick.
 		double speed = Math.min(3.5, skill.range() * 0.16);
 		caster.setDeltaMovement(flat.scale(speed).add(0, 0.25, 0));
-		caster.hurtMarked = true;
+		caster.syncVelocity = true;
 		caster.fallDistance = 0;
 	}
 
@@ -515,7 +515,7 @@ public final class SkillCast {
 				return;
 			}
 			mob.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
-			mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), MobSpawnType.MOB_SUMMONED, null);
+			mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), EntitySpawnReason.MOB_SUMMONED, null);
 			mob.setTarget(target);
 			level.addFreshEntity(mob);
 			circle(at, 1, 20);
@@ -548,7 +548,7 @@ public final class SkillCast {
 	private void hit(LivingEntity e, Vec3 from, float power) {
 		if (skill.damage() > 0) {
 			// Tanpa ini, serangan yang datang beruntun ditelan jeda kebal bawaan Minecraft.
-			e.invulnerableTime = 0;
+			e.setInvulnerableTime(0);
 			if (!e.hurt(level.damageSources().indirectMagic(caster, caster), skill.damage() * power)) {
 				return;
 			}
@@ -566,7 +566,7 @@ public final class SkillCast {
 				double resist = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 				Vec3 push = away.normalize().scale(skill.knockback() * resist);
 				e.push(push.x, Math.min(0.4, Math.abs(skill.knockback()) * 0.3) * resist, push.z);
-				e.hurtMarked = true;
+				e.syncVelocity = true;
 			}
 		}
 		Vec3 c = e.getBoundingBox().getCenter();

@@ -28,7 +28,7 @@ public final class CraftCast extends Blow {
 
 	private CraftCast(ServerPlayer player, Formula formula, Power power) {
 		super(player, formula.shape().spell, formula.element(), formula.extras(), formula.damage(), formula.size(), formula.count(Boost.LASTING), power, switch (formula.shape()) {
-			case RAIN, VORTEX, METEOR, TRAP -> Spells.aim(player.serverLevel(), player);
+			case RAIN, VORTEX, METEOR, TRAP -> Spells.aim(player.level(), player);
 			default -> player.position();
 		});
 		this.formula = formula;
@@ -198,7 +198,7 @@ public final class CraftCast extends Blow {
 					double weight = e instanceof GravewardenEntity ? 0 : 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 					if (to.lengthSqr() > 0.5 && weight > 0) {
 						e.setDeltaMovement(e.getDeltaMovement().multiply(0.6, 1, 0.6).add(to.normalize().scale(0.24 * weight)));
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 					}
 				}
 			});
@@ -298,7 +298,7 @@ public final class CraftCast extends Blow {
 		Vec3 from = origin.add(0, 0.9, 0), end = wall(from, front, DASH_REACH);
 		if (moves && !player.isPassenger()) {
 			player.setDeltaMovement(front.scale(1.7 * Math.min(1, from.distanceTo(end) / DASH_REACH)).add(0, 0.12, 0));
-			player.hurtMarked = true;
+			player.syncVelocity = true;
 		}
 		fx().beam(level, from, end, 0.18f, 10);
 		Fx.sound(level, origin, ModSounds.DODGE, 1, 0.8f);
@@ -322,7 +322,7 @@ public final class CraftCast extends Blow {
 	private void slam(boolean moves) {
 		if (moves && player.onGround() && !player.isPassenger()) {
 			player.setDeltaMovement(front.scale(0.35).add(0, 0.52, 0));
-			player.hurtMarked = true;
+			player.syncVelocity = true;
 		}
 		later(SLAM_LAND, () -> {
 			Vec3 at = moves ? floor(player.position()) : origin;

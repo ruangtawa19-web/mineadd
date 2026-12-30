@@ -16,7 +16,7 @@ import com.mineadd.lab.AlloyRecipe;
 import com.mineadd.lab.Lab;
 import com.mineadd.lab.LabMenu;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +32,7 @@ public final class AlloyScreen extends LabScreen<AlloyRecipe, AlloyMenu> {
 	}
 
 	@Override
-	protected void drawStation(GuiGraphics g, int mouseX, int mouseY) {
+	protected void drawStation(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = leftPos, y = topPos, temp = menu.get(D_TEMP);
 		RecipeHolder<AlloyRecipe> recipe = numbered(menu.get(D_RECIPE));
 		g.blitSprite(art("inset"), x + 7, y + 58, 52, 52);

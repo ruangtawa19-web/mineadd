@@ -12,37 +12,37 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** Semua efek ultimate yang berbentuk balok. Teksturnya dari java/models/efek.py. */
 public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
-	private static final Map<Element, ResourceLocation> SIGILS = new EnumMap<>(Element.class);
-	private static final ResourceLocation STAR = Mineadd.id("textures/entity/star.png");
-	private static final ResourceLocation ROCK = Mineadd.id("textures/entity/fx_rock.png");
-	private static final ResourceLocation DOME = Mineadd.id("textures/entity/fx_dome.png");
-	private static final ResourceLocation SLASH = Mineadd.id("textures/entity/fx_slash.png");
-	private static final ResourceLocation SUN = Mineadd.id("textures/entity/fx_sun.png");
-	private static final ResourceLocation LIGHT = Mineadd.id("textures/entity/fx_light.png");
-	private static final ResourceLocation PETAL = Mineadd.id("textures/entity/fx_petal.png");
-	private static final ResourceLocation CLOUD = Mineadd.id("textures/entity/fx_cloud.png");
-	private static final ResourceLocation BOLT = Mineadd.id("textures/entity/fx_bolt.png");
-	private static final ResourceLocation ICE = Mineadd.id("textures/entity/fx_ice.png");
-	private static final ResourceLocation ICE_BLOCK = Mineadd.id("textures/entity/fx_ice_block.png");
-	private static final ResourceLocation FROST = Mineadd.id("textures/entity/fx_frost.png");
-	private static final ResourceLocation CRACK = Mineadd.id("textures/entity/fx_crack.png");
-	private static final ResourceLocation SHADOW = Mineadd.id("textures/entity/fx_shadow.png");
-	private static final ResourceLocation SHADOW_SLASH = Mineadd.id("textures/entity/fx_slash_shadow.png");
-	private static final ResourceLocation DUSK = Mineadd.id("textures/entity/fx_dusk.png");
-	private static final ResourceLocation SPIRIT = Mineadd.id("textures/entity/fx_spirit.png");
-	private static final ResourceLocation GATE = Mineadd.id("textures/entity/fx_gate.png");
-	private static final ResourceLocation PORTAL = Mineadd.id("textures/entity/fx_portal.png");
+	private static final Map<Element, Identifier> SIGILS = new EnumMap<>(Element.class);
+	private static final Identifier STAR = Mineadd.id("textures/entity/star.png");
+	private static final Identifier ROCK = Mineadd.id("textures/entity/fx_rock.png");
+	private static final Identifier DOME = Mineadd.id("textures/entity/fx_dome.png");
+	private static final Identifier SLASH = Mineadd.id("textures/entity/fx_slash.png");
+	private static final Identifier SUN = Mineadd.id("textures/entity/fx_sun.png");
+	private static final Identifier LIGHT = Mineadd.id("textures/entity/fx_light.png");
+	private static final Identifier PETAL = Mineadd.id("textures/entity/fx_petal.png");
+	private static final Identifier CLOUD = Mineadd.id("textures/entity/fx_cloud.png");
+	private static final Identifier BOLT = Mineadd.id("textures/entity/fx_bolt.png");
+	private static final Identifier ICE = Mineadd.id("textures/entity/fx_ice.png");
+	private static final Identifier ICE_BLOCK = Mineadd.id("textures/entity/fx_ice_block.png");
+	private static final Identifier FROST = Mineadd.id("textures/entity/fx_frost.png");
+	private static final Identifier CRACK = Mineadd.id("textures/entity/fx_crack.png");
+	private static final Identifier SHADOW = Mineadd.id("textures/entity/fx_shadow.png");
+	private static final Identifier SHADOW_SLASH = Mineadd.id("textures/entity/fx_slash_shadow.png");
+	private static final Identifier DUSK = Mineadd.id("textures/entity/fx_dusk.png");
+	private static final Identifier SPIRIT = Mineadd.id("textures/entity/fx_spirit.png");
+	private static final Identifier GATE = Mineadd.id("textures/entity/fx_gate.png");
+	private static final Identifier PORTAL = Mineadd.id("textures/entity/fx_portal.png");
 	private static final float FALL_HEIGHT = 12;
 	/** Ukuran tiga cincin di gambar sigil, sama dengan models/lingkaran.py. */
 	private static final int OUTER = 128, MIDDLE = 88, CORE = 40;
@@ -58,7 +58,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(ArcaneFxEntity entity) {
+	public Identifier getTextureLocation(ArcaneFxEntity entity) {
 		return switch (entity.kind()) {
 			case CIRCLE, FIRE_CIRCLE, SOUL_CIRCLE, HOLY_CIRCLE, STORM_CIRCLE, ICE_CIRCLE, SPIRIT_CIRCLE, SIGIL_HAND, SIGIL_FLOOR, SIGIL_SKY -> SIGILS.get(entity.element());
 			case STAR, BLAST -> STAR;
@@ -122,7 +122,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	 */
 	private static void sigil(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out, float strength) {
 		boolean hand = fx.kind() == ArcaneFxEntity.Kind.SIGIL_HAND, floor = !hand && fx.kind() != ArcaneFxEntity.Kind.SIGIL_SKY;
-		float left = fx.life() - age, fade = Math.min(6, fx.life() * 0.35f), gone = Mth.clamp(1 - left / fade, 0, 1);
+		float left = fx.life() - age, fade = Math.min(6, fx.life() * 0.35f), gone = Math.clamp(1 - left / fade, 0, 1);
 		float alpha = (1 - gone) * strength, bloom = 1 + 0.18f * gone * gone, r = fx.size();
 		// Jarak antarlapis: di tangan jauh supaya seperti laras, di lantai rapat dan terangkat saat memudar
 		float gap = hand ? r * 0.3f : 0.035f + r * 0.05f * gone;
@@ -133,11 +133,11 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 			return;
 		}
 		// Gema cincin luar yang naik sekali, dan batang cahaya di sepanjang tepinya
-		float echo = Mth.clamp((age - 5) / 9, 0, 1);
+		float echo = Math.clamp((age - 5) / 9, 0, 1);
 		if (echo > 0 && echo < 1) {
 			ring(pose, out, r * (1 - 0.12f * echo), Math.min(1.4f, r * 0.6f) * echo, age * 2.2f, 0, 0, OUTER, alpha * (1 - echo) * 0.55f);
 		}
-		int bars = Mth.clamp(Math.round(r * 7), 10, 28);
+		int bars = Math.clamp(Math.round(r * 7), 10, 28);
 		float tall = Math.min(2.2f, 0.5f + r * 0.35f), rise = pop(age, 3, 6);
 		for (int i = 0; i < bars; i++) {
 			pose.pushPose();
@@ -174,7 +174,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	/** 0 ke 1 mulai tick start selama long tick, sedikit kebablasan di ujungnya supaya terasa menyentak. */
 	private static float pop(float age, float start, float length) {
-		float t = Mth.clamp((age - start) / length, 0, 1) - 1;
+		float t = Math.clamp((age - start) / length, 0, 1) - 1;
 		return 1 + 2.7f * t * t * t + 1.7f * t * t;
 	}
 
@@ -196,9 +196,9 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	private static void star(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
 		float s = fx.size();
-		float fall = Mth.clamp(age / ArcaneFxEntity.STAR_FALL_TICKS, 0, 1);
+		float fall = Math.clamp(age / ArcaneFxEntity.STAR_FALL_TICKS, 0, 1);
 		float after = Math.max(0, age - ArcaneFxEntity.STAR_FALL_TICKS);
-		float alpha = Mth.clamp(1 - after / 6, 0, 1);
+		float alpha = Math.clamp(1 - after / 6, 0, 1);
 		float y = FALL_HEIGHT * (1 - fall * fall);
 		if (after == 0) {
 			box(pose, out, s / 2, y, y + s, 1);
@@ -210,7 +210,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	/** Ledakan kotak: dua kubus yang membesar cepat lalu memudar. */
 	private static void blast(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float t = Mth.clamp(age / fx.life(), 0, 1);
+		float t = Math.clamp(age / fx.life(), 0, 1);
 		float r = fx.size() * (1 - (1 - t) * (1 - t));
 		float alpha = (1 - t) * 0.7f;
 		pose.mulPose(Axis.YP.rotationDegrees(45 * t));
@@ -222,7 +222,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 	/** Tebing batu bertingkat yang menyembul dari lantai, lalu tenggelam lagi. */
 	private static void spike(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
 		float s = fx.size();
-		float up = Mth.clamp(age / 4, 0, 1), down = Mth.clamp((age - fx.life() + 4) / 4, 0, 1);
+		float up = Math.clamp(age / 4, 0, 1), down = Math.clamp((age - fx.life() + 4) / 4, 0, 1);
 		pose.mulPose(Axis.YP.rotationDegrees(fx.getId() * 47));
 		pose.mulPose(Axis.ZP.rotationDegrees(fx.getId() % 2 == 0 ? 7 : -7));
 		pose.translate(0, -3.2f * s * (1 - up * (2 - up) + down), 0);
@@ -234,7 +234,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	/** Kubah bertingkat; berdenyut makin cepat menjelang pecah. */
 	private static void dome(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float grow = Mth.clamp(age / 12, 0, 1), t = age / fx.life();
+		float grow = Math.clamp(age / 12, 0, 1), t = age / fx.life();
 		float r = fx.size() * grow * (2 - grow) * (1 + 0.02f * Mth.sin(age * (0.3f + t)));
 		float alpha = 0.45f + 0.2f * Mth.sin(age * (0.3f + t)) * t;
 		box(pose, out, r, 0.02f, r * 0.45f, alpha);
@@ -244,9 +244,9 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	/** Bekas tebasan miring: menyala saat muncul, meredup, lalu menyala lagi saat terbuka. */
 	private static void slash(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float open = Mth.clamp((age - fx.life() + 6) / 3, 0, 1);
-		float grow = Mth.clamp(age / 2, 0, 1), alpha = Math.max(Mth.clamp(1.2f - age / 8, 0.45f, 1), open);
-		float half = fx.size() * grow, wide = (0.16f + 0.3f * open) * Mth.clamp(fx.life() + 1 - age, 0, 1) * Math.max(1, fx.size() / 4);
+		float open = Math.clamp((age - fx.life() + 6) / 3, 0, 1);
+		float grow = Math.clamp(age / 2, 0, 1), alpha = Math.max(Math.clamp(1.2f - age / 8, 0.45f, 1), open);
+		float half = fx.size() * grow, wide = (0.16f + 0.3f * open) * Math.clamp(fx.life() + 1 - age, 0, 1) * Math.max(1, fx.size() / 4);
 		pose.mulPose(Axis.YP.rotationDegrees(fx.getId() * 67));
 		pose.mulPose(Axis.ZP.rotationDegrees(fx.getId() * 41 % 100 - 50));
 		PoseStack.Pose p = pose.last();
@@ -261,8 +261,8 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	/** Tiga kubus berputar berlawanan arah di dalam selubung panas, membesar di langit lalu jatuh. */
 	private static void sun(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float fall = Mth.clamp((age - fx.life() + ArcaneFxEntity.SUN_FALL_TICKS) / ArcaneFxEntity.SUN_FALL_TICKS, 0, 1);
-		float grow = Mth.clamp(age / (fx.life() * 0.75f), 0.08f, 1);
+		float fall = Math.clamp((age - fx.life() + ArcaneFxEntity.SUN_FALL_TICKS) / ArcaneFxEntity.SUN_FALL_TICKS, 0, 1);
+		float grow = Math.clamp(age / (fx.life() * 0.75f), 0.08f, 1);
 		float r = fx.size() * grow * (1 + 0.05f * Mth.sin(age * 0.6f));
 		pose.translate(0, Mth.lerp(fall * fall, ArcaneFxEntity.SUN_HEIGHT, 1), 0);
 		for (int i = 0; i < 3; i++) {
@@ -279,14 +279,14 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	/** Lantai robek seketika, lalu baranya padam. */
 	private static void crack(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float r = fx.size() * Mth.clamp(0.4f + age / 5, 0, 1);
+		float r = fx.size() * Math.clamp(0.4f + age / 5, 0, 1);
 		pose.mulPose(Axis.YP.rotationDegrees(fx.getId() * 73));
-		flat(pose, out, r, 0, Mth.clamp((fx.life() - age) / 12, 0, 1));
+		flat(pose, out, r, 0, Math.clamp((fx.life() - age) / 12, 0, 1));
 	}
 
 	/** Genangan yang melebar pelan dan tepinya bergeser seperti cairan. */
 	private static void pool(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
-		float grow = Mth.clamp(age / 12, 0, 1), alpha = Mth.clamp((fx.life() - age) / 8, 0, 1);
+		float grow = Math.clamp(age / 12, 0, 1), alpha = Math.clamp((fx.life() - age) / 8, 0, 1);
 		float r = fx.size() * grow * (2 - grow) * (1 + 0.04f * Mth.sin(age * 0.25f));
 		pose.mulPose(Axis.YP.rotationDegrees(age * 1.5f));
 		flat(pose, out, r, 0, alpha);
@@ -296,8 +296,8 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 
 	/** Gerbang batu menghadap yaw: naik dari lantai, dua daun pintunya terbuka keluar, pusaran roh di dalamnya. */
 	private static void gate(ArcaneFxEntity fx, float yaw, float age, PoseStack pose, MultiBufferSource buffers) {
-		float rise = Mth.clamp(age / ArcaneFxEntity.GATE_RISE_TICKS, 0, 1), sink = Mth.clamp((age - fx.life() + 12) / 12, 0, 1);
-		float open = Mth.clamp((age - ArcaneFxEntity.GATE_OPEN_TICK) / 12, 0, 1);
+		float rise = Math.clamp(age / ArcaneFxEntity.GATE_RISE_TICKS, 0, 1), sink = Math.clamp((age - fx.life() + 12) / 12, 0, 1);
+		float open = Math.clamp((age - ArcaneFxEntity.GATE_OPEN_TICK) / 12, 0, 1);
 		open = open * open * (3 - 2 * open);
 		pose.mulPose(Axis.YP.rotationDegrees(-yaw));
 		pose.scale(fx.size(), fx.size(), fx.size());
@@ -324,7 +324,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity> {
 		VertexConsumer runes = buffers.getBuffer(RenderType.entityTranslucentEmissive(SPIRIT));
 		for (int side = -1; side <= 1; side += 2) {
 			for (int i = 0; i < 3; i++) {
-				float y = 1.35f + i * 0.9f, glow = Mth.clamp((age - 6 - i * 4) / 4, 0, 1);
+				float y = 1.35f + i * 0.9f, glow = Math.clamp((age - 6 - i * 4) / 4, 0, 1);
 				cuboid(pose, runes, side * 2.35f - 0.14f, y, -0.66f, side * 2.35f + 0.14f, y + 0.5f, 0.66f, glow);
 				cuboid(pose, runes, side * 2.35f - 0.3f, y + 0.16f, -0.65f, side * 2.35f + 0.3f, y + 0.32f, 0.65f, glow);
 			}

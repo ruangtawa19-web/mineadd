@@ -11,7 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -56,7 +56,7 @@ public class HeightAutopilot implements ClientModInitializer {
 				if (create) {
 					mc.createWorldOpenFlows().createFreshLevel(WORLD, new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
 									new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(7, true, false),
-							access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
+							access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
 				} else {
 					mc.createWorldOpenFlows().openWorld(WORLD, () -> finish(mc, "dunia lama tidak bisa dibuka"));
 				}
@@ -95,7 +95,7 @@ public class HeightAutopilot implements ClientModInitializer {
 
 	/** @return kosong kalau semuanya benar */
 	private String check(ServerPlayer player) {
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		int ground = level.getChunkAt(DEEP).getHeight(Heightmap.Types.WORLD_SURFACE, DEEP.getX() + 3, DEEP.getZ() + 3);
 		if (create) {
 			level.setBlockAndUpdate(OLD_TOP, Blocks.GOLD_BLOCK.defaultBlockState());

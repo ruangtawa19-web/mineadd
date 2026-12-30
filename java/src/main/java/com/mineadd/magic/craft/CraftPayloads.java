@@ -60,9 +60,9 @@ public final class CraftPayloads {
 	}
 
 	static void register() {
-		PayloadTypeRegistry.playC2S().register(Brew.TYPE, Brew.CODEC);
-		PayloadTypeRegistry.playC2S().register(Use.TYPE, Use.CODEC);
-		PayloadTypeRegistry.playS2C().register(Slots.TYPE, Slots.CODEC);
-		PayloadTypeRegistry.playS2C().register(Open.TYPE, Open.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Brew.TYPE, Brew.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Use.TYPE, Use.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Slots.TYPE, Slots.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Open.TYPE, Open.CODEC);
 	}
 }

@@ -8,9 +8,9 @@ import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.screens.AlertScreen;
@@ -64,14 +64,14 @@ public class StudioScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+	public void renderBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		super.renderBackground(graphics, mouseX, mouseY, partial);
 		int panelWidth = Math.min(width - 16, 368);
 		graphics.blitSprite(Mineadd.id("panel"), (width - panelWidth) / 2, 8, panelWidth, height - 42);
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
 		super.render(graphics, mouseX, mouseY, partial);
 		graphics.drawCenteredString(font, title, width / 2, 18, 0xE9C46A);
 	}

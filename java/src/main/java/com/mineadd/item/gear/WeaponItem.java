@@ -132,7 +132,7 @@ public class WeaponItem extends TieredItem {
 		target.addEffect(new MobEffectInstance(MobEffects.POISON, GearBalance.SPEAR_POISON, 1), player);
 		if (target.isInvertedHealAndHarm()) {
 			// Racun tidak mempan ke mayat hidup, jadi mereka dilambatkan sulur
-			target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, GearBalance.SPEAR_POISON, 1), player);
+			target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, GearBalance.SPEAR_POISON, 1), player);
 		}
 		Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.LEAF, 10, 0.3, 0.08);
 	}

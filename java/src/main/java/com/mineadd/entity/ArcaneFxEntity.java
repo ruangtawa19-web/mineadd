@@ -149,11 +149,11 @@ public class ArcaneFxEntity extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide && charging && (owner() == null || !owner().isUsingItem())) {
+		if (!level().isClientSide() && charging && (owner() == null || !owner().isUsingItem())) {
 			charging = false;
 			entityData.set(LIFE, Math.min(life(), tickCount + 6));
 		}
-		if (!level().isClientSide && tickCount > life()) {
+		if (!level().isClientSide() && tickCount > life()) {
 			discard();
 		}
 	}

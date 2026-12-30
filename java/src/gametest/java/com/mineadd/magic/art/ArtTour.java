@@ -35,13 +35,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Husk;
-import net.minecraft.world.entity.monster.Skeleton;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.monster.zombie.Husk;
+import net.minecraft.world.entity.monster.skeleton.Skeleton;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -82,7 +82,7 @@ public class ArtTour implements ClientModInitializer {
 				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("jurus", new LevelSettings("jurus", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -121,8 +121,8 @@ public class ArtTour implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		add(15, () -> server(mc, p -> {
-			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
-			p.serverLevel().setDayTime(12500);
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
+			p.level().setDayTime(12500);
 			for (int i = 0; i < 4; i++) {
 				p.setItemSlot(new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}[i], new ItemStack(Gear.UMBRA_SET.get(i)));
 			}
@@ -204,10 +204,10 @@ public class ArtTour implements ClientModInitializer {
 			add(8, () -> {
 				look(STAND.add(-6.5, 3.4, -1.5), STAND.add(0, 1, 2.8));
 				server(mc, p -> {
-					p.serverLevel().getEntitiesOfClass(Husk.class, p.getBoundingBox().inflate(60)).forEach(Entity::discard);
+					p.level().getEntitiesOfClass(Husk.class, p.getBoundingBox().inflate(60)).forEach(Entity::discard);
 					husks(p, 1);
 					p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon(form.weapon)));
-					p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 12);
+					p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 12);
 					p.setDeltaMovement(Vec3.ZERO);
 					Vitals.of(p).refill();
 				});
@@ -217,7 +217,7 @@ public class ArtTour implements ClientModInitializer {
 			// Pemain sungguhan ikut melesat dan melompat: jurusnya tetap harus mengenai musuh di depan
 			add(1, () -> server(mc, p -> {
 				float most = 0, all = 0;
-				for (Husk husk : p.serverLevel().getEntitiesOfClass(Husk.class, p.getBoundingBox().inflate(60))) {
+				for (Husk husk : p.level().getEntitiesOfClass(Husk.class, p.getBoundingBox().inflate(60))) {
 					most = Math.max(most, husk.getMaxHealth() - husk.getHealth());
 					all += husk.getMaxHealth() - husk.getHealth();
 				}
@@ -243,15 +243,15 @@ public class ArtTour implements ClientModInitializer {
 			look(STAND.add(-3.2, 2.2, -1.6), STAND.add(0, 1.2, 1.6));
 			hold(mc, Items.DIAMOND_SWORD);
 			server(mc, p -> {
-				p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
+				p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
 				p.setHealth(p.getMaxHealth());
 				Vitals.of(p).refill();
-				Skeleton archer = EntityType.SKELETON.create(p.serverLevel());
+				Skeleton archer = EntityType.SKELETON.create(p.level());
 				archer.setNoAi(true);
 				archer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
 				archer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Gear.GRAVE_BLADE)); // rank A, di atas pedang berlian
 				archer.moveTo(STAND.x, STAND.y, STAND.z + 7, 180, 0);
-				p.serverLevel().addFreshEntity(archer);
+				p.level().addFreshEntity(archer);
 			});
 		});
 		add(20, () -> look(STAND.add(1.1, 2.1, 2), STAND.add(0, 1.6, 7)));
@@ -264,15 +264,15 @@ public class ArtTour implements ClientModInitializer {
 		add(4, () -> look(STAND.add(-3.2, 2.2, -1.6), STAND.add(0, 1.2, 1.6)));
 		add(2, () -> KeyMapping.click(InputConstants.getKey(mc.options.keyUse.saveString())));
 		add(4, () -> server(mc, p -> {
-			Arrow arrow = EntityType.ARROW.create(p.serverLevel());
-			arrow.setOwner(p.serverLevel().getEntitiesOfClass(Skeleton.class, p.getBoundingBox().inflate(20)).getFirst());
+			Arrow arrow = EntityType.ARROW.create(p.level());
+			arrow.setOwner(p.level().getEntitiesOfClass(Skeleton.class, p.getBoundingBox().inflate(20)).getFirst());
 			arrow.setPos(STAND.add(0, 1.4, 2.6));
 			arrow.shoot(0, 0, -1, 1.4f, 0);
-			p.serverLevel().addFreshEntity(arrow);
+			p.level().addFreshEntity(arrow);
 		}));
 		add(20, () -> shot(mc, "layar-8-tangkis"));
 		add(3, () -> server(mc, p -> {
-			Skeleton archer = p.serverLevel().getEntitiesOfClass(Skeleton.class, p.getBoundingBox().inflate(20)).getFirst();
+			Skeleton archer = p.level().getEntitiesOfClass(Skeleton.class, p.getBoundingBox().inflate(20)).getFirst();
 			boolean hit = archer.getHealth() < archer.getMaxHealth(), whole = p.getHealth() == p.getMaxHealth();
 			archer.discard();
 			if (hit && whole) {
@@ -311,14 +311,14 @@ public class ArtTour implements ClientModInitializer {
 	/** Tiga husk diam, yang terdekat away + 2 blok di depan. */
 	private static void husks(ServerPlayer p, double away) {
 		for (int i = 0; i < 3; i++) {
-			Husk husk = EntityType.HUSK.create(p.serverLevel());
+			Husk husk = EntityType.HUSK.create(p.level());
 			husk.setNoAi(true);
 			husk.moveTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i] + away - 1, 180, 0);
 			husk.setYHeadRot(180);
 			husk.setYBodyRot(180);
 			husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(9000);
 			husk.setHealth(9000);
-			p.serverLevel().addFreshEntity(husk);
+			p.level().addFreshEntity(husk);
 		}
 	}
 

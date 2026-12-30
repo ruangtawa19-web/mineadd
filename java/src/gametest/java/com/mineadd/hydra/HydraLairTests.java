@@ -127,7 +127,7 @@ public class HydraLairTests implements FabricGameTest {
 	}
 
 	private static void strike(HydraPart part, float amount) {
-		part.invulnerableTime = 0;
+		part.setInvulnerableTime(0);
 		part.hurt(part.damageSources().generic(), amount);
 	}
 
@@ -161,7 +161,7 @@ public class HydraLairTests implements FabricGameTest {
 				strike(hydra.head(i), 1e6f);
 				if (i < 6) {
 					kept[0] = hydra.head(i);
-					kept[0].invulnerableTime = 0;
+					kept[0].setInvulnerableTime(0);
 					kept[0].hurt(kept[0].damageSources().inFire(), (float) Balance.HYDRA_HEART / 2);
 					helper.assertTrue(kept[0].isRemoved(), "api tidak membakar jantungnya");
 				}

@@ -70,6 +70,6 @@ public class SigilTests implements FabricGameTest {
 	}
 
 	private static List<ArcaneFxEntity> near(ServerPlayer player, Kind kind) {
-		return player.serverLevel().getEntitiesOfClass(ArcaneFxEntity.class, player.getBoundingBox().inflate(3), fx -> fx.kind() == kind && !fx.isRemoved());
+		return player.level().getEntitiesOfClass(ArcaneFxEntity.class, player.getBoundingBox().inflate(3), fx -> fx.kind() == kind && !fx.isRemoved());
 	}
 }

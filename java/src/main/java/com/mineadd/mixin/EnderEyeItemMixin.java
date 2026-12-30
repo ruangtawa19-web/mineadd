@@ -17,7 +17,7 @@ abstract class EnderEyeItemMixin {
 	@Inject(method = "useOn", at = @At("HEAD"), cancellable = true)
 	private void mineadd$keepEye(UseOnContext context, CallbackInfoReturnable<InteractionResult> info) {
 		Level level = context.getLevel();
-		if (!level.isClientSide && level.getBlockState(context.getClickedPos()).is(Blocks.END_PORTAL_FRAME) && !SealedRealms.isOpen(level)) {
+		if (!level.isClientSide() && level.getBlockState(context.getClickedPos()).is(Blocks.END_PORTAL_FRAME) && !SealedRealms.isOpen(level)) {
 			SealedRealms.explain(context.getPlayer());
 			info.setReturnValue(InteractionResult.FAIL);
 		}

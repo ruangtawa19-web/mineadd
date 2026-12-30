@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 
 /** Jurus di sisi client: rank yang dikirim server, tombolnya, dan ikonnya. */
@@ -75,7 +75,7 @@ public final class Arts {
 	}
 
 	/** Kotak 22x22; garis di bawah ikonnya berwarna rank. */
-	static void slot(GuiGraphics g, Art art, int x, int y, boolean lit, boolean usable) {
+	static void slot(GuiGraphicsExtractor g, Art art, int x, int y, boolean lit, boolean usable) {
 		g.blitSprite(Mineadd.id(lit ? "skill/slot_ready" : "skill/slot"), x, y, CraftHud.SLOT, CraftHud.SLOT);
 		icon(g, art, x + 3, y + 3);
 		if (!usable) {
@@ -87,7 +87,7 @@ public final class Arts {
 	}
 
 	/** Sihir gabungan: separuh atas warna elemen pertama, separuh bawah yang kedua. */
-	static void icon(GuiGraphics g, Art art, int x, int y) {
+	static void icon(GuiGraphicsExtractor g, Art art, int x, int y) {
 		String sprite = "craft/" + art.form().id();
 		CraftHud.tinted(g, sprite, ElementFx.of(art.first()).color, x, y);
 		if (art.second() != null) {

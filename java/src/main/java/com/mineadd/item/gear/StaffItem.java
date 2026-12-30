@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -47,27 +47,27 @@ public class StaffItem extends Item {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp && cast(sp)) {
 			player.swing(hand, true); // dari server: client tidak tahu sihirnya jadi keluar atau tidak
 		}
-		return InteractionResultHolder.consume(stack);
+		return InteractionResult.CONSUME;
 	}
 
 	public boolean cast(ServerPlayer player) {
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		Vitals vitals = Vitals.of(player);
 		boolean free = player.getAbilities().instabuild;
 		if (Showcase.isRunning(level) || vitals.busy()) {
 			return false;
 		}
 		if (!free && vitals.mana() < mana) {
-			player.displayClientMessage(Component.translatable("mineadd.staff.no_mana", (int) vitals.mana(), mana), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.staff.no_mana", (int) vitals.mana(), mana));
 			return false;
 		}
 		if (!spell.cast(level, player)) {
-			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.skill.no_target"));
 			return false;
 		}
 		vitals.pay(player, mana, 0, Balance.TEMPO);
@@ -118,7 +118,7 @@ public class StaffItem extends Item {
 			Vec3 at = foe.getBoundingBox().getCenter();
 			if (at.subtract(eye).normalize().dot(look) > GearBalance.FROST_CONE && sees(level, player, eye, foe)) {
 				hurt(level, player, foe, GearBalance.FROST_DAMAGE);
-				foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, GearBalance.FROST_SLOW, 2), player);
+				foe.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, GearBalance.FROST_SLOW, 2), player);
 				Fx.hit(level, at, Element.FROST, 1);
 			}
 		}

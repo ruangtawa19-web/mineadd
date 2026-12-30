@@ -11,17 +11,17 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 /** Bahan yang mengapung di kuah, dan sendok kayu yang mengaduk selama mendidih. */
 public class CookingPotRenderer implements BlockEntityRenderer<CookingPotBlockEntity> {
-	private static final ResourceLocation LADLE = Mineadd.id("block/cooking_pot_ladle");
+	private static final Identifier LADLE = Mineadd.id("block/cooking_pot_ladle");
 
 	private CookingPotRenderer(BlockEntityRendererProvider.Context context) {}
 

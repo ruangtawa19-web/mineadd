@@ -24,7 +24,7 @@ import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.skill.SkillCast;
 import com.mineadd.vista.Vista;
 import net.fabricmc.api.ModInitializer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,8 +32,8 @@ public final class Mineadd implements ModInitializer {
 	public static final String ID = "mineadd";
 	public static final Logger LOG = LoggerFactory.getLogger(ID);
 
-	public static ResourceLocation id(String path) {
-		return ResourceLocation.fromNamespaceAndPath(ID, path);
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(ID, path);
 	}
 
 	@Override

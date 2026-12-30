@@ -157,7 +157,7 @@ public class StormEye extends HydraBoss {
 		if (tick == CALL) {
 			for (LivingEntity e : victims(position(), SIGHT)) {
 				if (e instanceof ServerPlayer player) {
-					player.displayClientMessage(Component.translatable("mineadd.storm_eye.gaze"), true);
+					player.sendOverlayMessage(Component.translatable("mineadd.storm_eye.gaze"));
 				}
 			}
 		}
@@ -173,7 +173,7 @@ public class StormEye extends HydraBoss {
 				if (e.getLookAngle().dot(to.normalize()) > STARE && hasLineOfSight(e) && harm(e, 2.2)) {
 					ray(server, e.getBoundingBox().getCenter(), 0.4f, 8);
 					e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60), this);
-					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), this);
+					e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1), this);
 				}
 			}
 		}

@@ -2,7 +2,7 @@ package com.mineadd.registry;
 
 import com.mineadd.Mineadd;
 import com.mineadd.item.BeginnerWandItem;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -17,6 +17,6 @@ public final class ModItems {
 
 	public static void register() {
 		Registry.register(BuiltInRegistries.ITEM, Mineadd.id("wand_beginner"), WAND_BEGINNER);
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(tab -> tab.accept(WAND_BEGINNER));
+		CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(tab -> tab.accept(WAND_BEGINNER));
 	}
 }

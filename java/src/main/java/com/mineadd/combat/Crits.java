@@ -41,7 +41,7 @@ public final class Crits {
 	}
 
 	public static Crit of(LivingEntity victim, DamageSource source) {
-		if (victim.level().isClientSide || !(source.getEntity() instanceof Player player) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+		if (victim.level().isClientSide() || !(source.getEntity() instanceof Player player) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return NONE;
 		}
 		if (victim instanceof HydraBoss boss && boss.isOpen()) {

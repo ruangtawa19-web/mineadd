@@ -29,13 +29,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 /**
  * Dasar semua monster gua: mengejar, satu serangan biasa, dan satu jurus dengan aba-aba. Damage baru kena di tick
@@ -286,7 +286,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 	protected static void push(LivingEntity e, Vec3 from, double strength) {
 		Vec3 away = e.position().subtract(from);
 		e.knockback(strength, -away.x, -away.z);
-		e.hurtMarked = true;
+		e.syncVelocity = true;
 	}
 
 	/** Lingkaran di lantai: tanda serangan akan jatuh di situ. */
@@ -297,7 +297,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 	@Override
 	public void die(DamageSource source) {
 		move = null;
-		if (!level().isClientSide) {
+		if (!level().isClientSide()) {
 			stopTriggeredAnim(ACT, null);
 		}
 		super.die(source);

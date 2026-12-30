@@ -2,10 +2,10 @@ package com.mineadd.client.render;
 
 import com.mineadd.entity.LioShadowEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.util.Color;
+import net.minecraft.resources.Identifier;
+import com.geckolib.util.Color;
 
 /** Model Lio yang sama, digelapkan jadi ungu tembus pandang. */
 public class LioShadowRenderer extends MineaddGeoRenderer<LioShadowEntity> {
@@ -21,7 +21,7 @@ public class LioShadowRenderer extends MineaddGeoRenderer<LioShadowEntity> {
 	}
 
 	@Override
-	public RenderType getRenderType(LioShadowEntity entity, ResourceLocation texture, MultiBufferSource buffers, float partial) {
+	public RenderType getRenderType(LioShadowEntity entity, Identifier texture, MultiBufferSource buffers, float partial) {
 		return RenderType.entityTranslucent(texture);
 	}
 

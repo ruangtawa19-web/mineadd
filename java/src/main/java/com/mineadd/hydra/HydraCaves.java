@@ -105,7 +105,7 @@ final class HydraCaves extends HydraShape {
 			double t = (double) i / n, side = Math.sin(Math.PI * t) * w1 + Math.sin(2 * Math.PI * t) * w2;
 			x[i] = a.x + (b.x - a.x) * t + sx * side;
 			z[i] = a.z + (b.z - a.z) * t + sz * side;
-			y[i] = Mth.lerp(Mth.smoothstep(Mth.clamp((t - from) / (to - from), 0, 1)), a.y, b.y);
+			y[i] = Mth.lerp(Mth.smoothstep(Math.clamp((t - from) / (to - from), 0, 1)), a.y, b.y);
 			r[i] = wide + (noise((int) x[i], 30, (int) z[i], 9) - 0.5) * 3.4;
 		}
 		return new Tunnel(ia, ib, x, y, z, r, 10 + random.nextDouble() * 9);

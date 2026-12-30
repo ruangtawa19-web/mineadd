@@ -38,7 +38,7 @@ public final class Spells {
 	static boolean cast(ServerLevel level, ServerPlayer player, Skill skill) {
 		List<LivingEntity> near = skill == Skill.STORM ? targets(level, player) : List.of();
 		if (skill == Skill.STORM && near.isEmpty()) {
-			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.skill.no_target"));
 			return false;
 		}
 		if (!Vitals.of(player).spend(player, skill)) {
@@ -114,7 +114,7 @@ public final class Spells {
 				for (LivingEntity e : enemies(level, at.add(0, 1, 0), 1.9)) {
 					if (done.add(e)) {
 						hurt(level, player, Element.FROST, e, Balance.ICE_DAMAGE);
-						e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Balance.ICE_SLOW, 2));
+						e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, Balance.ICE_SLOW, 2));
 						Fx.hit(level, e.getBoundingBox().getCenter(), Element.FROST, 1.3);
 					}
 				}
@@ -131,7 +131,7 @@ public final class Spells {
 		Fx.sound(level, at, ModSounds.WARD, 1.2f, 1);
 		for (LivingEntity friend : friends(level, at, Balance.WARD_RADIUS)) {
 			friend.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, Balance.WARD_TICKS, Balance.WARD_POWER, false, false, true));
-			friend.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, Balance.WARD_TICKS, 0, false, false, true));
+			friend.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, Balance.WARD_TICKS, 0, false, false, true));
 			Fx.burst(level, friend.position().add(0, 1, 0), ModParticles.RUNE, 6, 0.5, 0.02);
 		}
 		for (LivingEntity e : enemies(level, at.add(0, 1, 0), 4)) {
@@ -201,7 +201,7 @@ public final class Spells {
 					if (to.lengthSqr() > 0.5) {
 						Vec3 pull = to.normalize().scale(0.24 * weight);
 						e.setDeltaMovement(e.getDeltaMovement().multiply(0.6, 1, 0.6).add(pull));
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 					}
 				}
 			});
@@ -346,7 +346,7 @@ public final class Spells {
 
 	/** Tongkat di tangan ikut memperkuat. */
 	private static void hurt(ServerLevel level, ServerPlayer player, Element element, LivingEntity e, float damage) {
-		e.invulnerableTime = 0; // pukulan skill datang rapat, semuanya harus kena
+		e.setInvulnerableTime(0); // pukulan skill datang rapat, semuanya harus kena
 		e.hurt(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, element, null));
 	}
 
@@ -354,7 +354,7 @@ public final class Spells {
 		double weight = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 		if (weight > 0) {
 			e.setDeltaMovement(e.getDeltaMovement().add(0, up * weight, 0));
-			e.hurtMarked = true;
+			e.syncVelocity = true;
 		}
 	}
 

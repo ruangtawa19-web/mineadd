@@ -15,20 +15,20 @@ import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
 import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import software.bernie.geckolib.animatable.client.GeoRenderProvider;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoArmorRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import com.geckolib.animatable.client.GeoRenderProvider;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.GeoArmorRenderer;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 
 /** Tampilan perlengkapan: zirah 3D, tarikan busur, dan bagian senjata yang menyala dalam gelap. */
 public final class GearRender {
@@ -46,15 +46,15 @@ public final class GearRender {
 				return renderer;
 			}
 		};
-		ItemProperties.register(Gear.CRYSTAL_BOW, ResourceLocation.withDefaultNamespace("pull"), (stack, level, user, seed) ->
+		ItemProperties.register(Gear.CRYSTAL_BOW, Identifier.withDefaultNamespace("pull"), (stack, level, user, seed) ->
 				user == null || user.getUseItem() != stack ? 0 : (stack.getUseDuration(user) - user.getUseItemRemainingTicks()) / 20f);
-		ItemProperties.register(Gear.CRYSTAL_BOW, ResourceLocation.withDefaultNamespace("pulling"), (stack, level, user, seed) ->
+		ItemProperties.register(Gear.CRYSTAL_BOW, Identifier.withDefaultNamespace("pulling"), (stack, level, user, seed) ->
 				user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
-		ItemProperties.register(Gear.GRAVE_SHIELD, ResourceLocation.withDefaultNamespace("blocking"), (stack, level, user, seed) ->
+		ItemProperties.register(Gear.GRAVE_SHIELD, Identifier.withDefaultNamespace("blocking"), (stack, level, user, seed) ->
 				user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
 		ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake().register((model, context) -> {
 			// Model utama item hanya punya topLevelId; model tarikan busur hanya punya resourceId
-			ResourceLocation id = context.topLevelId() == null ? context.resourceId() : context.topLevelId().id();
+			Identifier id = context.topLevelId() == null ? context.resourceId() : context.topLevelId().id();
 			boolean gear = id != null && Stream.of(Gear.all(), Metals.items(), Lab.items()).flatMap(java.util.Collection::stream).anyMatch(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(id.getNamespace())
 					&& id.getPath().replace("item/", "").startsWith(BuiltInRegistries.ITEM.getKey(item).getPath()));
 			return model != null && gear && glows(model) ? new Glow(model) : model;
@@ -101,17 +101,17 @@ public final class GearRender {
 		Armor(String set) {
 			super(new GeoModel<>() {
 				@Override
-				public ResourceLocation getModelResource(GearArmorItem item) {
+				public Identifier getModelResource(GearArmorItem item) {
 					return Mineadd.id("geo/armor_" + set + ".geo.json");
 				}
 
 				@Override
-				public ResourceLocation getTextureResource(GearArmorItem item) {
+				public Identifier getTextureResource(GearArmorItem item) {
 					return Mineadd.id("textures/entity/armor_" + set + ".png");
 				}
 
 				@Override
-				public ResourceLocation getAnimationResource(GearArmorItem item) {
+				public Identifier getAnimationResource(GearArmorItem item) {
 					return Mineadd.id("animations/armor_" + set + ".animation.json");
 				}
 			});

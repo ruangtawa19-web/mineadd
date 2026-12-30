@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -59,7 +59,7 @@ public class GravewardenTour implements ClientModInitializer {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(6);
 				mc.createWorldOpenFlows().createFreshLevel("bos", new LevelSettings("bos", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -73,7 +73,7 @@ public class GravewardenTour implements ClientModInitializer {
 	private void plan(Minecraft mc) {
 		add(100, () -> server(mc, p -> Prologue.get(p.server).enter(p)));
 		add(60, () -> server(mc, p -> {
-			ServerLevel level = p.serverLevel();
+			ServerLevel level = p.level();
 			DungeonRun run = Prologue.get(p.server).run();
 			run.debugSpawnBoss(level);
 			level.getEntitiesOfClass(CompanionEntity.class, run.boss(level).getBoundingBox().inflate(90)).forEach(Entity::discard);
@@ -95,7 +95,7 @@ public class GravewardenTour implements ClientModInitializer {
 				CutsceneCamera.play(new CutscenePayload(400, Component.empty(), Component.empty(), new CutscenePayload.Caption(500, false),
 						List.of(new CutscenePayload.Shot(0, 0, look.add(wide ? new Vec3(-4, 5, 9) : new Vec3(-3, 2.6, 6.2)), look)), List.of()));
 				server(mc, p -> {
-					ServerLevel level = p.serverLevel();
+					ServerLevel level = p.level();
 					GravewardenEntity boss = Prologue.get(p.server).run().boss(level);
 					boss.moveTo(50.5, 64, 0.5, 90, 0);
 					boss.setHealth(boss.getMaxHealth());
@@ -107,7 +107,7 @@ public class GravewardenTour implements ClientModInitializer {
 					boss.setTarget(victim);
 				});
 			});
-			add(0, () -> server(mc, p -> Prologue.get(p.server).run().boss(p.serverLevel()).startSpecial(kind)));
+			add(0, () -> server(mc, p -> Prologue.get(p.server).run().boss(p.level()).startSpecial(kind)));
 			for (int i = 0; i < SHOTS; i++) {
 				String name = "%s-%02d".formatted(kind.name().toLowerCase(Locale.ROOT), (i + 1) * EVERY);
 				add(EVERY - 1, () -> {});

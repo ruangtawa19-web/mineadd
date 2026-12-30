@@ -35,16 +35,16 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -139,15 +139,15 @@ public class Autopilot implements ClientModInitializer {
 		if (now == 0) {
 			server(mc, p -> {
 				Vitals.of(p).refill();
-				p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), -90, 10);
-				p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
+				p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), -90, 10);
+				p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
 				for (int n = 0; n < 4; n++) {
-					Mob husk = EntityType.HUSK.create(p.serverLevel());
+					Mob husk = EntityType.HUSK.create(p.level());
 					husk.moveTo(p.position().add(5 + n * 1.5, 0, n % 2 * 3 - 1.5));
 					husk.setNoAi(true);
 					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
 					husk.setHealth(200);
-					p.serverLevel().addFreshEntity(husk);
+					p.level().addFreshEntity(husk);
 				}
 			});
 			comboStart = mc.player.position();
@@ -191,16 +191,16 @@ public class Autopilot implements ClientModInitializer {
 				Vitals.of(p).refill();
 				com.mineadd.magic.Streak.clearAll(); // di fps rendah hitungan dari senjata sebelumnya belum tentu sudah habis
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wand ? ModItems.WAND_BEGINNER : com.mineadd.item.gear.Gear.THORN_SPEAR));
-				p.teleportTo(p.serverLevel(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10);
-				p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+				p.teleportTo(p.level(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10);
+				p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
 				for (int n = 0; n < 3; n++) {
-					Mob husk = EntityType.HUSK.create(p.serverLevel());
+					Mob husk = EntityType.HUSK.create(p.level());
 					husk.moveTo(p.position().add((wand ? 7 : 2.5) + n * 1.8, 0, n == 0 ? 0 : n * 3 - 4.5));
 					husk.setNoAi(true);
 					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
 					husk.setHealth(500);
 					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // supaya tetap dalam jangkauan tombak
-					p.serverLevel().addFreshEntity(husk);
+					p.level().addFreshEntity(husk);
 				}
 			});
 		}
@@ -238,7 +238,7 @@ public class Autopilot implements ClientModInitializer {
 		if (t == 2 * half - 1) {
 			server(mc, p -> {
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
-				p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+				p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
 			});
 			return true;
 		}
@@ -298,7 +298,7 @@ public class Autopilot implements ClientModInitializer {
 							new LevelSettings("autopilot", GameType.SURVIVAL, false, Difficulty.NORMAL, true,
 									new GameRules(), WorldDataConfiguration.DEFAULT),
 							new WorldOptions(1, false, false),
-							access -> access.registryOrThrow(Registries.WORLD_PRESET)
+							access -> access.lookupOrThrow(Registries.WORLD_PRESET)
 									.getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
 							mc.screen);
 					next(60);
@@ -345,12 +345,12 @@ public class Autopilot implements ClientModInitializer {
 				if (t == 0) {
 					server(mc, p -> {
 						for (int i = 0; i < 3; i++) {
-							Mob husk = EntityType.HUSK.create(p.serverLevel());
+							Mob husk = EntityType.HUSK.create(p.level());
 							husk.moveTo(p.position().add(6 + i * 2, 0, i % 2 * 1.2 - 0.3));
 							husk.setNoAi(true);
-							p.serverLevel().addFreshEntity(husk);
+							p.level().addFreshEntity(husk);
 						}
-						p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), -90, 4);
+						p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), -90, 4);
 					});
 				}
 				boolean charging = t >= 90 && t < 125;
@@ -363,10 +363,10 @@ public class Autopilot implements ClientModInitializer {
 				if (t == 148) {
 					server(mc, p -> {
 						for (int i = 0; i < 4; i++) {
-							Mob husk = EntityType.HUSK.create(p.serverLevel());
+							Mob husk = EntityType.HUSK.create(p.level());
 							husk.moveTo(p.position().add(5 + i * 2.5, 0, i % 2 * 3 - 1.5));
 							husk.setNoAi(true);
-							p.serverLevel().addFreshEntity(husk);
+							p.level().addFreshEntity(husk);
 						}
 					});
 				}
@@ -409,7 +409,7 @@ public class Autopilot implements ClientModInitializer {
 					server(mc, p -> beforeSkills = p.position());
 				}
 				if (t == 240) {
-					server(mc, p -> p.teleportTo(p.serverLevel(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10));
+					server(mc, p -> p.teleportTo(p.level(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10));
 				}
 				if (t < 250) {
 					return;
@@ -503,7 +503,7 @@ public class Autopilot implements ClientModInitializer {
 						// Tumbang di dungeon: bangkit di pintu masuk dengan nyawa penuh dan barang utuh, bosnya memulihkan diri
 						float before = boss.getHealth();
 						p.getAbilities().invulnerable = false;
-						p.invulnerableTime = 0;
+						p.setInvulnerableTime(0);
 						p.hurt(boss.damageSources().mobAttack(boss), 1000);
 						p.getAbilities().invulnerable = true;
 						if (!p.isAlive() || p.getHealth() < p.getMaxHealth() || p.getX() > 10 || p.getMainHandItem().isEmpty() || boss.getHealth() <= before) {
@@ -554,8 +554,8 @@ public class Autopilot implements ClientModInitializer {
 				if (mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
 					shot(mc, "07-kembali");
 					server(mc, p -> {
-						p.serverLevel().setDayTime(6000);
-						p.teleportTo(p.serverLevel(), 0.5, -60, 0.5, 0, 0);
+						p.level().setDayTime(6000);
+						p.teleportTo(p.level(), 0.5, -60, 0.5, 0, 0);
 						studioMob(p, "naga_es", -7, 22, false);
 						studioMob(p, "golem_batu", 5, 8, false);
 					});
@@ -566,7 +566,7 @@ public class Autopilot implements ClientModInitializer {
 			case 11 -> {
 				shot(mc, "08-studio-siang");
 				server(mc, p -> {
-					p.serverLevel().setDayTime(18000);
+					p.level().setDayTime(18000);
 					studioMob(p, "serigala_gua", 0, 5, false);
 				});
 				next(60);
@@ -575,12 +575,12 @@ public class Autopilot implements ClientModInitializer {
 				shot(mc, "09-studio-malam");
 				server(mc, p -> {
 					clearStudioMobs(p);
-					p.serverLevel().setDayTime(6000);
+					p.level().setDayTime(6000);
 					// Naga berjalan dari kanan ke kiri lalu menyerang iron golem yang diam.
-					IronGolem victim = EntityType.IRON_GOLEM.create(p.serverLevel());
+					IronGolem victim = EntityType.IRON_GOLEM.create(p.level());
 					victim.moveTo(5, -60, 22);
 					victim.setNoAi(true);
-					p.serverLevel().addFreshEntity(victim);
+					p.level().addFreshEntity(victim);
 					studioMob(p, "naga_es", -7, 22, true).setTarget(victim);
 				});
 				next(30);
@@ -599,7 +599,7 @@ public class Autopilot implements ClientModInitializer {
 					for (String id : new String[] {"kristal_es", "sup_naga", "tongkat_es", "naga_es_spawn_egg",
 							"golem_batu_spawn_egg", "serigala_gua_spawn_egg"}) {
 						p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(
-								ResourceLocation.fromNamespaceAndPath("tesstudio", id))));
+								Identifier.fromNamespaceAndPath("tesstudio", id))));
 					}
 				});
 				mc.options.hideGui = false;
@@ -663,18 +663,18 @@ public class Autopilot implements ClientModInitializer {
 	}
 
 	private static Mob studioMob(ServerPlayer p, String id, double x, double z, boolean ai) {
-		Mob mob = (Mob) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath("tesstudio", id))
-				.create(p.serverLevel());
+		Mob mob = (Mob) BuiltInRegistries.ENTITY_TYPE.get(Identifier.fromNamespaceAndPath("tesstudio", id))
+				.create(p.level());
 		mob.moveTo(x, -60, z, 180, 0);
 		mob.setYHeadRot(180);
 		mob.setYBodyRot(180);
 		mob.setNoAi(!ai);
-		p.serverLevel().addFreshEntity(mob);
+		p.level().addFreshEntity(mob);
 		return mob;
 	}
 
 	private static void clearStudioMobs(ServerPlayer p) {
-		p.serverLevel().getEntitiesOfClass(StudioMob.class, p.getBoundingBox().inflate(100)).forEach(Mob::discard);
+		p.level().getEntitiesOfClass(StudioMob.class, p.getBoundingBox().inflate(100)).forEach(Mob::discard);
 	}
 
 	private static void server(Minecraft mc, Consumer<ServerPlayer> action) {

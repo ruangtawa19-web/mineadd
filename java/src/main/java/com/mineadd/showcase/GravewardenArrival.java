@@ -64,7 +64,7 @@ public final class GravewardenArrival {
 					Fx.ring(level, at.add(0, 0.6, 0), 2.6 + strength % 3 * 0.5, 9, ModParticles.GRAVE_HAND);
 				}
 				Fx.shake(level, at, 48, 0.08f + strength * 0.003f, 5);
-				Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 1.4f, 0.5f);
+				Fx.sound(level, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.4f, 0.5f);
 			}));
 		}
 		steps.add(new Showcase.Step(BREAK, () -> {
@@ -75,7 +75,7 @@ public final class GravewardenArrival {
 		steps.add(new Showcase.Step(HEAVE, () -> {
 			crack(level, at, 7, 3.1, 0.55f, SLAM - HEAVE - 6);
 			Fx.sound(level, at, ModSounds.BOOM, 2, 0.6f);
-			Fx.sound(level, at, SoundEvents.ANCIENT_DEBRIS_BREAK, 2, 0.5f);
+			Fx.sound(level, at, SoundEvents.ANCIENT_DEBRIS.breakSound().orElseThrow().value(), 2, 0.5f);
 			Fx.shake(level, at, 48, 0.6f, 12);
 		}));
 		steps.add(new Showcase.Step(STAND, () -> Fx.sound(level, at, SoundEvents.ANVIL_LAND, 1, 0.5f)));

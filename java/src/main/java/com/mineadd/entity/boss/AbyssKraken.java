@@ -126,7 +126,7 @@ public class AbyssKraken extends HydraBoss {
 			return to.length() < 1 ? Vec3.ZERO : to.normalize().scale(SWIM * 0.6);
 		}
 		Vec3 to = target.position().subtract(position());
-		double up = Mth.clamp((to.y - MOUTH) * 0.1, -RISE, RISE);
+		double up = Math.clamp((to.y - MOUTH) * 0.1, -RISE, RISE);
 		boolean near = current() != null || gap(target) < attack.max() * 0.7;
 		return near ? new Vec3(0, up, 0) : to.multiply(1, 0, 1).normalize().scale(SWIM).add(0, up, 0);
 	}
@@ -264,7 +264,7 @@ public class AbyssKraken extends HydraBoss {
 			playSound(SoundEvents.WARDEN_DIG, 2, 0.5f);
 		} else if (tick > 10 && tick < GRAB && tick % 3 == 0) {
 			churn(server, spot, 10, 0.9);
-			Fx.sound(server, spot, SoundEvents.DEEPSLATE_BREAK, 1.6f, 0.5f);
+			Fx.sound(server, spot, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.6f, 0.5f);
 		} else if (tick == GRAB) {
 			Fx.boom(server, spot, 1);
 			Fx.debris(server, spot, 40, 1.2);
@@ -273,7 +273,7 @@ public class AbyssKraken extends HydraBoss {
 				if (harm(e, 1.5)) {
 					Vec3 pull = plane().subtract(e.position()).scale(GRAB_PULL);
 					e.setDeltaMovement(pull.x, swims() ? pull.y : 0.5, pull.z);
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		}
@@ -326,7 +326,7 @@ public class AbyssKraken extends HydraBoss {
 					e.move(MoverType.SELF, in.normalize().scale(WHIRL_PULL * 2));
 				} else if (in.length() > 3) {
 					e.setDeltaMovement(e.getDeltaMovement().add(in.normalize().scale(WHIRL_PULL)));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		} else if (tick == CLOSE) {

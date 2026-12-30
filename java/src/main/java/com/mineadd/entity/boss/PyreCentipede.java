@@ -85,7 +85,7 @@ public class PyreCentipede extends HydraBoss {
 			setDeltaMovement(spot.x * RUN_SPEED, getDeltaMovement().y, spot.z * RUN_SPEED);
 			Fx.burst(server, position().add(0, 0.5, 0), ModParticles.EMBER, 12, 1.4, 0.1);
 			if (tick % 3 == 0) {
-				Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 3, 0.7f);
+				Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 3, 0.7f);
 				Fx.shake(server, position(), 20, 0.3f, 5);
 			}
 			for (LivingEntity e : along(position(), spot, 3.5, RUN_WIDTH)) {

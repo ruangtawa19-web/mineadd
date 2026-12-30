@@ -243,7 +243,7 @@ public abstract class HydraBoss extends CaveMob {
 	protected void emerge(ServerLevel server, int tick) {
 		if (tick < 40 && tick % 4 == 0) {
 			Fx.debris(server, position(), 30, getBbWidth() * 0.6);
-			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.4f + tick * 0.005f);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.4f + tick * 0.005f);
 		}
 		if (tick == 18) {
 			Fx.boom(server, position(), 1);
@@ -310,7 +310,7 @@ public abstract class HydraBoss extends CaveMob {
 		for (LivingEntity e : victims(at, radius)) {
 			if (Math.abs(e.getY() - at.y) < 3 && harm(e, factor)) {
 				e.setDeltaMovement(e.getDeltaMovement().add(0, lift, 0));
-				e.hurtMarked = true;
+				e.syncVelocity = true;
 			}
 		}
 	}
@@ -413,7 +413,7 @@ public abstract class HydraBoss extends CaveMob {
 	/** Robohnya lebih lama dari satu detik bawaan Minecraft. */
 	@Override
 	protected void tickDeath() {
-		if (++deathTime >= deathLength() && !level().isClientSide && !isRemoved()) {
+		if (++deathTime >= deathLength() && !level().isClientSide() && !isRemoved()) {
 			level().broadcastEntityEvent(this, (byte) 60);
 			remove(RemovalReason.KILLED);
 		}

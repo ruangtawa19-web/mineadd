@@ -27,7 +27,7 @@ import com.mineadd.entity.monster.UmbraMobs;
 import com.mineadd.entity.monster.VerdantMobs;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -133,7 +133,7 @@ public final class ModMonsters {
 		Item egg = Registry.register(BuiltInRegistries.ITEM, Mineadd.id(name + "_spawn_egg"), new SpawnEggItem(type, eggBase, eggSpots, new Item.Properties()));
 		// Hydra adalah kejutan di lantai 100, jadi tidak dipajang di menu kreatif
 		if (!name.startsWith("hydra")) {
-			ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(tab -> tab.accept(egg));
+			CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(tab -> tab.accept(egg));
 		}
 		return type;
 	}

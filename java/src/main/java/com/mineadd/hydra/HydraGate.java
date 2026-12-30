@@ -62,7 +62,7 @@ public final class HydraGate extends Structure {
 			high = Math.max(high, y);
 		}
 		// Di bawah permukaan air lubangnya akan banjir, dan harus ada ruang untuk kedalamannya
-		if (high - low > SLOPE || low < context.chunkGenerator().getSeaLevel() || low - DEPTH - 6 < context.heightAccessor().getMinBuildHeight()) {
+		if (high - low > SLOPE || low < context.chunkGenerator().getSeaLevel() || low - DEPTH - 6 < context.heightAccessor().getMinY()) {
 			return Optional.empty();
 		}
 		BlockPos center = new BlockPos(x, (low + high + 1) / 2, z);

@@ -24,7 +24,7 @@ public final class MetalStrikes {
 	static WeaponItem.Hit of(Metal metal) {
 		return switch (metal) {
 			case GLACIUM -> (level, target, player, stack) -> {
-				target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), player);
+				target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2), player);
 				cut(level, target, metal.element);
 			};
 			case SOLARITE -> (level, target, player, stack) -> {
@@ -72,7 +72,7 @@ public final class MetalStrikes {
 
 	/** Damage kedua dalam pukulan yang sama; tanpa ini tertahan jeda kebal sasaran. */
 	public static void extra(ServerLevel level, LivingEntity target, Player player, float amount) {
-		target.invulnerableTime = 0;
+		target.setInvulnerableTime(0);
 		target.hurt(level.damageSources().indirectMagic(player, player), amount);
 	}
 }

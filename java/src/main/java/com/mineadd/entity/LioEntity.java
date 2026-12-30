@@ -38,7 +38,7 @@ public class LioEntity extends CompanionEntity {
 		Fx.cut(level, at, Element.SHADOW, 1.2, random.nextInt(360));
 		Fx.burst(level, at, ModParticles.SMOKE, 6, 0.3, 0.06);
 		Fx.sound(level, at, ModSounds.CUT, 1.2f, 1.3f);
-		target.invulnerableTime = 0;
+		target.setInvulnerableTime(0);
 		target.hurt(damageSources().mobAttack(this), Balance.LIO_SKILL_DAMAGE);
 	}
 

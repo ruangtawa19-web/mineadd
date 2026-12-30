@@ -60,8 +60,8 @@ public final class ArtBook {
 
 	public static void register() {
 		Mastery.init();
-		PayloadTypeRegistry.playC2S().register(Use.TYPE, Use.CODEC);
-		PayloadTypeRegistry.playS2C().register(Uses.TYPE, Uses.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Use.TYPE, Use.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Uses.TYPE, Uses.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Use.TYPE, (payload, context) -> {
 			Art art = Art.byId(payload.art());
 			if (art != null) {
@@ -111,17 +111,17 @@ public final class ArtBook {
 	/** @return false kalau tidak jadi, tanpa biaya */
 	public static boolean use(ServerPlayer player, Art art) {
 		Form form = art.form();
-		if (!art.valid() || !player.isAlive() || player.isSpectator() || Vitals.of(player).busy() || Showcase.isRunning(player.serverLevel())) {
+		if (!art.valid() || !player.isAlive() || player.isSpectator() || Vitals.of(player).busy() || Showcase.isRunning(player.level())) {
 			return false;
 		}
 		if (!holds(player, art)) {
-			player.displayClientMessage(form.spell() ? Component.translatable("mineadd.craft.need_wand")
-					: Component.translatable("mineadd.art.need", Component.translatable("mineadd.weapon." + form.weapon.id())), true);
+			player.sendOverlayMessage(form.spell() ? Component.translatable("mineadd.craft.need_wand")
+					: Component.translatable("mineadd.art.need", Component.translatable("mineadd.weapon." + form.weapon.id())));
 			return false;
 		}
 		Formula formula = form.shape == null ? null : new Formula(form.shape, art.first(), art.effects(), List.of());
 		if (!(formula == null ? ArtCast.hasTarget(player, art) : CraftCast.hasTarget(player, formula))) {
-			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.skill.no_target"));
 			return false;
 		}
 		int price = price(player, art);
@@ -129,9 +129,9 @@ public final class ArtBook {
 			return false;
 		}
 		if (form.spell()) {
-			Fx.cast(player.serverLevel(), player, BeginnerWandItem.tip(player), art.first());
+			Fx.cast(player.level(), player, BeginnerWandItem.tip(player), art.first());
 			if (art.second() != null) {
-				Fx.burst(player.serverLevel(), BeginnerWandItem.tip(player), art.second().bit, 6, 0.1, 0.1);
+				Fx.burst(player.level(), BeginnerWandItem.tip(player), art.second().bit, 6, 0.1, 0.1);
 			}
 		}
 		Power power = Mastery.power(player, art);

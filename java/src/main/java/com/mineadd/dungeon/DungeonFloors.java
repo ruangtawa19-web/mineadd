@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentMap;
@@ -407,7 +407,7 @@ final class DungeonFloors {
 			}
 			if (age % 8 == 0) {
 				Fx.debris(level, b.at.add(b.out.getStepX(), 0.8, b.out.getStepZ()), 6, 0.4);
-				Fx.sound(level, b.at, SoundEvents.DEEPSLATE_BREAK, 1.2f, 0.5f + age * 0.01f);
+				Fx.sound(level, b.at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.2f, 0.5f + age * 0.01f);
 			}
 			return false;
 		}
@@ -424,7 +424,7 @@ final class DungeonFloors {
 			return false;
 		}
 		heal(level, b);
-		Fx.sound(level, b.at, SoundEvents.DEEPSLATE_PLACE, 1, 0.6f);
+		Fx.sound(level, b.at, SoundEvents.DEEPSLATE.placeSound().orElseThrow().value(), 1, 0.6f);
 		return true;
 	}
 
@@ -443,7 +443,7 @@ final class DungeonFloors {
 		}
 		b.hole.forEach(p -> set(level, world(b.floor, p), Blocks.AIR.defaultBlockState()));
 		Fx.debris(level, b.at.add(b.out.getStepX() * 0.8, 0.8, b.out.getStepZ() * 0.8), 28, 0.5);
-		Fx.sound(level, b.at, SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+		Fx.sound(level, b.at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		Mob mob = spawner.spawn(b.type, b.at);
 		if (mob != null) {
 			mob.setYRot(b.out.toYRot());

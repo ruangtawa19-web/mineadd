@@ -16,7 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
@@ -48,7 +48,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 	private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 	/** Bahan yang sudah masuk tungku. Kembali kalau dibatalkan atau bloknya hancur. */
 	private final List<ItemStack> melt = new ArrayList<>();
-	private ResourceLocation running;
+	private Identifier running;
 	private UUID owner;
 	private Outcome logged;
 	private int fire, fireFull, heat, temp = ROOM, progress;
@@ -77,7 +77,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		return Math.clamp(Math.round(100 - Math.max(0, pressure - SAFE) * 1.2f - Math.max(0, pollution - SAFE) * 0.8f), 0, 100);
 	}
 
-	private RecipeHolder<AlloyRecipe> byId(ResourceLocation id) {
+	private RecipeHolder<AlloyRecipe> byId(Identifier id) {
 		return LabRecipe.sorted(level, AlloyRecipe.TYPE).stream().filter(r -> r.id().equals(id)).findFirst().orElse(null);
 	}
 
@@ -421,7 +421,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		ContainerHelper.loadAllItems(tag, items, registries);
 		melt.clear();
 		tag.getList("melt", Tag.TAG_COMPOUND).forEach(t -> ItemStack.parse(registries, t).ifPresent(melt::add));
-		running = tag.contains("running") ? ResourceLocation.tryParse(tag.getString("running")) : null;
+		running = tag.contains("running") ? Identifier.tryParse(tag.getString("running")) : null;
 		owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
 		int[] saved = tag.getIntArray("fire");
 		if (saved.length == 5) {

@@ -37,13 +37,13 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 /**
  * Minibos lantai pertama. Tiga fase menurut sisa HP: tiap ganti fase dia meraung (kebal sebentar dan memanggil anak buah),
@@ -374,7 +374,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				marks.add(aim.yRot((float) Math.toRadians(28)));
 				marks.add(aim.yRot((float) Math.toRadians(-28)));
 			}
-			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		}
 		if (tick < Balance.SLAM_WINDUP) {
 			if (tick % 3 == 0) {
@@ -404,12 +404,12 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 			ArcaneFxEntity.spawn(server, ArcaneFxEntity.Kind.SPIKE, at, 0.42f + index % 3 * 0.1f, 16);
 			Fx.debris(server, at, 6, 0.4);
 			if (index % 3 == 0) {
-				Fx.sound(server, at, SoundEvents.STONE_BREAK, 1.4f, 0.6f);
+				Fx.sound(server, at, SoundEvents.STONE.breakSound().orElseThrow().value(), 1.4f, 0.6f);
 			}
 			for (LivingEntity e : victims(at, 1.5)) {
 				if (struck.add(e) && e.hurt(damageSources().mobAttack(this), Balance.SPIKE_DAMAGE)) {
 					e.setDeltaMovement(e.getDeltaMovement().add(0, 0.45, 0));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		}
@@ -440,7 +440,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				for (LivingEntity e : victims(at, Balance.GRAVE_RADIUS)) {
 					if (struck.add(e) && e.hurt(damageSources().mobAttack(this), Balance.GRAVE_DAMAGE)) {
 						e.setDeltaMovement(0, 0.7, 0);
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 					}
 				}
 			}
@@ -458,7 +458,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	static void push(LivingEntity e, Vec3 from, double strength) {
 		Vec3 away = e.position().subtract(from);
 		e.knockback(strength, -away.x, -away.z);
-		e.hurtMarked = true;
+		e.syncVelocity = true;
 	}
 
 	@Override

@@ -5,13 +5,13 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectionContext;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.biome.Biome;
@@ -36,7 +36,7 @@ final class StudioSpawns {
 					if (level.getDifficulty() == Difficulty.PEACEFUL || !Mob.checkMobSpawnRules(t, level, reason, pos, random)) {
 						return false;
 					}
-					if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) {
+					if (reason != EntitySpawnReason.NATURAL && reason != EntitySpawnReason.CHUNK_GENERATION) {
 						return true;
 					}
 					return level.getMaxLocalRawBrightness(pos) <= maxLight && (level.canSeeSky(pos) ? surface : underground);
@@ -51,10 +51,10 @@ final class StudioSpawns {
 			throw new IllegalArgumentException(e.getMessage() + ", mob ini tidak muncul alami");
 		}
 		if (!found.startsWith("#")) {
-			ResourceLocation biome = ResourceLocation.parse(found);
+			Identifier biome = Identifier.parse(found);
 			return context -> context.getBiomeKey().location().equals(biome);
 		}
-		TagKey<Biome> key = TagKey.create(Registries.BIOME, ResourceLocation.parse(found.substring(1)));
+		TagKey<Biome> key = TagKey.create(Registries.BIOME, Identifier.parse(found.substring(1)));
 		return context -> context.hasTag(key);
 	}
 }

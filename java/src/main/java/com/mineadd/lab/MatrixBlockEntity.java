@@ -188,7 +188,7 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 	private void enhance(ItemStack made) {
 		Support.Enchant enchant = Support.modifier(extra(MODIFIER));
 		if (enchant != null) {
-			var holder = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(enchant.key());
+			var holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(enchant.key());
 			if (holder.value().canEnchant(made)) {
 				made.enchant(holder, enchant.level());
 				extra(MODIFIER).shrink(1);

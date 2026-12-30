@@ -23,11 +23,11 @@ public record CaveFog(float red, float green, float blue, float start, float end
 		if (zone == DeepPlace.Zone.HALL || zone == DeepPlace.Zone.GORGE) {
 			return new CaveFog(0.05f, 0.022f, 0.075f, 10, 150);
 		}
-		float in = Mth.clamp((float) (x - DeepPlace.QUIET) / (DeepPlace.DARK - DeepPlace.QUIET), 0, 1), dim = 1 - in;
+		float in = Math.clamp((float) (x - DeepPlace.QUIET) / (DeepPlace.DARK - DeepPlace.QUIET), 0, 1), dim = 1 - in;
 		if (zone == DeepPlace.Zone.QUIET) {
 			return new CaveFog(0.045f * dim, 0.02f * dim, 0.05f * dim, 6 * dim, 24 + 66 * dim);
 		}
-		float near = Mth.clamp((float) (x - DeepPlace.DARK) / 9, 0, 1);
+		float near = Math.clamp((float) (x - DeepPlace.DARK) / 9, 0, 1);
 		return new CaveFog(0, 0, 0, -2 * near, 24 - 20.5f * near);
 	}
 

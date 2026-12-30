@@ -24,13 +24,13 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.ItemStack;
@@ -64,7 +64,7 @@ public final class VitalsHud {
 	/** Tombol cepat: isinya dipilih di ComboScreen, bawaannya dua skill menghindar. */
 	static final List<KeyMapping> QUICK = List.of(new KeyMapping("key.mineadd.quick1", GLFW.GLFW_KEY_Z, CATEGORY), new KeyMapping("key.mineadd.quick2", GLFW.GLFW_KEY_G, CATEGORY));
 
-	private static final ResourceLocation FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
+	private static final Identifier FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
 	private static final int LENGTH = 71, SLOT_SIZE = 22, HOTBAR = 91, FLASH = 12;
 
 	private static float mana = Vitals.MAX, energy = Vitals.MAX;
@@ -165,14 +165,14 @@ public final class VitalsHud {
 			ItemStack stack = player.getItemInHand(hand);
 			if (!(player instanceof LocalPlayer local) || hand != InteractionHand.MAIN_HAND || !Parry.holds(player) || !player.getOffhandItem().isEmpty() || player.isSpectator()
 					|| Weapon.of(stack) == Weapon.STAFF || stack.getItem() instanceof ProjectileWeaponItem || tool(local) || stack.getItem() instanceof TridentItem || stack.getItem() instanceof HammerItem) {
-				return InteractionResultHolder.pass(stack);
+				return InteractionResult.PASS;
 			}
 			boolean again = local.tickCount - heldAt > 6 || local.tickCount < heldAt;
 			heldAt = local.tickCount;
 			if (again) {
 				press(local, Skill.PARRY, null);
 			}
-			return InteractionResultHolder.fail(stack);
+			return InteractionResult.FAIL;
 		});
 	}
 
@@ -255,7 +255,7 @@ public final class VitalsHud {
 		return 49 + (player.getAirSupply() < player.getMaxAirSupply() ? 10 : 0);
 	}
 
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.options.hideGui || !visible(mc.player)) {
 			return;
@@ -275,9 +275,9 @@ public final class VitalsHud {
 	}
 
 	/** Energi terisi dari kanan, searah dengan bar makanan di bawahnya. */
-	private static void gauge(GuiGraphics g, String fill, int x, int y, float amount, int flash, boolean fromRight) {
+	private static void gauge(GuiGraphicsExtractor g, String fill, int x, int y, float amount, int flash, boolean fromRight) {
 		g.blitSprite(FRAME, x, y, LENGTH + 2, 7);
-		int width = Mth.ceil(LENGTH * Mth.clamp(amount / Vitals.MAX, 0, 1)), skip = fromRight ? LENGTH - width : 0;
+		int width = Mth.ceil(LENGTH * Math.clamp(amount / Vitals.MAX, 0, 1)), skip = fromRight ? LENGTH - width : 0;
 		if (width > 0) {
 			g.blitSprite(Mineadd.id(fill), LENGTH, 5, skip, 0, x + 1 + skip, y + 1, width, 5);
 		}
@@ -286,7 +286,7 @@ public final class VitalsHud {
 		}
 	}
 
-	private static void renderSkills(GuiGraphics g, Minecraft mc) {
+	private static void renderSkills(GuiGraphicsExtractor g, Minecraft mc) {
 		int x = g.guiWidth() / 2 + HOTBAR + 8, y = g.guiHeight() - SLOT_SIZE;
 		// Layar sempit: pindah ke atas bar energi, menempel tepi kanan
 		int count = 1 + QUICK.size();
@@ -325,7 +325,7 @@ public final class VitalsHud {
 	}
 
 	/** Satu kotak skill dengan ikonnya, meredup kalau mana atau energinya kurang. */
-	static void slot(GuiGraphics g, Minecraft mc, Skill skill, int x, int y, boolean lit) {
+	static void slot(GuiGraphicsExtractor g, Minecraft mc, Skill skill, int x, int y, boolean lit) {
 		g.blitSprite(lit ? READY : SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
 		g.blitSprite(Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
 		// Setengah detik gerakan serangan tidak ikut meredupkan, supaya semua kotak tidak berkedip tiap skill keluar
@@ -334,7 +334,7 @@ public final class VitalsHud {
 		}
 	}
 
-	static void label(GuiGraphics g, Font font, String key, int center, int y, boolean usable) {
+	static void label(GuiGraphicsExtractor g, Font font, String key, int center, int y, boolean usable) {
 		g.drawCenteredString(font, Component.literal(key), center, y, usable ? 0xFFF7DC84 : 0xFF9AA2B8);
 	}
 }

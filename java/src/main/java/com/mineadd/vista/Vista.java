@@ -22,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
@@ -58,7 +57,7 @@ public final class Vista {
 			return mayChange(level, player) || opens && !player.isSecondaryUseActive() || !(player.getItemInHand(hand).getItem() instanceof BlockItem) ? InteractionResult.PASS : InteractionResult.FAIL;
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> mayChange(level, player) || !(player.getItemInHand(hand).getItem() instanceof BucketItem)
-				? InteractionResultHolder.pass(player.getItemInHand(hand)) : InteractionResultHolder.fail(player.getItemInHand(hand)));
+				? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa memainkan prolog
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("desa")
 				.requires(s -> s.hasPermission(2))

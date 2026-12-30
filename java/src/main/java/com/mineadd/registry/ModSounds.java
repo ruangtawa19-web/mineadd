@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
 /** Suara buatan sendiri dari java/models/suara.py. */
@@ -35,7 +35,7 @@ public final class ModSounds {
 	private ModSounds() {}
 
 	private static SoundEvent add(String name) {
-		ResourceLocation id = Mineadd.id(name);
+		Identifier id = Mineadd.id(name);
 		boolean far = name.startsWith("blast_") || name.equals("boom") || name.equals("fall") || name.equals("lance") || name.startsWith("beast_");
 		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createFixedRangeEvent(id, far ? FAR : REACH));
 	}

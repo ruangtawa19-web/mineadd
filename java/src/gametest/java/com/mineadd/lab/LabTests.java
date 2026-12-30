@@ -9,13 +9,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -225,8 +225,8 @@ public class LabTests implements FabricGameTest {
 			}
 			helper.assertTrue(grid(matrix) == 0 && bag.countItem(Items.STICK) == 30, "shift klik");
 			menu.setCarried(new ItemStack(Items.DIRT));
-			menu.clicked(matrix.cells + MatrixBlockEntity.RUNE, 0, ClickType.PICKUP, player);
-			menu.clicked(matrix.cells + MatrixBlockEntity.OUT, 0, ClickType.PICKUP, player);
+			menu.clicked(matrix.cells + MatrixBlockEntity.RUNE, 0, ContainerInput.PICKUP, player);
+			menu.clicked(matrix.cells + MatrixBlockEntity.OUT, 0, ContainerInput.PICKUP, player);
 			helper.assertTrue(menu.getCarried().is(Items.DIRT), "slot menerima tanah");
 			menu.setCarried(ItemStack.EMPTY);
 		} finally {
@@ -353,7 +353,7 @@ public class LabTests implements FabricGameTest {
 			for (int i = 0; i < hits.size(); i++) {
 				husk.setHealth(20);
 				beside.setHealth(20);
-				beside.invulnerableTime = 0;
+				beside.setInvulnerableTime(0);
 				hits.get(i).land(helper.getLevel(), husk, player, ItemStack.EMPTY);
 				helper.assertTrue((husk.getHealth() < 20) == (i == 1), "sasaran sesudah efek " + i + ": " + husk.getHealth());
 				helper.assertTrue((beside.getHealth() < 20) == (i == 2 || i == 3 || i == 8), "musuh di samping sesudah efek " + i + ": " + beside.getHealth());
@@ -376,7 +376,7 @@ public class LabTests implements FabricGameTest {
 			for (int i = 0; i < 16; i++) {
 				Lab.NOTE.use(helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
 			}
-			java.util.Set<ResourceLocation> known = LabBook.of(player).known();
+			java.util.Set<Identifier> known = LabBook.of(player).known();
 			helper.assertTrue(known.size() == hidden && notes.getCount() == 16 - hidden, "belajar " + known.size() + " dari " + hidden + ", sisa " + notes.getCount());
 		} finally {
 			player.discard();

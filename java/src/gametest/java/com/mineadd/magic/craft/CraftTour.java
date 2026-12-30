@@ -33,11 +33,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -80,7 +80,7 @@ public class CraftTour implements ClientModInitializer {
 				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("racik", new LevelSettings("racik", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -94,8 +94,8 @@ public class CraftTour implements ClientModInitializer {
 	/** Lingkaran sihir semua skill tongkat: dari samping, dari belakang bahu, dan dari mata pemain. Hanya dengan SIHIR=1. */
 	private void planSigils(Minecraft mc) {
 		add(20, () -> server(mc, p -> {
-			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
-			p.serverLevel().setDayTime(12500);
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
+			p.level().setDayTime(12500);
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 			husks(p, 3);
 		}));
@@ -113,7 +113,7 @@ public class CraftTour implements ClientModInitializer {
 					continue;
 				}
 				add(5, () -> server(mc, p -> {
-					p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 8);
+					p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 8);
 					Vitals.of(p).refill();
 					if (!Skills.use(p, skill, Vec3.ZERO)) {
 						Mineadd.LOG.error("[racik] GAGAL: {} tidak keluar", skill);
@@ -126,7 +126,7 @@ public class CraftTour implements ClientModInitializer {
 			}
 			for (int step = 1; step <= 3; step++) {
 				String name = "sihir-%d-pukulan-%d".formatted(from, step);
-				add(3, () -> server(mc, p -> BeginnerWandItem.strike(p.serverLevel(), p)));
+				add(3, () -> server(mc, p -> BeginnerWandItem.strike(p.level(), p)));
 				add(8, () -> shot(mc, name));
 			}
 			add(18, () -> mc.options.keyUse.setDown(true)); // tombol sungguhan; tanpa ini client langsung melepasnya
@@ -146,9 +146,9 @@ public class CraftTour implements ClientModInitializer {
 			return;
 		}
 		add(15, () -> server(mc, p -> {
-			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
-			p.serverLevel().setDayTime(12500);
-			p.serverLevel().setBlockAndUpdate(BENCH, CraftContent.BENCH.defaultBlockState());
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
+			p.level().setDayTime(12500);
+			p.level().setBlockAndUpdate(BENCH, CraftContent.BENCH.defaultBlockState());
 			for (int i = 0; i < 4; i++) {
 				p.setItemSlot(new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}[i], new ItemStack(Gear.UMBRA_SET.get(i)));
 			}
@@ -164,7 +164,7 @@ public class CraftTour implements ClientModInitializer {
 		add(1, () -> shot(mc, "meja-blok"));
 		add(5, () -> {
 			CutsceneCamera.stop();
-			server(mc, p -> p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 180, 20));
+			server(mc, p -> p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 180, 20));
 		});
 		add(10, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(BENCH), Direction.UP, BENCH, false)));
 		add(1, () -> {
@@ -193,7 +193,7 @@ public class CraftTour implements ClientModInitializer {
 			mc.setScreen(null);
 			server(mc, p -> {
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
-				p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 5);
+				p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 5);
 			});
 		});
 		add(12, () -> key(mc, GLFW.GLFW_KEY_LEFT_ALT, true));
@@ -222,7 +222,7 @@ public class CraftTour implements ClientModInitializer {
 						Item held = shape.spell ? Gear.STAFF_FROST : shape.move.startsWith("dagger") ? Gear.AZURE_DAGGER : shape.move.startsWith("spear") ? Gear.THORN_SPEAR
 								: shape.move.startsWith("hammer") ? Gear.WARDEN_HAMMER : shape.move.startsWith("axe") ? Gear.ORC_CLEAVER : shape.move.startsWith("sword") ? Gear.GRAVE_BLADE : Gear.EMBER_GREATSWORD;
 						p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
-						p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 12);
+						p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 12);
 						p.setDeltaMovement(Vec3.ZERO);
 						Vitals.of(p).refill();
 						CraftBook.set(p, 3, new Formula(shape, element, List.of(), List.of()));
@@ -248,14 +248,14 @@ public class CraftTour implements ClientModInitializer {
 	/** Tiga husk diam, yang terdekat away + 2 blok di depan. */
 	private static void husks(ServerPlayer p, double away) {
 		for (int i = 0; i < 3; i++) {
-			Husk husk = EntityType.HUSK.create(p.serverLevel());
+			Husk husk = EntityType.HUSK.create(p.level());
 			husk.setNoAi(true);
 			husk.moveTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i] + away - 1, 180, 0);
 			husk.setYHeadRot(180);
 			husk.setYBodyRot(180);
 			husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(9000);
 			husk.setHealth(9000);
-			p.serverLevel().addFreshEntity(husk);
+			p.level().addFreshEntity(husk);
 		}
 	}
 

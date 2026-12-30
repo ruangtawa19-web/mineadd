@@ -88,7 +88,7 @@ public class MawWorm extends HydraBoss {
 		if (tick > from && tick < to && tick % 4 == 0) {
 			Fx.debris(server, position(), 14, 1.6);
 			Fx.shake(server, position(), 18, 0.2f, 5);
-			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.4f);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.4f);
 		}
 	}
 
@@ -127,7 +127,7 @@ public class MawWorm extends HydraBoss {
 					Vec3 to = maw.subtract(e.position()).multiply(1, 0, 1);
 					if (to.length() > 1) {
 						e.setDeltaMovement(e.getDeltaMovement().add(to.normalize().scale(PULL * 2)));
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 					}
 				}
 			}

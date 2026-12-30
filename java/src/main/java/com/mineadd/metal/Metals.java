@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.function.BiFunction;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,7 +27,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -40,18 +40,18 @@ public final class Metals {
 	public static final Map<Metal, Item> RAW = new EnumMap<>(Metal.class), INGOTS = new EnumMap<>(Metal.class),
 			PICKAXES = new EnumMap<>(Metal.class), SWORDS = new EnumMap<>(Metal.class);
 
-	public static final Block GLACIUM_ORE = ore("glacium_ore", SoundType.STONE, 3);
-	public static final Block SOLARITE_ORE = ore("solarite_ore", SoundType.STONE, 3);
-	public static final Block DEEPSLATE_SOLARITE_ORE = ore("deepslate_solarite_ore", SoundType.DEEPSLATE, 4.5f);
-	public static final Block VIRIDIUM_ORE = ore("viridium_ore", SoundType.STONE, 3);
-	public static final Block DEEPSLATE_VIRIDIUM_ORE = ore("deepslate_viridium_ore", SoundType.DEEPSLATE, 4.5f);
-	public static final Block ABYSSITE_ORE = ore("abyssite_ore", SoundType.DEEPSLATE, 6);
-	public static final Block INFERNITE_ORE = ore("infernite_ore", SoundType.DEEPSLATE, 6);
-	public static final Block ASTRALITE_ORE = ore("astralite_ore", SoundType.STONE, 6);
-	public static final Block MYTHRIL_ORE = ore("mythril_ore", SoundType.DEEPSLATE, 6, MythrilOreBlock::new);
+	public static final Block GLACIUM_ORE = ore("glacium_ore", BlockSoundSets.STONE, 3);
+	public static final Block SOLARITE_ORE = ore("solarite_ore", BlockSoundSets.STONE, 3);
+	public static final Block DEEPSLATE_SOLARITE_ORE = ore("deepslate_solarite_ore", BlockSoundSets.DEEPSLATE, 4.5f);
+	public static final Block VIRIDIUM_ORE = ore("viridium_ore", BlockSoundSets.STONE, 3);
+	public static final Block DEEPSLATE_VIRIDIUM_ORE = ore("deepslate_viridium_ore", BlockSoundSets.DEEPSLATE, 4.5f);
+	public static final Block ABYSSITE_ORE = ore("abyssite_ore", BlockSoundSets.DEEPSLATE, 6);
+	public static final Block INFERNITE_ORE = ore("infernite_ore", BlockSoundSets.DEEPSLATE, 6);
+	public static final Block ASTRALITE_ORE = ore("astralite_ore", BlockSoundSets.STONE, 6);
+	public static final Block MYTHRIL_ORE = ore("mythril_ore", BlockSoundSets.DEEPSLATE, 6, MythrilOreBlock::new);
 
 	public static final Block SMELTER = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("smelter"), new SmelterBlock(BlockBehaviour.Properties.of()
-			.mapColor(MapColor.COLOR_RED).strength(3.5f, 6).requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(SmelterBlock.LIT) ? 13 : 0)));
+			.mapColor(MapColor.COLOR_RED).strength(3.5f, 6).requiresCorrectToolForDrops().sound(BlockSoundSets.STONE).noOcclusion().lightLevel(s -> s.getValue(SmelterBlock.LIT) ? 13 : 0)));
 	public static final BlockEntityType<SmelterBlockEntity> SMELTER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("smelter"),
 			BlockEntityType.Builder.of(SmelterBlockEntity::new, SMELTER).build(null));
 	public static final MenuType<SmelterMenu> SMELTER_MENU = Registry.register(BuiltInRegistries.MENU, Mineadd.id("smelter"), new MenuType<>(SmelterMenu::new, FeatureFlags.VANILLA_SET));
@@ -106,11 +106,11 @@ public final class Metals {
 		return Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), item);
 	}
 
-	private static Block ore(String id, SoundType sound, float strength) {
+	private static Block ore(String id, BlockSoundSets sound, float strength) {
 		return ore(id, sound, strength, DropExperienceBlock::new);
 	}
 
-	private static Block ore(String id, SoundType sound, float strength, BiFunction<UniformInt, BlockBehaviour.Properties, Block> make) {
+	private static Block ore(String id, BlockSoundSets sound, float strength, BiFunction<UniformInt, BlockBehaviour.Properties, Block> make) {
 		Block block = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id), make.apply(UniformInt.of(3, 7),
 				BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(strength, 6).requiresCorrectToolForDrops().sound(sound)));
 		Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), new BlockItem(block, new Item.Properties()));
@@ -128,8 +128,8 @@ public final class Metals {
 
 	public static void register() {
 		SmelterRecipe.TYPE.toString(); // memuat kelasnya, supaya jenis resepnya terdaftar sebelum data dibaca
-		ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
-		ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("blocks"))).register(tab -> ORES.forEach(tab::accept));
+		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
+		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("blocks"))).register(tab -> ORES.forEach(tab::accept));
 		for (Metal metal : Metal.values()) {
 			if (metal != Metal.MYTHRIL) { // mitril ditaruh pembentuk dungeon, bukan world generation biasa
 				var id = Mineadd.id("ore/" + metal.id);

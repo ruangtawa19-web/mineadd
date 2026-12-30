@@ -1,7 +1,7 @@
 package com.mineadd.client.ui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
@@ -11,7 +11,7 @@ final class ComboHud {
 
 	private ComboHud() {}
 
-	static void render(GuiGraphics g, Minecraft mc) {
+	static void render(GuiGraphicsExtractor g, Minecraft mc) {
 		if (!Combo.shown()) {
 			return;
 		}
@@ -40,7 +40,7 @@ final class ComboHud {
 	}
 
 	/** Gugus W di atas A S D seperti di keyboard; emas = bagian kombonya, putih = sudah ditekan. */
-	static void letters(GuiGraphics g, int center, int y, int bits, int pressed) {
+	static void letters(GuiGraphicsExtractor g, int center, int y, int bits, int pressed) {
 		int[][] at = {{0, 0}, {-7, 7}, {0, 7}, {7, 7}};
 		for (int i = 0; i < 4; i++) {
 			int x = center + at[i][0] - 3, top = y + at[i][1];

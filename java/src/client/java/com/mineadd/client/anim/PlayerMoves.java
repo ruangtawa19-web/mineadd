@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
@@ -107,7 +107,7 @@ public final class PlayerMoves {
 		if (s.clip == null || time < 0 || time > s.clip.length + BLEND_OUT) {
 			return 0;
 		}
-		return Math.min(Mth.clamp(time / BLEND_IN, 0, 1), Mth.clamp((s.clip.length + BLEND_OUT - time) / BLEND_OUT, 0, 1));
+		return Math.min(Math.clamp(time / BLEND_IN, 0, 1), Math.clamp((s.clip.length + BLEND_OUT - time) / BLEND_OUT, 0, 1));
 	}
 
 	public static boolean playing(AbstractClientPlayer player, float partial) {
@@ -190,7 +190,7 @@ public final class PlayerMoves {
 		// Lengan ditulis terhadap badan, jadi putaran badannya ikut ditambahkan
 		arm(s, Part.RIGHT_ARM, model.rightArm, time, moving, twist[1], breathe);
 		arm(s, Part.LEFT_ARM, model.leftArm, time, moving, twist[1], breathe);
-		float legs = 1 - Mth.clamp(walking * 1.6f, 0, 1); // sambil berjalan, kakinya tetap melangkah
+		float legs = 1 - Math.clamp(walking * 1.6f, 0, 1); // sambil berjalan, kakinya tetap melangkah
 		limb(s, Part.RIGHT_LEG, model.rightLeg, time, moving * legs);
 		limb(s, Part.LEFT_LEG, model.leftLeg, time, moving * legs);
 		float[] nod = moving <= 0 ? null : s.clip.at(Part.HEAD, Math.min(time, s.clip.length));
@@ -263,7 +263,7 @@ public final class PlayerMoves {
 		if (arm == null) {
 			return;
 		}
-		float up = Mth.clamp((-arm[0] - 60) / 90, -1, 1.3f) * moving, side = Mth.clamp(arm[1] / 80, -1, 1) * moving;
+		float up = Math.clamp((-arm[0] - 60) / 90, -1, 1.3f) * moving, side = Math.clamp(arm[1] / 80, -1, 1) * moving;
 		pose.translate(side * 0.38f - (right ? 0.12f : -0.12f) * moving, up * 0.22f, -0.12f * moving);
 		pose.mulPose(Axis.YP.rotationDegrees(-side * 38));
 		pose.mulPose(Axis.ZP.rotationDegrees(-side * 30));

@@ -31,7 +31,7 @@ public record Growth(int level, int xp, int deepest, List<String> bosses, Map<St
 			Codec.unboundedMap(Codec.STRING, Place.CODEC).optionalFieldOf("places", Map.of()).forGetter(Growth::places)).apply(i, Growth::new));
 
 	public Growth {
-		level = Mth.clamp(level, 1, LevelRules.MAX);
+		level = Math.clamp(level, 1, LevelRules.MAX);
 	}
 
 	Growth gain(int amount) {

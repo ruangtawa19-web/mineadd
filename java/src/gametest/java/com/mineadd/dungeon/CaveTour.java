@@ -28,7 +28,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -63,7 +63,7 @@ public class CaveTour implements ClientModInitializer {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(12);
 				mc.createWorldOpenFlows().createFreshLevel("gua", new LevelSettings("gua", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -108,7 +108,7 @@ public class CaveTour implements ClientModInitializer {
 			if (f == 0 || f == 5) {
 				add(20, () -> server(mc, p -> {
 					DungeonFloors floors = Prologue.get(p.server).run().floors();
-					floors.crack(p.serverLevel(), p, f, 5);
+					floors.crack(p.level(), p, f, 5);
 				}));
 				add(14, () -> shot(mc, "lahir-" + (f + 1) + "-a"));
 				add(10, () -> shot(mc, "lahir-" + (f + 1) + "-b"));
@@ -171,7 +171,7 @@ public class CaveTour implements ClientModInitializer {
 		DungeonFloors floors = Prologue.get(p.server).run().floors();
 		p.setGameMode(GameType.SPECTATOR);
 		Vec3 first = floors.start(floor);
-		p.teleportTo(p.serverLevel(), first.x, first.y, first.z, 0, 0);
+		p.teleportTo(p.level(), first.x, first.y, first.z, 0, 0);
 		double best = -1;
 		for (BlockPos spot : floors.await().get(floor).tour(4)) {
 			Vec3 at = Vec3.atBottomCenterOf(floors.world(floor, spot));
@@ -180,9 +180,9 @@ public class CaveTour implements ClientModInitializer {
 				double room = Double.MAX_VALUE;
 				for (Vec3 way : List.of(cam.scale(6.5), side.scale(5), side.scale(-5), cam.scale(-3), side.scale(3).add(cam.scale(3)), side.scale(-3).add(cam.scale(3)))) {
 					Vec3 from = at.add(0, 1.2, 0);
-					room = Math.min(room, p.serverLevel().clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)).getLocation().distanceTo(from) / way.length());
+					room = Math.min(room, p.level().clip(new ClipContext(from, from.add(way), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p)).getLocation().distanceTo(from) / way.length());
 					BlockPos under = BlockPos.containing(at.add(way.scale(0.6)).subtract(0, 0.5, 0));
-					if (p.serverLevel().getBlockState(under).isAir()) {
+					if (p.level().getBlockState(under).isAir()) {
 						room -= 0.3;
 					}
 				}
@@ -200,21 +200,21 @@ public class CaveTour implements ClientModInitializer {
 
 	private void look(ServerPlayer p) {
 		Vec3 at = ground.add(toCamera.scale(5.4)).add(0, 0.9, 0), look = ground.add(0, 1, 0).subtract(at.add(0, p.getEyeHeight(), 0));
-		p.teleportTo(p.serverLevel(), at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
+		p.teleportTo(p.level(), at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
 	}
 
 	private void clear(ServerPlayer p) {
-		p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, AABB.ofSize(ground, 60, 40, 60), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
+		p.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, AABB.ofSize(ground, 60, 40, 60), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
 	}
 
 	/** at: x sepanjang across, z ke arah kamera. */
 	private Mob cast(ServerPlayer p, EntityType<? extends Mob> kind, Vec3 at) {
-		Mob mob = kind.create(p.serverLevel());
+		Mob mob = kind.create(p.level());
 		Vec3 spot = ground.add(across.scale(at.x)).add(toCamera.scale(at.z)), face = kind == ModEntities.ARIA ? across.scale(-1) : toCamera;
 		mob.moveTo(spot.x, spot.y, spot.z, (float) Math.toDegrees(Math.atan2(-face.x, face.z)) + 20, 0);
 		mob.yBodyRot = mob.yHeadRot = mob.getYRot();
 		mob.setPersistenceRequired();
-		p.serverLevel().addFreshEntity(mob);
+		p.level().addFreshEntity(mob);
 		return mob;
 	}
 
@@ -286,7 +286,7 @@ public class CaveTour implements ClientModInitializer {
 
 	private static void view(ServerPlayer p, int floor, int n) {
 		// Foto pemandangan tanpa rombongan, supaya bentuk guanya yang terlihat
-		p.serverLevel().getEntitiesOfClass(CompanionEntity.class, p.getBoundingBox().inflate(200)).forEach(c -> c.setInvisible(System.getenv("RAMAI") == null));
+		p.level().getEntitiesOfClass(CompanionEntity.class, p.getBoundingBox().inflate(200)).forEach(c -> c.setInvisible(System.getenv("RAMAI") == null));
 		p.getAbilities().flying = false;
 		DungeonFloors floors = Prologue.get(p.server).run().floors();
 		FloorPlan plan = floors.await().get(floor);
@@ -305,7 +305,7 @@ public class CaveTour implements ClientModInitializer {
 		}
 		p.onUpdateAbilities();
 		Vec3 from = Vec3.atBottomCenterOf(floors.world(floor, at)), look = Vec3.atBottomCenterOf(floors.world(floor, to)).subtract(from);
-		p.teleportTo(p.serverLevel(), from.x, from.y, from.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y + 1, look.horizontalDistance())));
+		p.teleportTo(p.level(), from.x, from.y, from.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y + 1, look.horizontalDistance())));
 	}
 
 	private void add(int after, Runnable step) {

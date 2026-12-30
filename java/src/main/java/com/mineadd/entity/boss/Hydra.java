@@ -266,7 +266,7 @@ public class Hydra extends HydraBoss {
 	private void tell(String key) {
 		for (LivingEntity e : victims(position(), 130)) {
 			if (e instanceof ServerPlayer player) {
-				player.displayClientMessage(Component.translatable(key), true);
+				player.sendOverlayMessage(Component.translatable(key));
 			}
 		}
 	}
@@ -452,7 +452,7 @@ public class Hydra extends HydraBoss {
 			if (e.getY() < getY() + 8) {
 				Vec3 away = e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.25);
 				e.push(away.x, 0, away.z);
-				e.hurtMarked = true;
+				e.syncVelocity = true;
 			}
 		}
 	}
@@ -662,9 +662,9 @@ public class Hydra extends HydraBoss {
 				SkillFxEntity.spawn(server, SkillFxEntity.Kind.METEOR, at, COLORS[FROST], 1.4f, 22, 18);
 				plant(server, at, tick, tick + 18, 2.4, 0.8, FROST, e -> {
 					e.setTicksFrozen(e.getTicksRequiredToFreeze() + 60);
-					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), this);
+					e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1), this);
 				});
-				cue(tick + 18, () -> Fx.sound(server, at, SoundEvents.GLASS_BREAK, 2, 0.6f));
+				cue(tick + 18, () -> Fx.sound(server, at, SoundEvents.GLASS.breakSound().orElseThrow().value(), 2, 0.6f));
 			}
 		}
 	}
@@ -760,7 +760,7 @@ public class Hydra extends HydraBoss {
 				if (way.length() > 1.5) {
 					way = way.normalize().scale(0.055);
 					e.push(way.x, 0, way.z);
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		} else if (tick == SPIT_END) {
@@ -927,7 +927,7 @@ public class Hydra extends HydraBoss {
 	protected void emerge(ServerLevel server, int tick) {
 		if (tick < RISEN && tick % 5 == 0) {
 			Fx.shake(server, position(), 130, 0.12f + tick * 0.003f, 6);
-			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 5, 0.3f + tick * 0.002f);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 5, 0.3f + tick * 0.002f);
 			Fx.debris(server, position(), 40, 4 + tick * 0.08);
 		}
 		if (tick % 24 == 2 && tick < BREACH[KING]) {
@@ -972,7 +972,7 @@ public class Hydra extends HydraBoss {
 				double a = random.nextDouble() * Math.PI * 2;
 				Vec3 at = position().add(Math.cos(a) * 6, 14 + random.nextInt(10), Math.sin(a) * 6);
 				ray(server, at, at.add(Math.cos(a) * 30, 10 + random.nextInt(30), Math.sin(a) * 30), KING, 0.8f, 14);
-				Fx.sound(server, at, SoundEvents.GLASS_BREAK, 6, 0.4f);
+				Fx.sound(server, at, SoundEvents.GLASS.breakSound().orElseThrow().value(), 6, 0.4f);
 				Fx.shake(server, position(), 130, 0.3f, 8);
 			}
 			if (t == 68) {

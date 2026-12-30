@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -31,7 +31,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -120,18 +120,18 @@ public final class Gear {
 
 	// Masakan
 	public static final Item ORC_MEAT = dish("orc_meat", 0, food(3, 0.3f).effect(new MobEffectInstance(MobEffects.HUNGER, 600, 0), GearBalance.RAW_RISK)
-			.effect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0), GearBalance.RAW_RISK / 2));
+			.effect(new MobEffectInstance(MobEffects.NAUSEA, 200, 0), GearBalance.RAW_RISK / 2));
 	public static final Item ORC_STEAK = dish("orc_steak", 0, food(9, 0.8f));
-	public static final Item ORC_SKEWER = dish("orc_skewer", 0, food(6, 0.6f).fast().effect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, GearBalance.DISH_TIME, 0), 1));
-	public static final Item ORC_STEW = dish("orc_stew", 0, food(12, 0.8f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, GearBalance.DISH_TIME, 0), 1));
-	public static final Item ORC_KATSU = dish("orc_katsu", 0, food(11, 0.8f).effect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, GearBalance.DISH_TIME, 0), 1));
-	public static final Item ORC_BURGER = dish("orc_burger", 0, food(14, 0.9f).effect(new MobEffectInstance(MobEffects.DIG_SPEED, GearBalance.DISH_TIME, 0), 1));
+	public static final Item ORC_SKEWER = dish("orc_skewer", 0, food(6, 0.6f).fast().effect(new MobEffectInstance(MobEffects.SPEED, GearBalance.DISH_TIME, 0), 1));
+	public static final Item ORC_STEW = dish("orc_stew", 0, food(12, 0.8f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.RESISTANCE, GearBalance.DISH_TIME, 0), 1));
+	public static final Item ORC_KATSU = dish("orc_katsu", 0, food(11, 0.8f).effect(new MobEffectInstance(MobEffects.STRENGTH, GearBalance.DISH_TIME, 0), 1));
+	public static final Item ORC_BURGER = dish("orc_burger", 0, food(14, 0.9f).effect(new MobEffectInstance(MobEffects.HASTE, GearBalance.DISH_TIME, 0), 1));
 	public static final Item RABBIT_SOUP = dish("rabbit_soup", GearBalance.SOUP_MANA, food(9, 0.7f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.REGENERATION, 200, 0), 1));
 	public static final Item ORC_CURRY = dish("orc_curry", 0, food(14, 0.9f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, GearBalance.FEAST_TIME, 0), 1)
-			.effect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, GearBalance.DISH_TIME, 0), 1));
+			.effect(new MobEffectInstance(MobEffects.STRENGTH, GearBalance.DISH_TIME, 0), 1));
 	public static final Item CAVE_SOUP = dish("cave_soup", 0, food(8, 0.7f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.ABSORPTION, GearBalance.FEAST_TIME, 1), 1));
 	public static final Item HERO_FEAST = dish("hero_feast", 0, food(20, 0.9f).usingConvertsTo(Items.BOWL).effect(new MobEffectInstance(MobEffects.HEALTH_BOOST, GearBalance.FEAST_TIME, 1), 1)
-			.effect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, GearBalance.FEAST_TIME, 0), 1).effect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1), 1));
+			.effect(new MobEffectInstance(MobEffects.STRENGTH, GearBalance.FEAST_TIME, 0), 1).effect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1), 1));
 
 	// Ramuan
 	public static final Item POTION_BLOOD = drink("potion_blood", p -> {
@@ -140,16 +140,16 @@ public final class Gear {
 	});
 	public static final Item POTION_MANA = drink("potion_mana", p -> Vitals.of(p).gainMana(GearBalance.MANA_GAIN));
 	public static final Item POTION_STONE = drink("potion_stone", p -> {
-		effect(p, MobEffects.DAMAGE_RESISTANCE, GearBalance.STONE_TIME, 1);
-		effect(p, MobEffects.MOVEMENT_SLOWDOWN, GearBalance.STONE_TIME, 0);
+		effect(p, MobEffects.RESISTANCE, GearBalance.STONE_TIME, 1);
+		effect(p, MobEffects.SLOWNESS, GearBalance.STONE_TIME, 0);
 	});
 	public static final Item POTION_RAGE = drink("potion_rage", p -> {
-		effect(p, MobEffects.DAMAGE_BOOST, GearBalance.RAGE_TIME, 1);
-		effect(p, MobEffects.DIG_SPEED, GearBalance.RAGE_TIME, 1);
+		effect(p, MobEffects.STRENGTH, GearBalance.RAGE_TIME, 1);
+		effect(p, MobEffects.HASTE, GearBalance.RAGE_TIME, 1);
 	});
 	public static final Item POTION_SHADOW = drink("potion_shadow", p -> {
 		effect(p, MobEffects.INVISIBILITY, GearBalance.SHADOW_TIME, 0);
-		effect(p, MobEffects.MOVEMENT_SPEED, GearBalance.SHADOW_TIME, 1);
+		effect(p, MobEffects.SPEED, GearBalance.SHADOW_TIME, 1);
 	});
 
 	private Gear() {}
@@ -232,7 +232,7 @@ public final class Gear {
 	}
 
 	public static void register() {
-		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Mineadd.id("gear"), FabricItemGroup.builder()
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Mineadd.id("gear"), FabricCreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.mineadd.gear")).icon(() -> new ItemStack(UMBRA_SCYTHE))
 				.displayItems((params, out) -> ALL.forEach(out::accept)).build());
 
@@ -259,9 +259,9 @@ public final class Gear {
 		if (user instanceof ServerPlayer player && GearArmorItem.wears(player, "azure")) {
 			Vitals.of(player).gainMana(GearBalance.AZURE_MANA);
 		} else if (GearArmorItem.wears(user, "umbra")) {
-			user.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 0, true, false, true));
+			user.addEffect(new MobEffectInstance(MobEffects.SPEED, 40, 0, true, false, true));
 		} else if (GearArmorItem.wears(user, "grave") && user.getHealth() <= user.getMaxHealth() * GearBalance.GRAVE_STAND) {
-			user.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, true, false, true));
+			user.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 40, 0, true, false, true));
 		} else if (user.getItemBySlot(EquipmentSlot.HEAD).is(MINER_HELMET)) {
 			// Di bawah 10 detik penglihatan malam berkedip, jadi selalu diperpanjang sebelum itu
 			user.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, true));

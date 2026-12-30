@@ -57,7 +57,7 @@ public abstract class Blow {
 		this.damage = damage * power.damage() * (spell ? 1 : weapon(player));
 		this.size = size * power.size();
 		second = power.second();
-		level = player.serverLevel();
+		level = player.level();
 		origin = player.position();
 		eye = player.getEyePosition();
 		tip = BeginnerWandItem.tip(player);
@@ -95,7 +95,7 @@ public abstract class Blow {
 		if (weapon == Weapon.BOW || weapon == Weapon.CROSSBOW) { // damagenya ada di panah, bukan di atribut
 			return player.getMainHandItem().getItem() instanceof CrystalBowItem ? GearBalance.BOW_SKILL : 1;
 		}
-		return (float) Mth.clamp(player.getAttributeValue(Attributes.ATTACK_DAMAGE) / 8, 0.6, 1.75);
+		return (float) Math.clamp(player.getAttributeValue(Attributes.ATTACK_DAMAGE) / 8, 0.6, 1.75);
 	}
 
 	/** Rupa elemennya; sihir gabungan bergantian antara keduanya. */
@@ -131,7 +131,7 @@ public abstract class Blow {
 			if (extra == Extra.SHIELD) {
 				player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks(extra), 0, false, false, true));
 			} else if (extra == Extra.HASTE) {
-				player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks(extra), 1, false, false, true));
+				player.addEffect(new MobEffectInstance(MobEffects.SPEED, ticks(extra), 1, false, false, true));
 			}
 		}
 	}
@@ -142,9 +142,9 @@ public abstract class Blow {
 		Element best = also > affinity ? second : element;
 		float factor = Math.max(affinity, also), amount = damage * strength * part * factor;
 		float before = e.getHealth() + e.getAbsorptionAmount();
-		e.invulnerableTime = 0; // racikan bisa kena berkali-kali dengan cepat, semuanya harus terhitung
+		e.setInvulnerableTime(0); // racikan bisa kena berkali-kali dengan cepat, semuanya harus terhitung
 		Crits.withElement(best, factor >= Affinity.STRONG, () -> e.hurt(spell ? level.damageSources().indirectMagic(player, player) : level.damageSources().playerAttack(player), amount));
-		Fx.hit(level, e.getBoundingBox().getCenter(), turn(), Mth.clamp(0.7 + amount * 0.04, 0.8, 1.9));
+		Fx.hit(level, e.getBoundingBox().getCenter(), turn(), Math.clamp(0.7 + amount * 0.04, 0.8, 1.9));
 		// Dari nyawa yang benar-benar hilang, supaya memukul musuh kebal tidak menyembuhkan dan tidak menaikkan rank
 		float dealt = Math.max(0, before - e.getHealth() - e.getAbsorptionAmount());
 		if (dealt > 0) {
@@ -167,7 +167,7 @@ public abstract class Blow {
 		int ticks = ticks(extra);
 		switch (extra) {
 			case BURN -> e.igniteForTicks(ticks);
-			case CHILL -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 2), player);
+			case CHILL -> e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, ticks, 2), player);
 			case VENOM -> e.addEffect(new MobEffectInstance(MobEffects.POISON, ticks, 1), player);
 			case DECAY -> e.addEffect(new MobEffectInstance(MobEffects.WITHER, ticks, 1), player);
 			case WEAKEN -> e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 0), player);

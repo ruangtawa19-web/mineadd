@@ -9,15 +9,15 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Kristal yang melayang dan berputar di atas meja racik. */
 public class MatrixRenderer implements BlockEntityRenderer<MatrixBlockEntity> {
-	private static final ResourceLocation MEGA = Mineadd.id("block/mega_matrix_crystal"), MASTER = Mineadd.id("block/master_matrix_crystal");
+	private static final Identifier MEGA = Mineadd.id("block/mega_matrix_crystal"), MASTER = Mineadd.id("block/master_matrix_crystal");
 
 	private MatrixRenderer(BlockEntityRendererProvider.Context context) {}
 

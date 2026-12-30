@@ -40,7 +40,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -70,7 +70,7 @@ public class ArtTests implements FabricGameTest {
 		player.server.getPlayerList().remove(player);
 	}
 
-	private static Mob foe(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, MobSpawnType reason) {
+	private static Mob foe(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, EntitySpawnReason reason) {
 		Mob mob = type.spawn(level, BlockPos.containing(at), reason);
 		mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(LIFE);
 		mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
@@ -210,9 +210,9 @@ public class ArtTests implements FabricGameTest {
 		GameTestSequence steps = helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
 				.thenExecute(() -> {
-					mobs[0] = foe(level, EntityType.HUSK, at.add(2.6, 0, 0), MobSpawnType.COMMAND);
-					mobs[1] = foe(level, EntityType.HUSK, at.add(5.3, 0, 0), MobSpawnType.COMMAND);
-					mobs[2] = EntityType.VILLAGER.spawn(level, BlockPos.containing(at.add(2.4, 0, 1)), MobSpawnType.COMMAND);
+					mobs[0] = foe(level, EntityType.HUSK, at.add(2.6, 0, 0), EntitySpawnReason.COMMAND);
+					mobs[1] = foe(level, EntityType.HUSK, at.add(5.3, 0, 0), EntitySpawnReason.COMMAND);
+					mobs[2] = EntityType.VILLAGER.spawn(level, BlockPos.containing(at.add(2.4, 0, 1)), EntitySpawnReason.COMMAND);
 					mobs[2].setNoAi(true);
 				});
 		for (Form form : Form.values()) {
@@ -270,14 +270,14 @@ public class ArtTests implements FabricGameTest {
 		Vec3 at = player.position().add(3, 0, 0);
 		Art art = new Art(Form.BOLT, Element.FIRE), other = new Art(Form.BOLT, Element.FROST);
 		List<Mob> all = new ArrayList<>();
-		for (MobSpawnType reason : List.of(MobSpawnType.SPAWNER, MobSpawnType.SPAWN_EGG, MobSpawnType.COMMAND)) {
+		for (EntitySpawnReason reason : List.of(EntitySpawnReason.SPAWNER, EntitySpawnReason.SPAWN_EGG, EntitySpawnReason.COMMAND)) {
 			all.add(foe(level, EntityType.HUSK, at, reason));
 			land(player, art, all.getLast(), 10);
 		}
-		all.add(foe(level, EntityType.IRON_GOLEM, at, MobSpawnType.NATURAL));
+		all.add(foe(level, EntityType.IRON_GOLEM, at, EntitySpawnReason.NATURAL));
 		land(player, art, all.getLast(), 10);
 		int farmed = Mastery.uses(player, art);
-		Mob wild = foe(level, EntityType.HUSK, at, MobSpawnType.NATURAL);
+		Mob wild = foe(level, EntityType.HUSK, at, EntitySpawnReason.NATURAL);
 		all.add(wild);
 		player.setGameMode(GameType.CREATIVE);
 		land(player, art, wild, 3);
@@ -293,7 +293,7 @@ public class ArtTests implements FabricGameTest {
 		int apart = Mastery.uses(player, other);
 		// Mob biasa tidak lagi mengajari jurus yang sudah tinggi
 		Mastery.set(player, art, Rank.S.need);
-		all.add(EntityType.HUSK.spawn(level, BlockPos.containing(at), MobSpawnType.NATURAL));
+		all.add(EntityType.HUSK.spawn(level, BlockPos.containing(at), EntitySpawnReason.NATURAL));
 		boolean strong = Levels.prey(all.getLast()) >= Rank.S.foe;
 		land(player, art, all.getLast(), 3);
 		int high = Mastery.uses(player, art) - Rank.S.need;
@@ -341,38 +341,38 @@ public class ArtTests implements FabricGameTest {
 		ServerPlayer player = player(helper, 200, Items.IRON_SWORD);
 		Vitals vitals = Vitals.of(player);
 		Vec3 at = player.position();
-		Mob ahead = foe(level, EntityType.HUSK, at.add(2, 0, 0), MobSpawnType.COMMAND), back = foe(level, EntityType.HUSK, at.add(-2, 0, 0), MobSpawnType.COMMAND);
-		Mob archer = foe(level, EntityType.SKELETON, at.add(8, 0, 0), MobSpawnType.COMMAND);
+		Mob ahead = foe(level, EntityType.HUSK, at.add(2, 0, 0), EntitySpawnReason.COMMAND), back = foe(level, EntityType.HUSK, at.add(-2, 0, 0), EntitySpawnReason.COMMAND);
+		Mob archer = foe(level, EntityType.SKELETON, at.add(8, 0, 0), EntitySpawnReason.COMMAND);
 		boolean[] got = new boolean[5];
 		float[] energy = {0};
 		helper.startSequence().thenExecuteAfter(70, () -> { // pemain yang baru masuk kebal tiga detik
 			player.setHealth(20);
 			got[0] = player.hurt(level.damageSources().mobAttack(ahead), 1);
 			player.setHealth(20);
-			player.invulnerableTime = 0;
+			player.setInvulnerableTime(0);
 			got[1] = Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			got[2] = Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			got[3] = player.hurt(level.damageSources().mobAttack(back), 1);
-			player.invulnerableTime = 0;
+			player.setInvulnerableTime(0);
 			player.setHealth(20);
 			got[4] = player.hurt(level.damageSources().mobAttack(ahead), 15);
 			energy[0] = vitals.energy();
 		}).thenExecuteAfter(3, () -> {
 			helper.assertTrue(got[0] && got[1] && !got[2] && got[3], "tanpa tangkis kena " + got[0] + ", keluar " + got[1] + ", diulang " + got[2] + ", dari belakang kena " + got[3]);
-			helper.assertTrue(!got[4] && player.getHealth() == 20 && energy[0] == Vitals.MAX && ahead.getHealth() < LIFE && ahead.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+			helper.assertTrue(!got[4] && player.getHealth() == 20 && energy[0] == Vitals.MAX && ahead.getHealth() < LIFE && ahead.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS),
 					"dari depan kena " + got[4] + ", energi " + energy[0] + ", balasan " + (LIFE - ahead.getHealth()));
 			ahead.discard();
 			back.discard();
 		}).thenExecuteAfter(12, () -> {
-			player.invulnerableTime = 0;
+			player.setInvulnerableTime(0);
 			helper.assertTrue(player.hurt(level.damageSources().mobAttack(archer), 1), "jendelanya tidak pernah tertutup");
 			player.setHealth(20);
-			player.invulnerableTime = 0;
+			player.setInvulnerableTime(0);
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			helper.assertTrue(!player.hurt(level.damageSources().fall(), 12) && player.getHealth() == 20, "jatuh tetap sakit");
 		}).thenExecuteAfter(15, () -> {
 			vitals.refill();
-			player.invulnerableTime = 0;
+			player.setInvulnerableTime(0);
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			var arrow = EntityType.ARROW.create(level);
 			arrow.setOwner(archer);
@@ -392,7 +392,7 @@ public class ArtTests implements FabricGameTest {
 	public void strongerFoesWearTheWeapon(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 200, Items.IRON_SWORD);
-		Mob foe = EntityType.HUSK.spawn(level, BlockPos.containing(player.position().add(2, 0, 0)), MobSpawnType.COMMAND);
+		Mob foe = EntityType.HUSK.spawn(level, BlockPos.containing(player.position().add(2, 0, 0)), EntitySpawnReason.COMMAND);
 		foe.setNoAi(true);
 		foe.setInvulnerable(true);
 		List<String> bad = new ArrayList<>();
@@ -404,7 +404,7 @@ public class ArtTests implements FabricGameTest {
 		helper.startSequence().thenExecuteAfter(70, () -> {
 			for (Case c : cases) {
 				Vitals.of(player).refill();
-				player.invulnerableTime = 0;
+				player.setInvulnerableTime(0);
 				player.setHealth(20);
 				ItemStack own = new ItemStack(c.own);
 				player.setItemInHand(InteractionHand.MAIN_HAND, own);
@@ -421,7 +421,7 @@ public class ArtTests implements FabricGameTest {
 			}
 			Vitals vitals = Vitals.of(player);
 			vitals.refill();
-			player.invulnerableTime = 0;
+			player.setInvulnerableTime(0);
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 			foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.WARDEN_HAMMER));
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);

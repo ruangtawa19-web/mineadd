@@ -219,7 +219,7 @@ public final class DeepPlace {
 			// Di jalan tengah cakarnya hanya retakan, supaya yang lari tidak tersandung parit
 			return claw > 0 && Math.abs(z) > 3 ? -claw : Math.abs(z) < 7 ? 0 : (int) (noise(x, 2, z, 8) * 3);
 		}
-		double off = Mth.clamp((Math.abs(z) - ROAD) / 14.0, 0, 1);
+		double off = Math.clamp((Math.abs(z) - ROAD) / 14.0, 0, 1);
 		return (int) (off * noise(x, 2, z, 12) * 7);
 	}
 

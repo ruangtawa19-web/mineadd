@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
@@ -36,7 +36,7 @@ public class LevelTests implements FabricGameTest {
 		player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2), text);
 	}
 
-	private static <T extends Mob> T spawn(GameTestHelper helper, EntityType<T> type, MobSpawnType reason) {
+	private static <T extends Mob> T spawn(GameTestHelper helper, EntityType<T> type, EntitySpawnReason reason) {
 		T mob = type.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(0, 200, 3)), reason);
 		mob.setNoAi(true);
 		mob.setNoGravity(true);
@@ -47,12 +47,12 @@ public class LevelTests implements FabricGameTest {
 	}
 
 	private static void hit(ServerPlayer player, LivingEntity mob, float amount) {
-		mob.invulnerableTime = 0;
+		mob.setInvulnerableTime(0);
 		mob.hurt(player.damageSources().playerAttack(player), amount);
 	}
 
 	/** XP yang didapat dari membunuh satu zombi seperti ini. */
-	private static int kill(GameTestHelper helper, ServerPlayer player, MobSpawnType reason) {
+	private static int kill(GameTestHelper helper, ServerPlayer player, EntitySpawnReason reason) {
 		int before = Levels.of(player).xp();
 		hit(player, spawn(helper, EntityType.ZOMBIE, reason), 1000);
 		return Levels.of(player).xp() - before;
@@ -90,9 +90,9 @@ public class LevelTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void onlyWildMobsCount(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 1);
-		int natural = kill(helper, player, MobSpawnType.NATURAL);
+		int natural = kill(helper, player, EntitySpawnReason.NATURAL);
 		int fake = 0;
-		for (MobSpawnType reason : List.of(MobSpawnType.SPAWNER, MobSpawnType.TRIAL_SPAWNER, MobSpawnType.SPAWN_EGG, MobSpawnType.COMMAND, MobSpawnType.DISPENSER, MobSpawnType.MOB_SUMMONED, MobSpawnType.REINFORCEMENT)) {
+		for (EntitySpawnReason reason : List.of(EntitySpawnReason.SPAWNER, EntitySpawnReason.TRIAL_SPAWNER, EntitySpawnReason.SPAWN_EGG, EntitySpawnReason.COMMAND, EntitySpawnReason.DISPENSER, EntitySpawnReason.MOB_SUMMONED, EntitySpawnReason.REINFORCEMENT)) {
 			fake += kill(helper, player, reason);
 		}
 		Mob unknown = EntityType.ZOMBIE.create(helper.getLevel());
@@ -102,7 +102,7 @@ public class LevelTests implements FabricGameTest {
 		hit(player, unknown, 1000);
 		fake += Levels.of(player).xp() - before;
 		// Asalnya tetap diingat sesudah chunk-nya disimpan
-		Mob caged = spawn(helper, EntityType.ZOMBIE, MobSpawnType.SPAWNER);
+		Mob caged = spawn(helper, EntityType.ZOMBIE, EntitySpawnReason.SPAWNER);
 		caged.stopRiding(); // zombi kecil kadang lahir menunggang ayam, dan penunggang tidak disimpan sendiri
 		CompoundTag tag = new CompoundTag();
 		caged.save(tag);
@@ -111,7 +111,7 @@ public class LevelTests implements FabricGameTest {
 		helper.getLevel().addFreshEntity(back);
 		hit(player, back, 1000);
 		fake += Levels.of(player).xp() - before;
-		hit(player, spawn(helper, EntityType.COW, MobSpawnType.NATURAL), 1000);
+		hit(player, spawn(helper, EntityType.COW, EntitySpawnReason.NATURAL), 1000);
 		int all = Levels.of(player).xp();
 		player.discard();
 		helper.assertTrue(natural > 0 && fake == 0 && all == natural, "liar " + natural + ", buatan " + fake + ", total " + all);
@@ -122,14 +122,14 @@ public class LevelTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void onlyOwnDamageCounts(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 1);
-		int whole = kill(helper, player, MobSpawnType.NATURAL);
-		Mob fallen = spawn(helper, EntityType.ZOMBIE, MobSpawnType.NATURAL);
+		int whole = kill(helper, player, EntitySpawnReason.NATURAL);
+		Mob fallen = spawn(helper, EntityType.ZOMBIE, EntitySpawnReason.NATURAL);
 		fallen.hurt(fallen.damageSources().fall(), 19);
 		int before = Levels.of(player).xp();
 		hit(player, fallen, 1000);
 		int rest = Levels.of(player).xp() - before;
 		// Dibantu pendamping: separuh bagiannya ikut pemain
-		Mob shared = spawn(helper, EntityType.ZOMBIE, MobSpawnType.NATURAL);
+		Mob shared = spawn(helper, EntityType.ZOMBIE, EntitySpawnReason.NATURAL);
 		var aria = ModEntities.ARIA.create(helper.getLevel());
 		shared.hurt(aria.damageSources().mobAttack(aria), 10);
 		before = Levels.of(player).xp();
@@ -144,9 +144,9 @@ public class LevelTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void placesRunDry(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 5);
-		int first = kill(helper, player, MobSpawnType.NATURAL), last = first;
+		int first = kill(helper, player, EntitySpawnReason.NATURAL), last = first;
 		for (int i = 0; i < LevelRules.DRAINED; i++) {
-			last = kill(helper, player, MobSpawnType.NATURAL);
+			last = kill(helper, player, EntitySpawnReason.NATURAL);
 		}
 		Growth g = Levels.of(player);
 		String place = g.places().keySet().iterator().next();
@@ -166,7 +166,7 @@ public class LevelTests implements FabricGameTest {
 		float[] pvp = new float[2];
 		for (int i = 0; i < 2; i++) {
 			command(player, "level atur " + (i == 0 ? 1 : 100));
-			Mob mob = spawn(helper, EntityType.IRON_GOLEM, MobSpawnType.NATURAL);
+			Mob mob = spawn(helper, EntityType.IRON_GOLEM, EntitySpawnReason.NATURAL);
 			hit(player, mob, 10);
 			lost[i] = 100 - mob.getHealth();
 			mob.discard();
@@ -186,7 +186,7 @@ public class LevelTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void levelIsKept(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 57);
-		kill(helper, player, MobSpawnType.NATURAL);
+		kill(helper, player, EntitySpawnReason.NATURAL);
 		player.setHealth(player.getMaxHealth());
 		CompoundTag saved = player.saveWithoutId(new CompoundTag());
 		ServerPlayer again = helper.makeMockServerPlayerInLevel();
@@ -217,7 +217,7 @@ public class LevelTests implements FabricGameTest {
 			command(player, "level atur 10");
 			Mob boss = ModMonsters.ROOT_WARDEN.create(helper.getLevel());
 			if (i == 2) { // dari telur
-				boss = spawn(helper, ModMonsters.ROOT_WARDEN, MobSpawnType.SPAWN_EGG);
+				boss = spawn(helper, ModMonsters.ROOT_WARDEN, EntitySpawnReason.SPAWN_EGG);
 			} else {
 				boss.moveTo(player.getX(), player.getY(), player.getZ() + 3, 0, 0);
 				helper.getLevel().addFreshEntity(boss);

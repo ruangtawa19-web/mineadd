@@ -8,9 +8,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 
 /**
  * Nether dan End ditutup: tidak ada yang bisa masuk, dan pemain yang masih di sana dipulangkan. Dimensinya sendiri tetap terdaftar
@@ -49,7 +49,7 @@ public final class SealedRealms {
 	/** Pemain yang menyentuh portal atau bingkai lama perlu tahu itu disengaja, bukan rusak. */
 	public static void explain(Entity entity) {
 		if (entity instanceof ServerPlayer player) {
-			player.displayClientMessage(Component.translatable("mineadd.sealed.portal"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.sealed.portal"));
 		}
 	}
 
@@ -60,8 +60,8 @@ public final class SealedRealms {
 		player.clearFire();
 		player.resetFallDistance();
 		// Kasur kalau masih ada, kalau tidak titik awal world; tunggangannya ikut
-		DimensionTransition home = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING);
+		TeleportTransition home = player.findRespawnPositionAndUseSpawnBlock(true, TeleportTransition.DO_NOTHING);
 		player.getRootVehicle().changeDimension(home);
-		player.displayClientMessage(Component.translatable("mineadd.sealed.home"), false);
+		player.sendSystemMessage(Component.translatable("mineadd.sealed.home"));
 	}
 }

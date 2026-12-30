@@ -24,14 +24,14 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -41,10 +41,10 @@ import net.minecraft.world.entity.player.Player;
 
 /** Level pemain Mineadd, terpisah dari XP Minecraft yang dipakai enchant. Tersimpan bersama pemain dan tetap ada sesudah mati. */
 public final class Levels {
-	public static final ResourceLocation SPEED = Mineadd.id("level_speed"), HEALTH = Mineadd.id("level_health");
+	public static final Identifier SPEED = Mineadd.id("level_speed"), HEALTH = Mineadd.id("level_health");
 	/** Lahir sendiri di dunia atau dari dinding dungeon. Spawner, telur, perintah, dan yang dipanggil mob lain tidak termasuk. */
-	private static final Set<MobSpawnType> WILD = Set.of(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION, MobSpawnType.STRUCTURE,
-			MobSpawnType.PATROL, MobSpawnType.EVENT, MobSpawnType.TRIGGERED, MobSpawnType.JOCKEY);
+	private static final Set<EntitySpawnReason> WILD = Set.of(EntitySpawnReason.NATURAL, EntitySpawnReason.CHUNK_GENERATION, EntitySpawnReason.STRUCTURE,
+			EntitySpawnReason.PATROL, EntitySpawnReason.EVENT, EntitySpawnReason.TRIGGERED, EntitySpawnReason.JOCKEY);
 
 	private static final AttachmentType<Growth> SAVED = AttachmentRegistry.<Growth>builder().persistent(Growth.CODEC).copyOnDeath().buildAndRegister(Mineadd.id("level"));
 	/** Tidak ada = tidak lewat jalur lahir yang biasa, misalnya pecahan slime dan pengikut bos. */
@@ -100,7 +100,7 @@ public final class Levels {
 				? amount * LevelRules.damage(of(player).level()) : amount;
 	}
 
-	public static void born(Mob mob, MobSpawnType reason) {
+	public static void born(Mob mob, EntitySpawnReason reason) {
 		mob.setAttached(BORN_WILD, WILD.contains(reason));
 	}
 
@@ -218,7 +218,7 @@ public final class Levels {
 		boolean up = next.level() > before;
 		send(player, amount, up ? LevelPayload.UP : why);
 		if (up) {
-			Fx.sound(player.serverLevel(), player.position(), ModSounds.READY, 1, 0.8f);
+			Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 0.8f);
 			// Judul besar menutupi layar, jadi hanya untuk kelipatan sepuluh
 			if (next.level() / 10 > before / 10 && ServerPlayNetworking.canSend(player, BannerPayload.TYPE)) {
 				ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.level.title", next.level()), stats(next.level()), 0xF7DC84));
@@ -248,7 +248,7 @@ public final class Levels {
 		modify(player, Attributes.MOVEMENT_SPEED, SPEED, LevelRules.speed(level), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 	}
 
-	private static void modify(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation how) {
+	private static void modify(ServerPlayer player, Holder<Attribute> attribute, Identifier id, double amount, AttributeModifier.Operation how) {
 		AttributeInstance value = player.getAttribute(attribute);
 		value.removeModifier(id);
 		if (amount > 0) {

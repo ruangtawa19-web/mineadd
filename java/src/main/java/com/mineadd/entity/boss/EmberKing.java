@@ -145,7 +145,7 @@ public class EmberKing extends HydraBoss {
 			for (LivingEntity e : victims(at, COLUMN_RADIUS)) {
 				if (Math.abs(e.getY() - at.y) < 3 && struck.add(e) && harm(e, 1.7)) {
 					e.setDeltaMovement(e.getDeltaMovement().add(0, 0.7, 0));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		}
@@ -158,9 +158,9 @@ public class EmberKing extends HydraBoss {
 		do {
 			gaps[0] = random.nextInt(COLUMNS);
 			for (int i = 1; i < ROWS; i++) {
-				gaps[i] = Mth.clamp(gaps[i - 1] + (random.nextBoolean() ? 1 : -1), 0, COLUMNS - 1);
+				gaps[i] = Math.clamp(gaps[i - 1] + (random.nextBoolean() ? 1 : -1), 0, COLUMNS - 1);
 			}
-		} while (gaps[Mth.clamp(near, 0, ROWS - 1)] == COLUMNS / 2);
+		} while (gaps[Math.clamp(near, 0, ROWS - 1)] == COLUMNS / 2);
 		return gaps;
 	}
 
@@ -275,7 +275,7 @@ public class EmberKing extends HydraBoss {
 			for (LivingEntity e : victims(from, OUTER_RADIUS)) {
 				if (e.position().subtract(from).horizontalDistance() > INNER_RADIUS && Math.abs(e.getY() - from.y) < 3 && harm(e, 2)) {
 					e.setDeltaMovement(e.getDeltaMovement().add(0, 0.6, 0));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		} else if (tick == COLD) {

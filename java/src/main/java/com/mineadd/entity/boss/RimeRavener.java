@@ -175,7 +175,7 @@ public class RimeRavener extends HydraBoss {
 					plant(server, position().add(way.scale(d)), (int) (STAB - 10 + d * 0.8), 1.5, 1.3, SIGN, at -> stab(server, at, 0.8f, 3 + random.nextFloat() * 1.5f, ice, deep));
 				}
 			}
-			playSound(SoundEvents.GLASS_BREAK, 2, 0.4f);
+			playSound(SoundEvents.GLASS.breakSound().orElseThrow().value(), 2, 0.4f);
 		} else if (tick == STAB) {
 			playSound(SoundEvents.PLAYER_HURT_FREEZE, 4, 0.4f);
 			Fx.boom(server, ahead(3), 1);
@@ -222,7 +222,7 @@ public class RimeRavener extends HydraBoss {
 				playSound(SoundEvents.WARDEN_HEARTBEAT, 4, 0.5f + tick * 0.006f);
 			}
 		} else if (tick == STARVE) {
-			playSound(SoundEvents.GLASS_BREAK, 4, 0.3f);
+			playSound(SoundEvents.GLASS.breakSound().orElseThrow().value(), 4, 0.3f);
 			Fx.shake(server, spot, 40, 0.9f, 18);
 			for (int r = 8; r <= 20; r += 4) {
 				thorns(server, spot, r, r * 2, 0.6f, 3, ice, deep);

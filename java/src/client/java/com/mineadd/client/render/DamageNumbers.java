@@ -12,7 +12,7 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
@@ -63,7 +63,7 @@ public final class DamageNumbers {
 			return;
 		}
 		// 10 = biasa, 100 ke atas = dua kali lebih besar
-		float weight = Mth.clamp((float) Math.log10(Math.max(1, hit.amount())) / 2, 0, 1);
+		float weight = Math.clamp((float) Math.log10(Math.max(1, hit.amount())) / 2, 0, 1);
 		int rgb = switch (hit.kind()) {
 			case DamagePayload.TAKEN -> 0xF4715C;
 			case DamagePayload.OTHER -> 0xA9B4D0;
@@ -113,7 +113,7 @@ public final class DamageNumbers {
 	}
 
 	private static int alpha(float t) {
-		return Mth.clamp((int) (255 * (LIFE - t) / 8), 0, 255);
+		return Math.clamp((int) (255 * (LIFE - t) / 8), 0, 255);
 	}
 
 	public static void renderWorld(WorldRenderContext context) {
@@ -153,7 +153,7 @@ public final class DamageNumbers {
 		pose.popPose();
 	}
 
-	public static void renderSelf(GuiGraphics g, float partial) {
+	public static void renderSelf(GuiGraphicsExtractor g, float partial) {
 		Font font = Minecraft.getInstance().font;
 		for (Popup p : SELF) {
 			float t = p.age + partial;

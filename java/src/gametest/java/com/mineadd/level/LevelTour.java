@@ -17,10 +17,10 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -60,7 +60,7 @@ public class LevelTour implements ClientModInitializer {
 				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("level", new LevelSettings("level", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -73,8 +73,8 @@ public class LevelTour implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		add(30, () -> server(mc, p -> {
-			p.teleportTo(p.serverLevel(), X, Y, Z, 0, 10);
-			p.serverLevel().setDayTime(14000);
+			p.teleportTo(p.level(), X, Y, Z, 0, 10);
+			p.level().setDayTime(14000);
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.GRAVE_BLADE));
 		}));
 		add(12, () -> server(mc, p -> slay(p, EntityType.HUSK, 3)));
@@ -105,12 +105,12 @@ public class LevelTour implements ClientModInitializer {
 		add(160, () -> server(mc, p -> {
 			p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level atur 1");
 			BlockPos at = p.blockPosition().offset(0, 0, 5);
-			p.serverLevel().setBlockAndUpdate(at, Blocks.SPAWNER.defaultBlockState());
-			SpawnerBlockEntity cage = (SpawnerBlockEntity) p.serverLevel().getBlockEntity(at);
+			p.level().setBlockAndUpdate(at, Blocks.SPAWNER.defaultBlockState());
+			SpawnerBlockEntity cage = (SpawnerBlockEntity) p.level().getBlockEntity(at);
 			cage.setEntityId(EntityType.HUSK, p.getRandom());
 		}));
 		add(20, () -> server(mc, p -> {
-			var born = p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(16));
+			var born = p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(16));
 			born.forEach(m -> m.hurt(p.damageSources().playerAttack(p), 9000));
 			int xp = Levels.of(p).xp();
 			if (born.isEmpty() || xp != 0) {
@@ -127,7 +127,7 @@ public class LevelTour implements ClientModInitializer {
 
 	private static void slay(ServerPlayer p, EntityType<? extends Mob> type, int count) {
 		for (int i = 0; i < count; i++) {
-			Mob mob = type.spawn(p.serverLevel(), p.blockPosition().offset(i * 2 - 2, 0, 5), MobSpawnType.NATURAL);
+			Mob mob = type.spawn(p.level(), p.blockPosition().offset(i * 2 - 2, 0, 5), EntitySpawnReason.NATURAL);
 			mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
 			mob.hurt(p.damageSources().playerAttack(p), 9000);
 		}

@@ -187,7 +187,7 @@ final class HydraGuards {
 		Vec3 at = Vec3.atBottomCenterOf(HydraFloors.world(floor, shape.exit));
 		Fx.debris(level, at, 120, 3);
 		Fx.boom(level, at, 2);
-		Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 3, 0.4f);
+		Fx.sound(level, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 3, 0.4f);
 	}
 
 	CompoundTag save() {

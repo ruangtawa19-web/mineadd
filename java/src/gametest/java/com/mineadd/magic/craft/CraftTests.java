@@ -169,7 +169,7 @@ public class CraftTests implements FabricGameTest {
 		}
 		helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Mineadd.id("spell_bench")).isPresent(), "meja racik tidak punya resep");
 		for (String weak : List.of("lemah/api", "lemah/suci")) {
-			helper.assertTrue(helper.getLevel().registryAccess().registryOrThrow(Registries.ENTITY_TYPE).getTag(TagKey.create(Registries.ENTITY_TYPE, Mineadd.id(weak))).isPresent(), "tag " + weak);
+			helper.assertTrue(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENTITY_TYPE).getTag(TagKey.create(Registries.ENTITY_TYPE, Mineadd.id(weak))).isPresent(), "tag " + weak);
 		}
 		helper.succeed();
 	}
@@ -235,7 +235,7 @@ public class CraftTests implements FabricGameTest {
 			CraftCast.start(player, rich);
 		})).thenExecuteAfter(60, () -> {
 			float dealt = LIFE - foe.getHealth(), healed = player.getHealth() - 2;
-			boolean slowed = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), innocent = villager.getHealth() == LIFE && friend.getHealth() == friend.getMaxHealth();
+			boolean slowed = foe.hasEffect(MobEffects.SLOWNESS), innocent = villager.getHealth() == LIFE && friend.getHealth() == friend.getMaxHealth();
 			List.of(foe, hidden, villager, friend, player).forEach(LivingEntity::discard);
 			fill(level, low, high, Blocks.AIR);
 			ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));

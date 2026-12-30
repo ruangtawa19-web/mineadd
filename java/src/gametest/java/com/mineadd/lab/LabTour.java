@@ -22,7 +22,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -67,7 +67,7 @@ public class LabTour implements ClientModInitializer {
 				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("matriks", new LevelSettings("matriks", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(20261225, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(20261225, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 40;
 			}
 			return;
@@ -83,7 +83,7 @@ public class LabTour implements ClientModInitializer {
 		add(60, () -> server(mc, LabTour::room));
 		add(1, () -> mc.options.hideGui = true);
 		add(1, () -> shot(mc, "ruang"));
-		add(30, () -> server(mc, p -> p.teleportTo(p.serverLevel(), MASTER.getX() + 0.5, MASTER.getY() + 1, MASTER.getZ() - 1.6, 0, 48)));
+		add(30, () -> server(mc, p -> p.teleportTo(p.level(), MASTER.getX() + 0.5, MASTER.getY() + 1, MASTER.getZ() - 1.6, 0, 48)));
 		add(1, () -> shot(mc, "ruang-dekat"));
 		add(1, () -> mc.options.hideGui = false);
 
@@ -107,7 +107,7 @@ public class LabTour implements ClientModInitializer {
 		fill(mc, MatrixRecipe.TYPE, "matrix/starfall");
 		add(5, () -> shot(mc, "master-1-kurang"));
 		add(10, () -> server(mc, p -> {
-			MatrixBlockEntity matrix = (MatrixBlockEntity) p.serverLevel().getBlockEntity(MASTER);
+			MatrixBlockEntity matrix = (MatrixBlockEntity) p.level().getBlockEntity(MASTER);
 			List.of(new ItemStack(Lab.STAR_METAL, 9), new ItemStack(Gear.ARCANE_INGOT, 9), new ItemStack(Gear.CRYSTAL_HEART, 2)).forEach(p.getInventory()::add);
 			matrix.setItem(matrix.cells + MatrixBlockEntity.RUNE, new ItemStack(Lab.RUNE_STORM));
 			matrix.setItem(matrix.cells + MatrixBlockEntity.TOOL, new ItemStack(Lab.HAMMER));
@@ -123,7 +123,7 @@ public class LabTour implements ClientModInitializer {
 		fill(mc, AlloyRecipe.TYPE, "alloy/rune_steel");
 		fill(mc, AlloyRecipe.TYPE, "alloy/rune_steel");
 		add(5, () -> server(mc, p -> {
-			AlloyBlockEntity smelter = (AlloyBlockEntity) p.serverLevel().getBlockEntity(SMELTER);
+			AlloyBlockEntity smelter = (AlloyBlockEntity) p.level().getBlockEntity(SMELTER);
 			smelter.setItem(AlloyBlockEntity.FUEL, new ItemStack(Items.COAL, 9));
 			smelter.setItem(AlloyBlockEntity.COOL, new ItemStack(Items.ICE, 4));
 			smelter.setItem(AlloyBlockEntity.VALVE, new ItemStack(Lab.VALVE));
@@ -145,7 +145,7 @@ public class LabTour implements ClientModInitializer {
 		add(5, () -> mc.player.closeContainer());
 		add(10, () -> server(mc, p -> {
 			p.getInventory().clearContent();
-			p.teleportTo(p.serverLevel(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 0.5, 0, 5);
+			p.teleportTo(p.level(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 0.5, 0, 5);
 		}));
 		for (Item item : List.of(Lab.RUNEBLADE, Lab.SUN_SPEAR, Lab.STORM_SABER, Lab.MAGMA_CLEAVER, Lab.VOID_GLAIVE, Lab.PRISM_BLADE, Lab.STARFALL, Lab.HAMMER)) {
 			add(22, () -> server(mc, p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item))));
@@ -168,10 +168,10 @@ public class LabTour implements ClientModInitializer {
 			for (int i = 0; i < bag.size(); i++) {
 				p.getInventory().setItem(9 + i, bag.get(i).copy());
 			}
-			if (p.serverLevel().getBlockEntity(at) instanceof MatrixBlockEntity matrix) {
+			if (p.level().getBlockEntity(at) instanceof MatrixBlockEntity matrix) {
 				matrix.setItem(matrix.cells + MatrixBlockEntity.ENERGY, new ItemStack(Items.AMETHYST_SHARD, 16));
 			}
-			p.openMenu((net.minecraft.world.MenuProvider) p.serverLevel().getBlockEntity(at));
+			p.openMenu((net.minecraft.world.MenuProvider) p.level().getBlockEntity(at));
 		}));
 		add(30, () -> { });
 	}
@@ -198,7 +198,7 @@ public class LabTour implements ClientModInitializer {
 	}
 
 	private static void room(ServerPlayer p) {
-		ServerLevel level = p.serverLevel();
+		ServerLevel level = p.level();
 		for (BlockPos at : BlockPos.betweenClosed(ROOM.offset(-7, 0, -4), ROOM.offset(7, 0, 9))) {
 			level.setBlockAndUpdate(at, Blocks.POLISHED_ANDESITE.defaultBlockState());
 		}

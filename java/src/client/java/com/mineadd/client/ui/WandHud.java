@@ -9,15 +9,15 @@ import com.mineadd.magic.Streak;
 import com.mineadd.net.StreakPayload;
 import com.mineadd.registry.ModItems;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /** Di bawah bidikan: permata rantai pukulan, hitungan kombo, dan bar pengisian Tombak Bintang. */
 public final class WandHud {
-	private static final ResourceLocation GEM_OFF = Mineadd.id("combo_off"), GEM_ON = Mineadd.id("combo_on"), GEM_FULL = Mineadd.id("combo_full"),
+	private static final Identifier GEM_OFF = Mineadd.id("combo_off"), GEM_ON = Mineadd.id("combo_on"), GEM_FULL = Mineadd.id("combo_full"),
 			BAR = Mineadd.id("charge_bar"), FILL = Mineadd.id("charge_fill"),
 			FILL_FULL = Mineadd.id("charge_full");
 	private static final int GEM = 7, WIDTH = 38;
@@ -56,10 +56,10 @@ public final class WandHud {
 		if (player == null || !VitalsHud.ready(Skill.LANCE) || !player.isUsingItem() || !player.getUseItem().is(ModItems.WAND_BEGINNER)) {
 			return 0;
 		}
-		return Mth.clamp((player.getTicksUsingItem() - TAP) / (float) (Balance.LANCE_CHARGE - TAP), 0, 1);
+		return Math.clamp((player.getTicksUsingItem() - TAP) / (float) (Balance.LANCE_CHARGE - TAP), 0, 1);
 	}
 
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.options.hideGui || mc.player == null || mc.player.isSpectator()) {
 			return;
@@ -83,7 +83,7 @@ public final class WandHud {
 	}
 
 	/** Hitungan kena di kanan bidikan, dengan tambahan damage dan banyaknya skill yang tersambung di bawahnya. */
-	private static void counter(GuiGraphics g, Minecraft mc) {
+	private static void counter(GuiGraphicsExtractor g, Minecraft mc) {
 		if (streak.hits() < 2) {
 			return;
 		}

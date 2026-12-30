@@ -27,7 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -139,15 +139,15 @@ public class GearTests implements FabricGameTest {
 		boolean out = !back.isOnFire();
 
 		// Sabit: tetangga di depan ikut kena, nyawa pulih sebanyak yang kena
-		next.invulnerableTime = 0;
+		next.setInvulnerableTime(0);
 		player.setHealth(10);
 		Vitals.of(player).refill();
 		Gear.UMBRA_SCYTHE.hurtEnemy(new ItemStack(Gear.UMBRA_SCYTHE), back, player);
 		float swept = lost(next) - burst, healed = player.getHealth() - 10;
 
 		Gear.THORN_SPEAR.hurtEnemy(new ItemStack(Gear.THORN_SPEAR), back, player);
-		boolean slowed = back.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
-		next.invulnerableTime = back.invulnerableTime = 0;
+		boolean slowed = back.hasEffect(MobEffects.SLOWNESS);
+		next.invulnerableTime = back.setInvulnerableTime(0);
 		int slammed = HammerItem.slam(player);
 		List.of(back, front, next).forEach(Husk::discard);
 		player.discard();
@@ -174,16 +174,16 @@ public class GearTests implements FabricGameTest {
 			}
 			player.moveTo(at.x, at.y, at.z, -90, 0);
 			foe.setHealth(200);
-			foe.invulnerableTime = 0;
+			foe.setInvulnerableTime(0);
 			foe.removeAllEffects();
 			boolean enough = vitals.energy() >= cost;
 			player.attack(foe);
 			if (enough) {
 				full = lost(foe);
-				poisoned = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				poisoned = foe.hasEffect(MobEffects.SLOWNESS);
 			} else {
 				tired = lost(foe);
-				still = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				still = foe.hasEffect(MobEffects.SLOWNESS);
 			}
 		}
 		foe.discard();
@@ -210,7 +210,7 @@ public class GearTests implements FabricGameTest {
 				}
 				player.moveTo(at.x, at.y, at.z, -90, 0);
 				beside.setHealth(200);
-				foe.invulnerableTime = 0;
+				foe.setInvulnerableTime(0);
 				player.attack(foe);
 				player.attack(foe); // klik kedua di tick yang sama
 				steps.append(Math.round(lost(beside))).append(' ');
@@ -243,7 +243,7 @@ public class GearTests implements FabricGameTest {
 		for (int i = 0; i < staffs.length; i++) {
 			near.setHealth(200);
 			beside.setHealth(200);
-			near.invulnerableTime = beside.invulnerableTime = 0;
+			near.invulnerableTime = beside.setInvulnerableTime(0);
 			vitals.refill();
 			for (int n = 0; n < 4; n++) {
 				Streak.of(player).hurt(); // tanpa tambahan damage dari kombo tongkat sebelumnya
@@ -282,7 +282,7 @@ public class GearTests implements FabricGameTest {
 		}
 		helper.assertTrue(!three && immune, "set bara: tiga bagian " + three + ", kebal lava " + immune);
 		helper.runAfterDelay(45, () -> {
-			boolean swift = player.hasEffect(MobEffects.MOVEMENT_SPEED);
+			boolean swift = player.hasEffect(MobEffects.SPEED);
 			player.discard();
 			helper.assertTrue(swift, "set umbra harus mempercepat");
 			helper.succeed();
@@ -387,7 +387,7 @@ public class GearTests implements FabricGameTest {
 		float health = player.getMaxHealth();
 		player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Gear.MINER_HELMET));
 		helper.assertTrue(near(mana, 60) && hunger == 11 && left.is(Items.BOWL), "sup: mana " + mana + ", lapar " + hunger + ", sisa " + left);
-		helper.assertTrue(health == 28 && player.hasEffect(MobEffects.DAMAGE_BOOST), "jamuan: nyawa penuh " + health);
+		helper.assertTrue(health == 28 && player.hasEffect(MobEffects.STRENGTH), "jamuan: nyawa penuh " + health);
 		helper.runAfterDelay(25, () -> {
 			boolean sees = player.hasEffect(MobEffects.NIGHT_VISION);
 			for (int i = 0; i < 4; i++) {
@@ -395,7 +395,7 @@ public class GearTests implements FabricGameTest {
 			}
 			player.setHealth(6);
 			helper.runAfterDelay(25, () -> {
-				boolean stands = player.hasEffect(MobEffects.DAMAGE_RESISTANCE);
+				boolean stands = player.hasEffect(MobEffects.RESISTANCE);
 				player.discard();
 				helper.assertTrue(sees && stands, "helm penambang " + sees + ", set makam " + stands);
 				helper.succeed();

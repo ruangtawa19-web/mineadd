@@ -54,7 +54,7 @@ public enum Flaw {
 			case WINDUP -> victim instanceof CaveMob mob && mob.isWindingUp();
 			case RECOVER -> victim instanceof CaveMob mob && mob.isRecovering();
 			case BURNING -> victim.isOnFire();
-			case COLD -> victim.isInWaterOrRain() || victim.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) || victim.getTicksFrozen() > 0;
+			case COLD -> victim.isInWaterOrRain() || victim.hasEffect(MobEffects.SLOWNESS) || victim.getTicksFrozen() > 0;
 			case OPENING, ELEMENT -> false;
 		};
 	}

@@ -3,7 +3,7 @@ package com.mineadd.magic.craft;
 import com.mineadd.Mineadd;
 import com.mineadd.block.PropBlock;
 import java.util.List;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -26,7 +25,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -37,7 +36,7 @@ public final class CraftContent {
 	public static final DataComponentType<Formula> FORMULA = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Mineadd.id("formula"),
 			DataComponentType.<Formula>builder().persistent(Formula.CODEC).networkSynchronized(Formula.STREAM_CODEC).build());
 	public static final Block BENCH = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("spell_bench"),
-			new Bench(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2.5f, 8).sound(SoundType.WOOD).lightLevel(state -> 9).noOcclusion()));
+			new Bench(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2.5f, 8).sound(BlockSoundSets.WOOD).lightLevel(state -> 9).noOcclusion()));
 	public static final Item BENCH_ITEM = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_bench"), new BlockItem(BENCH, new Item.Properties()));
 	public static final Item SCROLL = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_scroll"), new Scroll(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
@@ -46,7 +45,7 @@ public final class CraftContent {
 	public static void register() {
 		CraftPayloads.register();
 		CraftBook.register();
-		ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(BENCH_ITEM));
+		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(BENCH_ITEM));
 	}
 
 	public static ItemStack scroll(Formula formula) {
@@ -85,7 +84,7 @@ public final class CraftContent {
 				CraftBook.sync(sp);
 				ServerPlayNetworking.send(sp, new CraftPayloads.Open(pos));
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 	}
 
@@ -95,12 +94,12 @@ public final class CraftContent {
 		}
 
 		@Override
-		public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+		public InteractionResult use(Level level, Player player, InteractionHand hand) {
 			ItemStack stack = player.getItemInHand(hand);
 			if (player instanceof ServerPlayer sp && !CraftBook.learn(sp, stack)) {
-				return InteractionResultHolder.fail(stack);
+				return InteractionResult.FAIL;
 			}
-			return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 
 		@Override

@@ -20,7 +20,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -42,11 +42,11 @@ public final class StudioBiomes {
 
 	private StudioBiomes() {}
 
-	public static void register(ResourceLocation id, JsonObject o, StudioPack pack, Consumer<String> problem) {
+	public static void register(Identifier id, JsonObject o, StudioPack pack, Consumer<String> problem) {
 		Set<ResourceKey<Biome>> hosts = new LinkedHashSet<>();
 		JsonObject biome = null;
 		for (String name : StudioJson.strings(o, "hosts")) {
-			ResourceLocation host = ResourceLocation.parse(name);
+			Identifier host = Identifier.parse(name);
 			JsonObject json = WorldNames.vanillaBiome(host);
 			if (json == null) {
 				problem.accept(id.getPath() + ": bioma \"" + name + "\" tidak dikenal");
@@ -139,7 +139,7 @@ public final class StudioBiomes {
 				SurfaceRules.sequence(rules.toArray(SurfaceRules.RuleSource[]::new)));
 	}
 
-	private static void mobs(JsonObject biome, JsonObject o, ResourceLocation id, Consumer<String> problem) {
+	private static void mobs(JsonObject biome, JsonObject o, Identifier id, Consumer<String> problem) {
 		JsonObject spawners = biome.getAsJsonObject("spawners");
 		if (!GsonHelper.getAsBoolean(o, "keepAnimals", true)) {
 			spawners.add("creature", new JsonArray());
@@ -149,7 +149,7 @@ public final class StudioBiomes {
 		}
 		each(o, "mobs", id, problem, x -> {
 			String name = GsonHelper.getAsString(x, "mob");
-			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(name))
+			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(name))
 					.orElseThrow(() -> new IllegalArgumentException("mob \"" + name + "\" tidak ada"));
 			if (type.getCategory() == MobCategory.MISC) {
 				throw new IllegalArgumentException("mob \"" + name + "\" tidak bisa muncul alami");
@@ -166,7 +166,7 @@ public final class StudioBiomes {
 	}
 
 	/** Satu isi yang salah dilaporkan dan dilewati, biomanya tetap jadi. */
-	private static void each(JsonObject o, String key, ResourceLocation id, Consumer<String> problem, Consumer<JsonObject> action) {
+	private static void each(JsonObject o, String key, Identifier id, Consumer<String> problem, Consumer<JsonObject> action) {
 		for (JsonElement e : GsonHelper.getAsJsonArray(o, key, new JsonArray())) {
 			try {
 				action.accept(e.getAsJsonObject());
@@ -178,19 +178,19 @@ public final class StudioBiomes {
 
 	/** Pohon, tanaman, dan batu. Selalu ditaruh sesudah isi vanilla supaya urutannya tidak bentrok antar bioma. */
 	private static final class Plants {
-		private final ResourceLocation biome;
+		private final Identifier biome;
 		private final StudioPack pack;
 		private final JsonArray step;
 		private int next;
 
-		Plants(ResourceLocation biome, StudioPack pack, JsonArray step) {
+		Plants(Identifier biome, StudioPack pack, JsonArray step) {
 			this.biome = biome;
 			this.pack = pack;
 			this.step = step;
 		}
 
 		private void add(String configured, double count, String placement) {
-			ResourceLocation id = biome.withPath(p -> "biome/" + p + "/" + next);
+			Identifier id = biome.withPath(p -> "biome/" + p + "/" + next);
 			next++;
 			String world = "data/" + id.getNamespace() + "/worldgen/";
 			pack.put(world + "configured_feature/" + id.getPath() + ".json", configured);
@@ -259,8 +259,8 @@ public final class StudioBiomes {
 					+ (shape.equals("mati") ? WorldNames.provider("minecraft:air") : leaves) + "," + parts + "}}", count, placement);
 		}
 
-		private static ResourceLocation block(JsonObject o, String key, String fallback) {
-			return ResourceLocation.parse(GsonHelper.getAsString(o, key, fallback).replaceFirst("\\[.*", ""));
+		private static Identifier block(JsonObject o, String key, String fallback) {
+			return Identifier.parse(GsonHelper.getAsString(o, key, fallback).replaceFirst("\\[.*", ""));
 		}
 
 		private static String trunk(String type, int height, int a, int b) {

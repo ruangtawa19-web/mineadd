@@ -55,9 +55,9 @@ final class MoveCatalog {
 			mc.options.keyUp.setDown(false);
 			mc.options.keySprint.setDown(false);
 			server(mc, p -> {
-				p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(60)).forEach(Entity::discard);
+				p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(60)).forEach(Entity::discard);
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ITEMS.getOrDefault(family, ModItems.WAND_BEGINNER)));
-				p.teleportTo(p.serverLevel(), AT.x, AT.y, AT.z, -90, 0);
+				p.teleportTo(p.level(), AT.x, AT.y, AT.z, -90, 0);
 			});
 			if (stance) {
 				CutsceneCamera.stop();

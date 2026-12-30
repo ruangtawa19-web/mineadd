@@ -74,7 +74,7 @@ public class HydraPart extends Monster {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide && (owner == null || owner.isRemoved())) {
+		if (!level().isClientSide() && (owner == null || owner.isRemoved())) {
 			discard();
 		}
 	}

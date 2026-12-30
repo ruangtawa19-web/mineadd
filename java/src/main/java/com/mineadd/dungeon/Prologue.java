@@ -23,7 +23,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -93,7 +93,7 @@ public final class Prologue extends SavedData {
 			exitAsked.remove(player.getUUID());
 			leave(player);
 		} else {
-			player.displayClientMessage(Component.translatable("mineadd.exit.confirm").withStyle(ChatFormatting.YELLOW), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.exit.confirm").withStyle(ChatFormatting.YELLOW));
 		}
 	}
 
@@ -279,9 +279,9 @@ public final class Prologue extends SavedData {
 	/** Pemain tumbang di dungeon ini, di bagian mana pun ceritanya. */
 	void fall(ServerPlayer player) {
 		if (descent.isActive()) {
-			descent.fall(player.serverLevel(), player);
+			descent.fall(player.level(), player);
 		} else {
-			run.fall(player.serverLevel(), player);
+			run.fall(player.level(), player);
 		}
 	}
 
@@ -323,7 +323,7 @@ public final class Prologue extends SavedData {
 		for (String id : all.getAllKeys()) {
 			CompoundTag t = all.getCompound(id);
 			p.returns.put(UUID.fromString(id), new Return(
-					ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("level"))),
+					ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getString("level"))),
 					new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")), t.getFloat("yaw")));
 		}
 		return p;

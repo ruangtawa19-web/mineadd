@@ -14,13 +14,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biomes;
@@ -28,11 +28,11 @@ import net.minecraft.world.level.biome.Biomes;
 /** Memakai paket di src/gametest/studio: satu ekspor asli dari Mineadd Studio, satu paket yang sengaja dirusak. */
 public class StudioTests implements FabricGameTest {
 	private static Item item(String id) {
-		return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+		return BuiltInRegistries.ITEM.get(Identifier.parse(id));
 	}
 
 	private static EntityType<?> type(String id) {
-		return BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(id)).orElseThrow();
+		return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(id)).orElseThrow();
 	}
 
 	private static StudioMob spawn(GameTestHelper helper, String id) {
@@ -49,7 +49,7 @@ public class StudioTests implements FabricGameTest {
 		helper.assertTrue(item("tesstudio:kristal_es").getDefaultInstance().hasFoil(), "kristal harus berkilau");
 		helper.assertTrue(item("tesstudio:tongkat_es").getDefaultMaxStackSize() == 1, "tongkat harus tidak bertumpuk");
 		helper.assertTrue(item("tesstudio:naga_es_spawn_egg") instanceof SpawnEggItem, "telur spawn tidak ada");
-		var recipe = helper.getLevel().getRecipeManager().byKey(ResourceLocation.parse("tesstudio:kristal_es"));
+		var recipe = helper.getLevel().getRecipeManager().byKey(Identifier.parse("tesstudio:kristal_es"));
 		helper.assertTrue(recipe.isPresent(), "resep dari paket tidak terbaca");
 		helper.succeed();
 	}
@@ -96,7 +96,7 @@ public class StudioTests implements FabricGameTest {
 
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void naturalSpawnIsAddedToBiomes(GameTestHelper helper) {
-		var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+		var biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
 		EntityType<?> wolf = type("tesstudio:serigala_gua");
 		helper.assertTrue(biomes.getOrThrow(Biomes.PLAINS).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
 				.anyMatch(s -> s.type == wolf), "tidak muncul di plains");

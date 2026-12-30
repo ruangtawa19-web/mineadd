@@ -8,7 +8,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -24,9 +24,9 @@ import net.minecraft.world.entity.EntityType;
  * @param effect   null = tanpa efek
  * @param summon   null kecuali untuk {@link Kind#SUMMON}; dicari saat dipakai karena mob-nya didaftarkan belakangan
  */
-public record StudioSkill(ResourceLocation id, Kind kind, int color, int color2, float damage, double range, double radius,
+public record StudioSkill(Identifier id, Kind kind, int color, int color2, float damage, double range, double radius,
 		int castTicks, int cooldown, int count, double seconds, double knockback, float heal, int fireSeconds,
-		Holder<MobEffect> effect, int effectTicks, int effectLevel, ResourceLocation summon) {
+		Holder<MobEffect> effect, int effectTicks, int effectLevel, Identifier summon) {
 
 	public enum Kind {
 		PROJECTILE, BEAM, CONE, NOVA, AREA, RAIN, WALL, CHAIN, TRAP, DASH, BUFF, SUMMON;
@@ -43,7 +43,7 @@ public record StudioSkill(ResourceLocation id, Kind kind, int color, int color2,
 	}
 
 	/** @throws RuntimeException kalau jenis atau efeknya tidak dikenal; pesannya untuk pemain */
-	public static StudioSkill parse(ResourceLocation id, JsonObject o) {
+	public static StudioSkill parse(Identifier id, JsonObject o) {
 		String kindName = GsonHelper.getAsString(o, "kind");
 		Kind kind;
 		try {
@@ -56,14 +56,14 @@ public record StudioSkill(ResourceLocation id, Kind kind, int color, int color2,
 		int level = 0;
 		if (o.get("effect") instanceof JsonObject e) {
 			String name = GsonHelper.getAsString(e, "id");
-			effect = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(name))
+			effect = BuiltInRegistries.MOB_EFFECT.getHolder(Identifier.parse(name))
 					.orElseThrow(() -> new IllegalArgumentException("efek \"" + name + "\" tidak ada di Minecraft Java"));
 			ticks = (int) (StudioJson.number(e, "seconds", 4, 0.5, 120) * 20);
 			level = (int) StudioJson.number(e, "level", 1, 1, 10) - 1;
 		}
-		ResourceLocation summon = null;
+		Identifier summon = null;
 		if (kind == Kind.SUMMON) {
-			summon = ResourceLocation.parse(GsonHelper.getAsString(o, "summon"));
+			summon = Identifier.parse(GsonHelper.getAsString(o, "summon"));
 		}
 		int color = StudioJson.color(o, "color", 0xb366ff);
 		return new StudioSkill(id, kind, color, StudioJson.color(o, "color2", color),

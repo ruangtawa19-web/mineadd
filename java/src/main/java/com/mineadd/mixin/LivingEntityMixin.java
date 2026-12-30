@@ -22,13 +22,13 @@ abstract class LivingEntityMixin {
 		Streak streak = source.getEntity() instanceof ServerPlayer player && !(self instanceof Player) ? Streak.of(player) : null;
 		DamageSource last = self.getLastDamageSource();
 		if (streak != null && last != null && last.getEntity() != source.getEntity()) {
-			self.invulnerableTime = 0; // kebal sesaat dari pukulan pendamping tidak boleh menelan pukulan pemain
+			self.setInvulnerableTime(0); // kebal sesaat dari pukulan pendamping tidak boleh menelan pukulan pemain
 		}
 		Crits.Crit crit = Crits.of(self, source);
 		float dealt = amount * crit.factor();
 		boolean hurt = original.call(source, streak == null ? dealt : Levels.boost(self, source, dealt) * streak.bonus());
 		float lost = before - self.getHealth() - self.getAbsorptionAmount();
-		if (self.level().isClientSide) {
+		if (self.level().isClientSide()) {
 			return hurt;
 		}
 		if (lost > 0.01f) {

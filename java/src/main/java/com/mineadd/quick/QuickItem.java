@@ -81,7 +81,7 @@ public enum QuickItem {
 	}
 
 	public static void register() {
-		PayloadTypeRegistry.playC2S().register(QuickPayload.TYPE, QuickPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(QuickPayload.TYPE, QuickPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(QuickPayload.TYPE, (payload, context) -> payload.item().use(context.player()));
 	}
 }

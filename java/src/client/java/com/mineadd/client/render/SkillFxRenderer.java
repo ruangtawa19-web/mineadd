@@ -8,25 +8,25 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 
 /** Bentuk balok skill dari Studio. Teksturnya putih, warnanya dari skill. */
 public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
-	private static final ResourceLocation CUBE = Mineadd.id("textures/entity/fx_skill_cube.png");
-	private static final ResourceLocation CIRCLE = Mineadd.id("textures/entity/fx_skill_circle.png");
+	private static final Identifier CUBE = Mineadd.id("textures/entity/fx_skill_cube.png");
+	private static final Identifier CIRCLE = Mineadd.id("textures/entity/fx_skill_circle.png");
 
 	public SkillFxRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(SkillFxEntity fx) {
+	public Identifier getTextureLocation(SkillFxEntity fx) {
 		return fx.kind() == SkillFxEntity.Kind.CIRCLE ? CIRCLE : CUBE;
 	}
 
@@ -95,7 +95,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 
 	/** Empat balok blok yang makin mengecil ke atas dan sedikit membengkok, miringnya beda tiap duri. */
 	private static void thorn(SkillFxEntity fx, float age, PoseStack pose, MultiBufferSource buffers, int light) {
-		float up = Mth.clamp(age / 3, 0, 1), down = Mth.clamp((fx.life() - age) / 6, 0, 1);
+		float up = Math.clamp(age / 3, 0, 1), down = Math.clamp((fx.life() - age) / 6, 0, 1);
 		float h = fx.length() / 4, w = fx.size() * 2;
 		int seed = fx.getId() * 37;
 		pose.mulPose(Axis.YP.rotationDegrees(Math.floorMod(seed, 360)));
@@ -138,9 +138,9 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 	}
 
 	private static void circle(SkillFxEntity fx, float age, Brush b) {
-		float grow = Mth.clamp(age / 6, 0, 1);
+		float grow = Math.clamp(age / 6, 0, 1);
 		grow = 1 - (1 - grow) * (1 - grow);
-		float alpha = Mth.clamp((fx.life() - age) / 6, 0, 1);
+		float alpha = Math.clamp((fx.life() - age) / 6, 0, 1);
 		b.pose.mulPose(Axis.YP.rotationDegrees(age * 2));
 		flat(b, fx.size() * grow, 0, alpha);
 		b.pose.mulPose(Axis.YP.rotationDegrees(-age * 5));
@@ -152,7 +152,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 	}
 
 	private static void blast(SkillFxEntity fx, float age, Brush b) {
-		float t = Mth.clamp(age / fx.life(), 0, 1);
+		float t = Math.clamp(age / fx.life(), 0, 1);
 		float r = fx.size() * (1 - (1 - t) * (1 - t));
 		float alpha = (1 - t) * 0.65f;
 		b.pose.mulPose(Axis.YP.rotationDegrees(45 * t));
@@ -162,7 +162,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 	}
 
 	private static void beam(SkillFxEntity fx, float age, Brush b) {
-		float t = Mth.clamp(age / fx.life(), 0, 1);
+		float t = Math.clamp(age / fx.life(), 0, 1);
 		float w = fx.size() * (1 - t * t);
 		b.pose.mulPose(Axis.YP.rotationDegrees(-fx.getYRot()));
 		b.pose.mulPose(Axis.XP.rotationDegrees(fx.getXRot()));
@@ -173,8 +173,8 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 	private static void pillar(SkillFxEntity fx, float age, Brush b) {
 		// Tinggi tiap tiang sedikit berbeda dan munculnya bergiliran.
 		int seed = fx.getId();
-		float up = Mth.clamp((age - Math.floorMod(seed, 4)) / 5, 0, 1);
-		float down = Mth.clamp((age - fx.life() + 6) / 6, 0, 1);
+		float up = Math.clamp((age - Math.floorMod(seed, 4)) / 5, 0, 1);
+		float down = Math.clamp((age - fx.life() + 6) / 6, 0, 1);
 		float h = fx.length() * (0.8f + Math.floorMod(seed * 7, 5) * 0.08f) * up * (1 - down);
 		float w = fx.size();
 		b.box(w, 0, h, -w, w, 0.45f);
@@ -182,7 +182,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity> {
 	}
 
 	private static void meteor(SkillFxEntity fx, float age, Brush b) {
-		float t = Mth.clamp(age / fx.life(), 0, 1);
+		float t = Math.clamp(age / fx.life(), 0, 1);
 		float y = fx.length() * (1 - t * t);
 		float s = fx.size();
 		b.box(s * 0.25f, y + s * 0.4f, y + s * 0.4f + Math.min(5, fx.length() - y + 0.2f), -s * 0.25f, s * 0.25f, 0.45f);

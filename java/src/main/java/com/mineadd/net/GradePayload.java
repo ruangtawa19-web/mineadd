@@ -22,10 +22,10 @@ public record GradePayload(int mob, int rank) implements CustomPacketPayload {
 			StreamCodec.composite(ByteBufCodecs.VAR_INT, GradePayload::mob, ByteBufCodecs.VAR_INT, GradePayload::rank, GradePayload::new);
 
 	public static void register() {
-		PayloadTypeRegistry.playC2S().register(TYPE, CODEC);
-		PayloadTypeRegistry.playS2C().register(TYPE, CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TYPE, CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
-			Entity entity = context.player().serverLevel().getEntity(payload.mob);
+			Entity entity = context.player().level().getEntity(payload.mob);
 			if (entity != null && entity.closerThan(context.player(), FAR) && shows(entity)) {
 				ServerPlayNetworking.send(context.player(), new GradePayload(payload.mob, Grade.of((LivingEntity) entity).ordinal()));
 			}

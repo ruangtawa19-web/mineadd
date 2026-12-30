@@ -18,7 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
@@ -61,7 +61,7 @@ public class PrologueTour implements ClientModInitializer {
 				GameRules rules = new GameRules();
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("prolog", new LevelSettings("prolog", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -125,19 +125,19 @@ public class PrologueTour implements ClientModInitializer {
 			}
 			case 4 -> {
 				if (phase == DungeonRun.Phase.EXPLORE) {
-					server(mc, p -> Prologue.get(p.server).run().debugSpawnBoss(p.serverLevel()));
+					server(mc, p -> Prologue.get(p.server).run().debugSpawnBoss(p.level()));
 					next(10);
 				}
 			}
 			case 5 -> {
 				server(mc, p -> {
-					var boss = Prologue.get(p.server).run().boss(p.serverLevel());
+					var boss = Prologue.get(p.server).run().boss(p.level());
 					if (boss != null) {
 						boss.kill();
 					}
 				});
 				if (phase == DungeonRun.Phase.TREASURE) {
-					server(mc, p -> p.teleportTo(p.serverLevel(), 74.5, 64, 2.5, -90, 0));
+					server(mc, p -> p.teleportTo(p.level(), 74.5, 64, 2.5, -90, 0));
 					next(50);
 				}
 			}
@@ -146,11 +146,11 @@ public class PrologueTour implements ClientModInitializer {
 				double[][] desks = {{75.5, -1.5, 180}, {79.5, -1.5, 180}, {75.5, 2.5, 0}, {79.5, 2.5, 0}};
 				if (age % 250 == 1 && age / 250 < desks.length) {
 					double[] d = desks[age / 250];
-					server(mc, p -> p.teleportTo(p.serverLevel(), d[0], 64, d[1], (float) d[2], 8));
+					server(mc, p -> p.teleportTo(p.level(), d[0], 64, d[1], (float) d[2], 8));
 				} else if (age % 250 == 60 || age % 250 == 190) {
 					shot(mc, "pelajaran");
 				} else if (age > desks.length * 250) {
-					server(mc, p -> p.teleportTo(p.serverLevel(), 88.5, 64, 0.5, -90, 0));
+					server(mc, p -> p.teleportTo(p.level(), 88.5, 64, 0.5, -90, 0));
 					next(40);
 				}
 			}
@@ -158,7 +158,7 @@ public class PrologueTour implements ClientModInitializer {
 				shot(mc, "lorong");
 				server(mc, p -> {
 					p.getAbilities().invulnerable = true;
-					p.teleportTo(p.serverLevel(), 98.5, 64, 0.5, -90, 0);
+					p.teleportTo(p.level(), 98.5, 64, 0.5, -90, 0);
 				});
 				next(1);
 			}
@@ -195,7 +195,7 @@ public class PrologueTour implements ClientModInitializer {
 				}
 				if (age % 40 == 1) {
 					server(mc, p -> {
-						Mob near = p.serverLevel().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(120), m -> m.getTags().contains(Descent.TAG) && m.getMaxHealth() > 10000)
+						Mob near = p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(120), m -> m.getTags().contains(Descent.TAG) && m.getMaxHealth() > 10000)
 								.stream().min((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p))).orElse(null);
 						Mineadd.LOG.info("[prolog] {} x {} y {} nyawa {} lapar {}, pengejar terdekat {} blok", stage, (int) p.getX() - DeepPlace.ORIGIN.getX(), (int) p.getY() - DeepPlace.ORIGIN.getY(), p.getHealth(),
 								p.getFoodData().getFoodLevel(), near == null ? "-" : (int) near.distanceTo(p) + " (" + near.getType().toShortString() + ")");

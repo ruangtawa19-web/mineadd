@@ -6,9 +6,9 @@ import java.util.WeakHashMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.GeoBone;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.AnimationState;
+import com.geckolib.cache.model.GeoBone;
 
 /**
  * Yang membuat Hydra terasa hidup di atas gerakan dari hydra.py: gelombang yang merambat di tiap leher dengan iramanya sendiri,
@@ -34,7 +34,7 @@ class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
 	public void setCustomAnimations(Hydra hydra, long id, AnimationState<Hydra> state) {
 		Life life = lives.computeIfAbsent(hydra, h -> new Life());
 		float partial = state.getPartialTick(), now = hydra.tickCount + partial;
-		float past = life.time < 0 ? 0 : Mth.clamp(now - life.time, 0, 5);
+		float past = life.time < 0 ? 0 : Math.clamp(now - life.time, 0, 5);
 		life.time = now;
 		String act = acting(hydra, id);
 		boolean angry = hydra.isRaging();
@@ -101,8 +101,8 @@ class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
 			// Kira-kira letak kepalanya saat diam: condong ke sisinya sendiri
 			Vec3 from = new Vec3(-Math.sin(yawOf + lean), 0, Math.cos(yawOf + lean)).scale(reach);
 			Vec3 way = to.subtract(from);
-			yaw = Mth.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-way.x, way.z)) - hydra.yBodyRot), -42, 42);
-			pitch = Mth.clamp((float) Math.toDegrees(Math.atan2((n == 0 ? 56 : 40) - to.y, way.horizontalDistance())) - 8, -20, 34);
+			yaw = Math.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-way.x, way.z)) - hydra.yBodyRot), -42, 42);
+			pitch = Math.clamp((float) Math.toDegrees(Math.atan2((n == 0 ? 56 : 40) - to.y, way.horizontalDistance())) - 8, -20, 34);
 		}
 		float follow = 1 - (float) Math.pow(0.86 + 0.012 * (n * 2 % 7), past);
 		life.yaw[n] += (yaw - life.yaw[n]) * follow;

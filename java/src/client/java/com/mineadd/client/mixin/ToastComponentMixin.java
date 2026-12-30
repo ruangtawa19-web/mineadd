@@ -2,7 +2,7 @@ package com.mineadd.client.mixin;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.ui.Skin;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ToastComponent.class)
 abstract class ToastComponentMixin {
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
-	private void mineadd$hideInDungeon(GuiGraphics graphics, CallbackInfo ci) {
+	private void mineadd$hideInDungeon(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (Skin.inDungeon() || CutsceneCamera.isActive()) {
 			ci.cancel();
 		}

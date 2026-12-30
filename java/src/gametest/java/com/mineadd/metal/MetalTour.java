@@ -26,7 +26,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -71,7 +71,7 @@ public class MetalTour implements ClientModInitializer {
 				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("logam", new LevelSettings("logam", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(20261225, true, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(20261225, true, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
 				wait = 40;
 			}
 			return;
@@ -104,7 +104,7 @@ public class MetalTour implements ClientModInitializer {
 		add(200, () -> server(mc, MetalTour::room));
 		add(1, () -> shot(mc, "ruang"));
 		add(30, () -> server(mc, p -> {
-			p.teleportTo(p.serverLevel(), ROOM.getX() + 0.5, ROOM.getY() + 1.3, ROOM.getZ() + 4.1, 0, 40);
+			p.teleportTo(p.level(), ROOM.getX() + 0.5, ROOM.getY() + 1.3, ROOM.getZ() + 4.1, 0, 40);
 		}));
 		add(1, () -> shot(mc, "tungku"));
 		add(130, () -> server(mc, p -> {
@@ -112,7 +112,7 @@ public class MetalTour implements ClientModInitializer {
 			p.getInventory().clearContent();
 			p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 5));
 			p.getInventory().setItem(10, new ItemStack(Metals.RAW.get(Metal.GLACIUM), 4));
-			p.openMenu((SmelterBlockEntity) p.serverLevel().getBlockEntity(ROOM.offset(1, 1, 6)));
+			p.openMenu((SmelterBlockEntity) p.level().getBlockEntity(ROOM.offset(1, 1, 6)));
 		}));
 		add(5, () -> shot(mc, "layar"));
 		add(5, () -> mc.player.closeContainer());
@@ -126,7 +126,7 @@ public class MetalTour implements ClientModInitializer {
 		add(5, () -> mc.player.closeContainer());
 		add(10, () -> server(mc, p -> {
 			p.getInventory().clearContent();
-			p.teleportTo(p.serverLevel(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 2.5, 0, 5);
+			p.teleportTo(p.level(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 2.5, 0, 5);
 		}));
 		for (Metal metal : Metal.values()) {
 			for (var tools : java.util.List.of(Metals.PICKAXES, Metals.SWORDS)) {
@@ -162,7 +162,7 @@ public class MetalTour implements ClientModInitializer {
 			for (int cz = mid.z - RADIUS; cz <= mid.z + RADIUS; cz++) {
 				var chunk = level.getChunk(cx, cz);
 				boolean inside = false;
-				for (BlockPos at : BlockPos.betweenClosed(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 15, Math.min(level.getMaxBuildHeight() - 1, 256), (cz << 4) + 15)) {
+				for (BlockPos at : BlockPos.betweenClosed(cx << 4, level.getMinY(), cz << 4, (cx << 4) + 15, Math.min(level.getMaxBuildHeight() - 1, 256), (cz << 4) + 15)) {
 					if ((at.getX() & 3) == 0 && (at.getY() & 7) == 0 && (at.getZ() & 3) == 0) {
 						inside |= chunk.getNoiseBiome(at.getX() >> 2, at.getY() >> 2, at.getZ() >> 2).is(home);
 					}
@@ -211,7 +211,7 @@ public class MetalTour implements ClientModInitializer {
 
 	/** Mitril terdekat dari titik masuk lantai, dilihat dari ruang kosong di depannya. */
 	private void mythril(ServerPlayer p, int floor) {
-		ServerLevel level = p.serverLevel();
+		ServerLevel level = p.level();
 		ChunkPos mid = p.chunkPosition();
 		int ore = 0, chunks = 0;
 		BlockPos best = null;
@@ -220,7 +220,7 @@ public class MetalTour implements ClientModInitializer {
 			for (int cz = mid.z - 7; cz <= mid.z + 7; cz++) {
 				var chunk = level.getChunk(cx, cz);
 				chunks++;
-				for (BlockPos at : BlockPos.betweenClosed(cx << 4, level.getMinBuildHeight(), cz << 4, (cx << 4) + 15, level.getMaxBuildHeight() - 1, (cz << 4) + 15)) {
+				for (BlockPos at : BlockPos.betweenClosed(cx << 4, level.getMinY(), cz << 4, (cx << 4) + 15, level.getMaxBuildHeight() - 1, (cz << 4) + 15)) {
 					if (chunk.getBlockState(at).is(Metals.MYTHRIL_ORE)) {
 						ore++;
 						for (Direction side : Direction.Plane.HORIZONTAL) {

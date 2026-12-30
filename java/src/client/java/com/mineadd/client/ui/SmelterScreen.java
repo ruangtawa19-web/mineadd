@@ -6,8 +6,8 @@ import com.mineadd.metal.SmelterMenu;
 import com.mineadd.metal.SmelterRecipe;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -36,7 +36,7 @@ public final class SmelterScreen extends AbstractContainerScreen<SmelterMenu> {
 	}
 
 	@Override
-	protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
+	protected void renderBg(GuiGraphicsExtractor g, float partial, int mouseX, int mouseY) {
 		int x = leftPos, y = topPos;
 		g.blitSprite(Mineadd.id("panel"), x, y, imageWidth, imageHeight);
 		g.fill(x + LIST - 4, y + 18, x + LIST - 3, y + imageHeight - 8, 0xFF343A4D);
@@ -69,20 +69,20 @@ public final class SmelterScreen extends AbstractContainerScreen<SmelterMenu> {
 		return all.length == 0 ? ItemStack.EMPTY : all[(int) (Util.getMillis() / 1200 % all.length)].copyWithCount(count);
 	}
 
-	private void icon(GuiGraphics g, ItemStack stack, int x, int y) {
+	private void icon(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
 		g.renderItem(stack, x, y);
 		g.renderItemDecorations(font, stack, x, y);
 	}
 
 	@Override
-	protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+	protected void renderLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		g.drawString(font, Fonts.name(title), 8, 7, GOLD);
 		g.drawString(font, playerInventoryTitle, 8, 79, DIM);
 		g.drawString(font, Component.translatable("mineadd.smelter.recipes"), LIST + 2, 7, DIM);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		renderTooltip(g, mouseX, mouseY);
 		int row = (mouseY - topPos - 20) / ROW, left = mouseX - leftPos - LIST;

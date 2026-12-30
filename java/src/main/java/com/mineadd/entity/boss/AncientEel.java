@@ -155,7 +155,7 @@ public class AncientEel extends HydraBoss {
 			Vec3 at = position().lerp(targetSpot(6), (tick - UNDER) / (double) (MARK - UNDER));
 			Fx.debris(server, at, 12, 0.7);
 			stab(server, at, 0.4f, 0.8f, rock, crest);
-			Fx.sound(server, at, SoundEvents.DEEPSLATE_BREAK, 1.4f, 0.5f);
+			Fx.sound(server, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.4f, 0.5f);
 		} else if (tick == MARK) {
 			spot = targetSpot(6);
 			warn(server, spot, RISE_RADIUS, RISE - MARK, SIGN);

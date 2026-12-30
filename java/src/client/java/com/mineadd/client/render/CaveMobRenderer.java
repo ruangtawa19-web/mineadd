@@ -4,7 +4,7 @@ import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.monster.CaveMob;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import software.bernie.geckolib.model.GeoModel;
+import com.geckolib.model.GeoModel;
 
 public class CaveMobRenderer<T extends CaveMob> extends MineaddGeoRenderer<T> {
 	public CaveMobRenderer(EntityRendererProvider.Context context, String name, float shadow) {

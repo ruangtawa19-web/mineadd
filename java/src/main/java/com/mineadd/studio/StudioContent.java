@@ -22,8 +22,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -33,7 +33,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.RepositorySource;
 import net.minecraft.util.GsonHelper;
@@ -61,7 +61,7 @@ public final class StudioContent {
 
 	private static final List<StudioPack> PACKS = new ArrayList<>();
 	private static final Map<EntityType<?>, StudioMobDef> MOBS = new LinkedHashMap<>();
-	private static final Map<ResourceLocation, StudioSkill> SKILLS = new LinkedHashMap<>();
+	private static final Map<Identifier, StudioSkill> SKILLS = new LinkedHashMap<>();
 	private static final List<Block> BLOCKS = new ArrayList<>();
 	private static final List<Item> TAB_ITEMS = new ArrayList<>();
 	private static final List<String> LOADED = new ArrayList<>();
@@ -82,7 +82,7 @@ public final class StudioContent {
 	}
 
 	/** null kalau tidak ada. */
-	public static StudioSkill skill(ResourceLocation id) {
+	public static StudioSkill skill(Identifier id) {
 		return SKILLS.get(id);
 	}
 
@@ -131,7 +131,7 @@ public final class StudioContent {
 			}
 		}
 		if (!TAB_ITEMS.isEmpty()) {
-			Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Mineadd.id("studio"), FabricItemGroup.builder()
+			Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Mineadd.id("studio"), FabricCreativeModeTab.builder()
 					.title(Component.translatable("itemGroup.mineadd.studio"))
 					.icon(() -> new ItemStack(TAB_ITEMS.get(0)))
 					.displayItems((params, output) -> TAB_ITEMS.forEach(output::accept))
@@ -174,7 +174,7 @@ public final class StudioContent {
 	}
 
 	private interface Loader {
-		void load(ResourceLocation id, JsonObject o);
+		void load(Identifier id, JsonObject o);
 	}
 
 	/** @return jumlah yang berhasil; yang gagal dilaporkan dan dilewati */
@@ -185,7 +185,7 @@ public final class StudioContent {
 			try {
 				JsonObject o = e.getAsJsonObject();
 				label = GsonHelper.getAsString(o, "id");
-				loader.load(ResourceLocation.fromNamespaceAndPath(pack.namespace(), label), o);
+				loader.load(Identifier.fromNamespaceAndPath(pack.namespace(), label), o);
 				loaded++;
 			} catch (RuntimeException ex) {
 				problem(name, label + " dilewati: " + ex.getMessage());
@@ -194,16 +194,16 @@ public final class StudioContent {
 		return loaded;
 	}
 
-	private static void block(ResourceLocation id, JsonObject o, StudioPack pack, Consumer<String> problem) {
+	private static void block(Identifier id, JsonObject o, StudioPack pack, Consumer<String> problem) {
 		requireFree(BuiltInRegistries.BLOCK, id);
 		requireFree(BuiltInRegistries.ITEM, id);
 		Block block = StudioBlocks.register(id, o, pack, problem);
 		BLOCKS.add(block);
 		TAB_ITEMS.add(block.asItem());
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> entries.accept(block));
+		CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> entries.accept(block));
 	}
 
-	private static void item(String name, ResourceLocation id, JsonObject o) {
+	private static void item(String name, Identifier id, JsonObject o) {
 		requireFree(BuiltInRegistries.ITEM, id);
 		Item.Properties props = new Item.Properties().stacksTo((int) StudioJson.number(o, "stack", 64, 1, 99));
 		if (GsonHelper.getAsBoolean(o, "glint", false)) {
@@ -216,7 +216,7 @@ public final class StudioContent {
 					(float) StudioJson.number(f, "eatSeconds", 1.6, 0.1, 10), Optional.empty(), List.of()));
 		}
 		String tab = GsonHelper.getAsString(o, "tab", "items");
-		ResourceLocation skill = o.has("skill") && !o.get("skill").isJsonNull()
+		Identifier skill = o.has("skill") && !o.get("skill").isJsonNull()
 				? id.withPath(GsonHelper.getAsString(o, "skill")) : null;
 		if (skill != null) {
 			props.stacksTo(1);
@@ -240,11 +240,11 @@ public final class StudioContent {
 			case "nature" -> CreativeModeTabs.NATURAL_BLOCKS;
 			default -> o.has("food") ? CreativeModeTabs.FOOD_AND_DRINKS : CreativeModeTabs.INGREDIENTS;
 		};
-		ItemGroupEvents.modifyEntriesEvent(vanilla).register(entries -> entries.accept(item));
+		CreativeModeTabEvents.modifyEntriesEvent(vanilla).register(entries -> entries.accept(item));
 	}
 
-	private static void mob(String name, ResourceLocation id, JsonObject o, StudioPack pack, List<Runnable> spawns) {
-		ResourceLocation eggId = id.withSuffix("_spawn_egg");
+	private static void mob(String name, Identifier id, JsonObject o, StudioPack pack, List<Runnable> spawns) {
+		Identifier eggId = id.withSuffix("_spawn_egg");
 		requireFree(BuiltInRegistries.ENTITY_TYPE, id);
 		requireFree(BuiltInRegistries.ITEM, eggId);
 		StudioMobDef def = StudioMobDef.parse(id, o, pack, text -> problem(name, text));
@@ -266,7 +266,7 @@ public final class StudioContent {
 		String eggModel = "assets/" + id.getNamespace() + "/models/item/" + eggId.getPath() + ".json";
 		pack.putIfAbsent(eggModel, "{\"parent\":\"minecraft:item/template_spawn_egg\"}");
 		TAB_ITEMS.add(egg);
-		ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> entries.accept(egg));
+		CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> entries.accept(egg));
 
 		StudioSpawns.placement(type, def.spawn());
 		if (def.spawn() != null) {
@@ -280,7 +280,7 @@ public final class StudioContent {
 		}
 	}
 
-	private static void requireFree(Registry<?> registry, ResourceLocation id) {
+	private static void requireFree(Registry<?> registry, Identifier id) {
 		if (registry.containsKey(id)) {
 			throw new IllegalArgumentException("id " + id + " sudah dipakai");
 		}

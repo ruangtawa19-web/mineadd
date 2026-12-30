@@ -1,7 +1,7 @@
 package com.mineadd.client.mixin;
 
 import com.mineadd.client.anim.PlayerMoves;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;

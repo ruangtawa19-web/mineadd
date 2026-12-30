@@ -4,12 +4,12 @@ import com.mineadd.entity.boss.Hydra;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.util.Color;
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.util.Color;
 
 /** Leher yang sudah putus tidak digambar; yang tersisa hanya pangkalnya. */
 public class HydraRenderer extends CaveMobRenderer<Hydra> {
@@ -36,8 +36,8 @@ public class HydraRenderer extends CaveMobRenderer<Hydra> {
 	@Override
 	public void reRender(BakedGeoModel model, PoseStack pose, MultiBufferSource source, Hydra hydra, RenderType type, VertexConsumer buffer, float partial, int light, int overlay, int color) {
 		float t = (hydra.tickCount + partial) / 20 * (hydra.isRaging() ? 2 : 1);
-		float beat = 0.87f + 0.13f * Mth.sin(t * 2.6f), life = 1 - Mth.clamp((hydra.deathTime - 100) / 50f, 0, 1);
+		float beat = 0.87f + 0.13f * Mth.sin(t * 2.6f), life = 1 - Math.clamp((hydra.deathTime - 100) / 50f, 0, 1);
 		int glow = Math.round(255 * beat * life);
-		super.reRender(model, pose, source, hydra, type, buffer, partial, light, overlay, FastColor.ARGB32.color(255, glow, glow, glow));
+		super.reRender(model, pose, source, hydra, type, buffer, partial, light, overlay, ARGB.color(255, glow, glow, glow));
 	}
 }

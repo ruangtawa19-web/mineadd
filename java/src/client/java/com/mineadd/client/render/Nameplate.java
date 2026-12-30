@@ -7,15 +7,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 
 /** Papan nama melayang di atas tokoh: bingkai batu bertepi emas, nama, dan bar nyawa tipis. */
 final class Nameplate {
-	private static final ResourceLocation TEXTURE = Mineadd.id("textures/gui/nameplate.png");
+	private static final Identifier TEXTURE = Mineadd.id("textures/gui/nameplate.png");
 	private static final float SIZE = 0.017f;
 	/** Ujung papan 12 piksel, sisanya ditarik. Tekstur 64x32: papan di atas, isi bar di baris 24. */
 	private static final int END = 12, HEIGHT = 22;
@@ -34,7 +34,7 @@ final class Nameplate {
 		quad(p, out, -half - END, -HEIGHT, END, HEIGHT, 0, 0, END, HEIGHT, 0);
 		quad(p, out, -half, -HEIGHT, half * 2, HEIGHT, END, 0, 64 - END * 2, HEIGHT, 0);
 		quad(p, out, half, -HEIGHT, END, HEIGHT, 64 - END, 0, END, HEIGHT, 0);
-		quad(p, out, -half, -5, half * 2 * Mth.clamp(health, 0, 1), 2, 0, 24, 64, 2, 0.02f);
+		quad(p, out, -half, -5, half * 2 * Math.clamp(health, 0, 1), 2, 0, 24, 64, 2, 0.02f);
 		pose.translate(0, 0, 0.04f);
 		font.drawInBatch(label, -text / 2f, -7 - 7, 0xFFF7DC84, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
 		pose.popPose();

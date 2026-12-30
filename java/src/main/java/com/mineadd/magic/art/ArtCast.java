@@ -28,7 +28,7 @@ final class ArtCast extends Blow {
 	private final Rank rank;
 
 	private ArtCast(ServerPlayer player, Art art, Rank rank, Power power) {
-		super(player, art.form().spell(), art.first(), art.effects(), 1, 1, 0, power, Spells.aim(player.serverLevel(), player));
+		super(player, art.form().spell(), art.first(), art.effects(), 1, 1, 0, power, Spells.aim(player.level(), player));
 		this.rank = rank;
 	}
 
@@ -82,7 +82,7 @@ final class ArtCast extends Blow {
 			return;
 		}
 		player.setDeltaMovement(front.scale(speed).add(0, up, 0));
-		player.hurtMarked = true;
+		player.syncVelocity = true;
 		player.resetFallDistance();
 		Fx.debris(level, here(), 5, 0.3);
 		Fx.sound(level, here(), ModSounds.DODGE, 0.7f, 0.9f);
@@ -125,7 +125,7 @@ final class ArtCast extends Blow {
 			double weight = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), far = to.length() - 1.6;
 			if (far > 0 && weight > 0) {
 				e.setDeltaMovement(to.normalize().scale(Math.min(0.75, far * 0.3) * weight).add(0, 0.08, 0));
-				e.hurtMarked = true;
+				e.syncVelocity = true;
 			}
 		}
 	}

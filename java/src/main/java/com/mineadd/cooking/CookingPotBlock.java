@@ -16,7 +16,6 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -100,14 +99,14 @@ public class CookingPotBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		if (stack.isEmpty() || !(level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) || !pot.accepts(stack)) {
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 		}
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			pot.give(player, stack);
 		}
-		return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -116,10 +115,10 @@ public class CookingPotBlock extends BaseEntityBlock {
 		if (!player.getMainHandItem().isEmpty()) {
 			return InteractionResult.PASS;
 		}
-		if (!level.isClientSide && level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) {
 			pot.takeBack(player);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -173,6 +172,6 @@ public class CookingPotBlock extends BaseEntityBlock {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level.isClientSide ? null : createTickerHelper(type, Cooking.POT_ENTITY, (world, pos, now, pot) -> pot.cook());
+		return level.isClientSide() ? null : createTickerHelper(type, Cooking.POT_ENTITY, (world, pos, now, pot) -> pot.cook());
 	}
 }

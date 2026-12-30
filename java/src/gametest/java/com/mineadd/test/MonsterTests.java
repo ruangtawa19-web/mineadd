@@ -21,7 +21,7 @@ import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
@@ -292,7 +292,7 @@ public class MonsterTests implements FabricGameTest {
 		CaveMob ant = mob(helper, "killer_ant", MOB), friend = mob(helper, "root_zombie", new Vec3(5.5, 1, 1.8));
 		ant.setTarget(prey(helper, PREY));
 		ant.setHealth(ant.getMaxHealth() * 0.4f);
-		helper.succeedWhen(() -> helper.assertTrue(friend.hasEffect(MobEffects.DAMAGE_BOOST), "kawannya tidak disemangati"));
+		helper.succeedWhen(() -> helper.assertTrue(friend.hasEffect(MobEffects.STRENGTH), "kawannya tidak disemangati"));
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
@@ -358,7 +358,7 @@ public class MonsterTests implements FabricGameTest {
 			player.moveTo(at.x, at.y, at.z);
 			ant.setYBodyRot(0); // menghadap z positif
 			ant.setHealth(400);
-			ant.invulnerableTime = 0;
+			ant.setInvulnerableTime(0);
 			ant.hurt(player.damageSources().playerAttack(player), 10);
 			lost[i] = 400 - ant.getHealth();
 		}
@@ -370,7 +370,7 @@ public class MonsterTests implements FabricGameTest {
 	/** Item tanpa berkas model tampil sebagai kotak ungu hitam, dan itu hanya jadi peringatan di log. */
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void everyItemHasModel(GameTestHelper helper) {
-		List<String> missing = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(Mineadd.ID)).map(ResourceLocation::getPath)
+		List<String> missing = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(Mineadd.ID)).map(Identifier::getPath)
 				.filter(name -> Mineadd.class.getResource("/assets/mineadd/models/item/" + name + ".json") == null).toList();
 		helper.assertTrue(missing.isEmpty(), "tanpa model: " + missing);
 		helper.succeed();

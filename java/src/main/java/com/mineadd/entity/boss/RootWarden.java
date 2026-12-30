@@ -43,7 +43,7 @@ public class RootWarden extends HydraBoss {
 	private double gap;
 
 	public RootWarden(EntityType<? extends RootWarden> type, Level level) {
-		super(type, level, new Move(14, 30, 0, 3.4, 20), new Voice(SoundEvents.WARDEN_AMBIENT, SoundEvents.WOOD_BREAK, SoundEvents.WARDEN_DEATH, 0.55f));
+		super(type, level, new Move(14, 30, 0, 3.4, 20), new Voice(SoundEvents.WARDEN_AMBIENT, SoundEvents.WOOD.breakSound().orElseThrow().value(), SoundEvents.WARDEN_DEATH, 0.55f));
 		skill("pound", 1, SIGHT, 44, 0, 6, this::pound);
 		skill("lash", 1, SIGHT, 36, 2, 13, this::lash);
 		skill("sprout", 1, 10, 62, 0, 28, this::sprout);
@@ -79,7 +79,7 @@ public class RootWarden extends HydraBoss {
 			// Gelombang akar yang melebar: lompat tepat waktu, atau berdiri di dalamnya
 			double out = tick == POUND + 7 ? 7 : 10;
 			thorns(server, spot, out, (int) (out * 2.4), 0.25f, 1.4f);
-			Fx.sound(server, spot, SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5f);
+			Fx.sound(server, spot, SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(), 2, 0.5f);
 			for (LivingEntity e : victims(spot, out + 1)) {
 				if (e.onGround() && e.position().subtract(spot).horizontalDistance() > out - 1.4) {
 					harm(e, 0.8);
@@ -95,7 +95,7 @@ public class RootWarden extends HydraBoss {
 			for (double d = 2.5; d < LASH_LENGTH; d += 2.4) {
 				warn(server, position().add(spot.scale(d)), LASH_WIDTH, LASH - SIGHT, SIGN);
 			}
-			playSound(SoundEvents.ROOTED_DIRT_BREAK, 2, 0.6f);
+			playSound(SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(), 2, 0.6f);
 		} else if (tick == LASH) {
 			playSound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.6f, 0.7f);
 			for (double d = 2; d < LASH_LENGTH; d += 1.1) {
@@ -110,7 +110,7 @@ public class RootWarden extends HydraBoss {
 					Fx.hit(server, e.getBoundingBox().getCenter(), Element.WIND, 0.8);
 					Vec3 pull = spot.scale(-Math.min(1.6, along * 0.13));
 					e.setDeltaMovement(pull.x, 0.35, pull.z);
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		}
@@ -134,7 +134,7 @@ public class RootWarden extends HydraBoss {
 		if (beat < 42) {
 			victims(position(), 30).stream().limit(8).forEach(e -> marks.add(new Vec3(e.getX(), e.onGround() ? e.getY() : Math.min(e.getY(), getY() + 1), e.getZ())));
 			marks.forEach(at -> warn(server, at, SPROUT_RADIUS, 14, SIGN));
-			playSound(SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5f);
+			playSound(SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(), 2, 0.5f);
 		}
 	}
 
@@ -142,7 +142,7 @@ public class RootWarden extends HydraBoss {
 	private void hurl(ServerLevel server, int tick) {
 		if (tick == 10) {
 			Fx.debris(server, ahead(2), 30, 1);
-			playSound(SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+			playSound(SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		} else if (tick == 16) {
 			marks.clear();
 			Vec3 aim = targetSpot(12).subtract(position());
@@ -173,7 +173,7 @@ public class RootWarden extends HydraBoss {
 				SkillFxEntity.thorn(server, i % 2 == 0 ? bark : root, spot.add(Math.cos(a) * CAGE_RADIUS, 0, Math.sin(a) * CAGE_RADIUS), 0.4f, 3.2f, CAGE + 6 - 10);
 			}
 			warn(server, spot, CAGE_RADIUS - 0.4, CAGE - 10, SIGN);
-			Fx.sound(server, spot, SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5f);
+			Fx.sound(server, spot, SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(), 2, 0.5f);
 		} else if (tick > 12 && tick < CAGE && tick % 4 == 0) {
 			for (LivingEntity e : victims(spot, CAGE_RADIUS + 0.8)) {
 				Vec3 to = e.position().subtract(spot).multiply(1, 0, 1);
@@ -181,7 +181,7 @@ public class RootWarden extends HydraBoss {
 				if (to.length() > CAGE_RADIUS - 0.6 && off > 0.5 && harm(e, 0.4)) {
 					Vec3 back = to.normalize().scale(to.length() < CAGE_RADIUS ? -0.5 : 0.5);
 					e.setDeltaMovement(back.x, 0.2, back.z);
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		} else if (tick == CAGE) {
@@ -212,7 +212,7 @@ public class RootWarden extends HydraBoss {
 		}
 		if (before - getHealth() > getMaxHealth() * HEART_BREAK) {
 			Fx.hit(server, ahead(1.8).add(0, 3.4, 0), Element.FROST, 2.5);
-			Fx.sound(server, position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 3, 0.5f);
+			Fx.sound(server, position(), SoundEvents.AMETHYST_CLUSTER.breakSound().orElseThrow().value(), 3, 0.5f);
 			stun();
 		}
 	}
@@ -237,7 +237,7 @@ public class RootWarden extends HydraBoss {
 	public void die(DamageSource source) {
 		super.die(source);
 		if (level() instanceof ServerLevel server) {
-			Fx.sound(server, position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 3, 0.4f);
+			Fx.sound(server, position(), SoundEvents.AMETHYST_CLUSTER.breakSound().orElseThrow().value(), 3, 0.4f);
 			Fx.burst(server, position().add(0, 3.4, 0), ModParticles.WISP, 60, 0.8, 0.15);
 		}
 	}

@@ -294,7 +294,7 @@ public class StationTests implements FabricGameTest {
 		var level = helper.getLevel();
 		Plan meat = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.CHICKEN), new ItemStack(Items.POTATO)), 4, t -> t == Tool.WOK);
 		helper.assertTrue(meat != null && meat.ready() && meat.dish().is(Kitchen.HOME_DISH) && meat.dish().get(DataComponents.CUSTOM_MODEL_DATA).value() == FoodTag.PROTEIN.ordinal()
-				&& meat.dish().get(DataComponents.FOOD).effects().stream().map(e -> e.effect().getEffect()).toList().equals(List.of(MobEffects.DAMAGE_BOOST)), "daging: " + meat);
+				&& meat.dish().get(DataComponents.FOOD).effects().stream().map(e -> e.effect().getEffect()).toList().equals(List.of(MobEffects.STRENGTH)), "daging: " + meat);
 		Plan bare = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.POTATO)), 4, t -> false);
 		helper.assertTrue(!bare.ready(), "tanpa wadah: " + bare);
 		helper.assertTrue(Plan.of(level, List.of(new ItemStack(Items.BEEF)), 4, t -> true) == null && Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.STONE)), 4, t -> true) == null, "batu ikut dimasak");

@@ -5,7 +5,7 @@ import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.magic.Weapon;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -103,7 +103,7 @@ public final class ComboScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		g.drawCenteredString(font, Fonts.name(title), width / 2, top() - 27, 0xFFF7DC84);
 		g.drawCenteredString(font, Component.translatable("mineadd.combo.help"), width / 2, top() - 13, 0xFF9AA2B8);

@@ -8,7 +8,7 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 public final class StudioOres {
 	private StudioOres() {}
 
-	public static void register(ResourceLocation id, JsonObject o, StudioPack pack) {
+	public static void register(Identifier id, JsonObject o, StudioPack pack) {
 		String dimension = GsonHelper.getAsString(o, "dimension", "overworld");
 		String block = GsonHelper.getAsString(o, "block");
 		TagKey<Biome> biomes;
@@ -51,7 +51,7 @@ public final class StudioOres {
 		String amount = rarity > 1 ? "{\"type\":\"minecraft:rarity_filter\",\"chance\":" + rarity + "}"
 				: "{\"type\":\"minecraft:count\",\"count\":" + (int) number(o, "count", 8, 1, 100) + "}";
 
-		ResourceLocation feature = id.withPrefix("ore/");
+		Identifier feature = id.withPrefix("ore/");
 		pack.put("data/" + id.getNamespace() + "/worldgen/configured_feature/" + feature.getPath() + ".json",
 				String.format(Locale.ROOT, """
 				{"type":"minecraft:ore","config":{"size":%d,"discard_chance_on_air_exposure":%.3f,"targets":[%s]}}""",

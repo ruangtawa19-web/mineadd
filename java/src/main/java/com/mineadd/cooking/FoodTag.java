@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Sifat bahan. Menentukan efek Masakan Rumahan, yaitu campuran yang tidak ada di daftar resep. Isi tag dibuat models/dapur.py. */
 public enum FoodTag {
-	PROTEIN(0xFFE8605A, MobEffects.DAMAGE_BOOST, 45), SPICE(0xFFF0A030, MobEffects.MOVEMENT_SPEED, 45), LIQUID(0xFF58A9DC, MobEffects.FIRE_RESISTANCE, 45),
+	PROTEIN(0xFFE8605A, MobEffects.STRENGTH, 45), SPICE(0xFFF0A030, MobEffects.SPEED, 45), LIQUID(0xFF58A9DC, MobEffects.FIRE_RESISTANCE, 45),
 	CARB(0xFFE0C050, MobEffects.ABSORPTION, 60), HERB(0xFF74C45A, MobEffects.REGENERATION, 6);
 
 	/** Sebanyak ini bahan sudah penuh; mulai STRONG efeknya muncul. */

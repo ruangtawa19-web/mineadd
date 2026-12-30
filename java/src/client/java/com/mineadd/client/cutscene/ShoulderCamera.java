@@ -59,7 +59,7 @@ public final class ShoulderCamera {
 			before = mc.options.getCameraType();
 			saved = load();
 			mc.options.setCameraType(saved);
-			mc.player.displayClientMessage(Component.translatable("mineadd.camera.hint", SWITCH.getTranslatedKeyMessage()), true);
+			mc.player.sendOverlayMessage(Component.translatable("mineadd.camera.hint", SWITCH.getTranslatedKeyMessage()));
 		} else if (!inside && before != null && mc.player != null) {
 			mc.options.setCameraType(before);
 			before = null;
@@ -70,7 +70,7 @@ public final class ShoulderCamera {
 		while (SWITCH.consumeClick()) {
 			boolean shoulder = mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK;
 			mc.options.setCameraType(shoulder ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-			mc.player.displayClientMessage(Component.translatable(shoulder ? "mineadd.camera.shoulder" : "mineadd.camera.eyes"), true);
+			mc.player.sendOverlayMessage(Component.translatable(shoulder ? "mineadd.camera.shoulder" : "mineadd.camera.eyes"));
 		}
 		CameraType now = mc.options.getCameraType();
 		if (now != saved && now != CameraType.THIRD_PERSON_FRONT) {
@@ -82,7 +82,7 @@ public final class ShoulderCamera {
 		back = Mth.lerp(0.12, back, boss ? BACK_BOSS : BACK);
 		Vec3 eye = mc.player.getEyePosition();
 		aimOld = aim;
-		aim = Mth.lerp(0.35, aim, Mth.clamp(reach(mc.level, mc.player, eye, eye.add(mc.player.getLookAngle().scale(AIM_MAX))), AIM_MIN, AIM_MAX));
+		aim = Mth.lerp(0.35, aim, Math.clamp(reach(mc.level, mc.player, eye, eye.add(mc.player.getLookAngle().scale(AIM_MAX))), AIM_MIN, AIM_MAX));
 	}
 
 	private static CameraType load() {
@@ -114,7 +114,7 @@ public final class ShoulderCamera {
 	}
 
 	private static float kick(float partial) {
-		return punch <= 0 ? 0 : Mth.sin(Mth.PI * Mth.clamp((punch - partial) / KICK_TICKS[kind], 0, 1));
+		return punch <= 0 ? 0 : Mth.sin(Mth.PI * Math.clamp((punch - partial) / KICK_TICKS[kind], 0, 1));
 	}
 
 	/** Pengali lebar pandangan: menyempit saat mengisi, melebar sekejap saat dilepas. */
@@ -146,7 +146,7 @@ public final class ShoulderCamera {
 	private static Vec3 slide(BlockGetter level, Entity entity, Vec3 from, Vec3 to) {
 		Vec3 d = to.subtract(from);
 		double free = reach(level, entity, from, to.add(d.normalize().scale(WALL_GAP))) - WALL_GAP;
-		return from.add(d.normalize().scale(Mth.clamp(free, 0, d.length())));
+		return from.add(d.normalize().scale(Math.clamp(free, 0, d.length())));
 	}
 
 	private static double reach(BlockGetter level, Entity entity, Vec3 from, Vec3 to) {

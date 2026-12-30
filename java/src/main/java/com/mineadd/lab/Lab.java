@@ -8,10 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
@@ -32,7 +32,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -106,23 +106,23 @@ public final class Lab {
 		}
 
 		@Override
-		public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+		public InteractionResult use(Level level, Player player, InteractionHand hand) {
 			ItemStack stack = player.getItemInHand(hand);
 			if (!(player instanceof ServerPlayer reader)) {
-				return InteractionResultHolder.sidedSuccess(stack, true);
+				return InteractionResult.SUCCESS;
 			}
 			var hidden = Stream.<RecipeHolder<? extends LabRecipe<?>>>concat(LabRecipe.sorted(level, MatrixRecipe.TYPE).stream(), LabRecipe.sorted(level, AlloyRecipe.TYPE).stream())
 					.filter(r -> !LabBook.knows(reader, r)).toList();
 			if (hidden.isEmpty()) {
-				player.displayClientMessage(Component.translatable("item.mineadd.lab_note.done"), true);
-				return InteractionResultHolder.fail(stack);
+				player.sendOverlayMessage(Component.translatable("item.mineadd.lab_note.done"));
+				return InteractionResult.FAIL;
 			}
 			var recipe = Util.getRandom(hidden, level.random);
 			LabBook.teach(reader, recipe.id());
 			stack.consume(1, player);
-			player.displayClientMessage(Component.translatable("item.mineadd.lab_note.learned", recipe.value().result().getHoverName()), true);
+			player.sendOverlayMessage(Component.translatable("item.mineadd.lab_note.learned", recipe.value().result().getHoverName()));
 			level.playSound(null, player.blockPosition(), ModSounds.READY, SoundSource.PLAYERS, 1, 1);
-			return InteractionResultHolder.sidedSuccess(stack, false);
+			return InteractionResult.SUCCESS;
 		}
 	}
 
@@ -131,7 +131,7 @@ public final class Lab {
 	}
 
 	private static BlockBehaviour.Properties stone() {
-		return BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5f, 1200).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE_BRICKS).noOcclusion();
+		return BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5f, 1200).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE_BRICKS).noOcclusion();
 	}
 
 	private static Block block(String id, Block block) {
@@ -174,7 +174,7 @@ public final class Lab {
 		MatrixRecipe.TYPE.toString(); // memuat kelasnya, supaya jenis resepnya terdaftar sebelum data dibaca
 		AlloyRecipe.TYPE.toString();
 		LabBook.register();
-		ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
+		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
 			Float chance = key.location().getNamespace().equals(Mineadd.ID) && source.isBuiltin() ? NOTES.get(key.location().getPath()) : null;
 			if (chance != null) {

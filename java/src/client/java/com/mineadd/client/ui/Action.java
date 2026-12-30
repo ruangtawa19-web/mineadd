@@ -13,7 +13,7 @@ import com.mineadd.magic.craft.Formula;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
@@ -103,7 +103,7 @@ record Action(Skill skill, Art art, int craft) {
 	}
 
 	/** Kotak 22x22 dengan ikonnya. */
-	void slot(GuiGraphics g, Minecraft mc, int x, int y, boolean lit) {
+	void slot(GuiGraphicsExtractor g, Minecraft mc, int x, int y, boolean lit) {
 		if (skill != null) {
 			VitalsHud.slot(g, mc, skill, x, y, lit);
 		} else if (art != null) {
@@ -114,7 +114,7 @@ record Action(Skill skill, Art art, int craft) {
 	}
 
 	/** Hanya ikonnya, 16x16. */
-	void icon(GuiGraphics g, Minecraft mc, int x, int y) {
+	void icon(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
 		if (skill != null) {
 			g.blitSprite(Mineadd.id("skill/" + skill.id()), x, y, 16, 16);
 			return;

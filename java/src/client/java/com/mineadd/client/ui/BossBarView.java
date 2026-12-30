@@ -6,18 +6,18 @@ import com.mineadd.entity.BossBars;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.LerpingBossEvent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /** Bar bos. Bos yang punya gambar sendiri digambar berbentuk dirinya; yang lain memakai bingkai emas. Nyawa yang baru hilang tertinggal sebentar sebagai bekas pucat. */
 public final class BossBarView {
-	private static final ResourceLocation FRAME = Mineadd.id("boss_frame");
-	private static final ResourceLocation FILL = Mineadd.id("boss_fill");
+	private static final Identifier FRAME = Mineadd.id("boss_frame");
+	private static final Identifier FILL = Mineadd.id("boss_fill");
 	/** Bingkai paling lebar, untuk menjaga jarak panel di kiri dan kanan. */
 	static final int WIDTH = 256;
 	private static final int TOP = 4, PLAIN = 222, INNER = 200, STEP = 40;
@@ -39,7 +39,7 @@ public final class BossBarView {
 		return Util.getMillis() - last < 250 ? bottom : 5;
 	}
 
-	public static void render(GuiGraphics g, Map<UUID, LerpingBossEvent> events) {
+	public static void render(GuiGraphicsExtractor g, Map<UUID, LerpingBossEvent> events) {
 		long now = Util.getMillis();
 		float step = Math.min(200, now - last) / 1000f * DRAIN;
 		last = now;
@@ -85,7 +85,7 @@ public final class BossBarView {
 	}
 
 	/** Bosnya di kiri, senjatanya jadi bar. Permata di bawah menandai pergantian fase dan padam setelah terlewati. */
-	private static void renderShape(GuiGraphics g, Font font, LerpingBossEvent event, String shape, int y, float health, float trail, long sinceHit) {
+	private static void renderShape(GuiGraphicsExtractor g, Font font, LerpingBossEvent event, String shape, int y, float health, float trail, long sinceHit) {
 		int x = (g.guiWidth() - WIDTH) / 2, shake = sinceHit < SHAKE ? (int) (sinceHit / 40 % 2) * 2 - 1 : 0;
 		x += shake;
 		g.blitSprite(Mineadd.id("boss/" + shape), x, y, WIDTH, SHAPE_HEIGHT);

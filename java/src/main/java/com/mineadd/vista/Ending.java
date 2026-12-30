@@ -23,7 +23,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -291,7 +291,7 @@ public final class Ending extends SavedData {
 		Ending ending = new Ending();
 		for (String id : tag.getAllKeys()) {
 			CompoundTag t = tag.getCompound(id);
-			ending.returns.put(UUID.fromString(id), new Return(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("level"))),
+			ending.returns.put(UUID.fromString(id), new Return(ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getString("level"))),
 					new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")), t.getFloat("yaw"), t.getFloat("pitch"), GameType.byId(t.getInt("mode"))));
 		}
 		return ending;

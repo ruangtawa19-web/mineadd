@@ -71,7 +71,7 @@ public final class Showcase {
 		int length = script.camera().length();
 		if (target != null) {
 			// Efeknya jatuh di titik tetap, jadi sasarannya tidak boleh berjalan keluar. Musuh lain bebas.
-			target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, length, 255, false, false));
+			target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, length, 255, false, false));
 			target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, length, 255, false, false));
 		}
 		for (ServerPlayer p : level.players()) {
@@ -79,7 +79,7 @@ public final class Showcase {
 				continue;
 			}
 			// Dari kamera atas pemain sulit menghindar, jadi selama adegan tidak bisa terluka.
-			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, length, 255, false, false));
+			p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, length, 255, false, false));
 			if (ServerPlayNetworking.canSend(p, CutscenePayload.TYPE)) {
 				ServerPlayNetworking.send(p, script.camera());
 			}

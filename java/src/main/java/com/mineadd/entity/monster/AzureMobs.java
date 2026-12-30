@@ -87,7 +87,7 @@ public final class AzureMobs {
 			// Naik turunnya mengikuti sasaran, arah mendatarnya tetap yang sudah dikunci
 			Vec3 way = forward().scale(aim.horizontalDistance()).add(0, aim.y, 0).yRot((float) Math.toRadians(degrees));
 			MobBolt.shoot(this, way.scale(0.85), BLUE, 0.22f, Element.FROST, ModParticles.SHARD, factor);
-			playSound(SoundEvents.AMETHYST_BLOCK_HIT, 1.2f, 1.4f);
+			playSound(SoundEvents.AMETHYST_BLOCK.hitSound().orElseThrow().value(), 1.2f, 1.4f);
 		}
 	}
 
@@ -121,7 +121,7 @@ public final class AzureMobs {
 				if (tick > special.hit() + 1 && horizontalCollision) {
 					Fx.debris(server, position().add(forward().scale(0.5)), 10, 0.3);
 					Fx.burst(server, getEyePosition().add(0, 0.6, 0), ModParticles.SPARK, 5, 0.25, 0);
-					playSound(SoundEvents.STONE_BREAK, 1.2f, 0.8f);
+					playSound(SoundEvents.STONE.breakSound().orElseThrow().value(), 1.2f, 0.8f);
 					stagger(DIZZY);
 				}
 			}

@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -90,7 +90,7 @@ public final class Invitation {
 			c.moveTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
 			c.setYBodyRot(spot.yaw());
 			c.setYHeadRot(spot.yaw());
-			c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
+			c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), EntitySpawnReason.EVENT, null);
 			c.setInvulnerable(true);
 			c.addTag(TAG);
 			level.addFreshEntity(c);
@@ -116,7 +116,7 @@ public final class Invitation {
 			}
 			double goal = Math.min(gate.x + 1 - i / 2 * 1.4, front + 9 - i / 2 * 1.6), z = gate.z + (i % 2 == 0 ? -1.4 : 1.4);
 			// Jalur sejauh gapura terlalu panjang untuk dicari sekaligus
-			double x = Mth.clamp(goal, c.getX() - 12, c.getX() + 12);
+			double x = Math.clamp(goal, c.getX() - 12, c.getX() + 12);
 			if (Math.abs(c.getX() - goal) < 1 && Math.abs(c.getZ() - z) < 1.2) {
 				c.stand();
 			} else {

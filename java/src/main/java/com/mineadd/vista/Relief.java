@@ -54,7 +54,7 @@ public final class Relief {
 
 	/** 0 di a, 1 di b, melengkung di antaranya. */
 	static double ramp(double value, double a, double b) {
-		double t = Mth.clamp((value - a) / (b - a), 0, 1);
+		double t = Math.clamp((value - a) / (b - a), 0, 1);
 		return t * t * (3 - 2 * t);
 	}
 
@@ -69,7 +69,7 @@ public final class Relief {
 
 	/** Jalan dari gerbang timur desa ke gerbang barat kota. */
 	static double road(double x) {
-		double t = Mth.clamp((x - VILLAGE.getX()) / (KINGDOM.getX() - VILLAGE.getX() - 190.0), 0, 1), bend = Math.sin(t * Math.PI);
+		double t = Math.clamp((x - VILLAGE.getX()) / (KINGDOM.getX() - VILLAGE.getX() - 190.0), 0, 1), bend = Math.sin(t * Math.PI);
 		// Lurus di sekitar jembatan
 		double calm = ramp(Math.abs(x - BRIDGE_X), 30, 110);
 		return Mth.lerp(ramp(t, 0.1, 0.55), VILLAGE.getZ(), 0) + calm * bend * (34 * Math.sin(x / 71) + 12 * Math.sin(x / 29));
@@ -136,7 +136,7 @@ public final class Relief {
 
 	/** Blok tanah teratas. */
 	public static int height(int x, int z) {
-		return Mth.clamp((int) Math.round(level(x, z)), 20, TOP);
+		return Math.clamp((int) Math.round(level(x, z)), 20, TOP);
 	}
 
 	public static Ground ground(int x, int z, int height) {

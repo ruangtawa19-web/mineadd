@@ -33,7 +33,7 @@ public final class EldwynGuardianGate {
 		Vec3 home = caster.position(), ground = stage.ground;
 		stage.at(THUD, () -> {
 			ArcaneFxEntity.spawn(level, Kind.SPIRIT_CIRCLE, home.add(0, 0.05, 0), 2.4f, 34);
-			Fx.sound(level, home, SoundEvents.DEEPSLATE_BREAK, 3, 0.5f);
+			Fx.sound(level, home, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 3, 0.5f);
 			Fx.sound(level, home, SoundEvents.BELL_RESONATE, 2, 0.8f);
 			Fx.shake(level, home, 48, 0.3f, 8);
 		});

@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -139,7 +139,7 @@ public class SealedRealmsTests implements FabricGameTest {
 				.map(r -> r.value().getResultItem(server.registryAccess()).getItem()).collect(Collectors.toSet());
 		helper.assertTrue(made.equals(Set.of(Items.NETHERRACK, Items.BLACKSTONE, Items.SOUL_SAND, Items.SOUL_SOIL, Items.END_STONE, Items.CRIMSON_NYLIUM, Items.WARPED_NYLIUM,
 				Items.CRIMSON_FUNGUS, Items.WARPED_FUNGUS, Items.CHORUS_FLOWER, Items.QUARTZ)), "resep pengganti: " + made);
-		helper.assertTrue(server.getAdvancements().get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("story/enter_the_nether")).value().display().orElseThrow().isHidden(), "pencapaian Nether masih terlihat");
+		helper.assertTrue(server.getAdvancements().get(net.minecraft.resources.Identifier.withDefaultNamespace("story/enter_the_nether")).value().display().orElseThrow().isHidden(), "pencapaian Nether masih terlihat");
 		helper.succeed();
 	}
 

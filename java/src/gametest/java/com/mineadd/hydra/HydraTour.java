@@ -32,7 +32,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -69,7 +69,7 @@ public class HydraTour implements ClientModInitializer {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(12);
 				mc.createWorldOpenFlows().createFreshLevel("hydra", new LevelSettings("hydra", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, System.getenv("GERBANG") != null, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(System.getenv("GERBANG") == null ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, System.getenv("GERBANG") != null, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(System.getenv("GERBANG") == null ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -96,16 +96,16 @@ public class HydraTour implements ClientModInitializer {
 				CaveMob[] mob = {null};
 				add(5, () -> server(mc, p -> {
 					p.setYRot(-90);
-					mob[0] = ModMonsters.ALL.get(names[n]).create(p.serverLevel());
+					mob[0] = ModMonsters.ALL.get(names[n]).create(p.level());
 					mob[0].setNoAi(true);
 					mob[0].moveTo(p.getX() + 3.2, p.getY(), p.getZ(), n == 1 ? -90 : 90, 0);
 					mob[0].setYBodyRot(mob[0].getYRot());
 					mob[0].setYHeadRot(mob[0].getYRot());
 					if (n == 3) {
-						mob[0].addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 0));
+						mob[0].addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 200, 0));
 					}
-					p.serverLevel().addFreshEntity(mob[0]);
-					p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), -90, n == 2 ? 2 : 12);
+					p.level().addFreshEntity(mob[0]);
+					p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), -90, n == 2 ? 2 : 12);
 				}));
 				add(20, () -> server(mc, p -> mob[0].hurt(p.damageSources().playerAttack(p), 9)));
 				add(7, () -> shot(mc, "bos-000-kritis-%d".formatted(n)));
@@ -147,11 +147,11 @@ public class HydraTour implements ClientModInitializer {
 				for (int i = 1; i <= 8; i++) {
 					int part = i;
 					add(12, () -> server(mc, p -> {
-						List<BlockPos> route = HydraFloors.shape(p.serverLevel(), number - 1).route();
+						List<BlockPos> route = HydraFloors.shape(p.level(), number - 1).route();
 						int at = route.size() * part / 24;
-						BlockPos to = HydraFloors.world(number - 1, HydraGenerator.stand(HydraFloors.shape(p.serverLevel(), number - 1), route.get(at).getX(), route.get(at).getZ()));
+						BlockPos to = HydraFloors.world(number - 1, HydraGenerator.stand(HydraFloors.shape(p.level(), number - 1), route.get(at).getX(), route.get(at).getZ()));
 						BlockPos ahead = route.get(at + 4).subtract(route.get(at));
-						p.teleportTo(p.serverLevel(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, (float) Math.toDegrees(Math.atan2(-ahead.getX(), ahead.getZ())), 5);
+						p.teleportTo(p.level(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, (float) Math.toDegrees(Math.atan2(-ahead.getX(), ahead.getZ())), 5);
 					}));
 				}
 				add(60, () -> { });
@@ -202,10 +202,10 @@ public class HydraTour implements ClientModInitializer {
 		add(0, () -> shot(mc, "hydra-000-masuk"));
 		// Terjun sungguhan: lubang turun harus membawa pemain ke lantai berikutnya
 		add(100, () -> server(mc, p -> {
-			BlockPos exit = HydraFloors.shape(p.serverLevel(), 0).exit;
+			BlockPos exit = HydraFloors.shape(p.level(), 0).exit;
 			p.getAbilities().flying = false;
 			p.onUpdateAbilities();
-			p.teleportTo(p.serverLevel(), exit.getX() + 0.5, exit.getY() + 1, exit.getZ() + 0.5, 0, 60);
+			p.teleportTo(p.level(), exit.getX() + 0.5, exit.getY() + 1, exit.getZ() + 0.5, 0, 60);
 		}));
 		add(0, () -> {
 			int floor = HydraFloors.floorAt(mc.player.getBlockX());
@@ -224,7 +224,7 @@ public class HydraTour implements ClientModInitializer {
 			Mineadd.LOG.info("[hydra] lahir {}", births.alive().stream().map(m -> m.getType().getDescriptionId() + " HP " + m.getMaxHealth()).toList());
 			births.alive().forEach(m -> m.discard());
 			p.setGameMode(GameType.CREATIVE);
-			p.serverLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
+			p.level().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
 		}));
 		add(0, () -> {
 			if (failure != null) {
@@ -243,8 +243,8 @@ public class HydraTour implements ClientModInitializer {
 		}));
 		add(10, () -> shot(mc, "peti"));
 		add(20, () -> server(mc, p -> {
-			if (!(p.serverLevel().getBlockEntity(chest) instanceof BarrelBlockEntity box)) {
-				failure = "peti di " + chest + " tidak punya isi: " + p.serverLevel().getBlockState(chest);
+			if (!(p.level().getBlockEntity(chest) instanceof BarrelBlockEntity box)) {
+				failure = "peti di " + chest + " tidak punya isi: " + p.level().getBlockState(chest);
 				return;
 			}
 			box.unpackLootTable(p);
@@ -265,10 +265,10 @@ public class HydraTour implements ClientModInitializer {
 					// Di lantai ruangan, delapan blok di depan kamera
 					Vec3 ahead = p.position().add(16, 0, 0);
 					BlockPos at = BlockPos.containing(ahead);
-					while (at.getY() > 5 && p.serverLevel().getBlockState(at.below()).isAir()) {
+					while (at.getY() > 5 && p.level().getBlockState(at.below()).isAir()) {
 						at = at.below();
 					}
-					p.teleportTo(p.serverLevel(), at.getX() - 7.5, at.getY() + 3.5, at.getZ() + 0.5, -90, 25);
+					p.teleportTo(p.level(), at.getX() - 7.5, at.getY() + 3.5, at.getZ() + 0.5, -90, 25);
 					HydraRun.get(p.server).hazards.warn(Vec3.atBottomCenterOf(at), strike, floor);
 				}));
 				add(12, () -> shot(mc, "bahaya-" + strike.ordinal() + "-1"));
@@ -309,8 +309,8 @@ public class HydraTour implements ClientModInitializer {
 	/** Cari gerbang di dunia biasa, potret, lompat ke lubangnya, lalu pastikan pulangnya di luar lubang. */
 	private void gate(Minecraft mc) {
 		add(300, () -> server(mc, p -> {
-			ServerLevel level = p.serverLevel();
-			var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, Mineadd.id("abyss_gate")));
+			ServerLevel level = p.level();
+			var holder = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, Mineadd.id("abyss_gate")));
 			for (int i = 0; i < 3; i++) {
 				var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), p.blockPosition().offset(i * 1500, 0, 0), 60, false);
 				if (found == null) {
@@ -331,11 +331,11 @@ public class HydraTour implements ClientModInitializer {
 		}));
 		steps.add(() -> settle(mc, 160));
 		add(4, () -> shot(mc, "gerbang-1"));
-		add(100, () -> server(mc, p -> p.teleportTo(p.serverLevel(), chest.getX() - 7, chest.getY() + 9, chest.getZ() + 7, -135, 48)));
+		add(100, () -> server(mc, p -> p.teleportTo(p.level(), chest.getX() - 7, chest.getY() + 9, chest.getZ() + 7, -135, 48)));
 		add(4, () -> shot(mc, "gerbang-2"));
 		add(160, () -> server(mc, p -> {
 			p.setGameMode(GameType.SURVIVAL);
-			p.teleportTo(p.serverLevel(), chest.getX() + 0.5, chest.getY() + 1, chest.getZ() + 0.5, 0, 0);
+			p.teleportTo(p.level(), chest.getX() + 0.5, chest.getY() + 1, chest.getZ() + 0.5, 0, 0);
 		}));
 		add(100, () -> server(mc, p -> {
 			if (!HydraRun.isInside(p.level()) || p.getHealth() < p.getMaxHealth()) {
@@ -367,14 +367,14 @@ public class HydraTour implements ClientModInitializer {
 		}));
 		add(2, () -> shot(mc, "bos-%03d-00-gerbang-0".formatted(floor + 1)));
 		add(45, () -> server(mc, p -> {
-			if (!p.serverLevel().getBlockState(HydraFloors.world(floor, gate[0].at())).is(ModBlocks.BOSS_DOOR)) {
+			if (!p.level().getBlockState(HydraFloors.world(floor, gate[0].at())).is(ModBlocks.BOSS_DOOR)) {
 				fail("pintu lantai " + (floor + 1) + " tidak tertutup");
 			}
-			before(p, p.serverLevel(), floor, gate[0], 9, 1);
+			before(p, p.level(), floor, gate[0], 9, 1);
 		}));
 		add(0, () -> shot(mc, "bos-%03d-00-gerbang-1".formatted(floor + 1)));
 		add(1, () -> server(mc, p -> {
-			if (!p.serverLevel().getBlockState(HydraFloors.world(floor, gate[0].at())).isAir()) {
+			if (!p.level().getBlockState(HydraFloors.world(floor, gate[0].at())).isAir()) {
 				fail("pintu lantai " + (floor + 1) + " tidak terbuka");
 			}
 		}));
@@ -424,12 +424,12 @@ public class HydraTour implements ClientModInitializer {
 		add(1, () -> server(mc, p -> {
 			mc.options.hideGui = true;
 			HydraBoss boss = HydraRun.get(p.server).guards.boss(floor);
-			p.serverLevel().getEntitiesOfClass(CaveMob.class, p.getBoundingBox().inflate(80), mob -> mob != boss).forEach(CaveMob::discard);
+			p.level().getEntitiesOfClass(CaveMob.class, p.getBoundingBox().inflate(80), mob -> mob != boss).forEach(CaveMob::discard);
 			boss.setNoAi(true);
 			double far = Math.max(boss.getBbHeight(), boss.getBbWidth() * 1.4) * 1.15 + boss.getBbWidth() / 2;
 			Vec3 way = p.position().subtract(boss.position()).multiply(1, 0, 1).normalize().yRot(0.35f).scale(far);
 			float yaw = (float) Math.toDegrees(Math.atan2(way.x, -way.z));
-			p.teleportTo(p.serverLevel(), boss.getX() + way.x, boss.getY() + 0.4, boss.getZ() + way.z, yaw,
+			p.teleportTo(p.level(), boss.getX() + way.x, boss.getY() + 0.4, boss.getZ() + way.z, yaw,
 					(float) -Math.toDegrees(Math.atan2(boss.getBbHeight() * 0.55 - 2, far)));
 			float face = yaw + 180 + 20;
 			boss.moveTo(boss.getX(), boss.getY(), boss.getZ(), face, 0);
@@ -460,7 +460,7 @@ public class HydraTour implements ClientModInitializer {
 		}));
 		add(24, () -> server(mc, p -> {
 			mc.options.hideGui = false;
-			if (!HydraGuards.isSealed(p.serverLevel(), HydraFloors.shape(p.serverLevel(), floor), floor)) {
+			if (!HydraGuards.isSealed(p.level(), HydraFloors.shape(p.level(), floor), floor)) {
 				fail("lubang lantai " + (floor + 1) + " tidak tertutup");
 			}
 			look(p, floor, 0.6, 3);
@@ -475,10 +475,10 @@ public class HydraTour implements ClientModInitializer {
 				fail("bos lantai " + (floor + 1) + " tidak bangkit");
 				return;
 			}
-			tough("bos lantai " + (floor + 1), p, boss.getMaxHealth(), HydraFloors.zone(floor).guard.create(p.serverLevel()).getMaxHealth());
+			tough("bos lantai " + (floor + 1), p, boss.getMaxHealth(), HydraFloors.zone(floor).guard.create(p.level()).getMaxHealth());
 			p.setGameMode(GameType.SURVIVAL);
-			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20000, 4, false, false));
-			p.serverLevel().getEntitiesOfClass(CaveMob.class, p.getBoundingBox().inflate(80), mob -> mob != boss).forEach(CaveMob::discard);
+			p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20000, 4, false, false));
+			p.level().getEntitiesOfClass(CaveMob.class, p.getBoundingBox().inflate(80), mob -> mob != boss).forEach(CaveMob::discard);
 		}));
 		if (HydraDen.isFlooded(HydraFloors.zone(floor))) {
 			chase(mc, floor);
@@ -490,7 +490,7 @@ public class HydraTour implements ClientModInitializer {
 			int index = k + 1;
 			add(1, () -> server(mc, p -> {
 				HydraBoss boss = HydraRun.get(p.server).guards.boss(floor);
-				BlockPos exit = HydraFloors.world(floor, HydraFloors.shape(p.serverLevel(), floor).exit);
+				BlockPos exit = HydraFloors.world(floor, HydraFloors.shape(p.level(), floor).exit);
 				boss.setHealth(boss.getMaxHealth());
 				boss.moveTo(exit.getX() + 0.5, boss.getY(), exit.getZ() + 0.5);
 				look(p, floor, 0.36, 1);
@@ -508,7 +508,7 @@ public class HydraTour implements ClientModInitializer {
 			add(20, () -> shot(mc, "bos-%03d-99-kalah-%d".formatted(floor + 1, n)));
 		}
 		add(1, () -> server(mc, p -> {
-			if (HydraGuards.isSealed(p.serverLevel(), HydraFloors.shape(p.serverLevel(), floor), floor)) {
+			if (HydraGuards.isSealed(p.level(), HydraFloors.shape(p.level(), floor), floor)) {
 				fail("lubang lantai " + (floor + 1) + " tetap tertutup sesudah bosnya kalah");
 			}
 			Mineadd.LOG.info("[hydra] bos lantai {} kalah, jalannya terbuka, HP pemain sisa {}", floor + 1, p.getHealth());
@@ -545,7 +545,7 @@ public class HydraTour implements ClientModInitializer {
 		Consumer<String> photo = name -> shot(mc, "bos-100-%02d-%s".formatted(n[0], name));
 		add(200, () -> server(mc, p -> {
 			ServerLevel level = p.server.getLevel(HydraFloors.DIMENSION);
-			p.serverLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
+			p.level().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
 			p.getAbilities().flying = true;
 			p.onUpdateAbilities();
 			BlockPos at = HydraFloors.world(HydraFloors.LAIR, HydraLair.mouth(HydraFloors.shape(level, HydraFloors.LAIR)));
@@ -569,7 +569,7 @@ public class HydraTour implements ClientModInitializer {
 			}
 			tough("kepala Hydra", p, HydraRun.get(p.server).lair.boss().head(1).getMaxHealth(), Balance.HYDRA_NECK);
 			p.setGameMode(GameType.SURVIVAL);
-			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20000, 4, false, false));
+			p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20000, 4, false, false));
 		}));
 		for (HydraBoss.Skill skill : ModMonsters.HYDRA.create(mc.level).skills()) {
 			String name = skill.name();
@@ -579,7 +579,7 @@ public class HydraTour implements ClientModInitializer {
 			add(12, () -> server(mc, p -> {
 				n[0]++;
 				Hydra hydra = HydraRun.get(p.server).lair.boss();
-				Vec3 nest = HydraLair.nest(p.serverLevel());
+				Vec3 nest = HydraLair.nest(p.level());
 				hydra.moveTo(nest.x, nest.y, nest.z, name.equals("tail") ? -90 : 90, 0);
 				hydra.setYBodyRot(hydra.getYRot());
 				stand(p, 74, 3, -14);
@@ -621,7 +621,7 @@ public class HydraTour implements ClientModInitializer {
 			add(30, () -> photo.accept("kalah-" + k));
 		}
 		add(1, () -> server(mc, p -> {
-			if (HydraRun.get(p.server).lair.boss() != null || HydraRun.get(p.server).lair.returns <= p.serverLevel().getGameTime()) {
+			if (HydraRun.get(p.server).lair.boss() != null || HydraRun.get(p.server).lair.returns <= p.level().getGameTime()) {
 				fail("Hydra belum tercatat kalah");
 			}
 			Mineadd.LOG.info("[hydra] Hydra kalah, HP pemain sisa {}", p.getHealth());
@@ -633,7 +633,7 @@ public class HydraTour implements ClientModInitializer {
 	}
 
 	private static void strike(HydraPart part, ServerPlayer p) {
-		part.invulnerableTime = 0;
+		part.setInvulnerableTime(0);
 		part.hurt(p.damageSources().playerAttack(p), 1e6f);
 	}
 
@@ -646,14 +646,14 @@ public class HydraTour implements ClientModInitializer {
 
 	/** Berdiri di arena sejauh share dari pusatnya, menghadap bos. */
 	private static void look(ServerPlayer p, int floor, double share, double up) {
-		HydraShape shape = HydraFloors.shape(p.serverLevel(), floor);
+		HydraShape shape = HydraFloors.shape(p.level(), floor);
 		BlockPos mouth = HydraGuards.mouth(shape), exit = shape.exit;
 		// Diukur dari jari-jari arena, bukan dari mulut lorong: di lantai kecil gerbangnya jauh di luar arena
 		double part = share * 1.15 * shape.arena / Math.hypot(mouth.getX() - exit.getX(), mouth.getZ() - exit.getZ());
 		int x = (int) Mth.lerp(part, exit.getX(), mouth.getX()), z = (int) Mth.lerp(part, exit.getZ(), mouth.getZ());
 		BlockPos at = HydraFloors.world(floor, HydraGenerator.stand(shape, x, z));
 		float yaw = (float) Math.toDegrees(Math.atan2(-(exit.getX() - x), exit.getZ() - z));
-		p.teleportTo(p.serverLevel(), at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, yaw, -8);
+		p.teleportTo(p.level(), at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5, yaw, -8);
 	}
 
 	/** Tunggu layar memuat dunia hilang, lalu beri waktu potongan di sekitarnya tergambar. */

@@ -63,7 +63,7 @@ final class HydraDen {
 		cz = shape.exit.getZ() + 0.5;
 		base = shape.exit.getY();
 		radius = shape.arena;
-		big = Mth.clamp(radius / 28, 1, 1.9);
+		big = Math.clamp(radius / 28, 1, 1.9);
 		if (zone == HydraZone.TERRA) {
 			Random r = new Random(shape.seed ^ 77);
 			for (double a : spots(9, r)) {
@@ -135,7 +135,7 @@ final class HydraDen {
 		if (isFlooded(zone) && c.floor > 0) {
 			// Lereng landas benua: rata di depan gerbang, lalu jatuh ke dasar laut
 			// Garis tingginya berliku dan ada bukit pasir, supaya tidak seperti tangga melingkar
-			double d = far(x, z) + (shape.noise(x, 41, z, 11) - 0.5) * 0.2, t = Mth.smoothstep(Mth.clamp((SHELF - d) / (SHELF - SEABED), 0, 1));
+			double d = far(x, z) + (shape.noise(x, 41, z, 11) - 0.5) * 0.2, t = Mth.smoothstep(Math.clamp((SHELF - d) / (SHELF - SEABED), 0, 1));
 			int deep = (int) Math.round(t * (SINK - 3 * shape.noise(x, 42, z, 13)));
 			for (int i = 1; i <= deep; i++) {
 				c.open(c.floor - i);

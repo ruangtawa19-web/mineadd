@@ -201,7 +201,7 @@ final class FloorPlan {
 					x[s] = x[s - 1] + Math.cos(heading);
 					z[s] = z[s - 1] + Math.sin(heading);
 				}
-				y[s] = -Mth.clamp((s - 3) * SLOPE, 0, drop);
+				y[s] = -Math.clamp((s - 3) * SLOPE, 0, drop);
 				r[s] = 5 + noise((int) x[s], 50, (int) z[s], 8) * 1.8;
 				fits &= x[s] > MARGIN + 3 && x[s] < SIZE - MARGIN - 3 && z[s] > MARGIN + 3 && z[s] < SIZE - MARGIN - 3;
 				if (entry != null && fits && y[s] > -16) {
@@ -301,8 +301,8 @@ final class FloorPlan {
 		double[] x = new double[n + 1], y = new double[n + 1], z = new double[n + 1], r = new double[n + 1];
 		for (int i = 0; i <= n; i++) {
 			double t = (double) i / n, side = Math.sin(Math.PI * t) * w1 + Math.sin(2 * Math.PI * t) * w2;
-			x[i] = Mth.clamp(a.x + (b.x - a.x) * t + sx * side, MARGIN, SIZE - 1);
-			z[i] = Mth.clamp(a.z + (b.z - a.z) * t + sz * side, MARGIN, SIZE - MARGIN);
+			x[i] = Math.clamp(a.x + (b.x - a.x) * t + sx * side, MARGIN, SIZE - 1);
+			z[i] = Math.clamp(a.z + (b.z - a.z) * t + sz * side, MARGIN, SIZE - MARGIN);
 			y[i] = Mth.lerp(Mth.smoothstep(t), a.y, b.y);
 			r[i] = Mth.lerp(t, fromR, toR) + (noise((int) x[i], 30, (int) z[i], 7) - 0.5) * 2.6;
 		}

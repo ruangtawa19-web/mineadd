@@ -124,7 +124,7 @@ public class CookingPotBlockEntity extends BlockEntity {
 	}
 
 	private static void tell(Player player, String key, Object... values) {
-		player.displayClientMessage(Component.translatable("mineadd.pot." + key, values).withStyle(ChatFormatting.GOLD), true);
+		player.sendOverlayMessage(Component.translatable("mineadd.pot." + key, values).withStyle(ChatFormatting.GOLD));
 	}
 
 	private PotRecipe recipe() {

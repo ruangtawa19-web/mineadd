@@ -40,7 +40,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -289,7 +289,7 @@ public final class Descent {
 		for (int i = 0; i < party.size(); i++) {
 			double x = Math.min(collapse < 0 ? DeepPlace.GORGE_END - 5 - i / 3 : DeepPlace.RIBCAGE, last + 5 + i / 2 * 2.4), side = (i % 2 == 0 ? -1 : 1) * (2 + i % 4);
 			boolean narrow = x > DeepPlace.EDGE - 12;
-			double z = narrow ? Mth.clamp(side, -2.6, 2.6) : Mth.clamp(lead, -14, 14) + side;
+			double z = narrow ? Math.clamp(side, -2.6, 2.6) : Math.clamp(lead, -14, 14) + side;
 			CompanionEntity c = party.get(i);
 			double behind = last - x(c);
 			c.flee(DeepPlace.at(x, 0, z + 0.5), behind > 2 ? 1.75 : behind > -6 ? 1.45 : 1.1);
@@ -379,7 +379,7 @@ public final class Descent {
 			CompanionEntity c = party.get(i);
 			double x = Math.min(DeepPlace.LENGTH - 20, last + 7 - i * 1.5), side = (i % 2 == 0 ? -1 : 1) * (2 + i % 3);
 			boolean door = Math.max(x, x(c)) > DeepPlace.DOOR - 7 && Math.min(x, x(c)) < DeepPlace.DARK + 1;
-			c.flee(DeepPlace.at(x, 0, door ? 0.5 : Mth.clamp(middle, -6, 6) + side), Math.abs(x - x(c)) > 6 ? 1.5 : 1);
+			c.flee(DeepPlace.at(x, 0, door ? 0.5 : Math.clamp(middle, -6, 6) + side), Math.abs(x - x(c)) > 6 ? 1.5 : 1);
 		}
 	}
 
@@ -557,7 +557,7 @@ public final class Descent {
 		mob.moveTo(at.x, at.y, at.z, yaw, 0);
 		mob.setYBodyRot(yaw);
 		mob.setYHeadRot(yaw);
-		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null);
+		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
 		mob.setPersistenceRequired();
 		mob.addTag(TAG);
 		level.addFreshEntity(mob);

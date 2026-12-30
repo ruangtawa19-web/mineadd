@@ -118,7 +118,7 @@ public class GravewardenTests implements FabricGameTest {
 		boss.setDeltaMovement(Vec3.ZERO);
 		boss.moveTo(at.x, at.y, at.z, 90, 0);
 		victim.setHealth(victim.getMaxHealth());
-		victim.invulnerableTime = 0;
+		victim.setInvulnerableTime(0);
 		victim.moveTo(at.add(kind == Special.LEAP || kind == Special.CHARGE ? -8 : -4, 0, 0));
 		boss.setTarget(victim);
 		boss.startSpecial(kind);

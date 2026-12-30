@@ -9,19 +9,19 @@ import com.mineadd.vista.Vista;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 /** Tampilan selama di dungeon: panel tim, panel tujuan, kotak dialog, dan judul besar. */
 public final class DungeonHud {
-	private static final ResourceLocation PANEL = Mineadd.id("panel");
-	private static final ResourceLocation PANEL_SMALL = Mineadd.id("panel_small");
-	private static final ResourceLocation PANEL_DOWN = Mineadd.id("panel_down");
-	private static final ResourceLocation HEALTH = Mineadd.id("bar_health");
-	private static final ResourceLocation MONSTER = Mineadd.id("bar_monster");
+	private static final Identifier PANEL = Mineadd.id("panel");
+	private static final Identifier PANEL_SMALL = Mineadd.id("panel_small");
+	private static final Identifier PANEL_DOWN = Mineadd.id("panel_down");
+	private static final Identifier HEALTH = Mineadd.id("bar_health");
+	private static final Identifier MONSTER = Mineadd.id("bar_monster");
 	private static final int GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, MANA = 0xFF4F86F0, ENERGY = 0xFFECBC34;
 	private static final int ROW = 27, BAR = 64, COLUMN = 98;
 	/** Tanpa nama, potret dengan bar nyawa di bawahnya, untuk layar yang tidak muat. */
@@ -77,7 +77,7 @@ public final class DungeonHud {
 		}
 	}
 
-	public static void render(GuiGraphics g, float partial) {
+	public static void render(GuiGraphicsExtractor g, float partial) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.options.hideGui) {
 			return;
@@ -97,33 +97,33 @@ public final class DungeonHud {
 		}
 	}
 
-	private static void bar(GuiGraphics g, ResourceLocation fill, int x, int y, int length, float amount) {
+	private static void bar(GuiGraphicsExtractor g, Identifier fill, int x, int y, int length, float amount) {
 		g.fill(x - 1, y - 1, x + length + 1, y + 6, 0xFF0B0C12);
 		g.fill(x, y, x + length, y + 5, 0xFF262A39);
-		int width = Mth.ceil(length * Mth.clamp(amount, 0, 1));
+		int width = Mth.ceil(length * Math.clamp(amount, 0, 1));
 		if (width > 0) {
 			g.blitSprite(fill, BAR, 5, 0, 0, x, y, width, 5);
 		}
 	}
 
 	/** Bar tipis di bawah nyawa: kiri mana, kanan energi. */
-	private static void thin(GuiGraphics g, String fill, int x, int y, float amount) {
+	private static void thin(GuiGraphicsExtractor g, String fill, int x, int y, float amount) {
 		g.fill(x - 1, y - 1, x + 32, y + 3, 0xFF0B0C12);
 		g.fill(x, y, x + 31, y + 2, 0xFF262A39);
-		int width = Mth.ceil(31 * Mth.clamp(amount, 0, 1));
+		int width = Mth.ceil(31 * Math.clamp(amount, 0, 1));
 		if (width > 0) {
 			g.blitSprite(Mineadd.id(fill), 31, 2, 0, 0, x, y, width, 2);
 		}
 	}
 
 	/** Versi berdiri untuk layar kecil, di samping potret. */
-	private static void tube(GuiGraphics g, int rgb, int x, int y, float amount) {
+	private static void tube(GuiGraphicsExtractor g, int rgb, int x, int y, float amount) {
 		g.fill(x - 1, y - 1, x + 3, y + 26, 0xFF0B0C12);
 		g.fill(x, y, x + 2, y + 25, 0xFF262A39);
-		g.fill(x, y + 25 - Mth.ceil(25 * Mth.clamp(amount, 0, 1)), x + 2, y + 25, rgb);
+		g.fill(x, y + 25 - Mth.ceil(25 * Math.clamp(amount, 0, 1)), x + 2, y + 25, rgb);
 	}
 
-	private static void renderParty(GuiGraphics g, Font font) {
+	private static void renderParty(GuiGraphicsExtractor g, Font font) {
 		int size = hud.party().size(), perColumn = Math.max(1, (g.guiHeight() - 90) / ROW);
 		// Bar bos ada di tengah atas, jadi daftar tim tidak boleh sampai ke sana
 		boolean small = 5 + Mth.positiveCeilDiv(size, perColumn) * COLUMN > (g.guiWidth() - BossBarView.WIDTH) / 2;
@@ -159,7 +159,7 @@ public final class DungeonHud {
 		return hud == null ? 0 : objectiveBottom;
 	}
 
-	private static void renderObjective(GuiGraphics g, Font font) {
+	private static void renderObjective(GuiGraphicsExtractor g, Font font) {
 		Component goal = Fonts.name(Component.translatable("mineadd.objective." + hud.objective()));
 		boolean waves = hud.nextWave() >= 0;
 		int width = Math.max(font.width(goal) + 20, 118);
@@ -180,12 +180,12 @@ public final class DungeonHud {
 		g.drawString(font, count, right - font.width(count), y + 31, TEXT, true);
 	}
 
-	private static void renderTalk(GuiGraphics g, Font font, float age) {
+	private static void renderTalk(GuiGraphicsExtractor g, Font font, float age) {
 		int width = Math.min(270, g.guiWidth() - 24);
 		int x = (g.guiWidth() - width) / 2;
 		List<FormattedCharSequence> lines = font.split(talk.text(), width - 62);
 		int height = Math.max(46, 28 + lines.size() * 10);
-		float open = Mth.clamp(age / 5, 0, 1);
+		float open = Math.clamp(age / 5, 0, 1);
 		int y = g.guiHeight() - VitalsHud.height(Minecraft.getInstance()) - height + Math.round((1 - open) * 10);
 		g.blitSprite(PANEL, x, y, width, height);
 		g.blitSprite(PANEL_SMALL, x + 7, y + 4, 38, 38);
@@ -198,7 +198,7 @@ public final class DungeonHud {
 	}
 
 	/** Gambar paling banyak limit huruf dari satu baris. @return jumlah huruf di baris itu */
-	private static int typed(GuiGraphics g, Font font, FormattedCharSequence line, int x, int y, int limit) {
+	private static int typed(GuiGraphicsExtractor g, Font font, FormattedCharSequence line, int x, int y, int limit) {
 		StringBuilder text = new StringBuilder();
 		line.accept((index, style, code) -> {
 			text.appendCodePoint(code);

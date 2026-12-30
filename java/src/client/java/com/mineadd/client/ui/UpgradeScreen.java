@@ -4,7 +4,7 @@ import com.mineadd.Mineadd;
 import com.mineadd.cooking.CookingStationMenu;
 import com.mineadd.cooking.Upgrade;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -60,7 +60,7 @@ final class UpgradeScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.renderBackground(g, mouseX, mouseY, partial);
 		int level = menu.level();
 		g.blitSprite(Mineadd.id("panel"), left, top, WIDE, HIGH);
@@ -99,7 +99,7 @@ final class UpgradeScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		int i = Math.floorDiv(mouseX - left - 11, 74), y = mouseY - top - COST - 7;
 		if (menu.level() < Upgrade.MAX && i >= 0 && y >= 0 && y < 16 && mouseX - left - 11 - i * 74 < 16 && i < Upgrade.cost(menu.level() + 1).size()) {

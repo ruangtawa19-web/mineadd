@@ -25,7 +25,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,11 +39,11 @@ public final class StudioStructures {
 
 	private StudioStructures() {}
 
-	public static void register(ResourceLocation id, JsonObject o, StudioPack pack, Consumer<String> problem) {
+	public static void register(Identifier id, JsonObject o, StudioPack pack, Consumer<String> problem) {
 		String ns = id.getNamespace();
-		List<ResourceLocation> variants = new ArrayList<>();
+		List<Identifier> variants = new ArrayList<>();
 		for (String name : StudioJson.strings(o, "variants")) {
-			ResourceLocation template = ResourceLocation.fromNamespaceAndPath(ns, name);
+			Identifier template = Identifier.fromNamespaceAndPath(ns, name);
 			String nbt = "data/" + ns + "/structure/" + name + ".nbt";
 			if (!pack.has(nbt)) {
 				try {
@@ -97,7 +97,7 @@ public final class StudioStructures {
 				surface ? "\"project_start_to_heightmap\":\"WORLD_SURFACE_WG\"," : ""));
 
 		StringBuilder elements = new StringBuilder();
-		for (ResourceLocation variant : variants) {
+		for (Identifier variant : variants) {
 			elements.append(elements.isEmpty() ? "" : ",").append("""
 					{"weight":1,"element":{"element_type":"minecraft:single_pool_element","location":"%s",\
 					"projection":"rigid","processors":{"processors":[]}}}""".formatted(variant));
@@ -142,10 +142,10 @@ public final class StudioStructures {
 			CompoundTag nbt = new CompoundTag();
 			if (x.has("loot")) {
 				nbt.putString("id", GsonHelper.getAsString(x, "container", "minecraft:chest"));
-				nbt.putString("LootTable", ResourceLocation.parse(GsonHelper.getAsString(x, "loot")).toString());
+				nbt.putString("LootTable", Identifier.parse(GsonHelper.getAsString(x, "loot")).toString());
 			} else {
-				String mob = ResourceLocation.parse(GsonHelper.getAsString(x, "mob")).toString();
-				if (!BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(mob))) {
+				String mob = Identifier.parse(GsonHelper.getAsString(x, "mob")).toString();
+				if (!BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(mob))) {
 					problem.accept("mob \"" + mob + "\" di dalam bangunan tidak ada");
 					continue;
 				}

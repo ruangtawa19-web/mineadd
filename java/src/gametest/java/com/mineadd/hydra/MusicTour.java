@@ -22,9 +22,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
@@ -75,7 +75,7 @@ public class MusicTour implements ClientModInitializer {
 		mc.options.renderDistance().set(6);
 		expect(mc, "menu utama", Place.TITLE, "menu", 160);
 		steps.add(() -> mc.createWorldOpenFlows().createFreshLevel("musik", new LevelSettings("musik", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-				new WorldOptions(7, true, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen));
+				new WorldOptions(7, true, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen));
 		until(() -> mc.player != null);
 		wait(40);
 		biome(mc, "plains");
@@ -107,7 +107,7 @@ public class MusicTour implements ClientModInitializer {
 			if (stop[1] == Place.DEEP_BOSS) {
 				wait(60);
 				server(mc, p -> {
-					BlockPos exit = HydraFloors.world(59, HydraFloors.shape(p.serverLevel(), 59).exit);
+					BlockPos exit = HydraFloors.world(59, HydraFloors.shape(p.level(), 59).exit);
 					p.teleportTo(exit.getX() + 12, exit.getY() + 6, exit.getZ());
 				});
 			}
@@ -179,7 +179,7 @@ public class MusicTour implements ClientModInitializer {
 
 	private void overworld(Minecraft mc) {
 		server(mc, p -> {
-			ServerLevel level = p.serverLevel();
+			ServerLevel level = p.level();
 			level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
 			BlockPos at = level.findNearestMapStructure(StructureTags.VILLAGE, p.blockPosition(), 100, false);
 			level.getChunk(at);
@@ -199,26 +199,26 @@ public class MusicTour implements ClientModInitializer {
 		expect(mc, "gua Overworld", Place.CAVE, "gua_1|gua_3|gua_4", 100);
 		server(mc, p -> {
 			BlockPos box = p.blockPosition().offset(2, 0, 0);
-			p.serverLevel().setBlockAndUpdate(box, Blocks.JUKEBOX.defaultBlockState());
-			((JukeboxBlockEntity) p.serverLevel().getBlockEntity(box)).setTheItem(Items.MUSIC_DISC_CAT.getDefaultInstance());
+			p.level().setBlockAndUpdate(box, Blocks.JUKEBOX.defaultBlockState());
+			((JukeboxBlockEntity) p.level().getBlockEntity(box)).setTheItem(Items.MUSIC_DISC_CAT.getDefaultInstance());
 		});
 		expect(mc, "piringan hitam", Place.JUKEBOX, "-", 60);
-		server(mc, p -> p.serverLevel().destroyBlock(p.blockPosition().offset(2, 0, 0), false));
+		server(mc, p -> p.level().destroyBlock(p.blockPosition().offset(2, 0, 0), false));
 		expect(mc, "piringan berhenti", Place.CAVE, "gua_1|gua_3|gua_4", 40);
-		server(mc, p -> ModEntities.GRAVEWARDEN.spawn(p.serverLevel(), p.blockPosition().offset(3, 0, 0), MobSpawnType.COMMAND));
+		server(mc, p -> ModEntities.GRAVEWARDEN.spawn(p.level(), p.blockPosition().offset(3, 0, 0), EntitySpawnReason.COMMAND));
 		// Lebih lama daripada lagunya untuk membuktikan sambungannya, lalu lebih lama daripada batas mengulang
 		expect(mc, "bos", Place.BOSS, "bos_", 20 * 150);
 		String[] first = {""};
 		steps.add(() -> first[0] = Backsound.playing());
 		until(() -> Backsound.playing().startsWith("bos_") && !Backsound.playing().equals(first[0]));
 		expect(mc, "bos berganti lagu", Place.BOSS, "bos_", 100);
-		server(mc, p -> p.serverLevel().getEntities(ModEntities.GRAVEWARDEN, e -> true).forEach(e -> e.discard()));
+		server(mc, p -> p.level().getEntities(ModEntities.GRAVEWARDEN, e -> true).forEach(e -> e.discard()));
 		expect(mc, "bos hilang", Place.CAVE, "gua_1|gua_3|gua_4", 40);
 	}
 
 	private static void room(ServerPlayer p, int y) {
 		BlockPos at = new BlockPos(p.getBlockX(), y, p.getBlockZ());
-		BlockPos.betweenClosed(at.offset(-7, -1, -7), at.offset(7, 7, 7)).forEach(b -> p.serverLevel().setBlockAndUpdate(b, (b.getY() < y ? Blocks.STONE : Blocks.AIR).defaultBlockState()));
+		BlockPos.betweenClosed(at.offset(-7, -1, -7), at.offset(7, 7, 7)).forEach(b -> p.level().setBlockAndUpdate(b, (b.getY() < y ? Blocks.STONE : Blocks.AIR).defaultBlockState()));
 		p.teleportTo(at.getX() + 0.5, y, at.getZ() + 0.5);
 	}
 

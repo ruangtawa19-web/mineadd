@@ -28,11 +28,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -73,7 +73,7 @@ public class GearTour implements ClientModInitializer {
 				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("item", new LevelSettings("item", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -86,8 +86,8 @@ public class GearTour implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		add(10, () -> server(mc, p -> {
-			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z, 0, 0);
-			p.serverLevel().setDayTime(4000);
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
+			p.level().setDayTime(4000);
 		}));
 		pots(mc);
 		if (System.getenv("PANCI") != null) { // hanya panci masak
@@ -124,7 +124,7 @@ public class GearTour implements ClientModInitializer {
 			boolean night = i >= all.length;
 			// Jam baru sampai ke layar paling lambat 20 tick sesudah diubah
 			add(i % all.length == 0 ? 30 : 8, () -> server(mc, p -> {
-				p.serverLevel().setDayTime(night ? 18000 : 4000);
+				p.level().setDayTime(night ? 18000 : 4000);
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(all[n]));
 			}));
 			add(3, () -> look(STAND.add(-2.7, 1.4, 1.6), STAND.add(-0.2, 1.1, 0.4)));
@@ -140,7 +140,7 @@ public class GearTour implements ClientModInitializer {
 		}
 		// Perisai: diam, lalu menahan, dari depan dan dari mata pemain
 		add(30, () -> server(mc, p -> {
-			p.serverLevel().setDayTime(4000);
+			p.level().setDayTime(4000);
 			p.removeAllEffects();
 			dress(p, Gear.GRAVE_SET, Gear.GRAVE_BLADE);
 			p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Gear.GRAVE_SHIELD));
@@ -161,17 +161,17 @@ public class GearTour implements ClientModInitializer {
 		});
 		// Sihir dan hantaman ke barisan husk
 		add(5, () -> server(mc, p -> {
-			p.serverLevel().setDayTime(13500);
+			p.level().setDayTime(13500);
 			dress(p, sets.get(2), Gear.STAFF_FROST);
 			for (int i = 0; i < 5; i++) {
-				Husk husk = EntityType.HUSK.create(p.serverLevel());
+				Husk husk = EntityType.HUSK.create(p.level());
 				husk.setNoAi(true);
 				husk.moveTo(STAND.x + new double[] {0, 1.4, -1.4, 0.8, -0.8}[i], STAND.y, STAND.z + new double[] {4, 4.4, 4.4, 5.8, 5.8}[i], 180, 0);
 				husk.setYHeadRot(180);
 				husk.setYBodyRot(180);
 				husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(900);
 				husk.setHealth(900);
-				p.serverLevel().addFreshEntity(husk);
+				p.level().addFreshEntity(husk);
 			}
 		}));
 		add(10, () -> look(STAND.add(-5.5, 2.4, 1), STAND.add(0, 1, 3)));
@@ -190,7 +190,7 @@ public class GearTour implements ClientModInitializer {
 		}
 		add(10, () -> server(mc, p -> {
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.WARDEN_HAMMER));
-			p.teleportTo(p.serverLevel(), STAND.x, STAND.y, STAND.z + 2, 0, 0);
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z + 2, 0, 0);
 		}));
 		add(4, () -> server(mc, HammerItem::slam));
 		add(3, () -> shot(mc, "sihir-4-a"));
@@ -202,7 +202,7 @@ public class GearTour implements ClientModInitializer {
 				CutsceneCamera.stop();
 				mc.setScreen(null);
 				server(mc, p -> {
-					p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Entity::discard);
+					p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40)).forEach(Entity::discard);
 					for (int i = 0; i < 36; i++) {
 						p.getInventory().setItem(i, from + i < Gear.all().size() ? new ItemStack(Gear.all().get(from + i)) : ItemStack.EMPTY);
 					}
@@ -227,20 +227,20 @@ public class GearTour implements ClientModInitializer {
 		BlockPos at = BlockPos.containing(STAND).offset(0, 0, 12);
 		Item[][] parts = {{}, {Gear.ORC_MEAT, Items.CARROT, Items.POTATO, Items.BLAZE_POWDER}, {Gear.ORC_MEAT, Items.RABBIT, Items.GOLDEN_CARROT, Items.POTATO}, {Gear.ORC_MEAT, Items.CARROT, Items.POTATO}};
 		add(10, () -> server(mc, p -> {
-			p.serverLevel().setDayTime(12800);
+			p.level().setDayTime(12800);
 			for (int i = 0; i < 4; i++) {
 				BlockPos fire = at.offset(4 - i * 3, 0, 0);
 				if (i > 0) {
-					p.serverLevel().setBlockAndUpdate(fire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, i > 1));
+					p.level().setBlockAndUpdate(fire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, i > 1));
 				}
-				p.serverLevel().setBlockAndUpdate(i > 0 ? fire.above() : fire, Cooking.POT.defaultBlockState());
+				p.level().setBlockAndUpdate(i > 0 ? fire.above() : fire, Cooking.POT.defaultBlockState());
 			}
 		}));
 		add(CookingPotBlockEntity.COOK_TIME + 10, () -> server(mc, p -> fill(p, at.offset(-5, 1, 0), parts[3])));
 		add(30, () -> server(mc, p -> {
 			fill(p, at.offset(1, 1, 0), parts[1]);
 			fill(p, at.offset(-2, 1, 0), parts[2]);
-			p.serverLevel().setBlockAndUpdate(at.offset(1, 0, 0), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
+			p.level().setBlockAndUpdate(at.offset(1, 0, 0), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
 		}));
 		double[][] views = {{0, 2.6, -5.5, 0}, {4, 1.8, -1.9, 4}, {1, 2.9, -1.9, 1}, {-2, 2.9, -1.9, -2}, {-5, 2.9, -1.9, -5}, {-2, 1.3, -2.8, -2}};
 		for (int i = 0; i < views.length; i++) {
@@ -255,7 +255,7 @@ public class GearTour implements ClientModInitializer {
 		for (Item part : parts) {
 			ItemStack one = new ItemStack(part);
 			p.setItemInHand(InteractionHand.MAIN_HAND, one);
-			p.serverLevel().getBlockState(pot).useItemOn(one, p.serverLevel(), p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pot), Direction.UP, pot, false));
+			p.level().getBlockState(pot).useItemOn(one, p.level(), p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pot), Direction.UP, pot, false));
 		}
 	}
 

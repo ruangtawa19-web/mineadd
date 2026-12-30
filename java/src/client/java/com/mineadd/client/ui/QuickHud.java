@@ -14,12 +14,12 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
@@ -98,13 +98,13 @@ public final class QuickHud {
 			bag.selected = slot; // Minecraft sendiri yang mengabari server
 		} else {
 			// Nomor tempat di tas sama dengan nomor slot di layar inventori pemain
-			mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, slot, bag.selected, ClickType.SWAP, player);
+			mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, slot, bag.selected, ContainerInput.SWAP, player);
 			swapped = slot;
 		}
 	}
 
 	private static void refuse(LocalPlayer player, Component why) {
-		player.displayClientMessage(why, true);
+		player.sendOverlayMessage(why);
 		player.playSound(ModSounds.DENIED, 0.5f, 1);
 	}
 
@@ -113,7 +113,7 @@ public final class QuickHud {
 	}
 
 	/** x, y = tepat sesudah kotak skill terakhir. Hanya benda yang ada di tas yang punya kotak; layar sempit memakai baris di atas kotak skill. */
-	static void render(GuiGraphics g, Minecraft mc, int x, int y) {
+	static void render(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
 		List<QuickItem> shown = KEYS.keySet().stream().filter(item -> item.find(mc.player) >= 0).toList();
 		int width = shown.size() * (SLOT + 1);
 		if (x + width > g.guiWidth()) {

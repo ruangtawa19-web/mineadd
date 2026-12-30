@@ -91,7 +91,7 @@ public class MetalTests implements FabricGameTest {
 	public void oresStayInTheirBiomes(GameTestHelper helper) {
 		Map<String, List<String>> home = Map.of("glacium", List.of("frozen_peaks", "jagged_peaks", "snowy_slopes"), "solarite", List.of("desert", "badlands", "wooded_badlands"),
 				"viridium", List.of("lush_caves"), "abyssite", List.of("deep_dark"), "infernite", List.of("eroded_badlands"), "astralite", List.of("mushroom_fields"));
-		for (var biome : helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME).holders().toList()) {
+		for (var biome : helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).holders().toList()) {
 			var steps = biome.value().getGenerationSettings().features();
 			int step = GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();
 			home.forEach((metal, biomes) -> {
@@ -192,7 +192,7 @@ public class MetalTests implements FabricGameTest {
 
 		// Infernit: berlebih tanpa Silk Touch, tepat satu dengan Silk Touch
 		ItemStack fire = new ItemStack(Metals.PICKAXES.get(Metal.INFERNITE)), silk = fire.copy();
-		silk.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+		silk.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
 		int[] got = new int[2];
 		for (int i = 0; i < 2; i++) {
 			player.setItemInHand(InteractionHand.MAIN_HAND, i == 0 ? fire : silk);
@@ -226,7 +226,7 @@ public class MetalTests implements FabricGameTest {
 				sword.getItem().hurtEnemy(sword, cow, player);
 			}
 		}
-		boolean effects = husk.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && husk.hasEffect(MobEffects.LEVITATION) && husk.isOnFire();
+		boolean effects = husk.hasEffect(MobEffects.SLOWNESS) && husk.hasEffect(MobEffects.LEVITATION) && husk.isOnFire();
 		boolean shock = beside.getHealth() < 20 && cow.getHealth() == cow.getMaxHealth();
 		player.discard();
 		helper.assertTrue(effects, "efek pedang tidak lengkap: " + husk.getActiveEffects());

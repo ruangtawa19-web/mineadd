@@ -18,7 +18,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -213,7 +213,7 @@ public final class ArtScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double x, double y, double sideways, double amount) {
 		if (mine) {
-			scroll = Mth.clamp(scroll - (int) Math.signum(amount), 0, Math.max(0, Arts.mine().size() - ROWS));
+			scroll = Math.clamp(scroll - (int) Math.signum(amount), 0, Math.max(0, Arts.mine().size() - ROWS));
 			arrange();
 		}
 		return true;
@@ -229,20 +229,20 @@ public final class ArtScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.renderBackground(g, mouseX, mouseY, partial);
 		g.blitSprite(Mineadd.id("panel"), left(), top(), WIDE, TALL);
 		g.fill(left() + LEFT - 4, top() + 8, left() + LEFT - 3, top() + TALL - 8, 0xFF343A4D);
 	}
 
-	private void box(GuiGraphics g, int x, int y, int wide, int tall, boolean on, int mouseX, int mouseY) {
+	private void box(GuiGraphicsExtractor g, int x, int y, int wide, int tall, boolean on, int mouseX, int mouseY) {
 		boolean over = mouseX >= x && mouseX < x + wide && mouseY >= y && mouseY < y + tall;
 		g.fill(x, y, x + wide, y + tall, on ? 0xE0333A52 : 0xC0141722);
 		g.renderOutline(x, y, wide, tall, on ? GOLD : over ? 0xFFFFFFFF : LINE);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		int x = left() + 8, y = top() + 6;
 		for (int i = 0; i < TABS.size(); i++) {
@@ -265,7 +265,7 @@ public final class ArtScreen extends Screen {
 		}
 	}
 
-	private void choices(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+	private void choices(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
 		List<Element> elements = elements();
 		for (int i = 0; i < elements.size(); i++) {
 			Element element = elements.get(i);
@@ -313,7 +313,7 @@ public final class ArtScreen extends Screen {
 		return 0xFF000000 | ElementFx.of(element).color;
 	}
 
-	private void mine(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+	private void mine(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
 		List<Art> all = Arts.mine();
 		if (all.isEmpty()) {
 			g.drawWordWrap(font, Component.translatable("mineadd.art.empty"), x, y + 4, LEFT - 20, DIM);
@@ -331,7 +331,7 @@ public final class ArtScreen extends Screen {
 		}
 	}
 
-	private void details(GuiGraphics g, int x, int y) {
+	private void details(GuiGraphicsExtractor g, int x, int y) {
 		Form form = shown.form();
 		Rank rank = Arts.rank(shown), next = rank.next();
 		int room = WIDE - LEFT - 14;
@@ -362,7 +362,7 @@ public final class ArtScreen extends Screen {
 		int from = x + 44, wide = room - 44;
 		g.fill(from, line + 2, from + wide, line + 7, 0xFF0B0C12);
 		float part = next == null ? 1 : (Arts.uses(shown) - rank.need) / (float) (next.need - rank.need);
-		g.fill(from + 1, line + 3, from + 1 + Math.round((wide - 2) * Mth.clamp(part, 0, 1)), line + 6, color);
+		g.fill(from + 1, line + 3, from + 1 + Math.round((wide - 2) * Math.clamp(part, 0, 1)), line + 6, color);
 		Component told = next == null ? Component.translatable("mineadd.art.max") : Component.translatable("mineadd.art.next", Arts.uses(shown) - rank.need, next.need - rank.need, next.name());
 		g.drawString(font, told, from, line + 10, DIM);
 		if (next != null) {
@@ -370,7 +370,7 @@ public final class ArtScreen extends Screen {
 		}
 	}
 
-	private void places(GuiGraphics g, int mouseX, int mouseY) {
+	private void places(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = left() + LEFT + 4, y = top() + TALL - 2 * PLACE_TALL - 5;
 		g.drawString(font, Component.translatable("mineadd.art.set"), x, y - 11, DIM);
 		for (int i = 0; i < Combo.PLACES.length; i++) {

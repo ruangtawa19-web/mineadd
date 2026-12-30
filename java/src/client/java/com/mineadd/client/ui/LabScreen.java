@@ -12,12 +12,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
@@ -57,7 +57,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	/** Gambar bagian tengah dan kolom kanan, sebelum slotnya. */
-	protected abstract void drawStation(GuiGraphics g, int mouseX, int mouseY);
+	protected abstract void drawStation(GuiGraphicsExtractor g, int mouseX, int mouseY);
 
 	/** Nama gambar samar untuk slot pendukung, null untuk kotak biasa. */
 	protected abstract String ghost(int slot);
@@ -98,7 +98,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 		return recipes.stream().filter(r -> menu.fits(r.value())).toList();
 	}
 
-	static ResourceLocation art(String name) {
+	static Identifier art(String name) {
 		return Mineadd.id("lab/" + name);
 	}
 
@@ -115,7 +115,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	// ---- Gambar ----
 
 	@Override
-	protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
+	protected void renderBg(GuiGraphicsExtractor g, float partial, int mouseX, int mouseY) {
 		g.blitSprite(art("panel"), leftPos, topPos, WIDE, HIGH);
 		drawStation(g, mouseX, mouseY);
 		for (Slot slot : menu.slots) {
@@ -142,7 +142,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	/** Benda samar: petunjuk letak bahan. */
-	static void faded(GuiGraphics g, ItemStack stack, int x, int y) {
+	static void faded(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
 		g.renderFakeItem(stack, x, y);
 		g.pose().pushPose();
 		g.pose().translate(0, 0, 200);
@@ -151,7 +151,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	@Override
-	protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+	protected void renderLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		g.drawString(font, title, 8, 6, PURPLE, false);
 		if (menu.note() != Note.NONE) {
 			Component note = Component.translatable("mineadd.lab.note." + menu.note().name().toLowerCase(Locale.ROOT));
@@ -160,7 +160,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	/** Bar dengan nama dan angkanya di dalam. */
-	protected void bar(GuiGraphics g, int x, int y, int wide, String name, int percent, int color, String value) {
+	protected void bar(GuiGraphicsExtractor g, int x, int y, int wide, String name, int percent, int color, String value) {
 		g.fill(x, y, x + wide, y + 9, 0xFF17161C);
 		int fill = (wide - 2) * Math.clamp(percent, 0, 100) / 100;
 		g.fill(x + 1, y + 1, x + 1 + fill, y + 8, color);
@@ -170,7 +170,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	/** Tulisan tiga perempat ukuran, untuk tempat yang sempit. */
-	protected void small(GuiGraphics g, Component text, int x, int y, int color) {
+	protected void small(GuiGraphicsExtractor g, Component text, int x, int y, int color) {
 		g.pose().pushPose();
 		g.pose().translate(x, y, 0);
 		g.pose().scale(0.75f, 0.75f, 1);
@@ -185,7 +185,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	/** Hasil yang akan jadi: tanda tanya selama resepnya belum dikenal. */
-	protected void result(GuiGraphics g, RecipeHolder<R> recipe, int x, int y, int wide) {
+	protected void result(GuiGraphicsExtractor g, RecipeHolder<R> recipe, int x, int y, int wide) {
 		boolean clear = recipe != null && known(recipe);
 		g.drawString(font, Component.translatable("mineadd.lab.result"), x, y, PURPLE, false);
 		Component name = clear ? recipe.value().result().getHoverName() : Component.translatable(recipe == null ? empty() ? "mineadd.lab.note.empty" : "mineadd.lab.nothing" : "mineadd.lab.unknown");
@@ -213,7 +213,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 		return leftPos - GAP - SIDE;
 	}
 
-	private void book(GuiGraphics g, int mouseX, int mouseY) {
+	private void book(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = bookX(), y = topPos;
 		g.blitSprite(art("panel"), x, y, SIDE, HIGH);
 		for (int i = 0; i < TABS.length; i++) {
@@ -228,7 +228,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 		}
 	}
 
-	private void recipePage(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+	private void recipePage(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
 		List<RecipeHolder<R>> all = listed();
 		int rows = (all.size() + ICONS - 1) / ICONS, over = overRecipe(mouseX, mouseY);
 		g.blitSprite(art("inset"), x + 5, y + LIST_Y - 1, SIDE - 10, rows * CELL + 2);
@@ -285,7 +285,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 		return out;
 	}
 
-	private void logPage(GuiGraphics g, int x, int y) {
+	private void logPage(GuiGraphicsExtractor g, int x, int y) {
 		if (book.log().isEmpty()) {
 			wrapped(g, Component.translatable("mineadd.lab.log.empty"), x + 8, y + LIST_Y, DIM);
 			return;
@@ -314,7 +314,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 		pager(g, x, y, page, book.log().size());
 	}
 
-	private void guidePage(GuiGraphics g, int x, int y) {
+	private void guidePage(GuiGraphicsExtractor g, int x, int y) {
 		page = Math.clamp(page, 0, GUIDE_PAGES - 1);
 		String key = "mineadd.lab.guide." + (page == GUIDE_PAGES - 1 ? "find" : guide() + "." + (page + 1));
 		int top = wrapped(g, Component.translatable(key + ".title"), x + 8, y + LIST_Y, INK) + 3;
@@ -322,7 +322,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 		pager(g, x, y, page, GUIDE_PAGES);
 	}
 
-	private void pager(GuiGraphics g, int x, int y, int at, int count) {
+	private void pager(GuiGraphicsExtractor g, int x, int y, int at, int count) {
 		g.blitSprite(art("button"), x + 6, y + HIGH - 23, 16, 16);
 		g.blitSprite(art("button"), x + SIDE - 22, y + HIGH - 23, 16, 16);
 		g.drawCenteredString(font, "<", x + 14, y + HIGH - 19, at > 0 ? 0xFFFFFFFF : 0xFF77757F);
@@ -332,7 +332,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	/** @return y sesudah baris terakhir */
-	private int wrapped(GuiGraphics g, Component text, int x, int y, int color) {
+	private int wrapped(GuiGraphicsExtractor g, Component text, int x, int y, int color) {
 		for (FormattedCharSequence line : font.split(text, SIDE - 16)) {
 			g.drawString(font, line, x, y, color, false);
 			y += 9;
@@ -395,7 +395,7 @@ public abstract class LabScreen<R extends LabRecipe<?>, M extends LabMenu<R>> ex
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		renderTooltip(g, mouseX, mouseY);
 		if (hoveredSlot != null && !hoveredSlot.hasItem() && menu.getCarried().isEmpty() && hoveredSlot.index < own() && ghost(hoveredSlot.index) != null) {

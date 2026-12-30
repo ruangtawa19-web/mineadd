@@ -27,7 +27,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
@@ -75,7 +75,7 @@ public class VistaTour implements ClientModInitializer {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(CHUNKS);
 				mc.createWorldOpenFlows().createFreshLevel("desa", new LevelSettings("desa", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 60;
 			}
 			return;
@@ -213,12 +213,12 @@ public class VistaTour implements ClientModInitializer {
 		List<EntityType<? extends Mob>> all = List.of(ModEntities.ARIA, ModEntities.GARRAN, ModEntities.KAEL, ModEntities.TOREN, ModEntities.SELIN, ModEntities.MIRA, ModEntities.NESHA, ModEntities.RHODAN, ModEntities.LIO, ModEntities.ELDWYN);
 		for (int i = 0; i < 10; i++) {
 			Vista.Spot spot = Vista.companions().get(i);
-			Mob mob = all.get(i).create(player.serverLevel());
+			Mob mob = all.get(i).create(player.level());
 			mob.setNoAi(true);
 			mob.moveTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
 			mob.setYHeadRot(spot.yaw());
 			mob.setYBodyRot(spot.yaw());
-			player.serverLevel().addFreshEntity(mob);
+			player.level().addFreshEntity(mob);
 		}
 	}
 

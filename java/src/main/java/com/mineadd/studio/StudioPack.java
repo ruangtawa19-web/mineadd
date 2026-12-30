@@ -25,7 +25,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;
@@ -104,7 +104,7 @@ public final class StudioPack implements PackResources {
 		if (namespace == null) {
 			throw new IOException("content.json tidak ada. Pakai file dari tombol \"Unduh paket Java\" di Studio");
 		}
-		if (!ResourceLocation.isValidNamespace(namespace) || namespace.equals(ResourceLocation.DEFAULT_NAMESPACE)) {
+		if (!Identifier.isValidNamespace(namespace) || namespace.equals(Identifier.DEFAULT_NAMESPACE)) {
 			throw new IOException("namespace \"" + namespace + "\" tidak boleh dipakai");
 		}
 		StudioPack pack = new StudioPack(fileName, namespace);
@@ -188,7 +188,7 @@ public final class StudioPack implements PackResources {
 
 	/** Menambah isi tag Minecraft, misalnya "block/mineable/pickaxe". Tag selalu digabung, jadi isi aslinya tetap ada. */
 	public void tag(String tag, String value) {
-		tag(ResourceLocation.DEFAULT_NAMESPACE, tag, value);
+		tag(Identifier.DEFAULT_NAMESPACE, tag, value);
 	}
 
 	public void tag(String namespace, String tag, String value) {
@@ -222,7 +222,7 @@ public final class StudioPack implements PackResources {
 	}
 
 	@Override
-	public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
+	public IoSupplier<InputStream> getResource(PackType type, Identifier id) {
 		return files.get(type.getDirectory() + "/" + id.getNamespace() + "/" + id.getPath());
 	}
 
@@ -234,7 +234,7 @@ public final class StudioPack implements PackResources {
 			if (!e.getKey().startsWith(prefix)) {
 				break;
 			}
-			ResourceLocation id = ResourceLocation.tryBuild(namespace, e.getKey().substring(root.length()));
+			Identifier id = Identifier.tryBuild(namespace, e.getKey().substring(root.length()));
 			if (id != null) {
 				output.accept(id, e.getValue());
 			}

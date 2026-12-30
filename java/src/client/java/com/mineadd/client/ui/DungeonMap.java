@@ -12,12 +12,12 @@ import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +26,7 @@ import org.lwjgl.glfw.GLFW;
 /** Peta kecil dungeon seratus lantai (kiri atas) dan gua delapan lantai (kanan atas), dengan panah yang mengikuti lorong ke tujuannya. */
 public final class DungeonMap {
 	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.map", GLFW.GLFW_KEY_M, VitalsHud.CATEGORY);
-	private static final ResourceLocation TEXTURE = Mineadd.id("dungeon_map"), PANEL = Mineadd.id("panel"), POINTER = Mineadd.id("map/pointer"),
+	private static final Identifier TEXTURE = Mineadd.id("dungeon_map"), PANEL = Mineadd.id("panel"), POINTER = Mineadd.id("map/pointer"),
 			PLAYER = Mineadd.id("map/player"), MATE = Mineadd.id("map/mate"), BOSS = Mineadd.id("map/boss"), EXIT = Mineadd.id("map/exit"), START = Mineadd.id("map/start");
 	private static final int SIZE = 74, EDGE = 6, WIDTH = SIZE + EDGE * 2, GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0;
 	/** Panahnya menunjuk titik sejauh ini di jalannya, supaya tidak menembus tikungan. */
@@ -159,7 +159,7 @@ public final class DungeonMap {
 		return Component.translatable(map.boss() && !isWithBoss() ? "mineadd.map.boss" : map.goalName());
 	}
 
-	public static void render(GuiGraphics g, float partial) {
+	public static void render(GuiGraphicsExtractor g, float partial) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!isReady(mc.player) || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof MapScreen) {
 			return;
@@ -190,7 +190,7 @@ public final class DungeonMap {
 	}
 
 	/** Petanya, jalan, dan semua tanda. centerX dan centerZ = titik dunia di tengah kotak, zoom = piksel layar tiap blok. */
-	static void draw(GuiGraphics g, int x, int y, int w, int h, double centerX, double centerZ, float zoom, float partial) {
+	static void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, double centerX, double centerZ, float zoom, float partial) {
 		Minecraft mc = Minecraft.getInstance();
 		g.enableScissor(x, y, x + w, y + h);
 		g.fill(x, y, x + w, y + h, 0xFF0C0D13);
@@ -221,12 +221,12 @@ public final class DungeonMap {
 		g.disableScissor();
 	}
 
-	private static void mark(GuiGraphics g, ResourceLocation sprite, BlockPos at, float midX, float midY, double centerX, double centerZ, float zoom) {
+	private static void mark(GuiGraphicsExtractor g, Identifier sprite, BlockPos at, float midX, float midY, double centerX, double centerZ, float zoom) {
 		icon(g, sprite, midX + (float) (at.getX() + 0.5 - centerX) * zoom, midY + (float) (at.getZ() + 0.5 - centerZ) * zoom, 9, 0);
 	}
 
 	/** Gambar persegi berpusat di titik ini, diputar searah jarum jam. */
-	private static void icon(GuiGraphics g, ResourceLocation sprite, float x, float y, int size, float degrees) {
+	private static void icon(GuiGraphicsExtractor g, Identifier sprite, float x, float y, int size, float degrees) {
 		g.pose().pushPose();
 		g.pose().translate(x, y, 0);
 		g.pose().mulPose(Axis.ZP.rotationDegrees(degrees));

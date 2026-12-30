@@ -67,7 +67,7 @@ public final class UmbraMobs {
 				for (LivingEntity e : victims(position(), 2.6)) {
 					if (e.hurtTime > 0 && e.getLastHurtByMob() == this) {
 						push(e, position(), 1.6);
-						e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), this);
+						e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1), this);
 					}
 				}
 				Fx.debris(server, position().add(forward()), 10, 0.5);
@@ -209,7 +209,7 @@ public final class UmbraMobs {
 
 		public Gargoyle(EntityType<? extends Gargoyle> type, Level level) {
 			super(type, level, new Move(10, 21, 0, 1.3, 20), new Move(28, 42, 2, 9, 120),
-					new Voice(SoundEvents.RAVAGER_AMBIENT, SoundEvents.STONE_BREAK, SoundEvents.RAVAGER_DEATH, 0.6f));
+					new Voice(SoundEvents.RAVAGER_AMBIENT, SoundEvents.STONE.breakSound().orElseThrow().value(), SoundEvents.RAVAGER_DEATH, 0.6f));
 		}
 
 		@Override
@@ -240,7 +240,7 @@ public final class UmbraMobs {
 				entityData.set(STONE, true);
 				getNavigation().stop();
 				Fx.debris(server, position(), 16, 0.8);
-				playSound(SoundEvents.DEEPSLATE_PLACE, 1.6f, 0.5f);
+				playSound(SoundEvents.DEEPSLATE.placeSound().orElseThrow().value(), 1.6f, 0.5f);
 			} else if (stone > 0) {
 				getNavigation().stop();
 				heal(getMaxHealth() * STONE_HEAL / STONE_TIME);
@@ -250,7 +250,7 @@ public final class UmbraMobs {
 				if (--stone == 0) {
 					entityData.set(STONE, false);
 					Fx.debris(server, position().add(0, 0.8, 0), 20, 0.7);
-					playSound(SoundEvents.DEEPSLATE_BREAK, 1.6f, 0.5f);
+					playSound(SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.6f, 0.5f);
 				}
 			}
 		}

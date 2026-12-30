@@ -11,7 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -39,17 +39,17 @@ public class WandItem extends Item {
 	}
 
 	@Override
-	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		if (player instanceof ServerPlayer caster) {
 			ArtBook.use(caster, art);
 		}
-		return InteractionResultHolder.consume(player.getItemInHand(hand));
+		return InteractionResult.CONSUME;
 	}
 
 	/** Tongkat legenda memancarkan elemennya selama dipegang. Hanya di client, jadi tidak membebani server. */
 	@Override
 	public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
-		if (level.isClientSide && selected && tier == Wands.Tier.LEGEND && holder.tickCount % 4 == 0) {
+		if (level.isClientSide() && selected && tier == Wands.Tier.LEGEND && holder.tickCount % 4 == 0) {
 			Vec3 front = Vec3.directionFromRotation(0, holder.getYRot()), at = holder.position().add(front.scale(0.6)).add(new Vec3(-front.z, 0, front.x).scale(0.5));
 			ElementFx fx = ElementFx.of(element);
 			level.addParticle(holder.tickCount % 12 == 0 ? fx.second : fx.main, at.x + (level.random.nextDouble() - 0.5) * 0.4, at.y + 1.1 + level.random.nextDouble() * 0.8, at.z + (level.random.nextDouble() - 0.5) * 0.4, 0, 0.02, 0);

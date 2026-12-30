@@ -88,18 +88,18 @@ public final class CraftBook {
 		}
 		Shape shape = formula.shape();
 		if (!holds(player, formula)) {
-			player.displayClientMessage(Component.translatable(shape.spell ? "mineadd.craft.need_wand" : "mineadd.craft.need_weapon"), true);
+			player.sendOverlayMessage(Component.translatable(shape.spell ? "mineadd.craft.need_wand" : "mineadd.craft.need_weapon"));
 			return false;
 		}
 		if (!CraftCast.hasTarget(player, formula)) {
-			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.skill.no_target"));
 			return false;
 		}
 		if (!Vitals.of(player).pay(player, shape.spell ? price(player, formula) : 0, shape.spell ? 0 : formula.price(), Balance.TEMPO)) {
 			return false;
 		}
 		if (shape.spell) {
-			Fx.cast(player.serverLevel(), player, BeginnerWandItem.tip(player), formula.element());
+			Fx.cast(player.level(), player, BeginnerWandItem.tip(player), formula.element());
 		}
 		CraftCast.start(player, formula, Mastery.power(player, formula));
 		MovePayload.send(player, shape.move);
@@ -126,8 +126,8 @@ public final class CraftBook {
 		}
 		unload(player, slot);
 		set(player, slot, formula);
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.READY, 1, 0.8f);
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.hit(formula.element()), 0.8f, 1.2f);
+		Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 0.8f);
+		Fx.sound(player.level(), player.position(), ModSounds.hit(formula.element()), 0.8f, 1.2f);
 		return true;
 	}
 
@@ -147,13 +147,13 @@ public final class CraftBook {
 		}
 		int free = IntStream.range(0, SLOTS).filter(i -> get(player, i) == null).findFirst().orElse(-1);
 		if (free < 0) {
-			player.displayClientMessage(Component.translatable("mineadd.craft.full"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.craft.full"));
 			return false;
 		}
 		set(player, free, formula);
 		scroll.shrink(1);
-		player.displayClientMessage(Component.translatable("mineadd.craft.learned", formula.name(), free + 1), true);
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.READY, 1, 1);
+		player.sendOverlayMessage(Component.translatable("mineadd.craft.learned", formula.name(), free + 1));
+		Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 1);
 		return true;
 	}
 

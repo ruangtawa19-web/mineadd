@@ -30,7 +30,7 @@ public final class Skills {
 
 	/** direction: arah menghindar, mendatar. @return false kalau tidak jadi, tanpa biaya */
 	public static boolean use(ServerPlayer player, Skill skill, Vec3 direction) {
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		boolean wand = Wands.holds(player);
 		if (!player.isAlive() || player.isSpectator() || !Vitals.of(player).ready(player, skill)) {
 			return false;
@@ -60,7 +60,7 @@ public final class Skills {
 			target = nearest(level, player, player.getEyePosition().add(player.getLookAngle().scale(5)), Balance.CHAIN_JUMP, List.of());
 		}
 		if (target == null) {
-			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.skill.no_target"));
 		}
 		if (target == null || !Vitals.of(player).spend(player, Skill.CHAIN)) {
 			return false;
@@ -81,7 +81,7 @@ public final class Skills {
 				float pitch = 1 + done.size() * 0.12f;
 				Later.run(level, done.size() * 2, () -> Fx.sound(level, at, ModSounds.hit(Element.ARCANE), 0.9f, pitch));
 			}
-			target.invulnerableTime = 0;
+			target.setInvulnerableTime(0);
 			target.hurt(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, Element.ARCANE, null));
 			done.add(target);
 			target = nearest(level, player, to, Balance.CHAIN_JUMP, done);
@@ -113,7 +113,7 @@ public final class Skills {
 		Fx.boom(level, at, 0.4f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(Balance.NOVA_RADIUS), BeginnerWandItem::canHurt)) {
 			if (e.distanceTo(player) <= Balance.NOVA_RADIUS + e.getBbWidth() / 2) {
-				e.invulnerableTime = 0;
+				e.setInvulnerableTime(0);
 				e.hurt(level.damageSources().indirectMagic(player, player), Balance.NOVA_DAMAGE * Wands.power(player, Element.ARCANE, null));
 				Vec3 away = e.position().subtract(at);
 				e.knockback(1.5, -away.x, -away.z);
@@ -135,7 +135,7 @@ public final class Skills {
 		Vitals.of(player).protect(Balance.DODGE_SAFE);
 		player.stopUsingItem();
 		player.setDeltaMovement(flat.normalize().scale(Balance.DODGE_SPEED).add(0, 0.18, 0));
-		player.hurtMarked = true; // supaya kecepatannya sampai ke client
+		player.syncVelocity = true; // supaya kecepatannya sampai ke client
 		Fx.burst(level, player.position().add(0, 0.9, 0), ModParticles.ARCANE, 14, 0.3, 0.05);
 		Fx.debris(level, player.position(), 5, 0.3);
 		Fx.sound(level, player.position(), ModSounds.DODGE, 0.8f, 1);

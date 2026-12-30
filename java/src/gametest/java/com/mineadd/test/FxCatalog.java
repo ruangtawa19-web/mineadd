@@ -83,7 +83,7 @@ final class FxCatalog {
 		}
 		if (age == 12) {
 			server(mc, p -> {
-				ServerLevel level = p.serverLevel();
+				ServerLevel level = p.level();
 				level.getEntities(type, Entity::isAlive).getFirst().castUltimate(level, level.getEntities(ModEntities.GRAVEWARDEN, Entity::isAlive).getFirst());
 			});
 		}
@@ -112,15 +112,15 @@ final class FxCatalog {
 	}
 
 	private static void clear(ServerPlayer p) {
-		p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Entity::discard);
+		p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Entity::discard);
 	}
 
 	private static <T extends Mob> T put(ServerPlayer p, EntityType<T> type, Vec3 at, float yaw) {
-		T mob = type.create(p.serverLevel());
+		T mob = type.create(p.level());
 		mob.moveTo(at.x, at.y, at.z, yaw, 0);
 		mob.setYBodyRot(yaw);
 		mob.setYHeadRot(yaw);
-		p.serverLevel().addFreshEntity(mob);
+		p.level().addFreshEntity(mob);
 		return mob;
 	}
 

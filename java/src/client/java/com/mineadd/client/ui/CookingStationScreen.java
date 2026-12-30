@@ -14,8 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -73,7 +73,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		return all.length == 0 ? ItemStack.EMPTY : all[(int) (Util.getMillis() / 1200 % all.length)];
 	}
 
-	private static void ghost(GuiGraphics g, ItemStack stack, int x, int y) {
+	private static void ghost(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
 		g.renderFakeItem(stack, x, y);
 		g.pose().pushPose();
 		g.pose().translate(0, 0, 200);
@@ -82,7 +82,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	}
 
 	@Override
-	protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
+	protected void renderBg(GuiGraphicsExtractor g, float partial, int mouseX, int mouseY) {
 		int x = leftPos, y = topPos;
 		g.blitSprite(Mineadd.id("panel"), x, y, imageWidth, imageHeight);
 		g.fill(x + LIST - 5, y + 18, x + LIST - 4, y + imageHeight - 8, LINE);
@@ -111,7 +111,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	}
 
 	/** Delapan api yang bisa diklik, lalu jarum panas di atas zona hijau. */
-	private void stove(GuiGraphics g, int x, int y) {
+	private void stove(GuiGraphicsExtractor g, int x, int y) {
 		for (int i = 0; i < LEVELS; i++) {
 			g.blitSprite(Mineadd.id(i < menu.knob() ? "kitchen/flame" : "kitchen/flame_off"), x + FLAMES + i * FLAME, y + FLAME_TOP, 9, 12);
 		}
@@ -129,7 +129,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		g.fill(needle - 1, top - 1, needle + 1, top + 8, 0xFFFFFFFF);
 	}
 
-	private void ghosts(GuiGraphics g, int x, int y) {
+	private void ghosts(GuiGraphicsExtractor g, int x, int y) {
 		for (Tool tool : Tool.values()) {
 			Slot slot = menu.slots.get(CookingStationBlockEntity.TOOLS + tool.ordinal());
 			if (!slot.hasItem()) {
@@ -149,7 +149,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		}
 	}
 
-	private void tags(GuiGraphics g, int x, int y) {
+	private void tags(GuiGraphicsExtractor g, int x, int y) {
 		int[] count = FoodTag.count(menu.slots.subList(0, CookingStationBlockEntity.GRID).stream().map(Slot::getItem).toList());
 		for (FoodTag tag : FoodTag.values()) {
 			int row = y + tag.ordinal() * 10, n = Math.min(FoodTag.FULL, count[tag.ordinal()]);
@@ -161,7 +161,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		}
 	}
 
-	private void result(GuiGraphics g, int x, int y) {
+	private void result(GuiGraphicsExtractor g, int x, int y) {
 		int left = x + 92, top = y + 114;
 		g.fill(left, top, left + 97, top + 21, DARK);
 		Slot out = menu.slots.get(CookingStationBlockEntity.OUT);
@@ -194,7 +194,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	}
 
 	/** Tulisan yang kepanjangan dipotong dengan titik-titik. */
-	private void fit(GuiGraphics g, Component text, int x, int y, int color) {
+	private void fit(GuiGraphicsExtractor g, Component text, int x, int y, int color) {
 		String all = text.getString();
 		if (font.width(text) > 92) {
 			text = Component.literal(font.plainSubstrByWidth(all, 86) + "...").withStyle(text.getStyle());
@@ -202,7 +202,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		g.drawString(font, text, x, y, color);
 	}
 
-	private void list(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+	private void list(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
 		for (int i = 0; i < recipes.size(); i++) {
 			int cx = x + LIST + i % COLUMNS * CELL, cy = y + LIST_TOP + i / COLUMNS * CELL;
 			boolean over = recipeAt(mouseX, mouseY) == i;
@@ -251,7 +251,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	}
 
 	@Override
-	protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+	protected void renderLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		g.drawString(font, Fonts.name(title), 8, 7, GOLD);
 		g.drawString(font, Component.translatable("mineadd.station.heat"), FLAMES, 21, DIM);
 		g.drawString(font, Component.translatable("mineadd.station.zone"), FLAMES, 50, plan == null ? DIM : GOOD);
@@ -260,7 +260,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		renderTooltip(g, mouseX, mouseY);
 		int i = recipeAt(mouseX, mouseY);

@@ -10,11 +10,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 
 /** Satu mob dari content.json, semua angka sudah dibatasi ke rentang yang aman. */
-public record StudioMobDef(ResourceLocation id, boolean boss, double health, double attack, double speed,
+public record StudioMobDef(Identifier id, boolean boss, double health, double attack, double speed,
 		double knockbackResistance, double followRange, float scale, boolean fireImmune, boolean burnsInDaylight,
 		int xp, int eggBase, int eggOverlay, Spawn spawn, Model model, StudioShape shape, StudioAnimations animations,
 		Skills skills) {
@@ -22,21 +22,21 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 	public static final double MAX_HEALTH = 100_000;
 
 	/** @param animations null = model diam */
-	public record Model(ResourceLocation geo, ResourceLocation texture, ResourceLocation animations) {}
+	public record Model(Identifier geo, Identifier texture, Identifier animations) {}
 
 	public record Spawn(String biome, int weight, int min, int max, int maxLight, boolean surface, boolean underground) {}
 
 	/** @param interval jeda antar skill dalam tick */
-	public record Skills(List<ResourceLocation> always, List<Phase> phases, int interval) {
+	public record Skills(List<Identifier> always, List<Phase> phases, int interval) {
 		public boolean isEmpty() {
 			return always.isEmpty() && phases.isEmpty();
 		}
 	}
 
 	/** Skill tambahan saat nyawa di bawah sekian bagian (0 sampai 1). */
-	public record Phase(double health, List<ResourceLocation> skills) {}
+	public record Phase(double health, List<Identifier> skills) {}
 
-	static StudioMobDef parse(ResourceLocation id, JsonObject o, StudioPack pack, Consumer<String> problem) {
+	static StudioMobDef parse(Identifier id, JsonObject o, StudioPack pack, Consumer<String> problem) {
 		String rank = GsonHelper.getAsString(o, "rank", "biasa");
 		float scale = (float) number(o, "scale", 1, 0.1, 20);
 
@@ -45,10 +45,10 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 		StudioAnimations animations = StudioAnimations.NONE;
 		if (o.get("model") instanceof JsonObject m) {
 			try {
-				ResourceLocation geo = asset(m, "geo", "geo/", pack);
-				ResourceLocation texture = asset(m, "texture", "textures/", pack);
+				Identifier geo = asset(m, "geo", "geo/", pack);
+				Identifier texture = asset(m, "texture", "textures/", pack);
 				shape = StudioShape.measure(pack.json(assetPath(geo)), scale);
-				ResourceLocation anim = null;
+				Identifier anim = null;
 				if (m.has("animations") && !m.get("animations").isJsonNull()) {
 					anim = asset(m, "animations", "animations/", pack);
 					String path = assetPath(anim);
@@ -81,7 +81,7 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 				spawn, model, shape, animations, skills(id, o));
 	}
 
-	private static Skills skills(ResourceLocation mob, JsonObject o) {
+	private static Skills skills(Identifier mob, JsonObject o) {
 		List<Phase> phases = new ArrayList<>();
 		for (JsonElement e : GsonHelper.getAsJsonArray(o, "phases", new JsonArray())) {
 			JsonObject phase = e.getAsJsonObject();
@@ -90,20 +90,20 @@ public record StudioMobDef(ResourceLocation id, boolean boss, double health, dou
 		return new Skills(skillIds(mob, o), List.copyOf(phases), (int) number(o, "skillInterval", 100, 10, 12_000));
 	}
 
-	private static List<ResourceLocation> skillIds(ResourceLocation mob, JsonObject o) {
+	private static List<Identifier> skillIds(Identifier mob, JsonObject o) {
 		return StudioJson.strings(o, "skills").stream()
-				.map(name -> ResourceLocation.fromNamespaceAndPath(mob.getNamespace(), name)).toList();
+				.map(name -> Identifier.fromNamespaceAndPath(mob.getNamespace(), name)).toList();
 	}
 
-	private static ResourceLocation asset(JsonObject o, String key, String folder, StudioPack pack) throws IOException {
-		ResourceLocation id = ResourceLocation.parse(GsonHelper.getAsString(o, key));
+	private static Identifier asset(JsonObject o, String key, String folder, StudioPack pack) throws IOException {
+		Identifier id = Identifier.parse(GsonHelper.getAsString(o, key));
 		if (!id.getPath().startsWith(folder) || !pack.has(assetPath(id))) {
 			throw new IOException("file " + id + " tidak ada");
 		}
 		return id;
 	}
 
-	private static String assetPath(ResourceLocation id) {
+	private static String assetPath(Identifier id) {
 		return "assets/" + id.getNamespace() + "/" + id.getPath();
 	}
 }

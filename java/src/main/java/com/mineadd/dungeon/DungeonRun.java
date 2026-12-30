@@ -40,7 +40,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -370,11 +370,11 @@ public final class DungeonRun {
 		}
 		String refused = floor != 0 ? null : !checkpoint ? "mineadd.waystone.locked" : floors.built() <= DungeonFloors.SAFE ? "mineadd.waystone.forming" : null;
 		if (refused != null) {
-			player.displayClientMessage(Component.translatable(refused), true);
+			player.sendOverlayMessage(Component.translatable(refused));
 			return;
 		}
 		Vec3 to = floors.start(floor == 0 ? DungeonFloors.SAFE : 0);
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		Fx.arcane(level, player.position().add(0, 1, 0), 30, 0.5, 0.1);
 		player.teleportTo(level, to.x, to.y, to.z, player.getYRot(), 0);
 		Fx.arcane(level, to.add(0, 1, 0), 30, 0.5, 0.1);
@@ -534,7 +534,7 @@ public final class DungeonRun {
 		}
 		mob.moveTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
 		// finalizeSpawn memberi perlengkapan bawaan, misalnya busur untuk skeleton.
-		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null);
+		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
 		mob.setPersistenceRequired();
 		mob.addTag(TAG);
 		return level.addFreshEntity(mob) ? mob : null;

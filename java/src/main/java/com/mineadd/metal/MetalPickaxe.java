@@ -65,7 +65,7 @@ public class MetalPickaxe extends PickaxeItem {
 		boolean ore = state.is(ConventionalBlockTags.ORES);
 		switch (metal) {
 			case GLACIUM -> freeze(level, pos);
-			case SOLARITE -> player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60, 0, true, false, true));
+			case SOLARITE -> player.addEffect(new MobEffectInstance(MobEffects.HASTE, 60, 0, true, false, true));
 			case VIRIDIUM -> {
 				if (ore && !stack.isEmpty()) {
 					stack.setDamageValue(Math.max(0, stack.getDamageValue() - REPAIR));
@@ -74,7 +74,7 @@ public class MetalPickaxe extends PickaxeItem {
 			case ABYSSITE -> spread(level, player, stack, state, pos);
 			case INFERNITE -> {
 				// Dengan Silk Touch yang jatuh adalah bloknya sendiri, dan menggandakannya berarti ore tanpa batas
-				boolean silk = EnchantmentHelper.getItemEnchantmentLevel(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), stack) > 0;
+				boolean silk = EnchantmentHelper.getItemEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), stack) > 0;
 				if (ore && !silk && isCorrectToolForDrops(stack, state) && level.random.nextFloat() < DOUBLE_CHANCE) {
 					Block.dropResources(state, level, pos, null, player, stack);
 				}

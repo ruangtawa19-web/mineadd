@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class SealedPortalMixin {
 	@Inject(method = "entityInside", at = @At("HEAD"), cancellable = true)
 	private void mineadd$dead(BlockState state, Level level, BlockPos pos, Entity entity, CallbackInfo info) {
-		if (level.isClientSide || !SealedRealms.isOpen(level)) {
+		if (level.isClientSide() || !SealedRealms.isOpen(level)) {
 			SealedRealms.explain(entity);
 			info.cancel();
 		}

@@ -24,7 +24,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -69,7 +69,7 @@ public class StationTour implements ClientModInitializer {
 				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
 				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
 				mc.createWorldOpenFlows().createFreshLevel("dapur", new LevelSettings("dapur", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(20261225, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+						new WorldOptions(20261225, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
 				wait = 40;
 			}
 			return;
@@ -91,8 +91,8 @@ public class StationTour implements ClientModInitializer {
 			int[] rank = {1, 5, 10};
 			for (int i = 0; i < 3; i++) {
 				BlockPos at = STATION.offset(-3 - i * 2, 0, 0);
-				p.serverLevel().setBlockAndUpdate(at, Kitchen.STATION.defaultBlockState());
-				CookingStationBlockEntity station = (CookingStationBlockEntity) p.serverLevel().getBlockEntity(at);
+				p.level().setBlockAndUpdate(at, Kitchen.STATION.defaultBlockState());
+				CookingStationBlockEntity station = (CookingStationBlockEntity) p.level().getBlockEntity(at);
 				station.furnish();
 				station.setRank(rank[i]);
 			}
@@ -102,7 +102,7 @@ public class StationTour implements ClientModInitializer {
 		look(mc, "blok-4", 7, 1, 2.6, 0, 12);
 		add(10, () -> server(mc, p -> {
 			p.setGameMode(GameType.SURVIVAL);
-			p.teleportTo(p.serverLevel(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 3, 0, 20);
+			p.teleportTo(p.level(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 3, 0, 20);
 			Item[] bag = {Kitchen.RICE, Items.EGG, Kitchen.CHILI, Kitchen.GARLIC, Gear.ORC_MEAT, Items.CARROT, Items.WHEAT, Items.DRIED_KELP, Items.BOWL, Items.PORKCHOP};
 			for (int i = 0; i < bag.length; i++) {
 				p.getInventory().setItem(9 + i, new ItemStack(bag[i], 12));
@@ -198,11 +198,11 @@ public class StationTour implements ClientModInitializer {
 	}
 
 	private static CookingStationBlockEntity station(ServerPlayer p) {
-		return (CookingStationBlockEntity) p.serverLevel().getBlockEntity(STATION);
+		return (CookingStationBlockEntity) p.level().getBlockEntity(STATION);
 	}
 
 	private void look(Minecraft mc, String name, double x, double y, double z, float yaw, float pitch) {
-		add(25, () -> server(mc, p -> p.teleportTo(p.serverLevel(), ROOM.getX() + x, ROOM.getY() + y, ROOM.getZ() + z, yaw, pitch)));
+		add(25, () -> server(mc, p -> p.teleportTo(p.level(), ROOM.getX() + x, ROOM.getY() + y, ROOM.getZ() + z, yaw, pitch)));
 		add(1, () -> mc.options.hideGui = true);
 		add(2, () -> shot(mc, name));
 		add(1, () -> mc.options.hideGui = false);

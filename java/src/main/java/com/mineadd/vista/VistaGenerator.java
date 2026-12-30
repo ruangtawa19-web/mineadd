@@ -7,7 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -17,7 +17,7 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -143,7 +143,7 @@ public final class VistaGenerator extends ChunkGenerator {
 			case SNOW -> Blocks.SNOW_BLOCK.defaultBlockState();
 			case ROAD -> (roll < 0.62 ? ModBlocks.PAVING : roll < 0.85 ? Blocks.GRAVEL : Blocks.COARSE_DIRT).defaultBlockState();
 			case PAVED -> ModBlocks.PAVING.defaultBlockState();
-			case WHEAT, GREENS, TILLED -> Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7);
+			case WHEAT, GREENS, TILLED -> Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7);
 			case SEABED -> (roll < 0.5 ? Blocks.SAND : Blocks.GRAVEL).defaultBlockState();
 		};
 	}
@@ -274,7 +274,7 @@ public final class VistaGenerator extends ChunkGenerator {
 
 	@Override
 	public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-		return new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+		return new NoiseColumn(level.getMinY(), new BlockState[0]);
 	}
 
 	@Override

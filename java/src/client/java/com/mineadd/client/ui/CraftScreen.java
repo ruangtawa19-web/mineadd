@@ -19,8 +19,8 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -144,14 +144,14 @@ public final class CraftScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.renderBackground(g, mouseX, mouseY, partial);
 		g.blitSprite(Mineadd.id("panel"), left(), top(), WIDE, TALL);
 		g.fill(left() + PICKS + 2, top() + 20, left() + PICKS + 3, top() + TALL - 8, 0xFF343A4D);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		int x = left() + 8;
 		g.drawCenteredString(font, Fonts.name(title), left() + WIDE / 2, top() + 7, GOLD);
@@ -163,7 +163,7 @@ public final class CraftScreen extends Screen {
 		result(g, left() + PICKS + 10, top() + 22, mouseX, mouseY);
 	}
 
-	private void result(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+	private void result(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
 		Formula f = formula();
 		int room = WIDE - PICKS - 18;
 		g.blitSprite(Mineadd.id("skill/slot_ready"), x, y, 22, 22);
@@ -198,7 +198,7 @@ public final class CraftScreen extends Screen {
 	}
 
 	/** Tiap bahan bergantian menampilkan item yang boleh dipakai. */
-	private void materials(GuiGraphics g, Formula f, int x, int y, int mouseX, int mouseY) {
+	private void materials(GuiGraphicsExtractor g, Formula f, int x, int y, int mouseX, int mouseY) {
 		g.drawString(font, Component.translatable("mineadd.craft.materials"), x, y, DIM);
 		List<Cost> costs = Cost.of(f);
 		for (int i = 0; i < costs.size(); i++) {
@@ -270,7 +270,7 @@ public final class CraftScreen extends Screen {
 		}
 
 		@Override
-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+		protected void renderWidget(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 			int x = getX(), y = getY(), size = CELL - 1;
 			g.fill(x, y, x + size, y + size, on.getAsBoolean() ? 0xFFE0B04E : isHoveredOrFocused() ? 0xFF7A8098 : 0xFF0B0C12);
 			g.fill(x + 1, y + 1, x + size - 1, y + size - 1, on.getAsBoolean() ? 0xFF3A2F4E : 0xFF1C1F2B);
@@ -304,7 +304,7 @@ public final class CraftScreen extends Screen {
 		}
 
 		@Override
-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+		protected void renderWidget(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
 			CraftHud.slot(g, minecraft, index, getX(), getY(), slot == index, true);
 			Formula inside = CraftHud.get(index);
 			setTooltip(inside == null ? null : Tooltip.create(inside.name()));

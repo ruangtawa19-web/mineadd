@@ -111,7 +111,7 @@ public class SkillFxEntity extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide && tickCount > life()) {
+		if (!level().isClientSide() && tickCount > life()) {
 			discard();
 		}
 	}

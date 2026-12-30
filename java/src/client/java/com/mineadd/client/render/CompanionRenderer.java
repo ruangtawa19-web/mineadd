@@ -6,14 +6,14 @@ import com.mineadd.entity.CompanionEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.util.Color;
+import com.geckolib.util.Color;
 
 public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRenderer<T> {
 	private static final double INSIDE = 1.6, FADE_NEAR = 2.4, FADE_FAR = 3.6;
@@ -51,7 +51,7 @@ public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRend
 	}
 
 	@Override
-	public RenderType getRenderType(T entity, ResourceLocation texture, MultiBufferSource buffers, float partial) {
+	public RenderType getRenderType(T entity, Identifier texture, MultiBufferSource buffers, float partial) {
 		return opacity(entity) < 1 ? RenderType.entityTranslucent(texture) : super.getRenderType(entity, texture, buffers, partial);
 	}
 

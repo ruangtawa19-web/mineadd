@@ -174,7 +174,7 @@ public class HydraHead extends HydraBoss {
 			warn(server, spot, RISE_RADIUS, RISE - MARK, SIGN);
 		} else if (tick > MARK && tick < RISE && tick % 3 == 0) {
 			Fx.debris(server, spot, 16, 1.6);
-			Fx.sound(server, spot, SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+			Fx.sound(server, spot, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		} else if (tick == RISE) {
 			blast(server, spot, RISE_RADIUS, 2, 1);
 			Fx.boom(server, spot, 2);

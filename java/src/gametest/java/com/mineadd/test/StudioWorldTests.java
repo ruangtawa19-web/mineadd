@@ -16,7 +16,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,8 +39,8 @@ public class StudioWorldTests implements FabricGameTest {
 	private static final String NS = "ujidunia";
 	private static final ResourceKey<Biome> PURPLE = ResourceKey.create(Registries.BIOME, id("hutan_ungu"));
 
-	private static ResourceLocation id(String path) {
-		return ResourceLocation.fromNamespaceAndPath(NS, path);
+	private static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(NS, path);
 	}
 
 	private static Block block(String path) {
@@ -179,7 +179,7 @@ public class StudioWorldTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void oreIsInWorldAndMineable(GameTestHelper helper) {
 		var registries = helper.getLevel().registryAccess();
-		var plains = registries.registryOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
+		var plains = registries.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
 		var ores = plains.getGenerationSettings().features().get(GenerationStep.Decoration.UNDERGROUND_ORES.ordinal());
 		helper.assertTrue(ores.stream().anyMatch(f -> f.is(id("ore/safir"))), "ore tidak ada di plains");
 		helper.assertTrue(block("safir_ore").defaultBlockState().is(BlockTags.MINEABLE_WITH_PICKAXE)
@@ -189,7 +189,7 @@ public class StudioWorldTests implements FabricGameTest {
 		for (BlockPos p : BlockPos.betweenClosed(0, 0, 0, 7, 7, 7)) {
 			helper.setBlock(p, p.getY() < 4 ? Blocks.DEEPSLATE : Blocks.STONE);
 		}
-		var feature = registries.registryOrThrow(Registries.CONFIGURED_FEATURE).get(id("ore/safir"));
+		var feature = registries.lookupOrThrow(Registries.CONFIGURED_FEATURE).get(id("ore/safir"));
 		int found = 0;
 		for (int i = 0; i < 20; i++) {
 			feature.place(helper.getLevel(), helper.getLevel().getChunkSource().getGenerator(), helper.getLevel().random,
@@ -207,7 +207,7 @@ public class StudioWorldTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void biomeTakesItsShare(GameTestHelper helper) {
 		var registries = helper.getLevel().registryAccess();
-		var source = MultiNoiseBiomeSource.createFromPreset(registries.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+		var source = MultiNoiseBiomeSource.createFromPreset(registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
 				.getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD));
 		// Melempar kesalahan kalau urutan fitur antar bioma bentrok, sama seperti saat dunia dibuat.
 		FeatureSorter.buildFeaturesPerStep(List.copyOf(source.possibleBiomes()), b -> b.value().getGenerationSettings().features(), true);
@@ -215,7 +215,7 @@ public class StudioWorldTests implements FabricGameTest {
 		int hosts = 0;
 		int all = 0;
 		for (long seed = 1; seed <= 6; seed++) {
-			RandomState random = RandomState.create(registries.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD),
+			RandomState random = RandomState.create(registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD),
 					registries.lookupOrThrow(Registries.NOISE), seed);
 			for (int x = -40; x < 40; x++) {
 				for (int z = -40; z < 40; z++) {
@@ -235,14 +235,14 @@ public class StudioWorldTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void biomeContentIsComplete(GameTestHelper helper) {
 		var registries = helper.getLevel().registryAccess();
-		Biome biome = registries.registryOrThrow(Registries.BIOME).getOrThrow(PURPLE);
+		Biome biome = registries.lookupOrThrow(Registries.BIOME).getOrThrow(PURPLE);
 		helper.assertTrue(biome.getWaterColor() == 0x7a3cff && biome.getSpecialEffects().getGrassColorOverride().orElse(0) == 0xa45ad6, "warna salah");
 		var plants = biome.getGenerationSettings().features().get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
 		helper.assertTrue(plants.size() == 10, "7 pohon + bunga + batu + lumut = 10, ada " + plants.size());
 		helper.assertTrue(biome.getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.MONSTER).unwrap().stream()
 				.anyMatch(s -> s.type == BuiltInRegistries.ENTITY_TYPE.get(id("penjaga"))), "mob tidak hidup di bioma");
 		// Tiap bentuk pohon harus benar-benar bisa tumbuh.
-		var features = registries.registryOrThrow(Registries.CONFIGURED_FEATURE);
+		var features = registries.lookupOrThrow(Registries.CONFIGURED_FEATURE);
 		for (int i = 1; i <= 7; i++) {
 			boolean grown = false;
 			for (int attempt = 0; attempt < 10 && !grown; attempt++) {
@@ -263,8 +263,8 @@ public class StudioWorldTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void structureHasLootSpawnerAndGuard(GameTestHelper helper) {
 		var registries = helper.getLevel().registryAccess();
-		helper.assertTrue(Stream.of("gubuk", "makam").allMatch(s -> registries.registryOrThrow(Registries.STRUCTURE).containsKey(id(s))), "struktur hilang");
-		helper.assertTrue(registries.registryOrThrow(Registries.STRUCTURE).get(id("gubuk")).biomes().stream().anyMatch(b -> b.is(PURPLE)),
+		helper.assertTrue(Stream.of("gubuk", "makam").allMatch(s -> registries.lookupOrThrow(Registries.STRUCTURE).containsKey(id(s))), "struktur hilang");
+		helper.assertTrue(registries.lookupOrThrow(Registries.STRUCTURE).get(id("gubuk")).biomes().stream().anyMatch(b -> b.is(PURPLE)),
 				"struktur tidak ada di bioma sendiri");
 		var template = helper.getLevel().getStructureManager().get(id("gubuk_2")).orElseThrow();
 		BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));

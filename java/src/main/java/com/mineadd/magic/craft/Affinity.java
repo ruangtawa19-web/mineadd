@@ -32,7 +32,7 @@ public final class Affinity {
 			case SOUL -> target.getHealth() >= target.getMaxHealth() * 0.7f;
 			case SPIRIT -> target.getHealth() <= target.getMaxHealth() * 0.3f;
 			case RAGE -> user.getHealth() <= user.getMaxHealth() * 0.5f;
-			case STONE -> target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+			case STONE -> target.hasEffect(MobEffects.SLOWNESS);
 			default -> false;
 		};
 		return strong ? STRONG : element == Element.ARCANE ? STEADY : element == Element.FIRE && target.fireImmune() ? RESISTED : 1;

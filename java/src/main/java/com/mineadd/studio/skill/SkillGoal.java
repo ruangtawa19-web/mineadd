@@ -8,7 +8,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -19,7 +19,7 @@ public class SkillGoal extends Goal {
 	private static final int RECOVER_TICKS = 12;
 
 	private final StudioMob mob;
-	private final Map<ResourceLocation, Long> readyAt = new HashMap<>();
+	private final Map<Identifier, Long> readyAt = new HashMap<>();
 	private long nextCast;
 	private StudioSkill skill;
 	private int left;
@@ -51,7 +51,7 @@ public class SkillGoal extends Goal {
 
 	private List<StudioSkill> known() {
 		StudioMobDef.Skills skills = mob.def().skills();
-		List<ResourceLocation> ids = new ArrayList<>(skills.always());
+		List<Identifier> ids = new ArrayList<>(skills.always());
 		for (StudioMobDef.Phase phase : skills.phases()) {
 			if (mob.getHealth() <= mob.getMaxHealth() * phase.health()) {
 				ids.addAll(phase.skills());

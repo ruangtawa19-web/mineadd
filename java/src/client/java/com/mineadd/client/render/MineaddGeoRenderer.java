@@ -2,17 +2,17 @@ package com.mineadd.client.render;
 
 import com.mineadd.Mineadd;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animation.AnimationState;
+import com.geckolib.cache.model.GeoBone;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.model.GeoModel;
+import com.geckolib.model.data.EntityModelData;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 
 /** Menggambar model buatan java/models: geo, animasi, tekstur, dan bagian menyala dengan nama yang sama. */
 public class MineaddGeoRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityRenderer<T> {
@@ -27,7 +27,7 @@ public class MineaddGeoRenderer<T extends LivingEntity & GeoEntity> extends GeoE
 	}
 
 	protected static class Model<T extends LivingEntity & GeoEntity> extends GeoModel<T> {
-		private final ResourceLocation geo, animations, texture;
+		private final Identifier geo, animations, texture;
 
 		Model(String name) {
 			geo = Mineadd.id("geo/" + name + ".geo.json");
@@ -36,17 +36,17 @@ public class MineaddGeoRenderer<T extends LivingEntity & GeoEntity> extends GeoE
 		}
 
 		@Override
-		public ResourceLocation getModelResource(T entity) {
+		public Identifier getModelResource(T entity) {
 			return geo;
 		}
 
 		@Override
-		public ResourceLocation getTextureResource(T entity) {
+		public Identifier getTextureResource(T entity) {
 			return texture;
 		}
 
 		@Override
-		public ResourceLocation getAnimationResource(T entity) {
+		public Identifier getAnimationResource(T entity) {
 			return animations;
 		}
 
@@ -57,7 +57,7 @@ public class MineaddGeoRenderer<T extends LivingEntity & GeoEntity> extends GeoE
 			EntityModelData look = state.getData(DataTickets.ENTITY_MODEL_DATA);
 			if (head != null && look != null && entity.isAlive()) {
 				head.setRotX(head.getRotX() + look.headPitch() * Mth.DEG_TO_RAD);
-				head.setRotY(head.getRotY() + Mth.clamp(look.netHeadYaw(), -60, 60) * Mth.DEG_TO_RAD);
+				head.setRotY(head.getRotY() + Math.clamp(look.netHeadYaw(), -60, 60) * Mth.DEG_TO_RAD);
 			}
 		}
 	}

@@ -15,7 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -43,7 +43,7 @@ final class Lessons {
 			new Station("cooking_station", new BlockPos(79, 0, 4), Direction.NORTH, ModEntities.SELIN));
 	/** Tong bahan latihan: untuk satu Pedang Rune, dan untuk memasak. */
 	private static final BlockPos WORKSHOP = new BlockPos(81, 0, -4), PANTRY = new BlockPos(81, 0, 4);
-	private static final ResourceLocation BLADE = Mineadd.id("matrix/runeblade");
+	private static final Identifier BLADE = Mineadd.id("matrix/runeblade");
 	private static final double NEAR = 3.4;
 	/** Jeda antar kalimat, cukup untuk membacanya. */
 	private static final int PAUSE = 120;
