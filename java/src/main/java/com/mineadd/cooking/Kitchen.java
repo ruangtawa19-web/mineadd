@@ -55,6 +55,9 @@ public final class Kitchen {
 		@Override
 		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
 			tip(this, lines);
+			if (stack.has(Upgrade.COMPONENT)) {
+				lines.add(Component.translatable("mineadd.station.level", stack.get(Upgrade.COMPONENT), Upgrade.MAX).withStyle(ChatFormatting.GOLD));
+			}
 		}
 	});
 
@@ -179,6 +182,7 @@ public final class Kitchen {
 	static void register() {
 		StationRecipe.TYPE.toString(); // memuat kelasnya, supaya jenis resepnya terdaftar sebelum data dibaca
 		Quality.COMPONENT.toString();
+		Upgrade.COMPONENT.toString();
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Mineadd.id("cooking"), FabricItemGroup.builder().title(Component.translatable("itemGroup.mineadd.cooking"))
 				.icon(() -> new ItemStack(RAMEN)).displayItems((params, out) -> {
 					out.accept(STATION_ITEM);

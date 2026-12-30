@@ -35,6 +35,11 @@ public final class Quality {
 
 	/** Lezat: efek 1,5 kali lebih lama. Sempurna: 2 kali, dan lebih mengenyangkan. Kekuatan efeknya tetap, supaya masakan tidak mengalahkan ramuan. */
 	static ItemStack apply(ItemStack stack, int quality) {
+		return apply(stack, quality, 1);
+	}
+
+	/** stretch = pengali lama efek dari level stasiunnya. */
+	static ItemStack apply(ItemStack stack, int quality, float stretch) {
 		FoodProperties food = stack.get(DataComponents.FOOD);
 		if (quality <= PLAIN || food == null) {
 			return stack;
@@ -42,7 +47,7 @@ public final class Quality {
 		stack.set(COMPONENT, quality);
 		List<FoodProperties.PossibleEffect> effects = food.effects().stream().map(e -> {
 			MobEffectInstance old = e.effect();
-			return new FoodProperties.PossibleEffect(new MobEffectInstance(old.getEffect(), Math.round(old.getDuration() * factor(quality)), old.getAmplifier()), e.probability());
+			return new FoodProperties.PossibleEffect(new MobEffectInstance(old.getEffect(), Math.round(old.getDuration() * factor(quality) * stretch), old.getAmplifier()), e.probability());
 		}).toList();
 		stack.set(DataComponents.FOOD, new FoodProperties(food.nutrition() + (quality == PERFECT ? 2 : 0), food.saturation() * (quality == PERFECT ? 1.25f : 1), food.canAlwaysEat(),
 				food.eatSeconds(), food.usingConvertsTo(), effects));
