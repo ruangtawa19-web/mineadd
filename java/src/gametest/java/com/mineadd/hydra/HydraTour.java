@@ -1,6 +1,8 @@
 package com.mineadd.hydra;
 
+import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.combat.Might;
 import com.mineadd.entity.boss.Hydra;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.entity.boss.HydraPart;
@@ -180,6 +182,9 @@ public class HydraTour implements ClientModInitializer {
 			return;
 		}
 		if (System.getenv("BOS") != null) {
+			if (System.getenv("LEVEL") != null) {
+				add(20, () -> server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(2), "level atur " + System.getenv("LEVEL"))));
+			}
 			for (String floor : System.getenv("BOS").split(" ")) {
 				if (floor.equals("100")) {
 					lair(mc);
@@ -434,6 +439,15 @@ public class HydraTour implements ClientModInitializer {
 		add(40, () -> shot(mc, "bos-%03d-potret-1".formatted(floor + 1)));
 	}
 
+	/** Nyawa bosnya harus mengikuti kekuatan pemain ini. */
+	private void tough(String who, ServerPlayer p, double health, double usual) {
+		double might = Might.of(p);
+		Mineadd.LOG.info("[hydra] {} bernyawa {} dari {}, kekuatan pemain {}", who, health, usual, might);
+		if (Math.abs(health - usual * Might.health(might)) > 1) {
+			fail(who + " bernyawa " + health + ", seharusnya " + usual * Might.health(might));
+		}
+	}
+
 	/** Datangi arena bos: lubangnya harus tertutup, bosnya bangkit, tiap jurus dipotret, lalu ia dikalahkan dan jalannya terbuka. */
 	private void boss(Minecraft mc, int floor) {
 		door(mc, floor);
@@ -461,6 +475,7 @@ public class HydraTour implements ClientModInitializer {
 				fail("bos lantai " + (floor + 1) + " tidak bangkit");
 				return;
 			}
+			tough("bos lantai " + (floor + 1), p, boss.getMaxHealth(), HydraFloors.zone(floor).guard.create(p.serverLevel()).getMaxHealth());
 			p.setGameMode(GameType.SURVIVAL);
 			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20000, 4, false, false));
 			p.serverLevel().getEntitiesOfClass(CaveMob.class, p.getBoundingBox().inflate(80), mob -> mob != boss).forEach(CaveMob::discard);
@@ -552,6 +567,7 @@ public class HydraTour implements ClientModInitializer {
 				fail("Hydra tidak bangkit");
 				return;
 			}
+			tough("kepala Hydra", p, HydraRun.get(p.server).lair.boss().head(1).getMaxHealth(), Balance.HYDRA_NECK);
 			p.setGameMode(GameType.SURVIVAL);
 			p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20000, 4, false, false));
 		}));

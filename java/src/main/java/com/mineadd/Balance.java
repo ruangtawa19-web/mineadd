@@ -309,6 +309,10 @@ public final class Balance {
 	public static final int HYDRA_BOSS_REST = 46;
 	public static final float HYDRA_BOSS_RAGE = 0.5f;
 	public static final double HYDRA_BOSS_CROWD = 0.6;
+	/** Nyawa bos = bawaan x kekuatan pemain pangkat ini (lihat combat/Might). 0 = tidak ikut naik, 1 = semua kenaikan pemain terhapus. */
+	public static final double FOE_KEEPS_UP = 0.7;
+	/** Kekuatan jurus dihitung dari rata-rata sekian jurus terkuat. */
+	public static final int FOE_ARTS = 3;
 	/** Bos bangkit lagi sesudah satu jam bermain, dan kembali tidur kalau arenanya kosong selama ini, dalam tick. */
 	public static final int HYDRA_BOSS_RETURN = 72000, HYDRA_BOSS_SLEEP = 200;
 

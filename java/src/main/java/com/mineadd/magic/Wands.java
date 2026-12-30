@@ -58,7 +58,20 @@ public final class Wands {
 
 	/** second null = bukan gabungan. Sihir gabungan cukup cocok dengan salah satu elemennya. */
 	public static float power(Player player, Element first, Element second) {
-		Wand wand = held(player);
+		return power(held(player), first, second);
+	}
+
+	/** Tongkat paling cocok yang dibawa, di tangan atau tidak. 0 = tidak membawa tongkat sama sekali. */
+	public static float best(Player player, Element first, Element second) {
+		float best = 0;
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			best = stack.is(TAG) ? Math.max(best, power(of(stack), first, second)) : best;
+		}
+		return best;
+	}
+
+	private static float power(Wand wand, Element first, Element second) {
 		return wand == null ? 1 : (wand.suits(first, second) ? Balance.WAND_OWN : Balance.WAND_ANY)[wand.tier.ordinal()];
 	}
 

@@ -5,14 +5,18 @@ import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.HydraPart;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Wands;
+import com.mineadd.magic.Weapon;
 import com.mineadd.magic.craft.Formula;
 import com.mineadd.magic.craft.Power;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mojang.serialization.Codec;
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -46,6 +50,24 @@ public final class Mastery {
 
 	public static Rank rank(ServerPlayer player, Art art) {
 		return Rank.of(uses(player, art));
+	}
+
+	/**
+	 * Pengali damage dari rank dan tongkat, rata-rata jurus terkuat yang bisa dipakai dengan barang bawaannya. Rata-rata beberapa jurus, karena satu
+	 * jurus SSS saja belum membuat seluruh serangannya sekuat itu. Paling kecil 1.
+	 */
+	public static double strength(ServerPlayer player) {
+		Set<Weapon> weapons = EnumSet.noneOf(Weapon.class);
+		for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+			Weapon weapon = Weapon.of(player.getInventory().getItem(i));
+			if (weapon != null) {
+				weapons.add(weapon);
+			}
+		}
+		return Art.all().stream().mapToDouble(art -> {
+			float carried = art.form().spell() ? Wands.best(player, art.first(), art.second()) : weapons.contains(art.form().weapon) ? 1 : 0;
+			return Math.max(1, rank(player, art).damage * carried);
+		}).boxed().sorted(Comparator.reverseOrder()).limit(Balance.FOE_ARTS).mapToDouble(d -> d).average().orElse(1);
 	}
 
 	/** Racikan memakai rank jurus dengan bentuk dan elemen yang sama. Skill racikan belum punya pasangannya. */
