@@ -3,6 +3,7 @@ package com.mineadd.client.mixin;
 import com.mineadd.client.anim.PlayerMoves;
 import com.mineadd.client.menu.ScenePose;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -29,6 +30,9 @@ abstract class ItemInHandLayerMixin {
 	private void mineadd$turnItem(LivingEntity entity, ItemStack stack, ItemDisplayContext context, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
 		if (ScenePose.active() != null) {
 			float size = ScenePose.active().held();
+			if (arm == HumanoidArm.RIGHT) {
+				pose.mulPose(Axis.ZP.rotationDegrees(-70)); // bilahnya ke samping, bukan melintang di depan wajah
+			}
 			pose.scale(size, size, size);
 		} else if (arm == HumanoidArm.RIGHT && entity instanceof AbstractClientPlayer player) {
 			PlayerMoves.item(player, pose, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));

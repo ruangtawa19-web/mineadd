@@ -12,7 +12,7 @@ import org.joml.Vector3f;
 /** Sikap pemain sungguhan selagi digambar di layar inventori. Mixin pemain menanyakan {@link #active} sebelum memakai pose biasa. */
 public enum ScenePose {
 	/** Melangkah di lembah dengan senjata di tangan. */
-	STRIDE(new Figure.Posture(new float[] {-24, 0, 40}, new float[] {14, 0, -22}, new float[] {-16, 0, 8}, new float[] {18, 0, -8}, new float[] {0, 0, 0}), -24, 0, 0, 1.35f),
+	STRIDE(new Figure.Posture(new float[] {-24, 0, 40}, new float[] {14, 0, -22}, new float[] {-16, 0, 8}, new float[] {18, 0, -8}, new float[] {0, 0, 0}), -24, 0, 0, 1.1f),
 	/** Berdiri di depan rak, tangan kosong. */
 	STAND(new Figure.Posture(new float[] {-10, 0, 9}, new float[] {8, 0, -8}, new float[] {-5, 0, 5}, new float[] {7, 0, -5}, new float[] {0, 0, 0}), 14, 0, 0, 0),
 	/** Duduk bersila, dilihat dari atas. */

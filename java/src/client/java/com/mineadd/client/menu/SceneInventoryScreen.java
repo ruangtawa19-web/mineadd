@@ -31,7 +31,7 @@ import net.minecraft.world.item.Rarity;
  */
 public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu> {
 	private static final int RESULT = 0, CRAFT = 1, ARMOR = 5, BAG = 9, BELT = 36, OFFHAND = 45;
-	private static final int OPENING = 180, TOOLTIP_DELAY = 600;
+	private static final int OPENING = 180, TOOLTIP_DELAY = 900, TOOLTIP_WIDTH = 190;
 	private static final int RED = 0xFFFF9A8C, BLUE = 0xFF8FD0FF, YELLOW = 0xFFF7DC84, WHITE = 0xFFFFFFFF;
 
 	/** Satu kotak dalam satuan panggung: trapesium, titik tengah barangnya, dan pembesaran barangnya. */
@@ -72,6 +72,7 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 	private Slot lastHovered;
 	private long hoveredAt;
 	private float lean;
+	private boolean truncated;
 
 	public SceneInventoryScreen(Player player, InventoryStyle style) {
 		super(player.inventoryMenu, player.getInventory(), Component.translatable("container.inventory"));
@@ -243,7 +244,8 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 			lastHovered = hoveredSlot;
 			hoveredAt = Util.getMillis();
 		}
-		if (hasShiftDown() || Util.getMillis() - hoveredAt > TOOLTIP_DELAY) {
+		// Panel sudah memuat keterangannya; kotak keterangan bawaan hanya menyusul kalau panelnya tidak cukup.
+		if (hasShiftDown() || truncated && Util.getMillis() - hoveredAt > TOOLTIP_DELAY) {
 			renderTooltip(g, mouseX, mouseY);
 		}
 		effectTip(g, mouseX, mouseY);
@@ -280,14 +282,14 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 				person(g, ScenePose.STAND, 0.681f, 0.915f, 53, x, y);
 				stage.motes(g, 30, seconds, 9, 4, 1, 0xD0FFD070, 40, 240);
 				stats(g, -208, 28);
-				describe(g, 112, 34, 96, 0.75f);
+				describe(g, 112, 34, 96, 0.75f, 98);
 			}
 			case GELAR -> {
 				stage.backdrop(g, backdrop, 0, 1);
 				person(g, ScenePose.SIT, 0.0137f, 0.4173f, 38, x, y);
 				stage.motes(g, 34, seconds, 7, 5, 1, 0xD0F0FF90, 10, 230);
 				stats(g, -208, 28);
-				describe(g, 112, 34, 96, 0.75f);
+				describe(g, 112, 34, 96, 0.75f, 106);
 			}
 			default -> {
 				stage.backdrop(g, backdrop, -lean * 5, 1);
@@ -302,7 +304,7 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 					at += stage.measure(stat.text, 0.5f) + 6;
 				}
 				effects(g, -208, 28);
-				describe(g, 4, 41, 204, 1.25f);
+				describe(g, 4, 38, 204, 1.25f, 74);
 			}
 		}
 		stage.curtains(g, style == InventoryStyle.LEMBAH ? 20 : 0);
@@ -325,9 +327,9 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 		if (stack.isEmpty()) {
 			return;
 		}
-		float size = stage.whole(4.5f);
+		float size = stage.whole(3);
 		g.pose().pushPose();
-		g.pose().translate(stage.x(117), stage.y(132 + Mth.sin(seconds * 1.6f) * 3), 60);
+		g.pose().translate(stage.x(112), stage.y(146 + Mth.sin(seconds * 1.6f) * 3), 60);
 		g.pose().scale(size, size, 1);
 		g.pose().translate(-8, -8, -150);
 		g.renderItem(stack, 0, 0);
@@ -379,6 +381,20 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 
 	private float effectX, effectY, effectSide;
 
+	/** Keterangan senjata mod panjang; tanpa dilipat, kotaknya lebih lebar dari layar. */
+	@Override
+	protected void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
+		if (hoveredSlot == null || !hoveredSlot.hasItem() || !menu.getCarried().isEmpty() || hoveredSlot.getItem().getTooltipImage().isPresent()) {
+			super.renderTooltip(g, mouseX, mouseY);
+			return;
+		}
+		List<FormattedCharSequence> rows = new ArrayList<>();
+		for (Component line : getTooltipFromItem(minecraft, hoveredSlot.getItem())) {
+			rows.addAll(line.getString().isEmpty() ? List.of(FormattedCharSequence.EMPTY) : font.split(line, TOOLTIP_WIDTH));
+		}
+		g.renderTooltip(font, rows, mouseX, mouseY);
+	}
+
 	private void effectTip(GuiGraphics g, int mouseX, int mouseY) {
 		int column = Mth.floor((stage.stageX(mouseX) - effectX) / effectSide), row = Mth.floor((stage.stageY(mouseY) - effectY) / effectSide), at = row * EFFECTS_PER_ROW + column;
 		if (column < 0 || column >= EFFECTS_PER_ROW || row < 0 || at >= player.getActiveEffects().size()) {
@@ -399,8 +415,9 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 	}
 
 	/** Nama, kelangkaan, dan beberapa baris pertama keterangan barang yang sedang dilihat. */
-	private void describe(GuiGraphics g, float x, float y, float wide, float size) {
+	private void describe(GuiGraphics g, float x, float y, float wide, float size, float bottom) {
 		ItemStack stack = focus();
+		truncated = false;
 		if (stack.isEmpty()) {
 			return;
 		}
@@ -408,38 +425,41 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 		while (size > 0.5f && stage.measure(name, size) > wide) {
 			size -= 0.25f;
 		}
-		stage.write(g, name, x, y, size, 0, WHITE);
 		Rarity rarity = stack.getRarity();
 		Component label = Component.translatable("mineadd.rarity." + rarity.getSerializedName());
-		float after = x + stage.measure(name, size) + 6, chip = stage.measure(label, 0.5f) + 6, chipY = y - 8;
+		float after = x + stage.measure(name, size) + 6, chip = stage.measure(label, 0.5f) + 6, chipY = y - 8, nameY = y;
 		if (after + chip > x + wide) {
 			after = x;
 			chipY = y + 4;
 			y += 12;
 		}
+		int most = (int) ((bottom - y - 3) / 8);
+		float text = stage.whole(0.5f);
+		List<FormattedCharSequence> rows = new ArrayList<>();
+		List<Component> lines = getTooltipFromItem(minecraft, stack);
+		for (Component line : lines.subList(Math.min(1, lines.size()), lines.size())) {
+			if (!line.getString().isBlank()) {
+				rows.addAll(font.split(Fonts.name(line), (int) (wide * stage.scale / text)));
+			}
+		}
+		truncated = rows.size() > most;
+		if (truncated) {
+			rows = rows.subList(0, most);
+		}
+		stage.rect(g, x - 5, nameY - 10 * size - 3, wide + 8, y + 5 + 8 * rows.size() - (nameY - 10 * size - 3), 0x90100C20);
+		stage.write(g, name, x, nameY, size, 0, WHITE);
 		stage.shape(g, after + 1, after + chip + 1, chipY, after - 1, after + chip - 1, chipY + 9, color(stack));
 		stage.write(g, label, after + 3, chipY + 7, 0.5f, 0, WHITE);
-		float text = stage.whole(0.5f);
-		int left = 4;
-		List<Component> lines = getTooltipFromItem(minecraft, stack);
-		for (int i = 1; i < lines.size() && left > 0; i++) {
-			if (lines.get(i).getString().isBlank()) {
-				continue;
+		for (FormattedCharSequence line : rows) {
+			y += 8;
+			g.pose().pushPose();
+			g.pose().translate(stage.snap(stage.x(x)), stage.snap(stage.y(y + 2)), 0);
+			g.pose().scale(text, text, 1);
+			for (int side = 0; side < 4; side++) {
+				g.drawString(font, FormattedCharSequence.forward(plain(line), Style.EMPTY.withFont(Mineadd.id("name"))), side == 0 ? -1 : side == 1 ? 1 : 0, -7 + (side == 2 ? -1 : side == 3 ? 2 : 0), 0xFF0B0C12, false);
 			}
-			for (FormattedCharSequence line : font.split(Fonts.name(lines.get(i)), (int) (wide * stage.scale / text))) {
-				if (left-- <= 0) {
-					break;
-				}
-				y += 8;
-				g.pose().pushPose();
-				g.pose().translate(stage.snap(stage.x(x)), stage.snap(stage.y(y + 2)), 0);
-				g.pose().scale(text, text, 1);
-				for (int side = 0; side < 4; side++) {
-					g.drawString(font, FormattedCharSequence.forward(plain(line), Style.EMPTY.withFont(Mineadd.id("name"))), side == 0 ? -1 : side == 1 ? 1 : 0, -7 + (side == 2 ? -1 : side == 3 ? 2 : 0), 0xFF0B0C12, false);
-				}
-				g.drawString(font, line, 0, -7, 0xFFE8EEFF, false);
-				g.pose().popPose();
-			}
+			g.drawString(font, line, 0, -7, 0xFFE8EEFF, false);
+			g.pose().popPose();
 		}
 	}
 

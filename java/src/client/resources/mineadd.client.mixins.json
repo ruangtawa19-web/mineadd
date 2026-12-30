@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.mineadd.client.mixin",
 	"compatibilityLevel": "JAVA_21",
-	"client": ["AbstractClientPlayerMixin", "AbstractContainerScreenMixin", "BossHealthOverlayAccessor", "BossHealthOverlayMixin", "CameraMixin", "EntityRenderDispatcherMixin", "FogRendererMixin", "GameRendererMixin", "GuiGraphicsMixin", "GuiMixin", "HumanoidArmorLayerMixin", "HumanoidModelMixin", "ItemInHandLayerMixin", "ItemInHandRendererMixin", "KeyboardInputMixin", "LevelLoadingScreenMixin", "LevelRendererAccessor", "LevelRendererMixin", "LivingEntityClientMixin", "MinecraftMixin", "MouseHandlerMixin", "MusicManagerMixin", "PlayerModelMixin", "PlayerRendererMixin", "ReceivingLevelScreenMixin", "SlotAccessor", "ToastComponentMixin", "WorldOpenFlowsMixin"],
+	"client": ["AbstractClientPlayerMixin", "AbstractContainerScreenMixin", "BossHealthOverlayAccessor", "BossHealthOverlayMixin", "CameraMixin", "EntityRenderDispatcherMixin", "FogRendererMixin", "GameRendererMixin", "GuiGraphicsMixin", "GuiMixin", "HiddenHelmetMixin", "HumanoidModelMixin", "ItemInHandLayerMixin", "ItemInHandRendererMixin", "KeyboardInputMixin", "LevelLoadingScreenMixin", "LevelRendererAccessor", "LevelRendererMixin", "LivingEntityClientMixin", "MinecraftMixin", "MouseHandlerMixin", "MusicManagerMixin", "PlayerModelMixin", "PlayerRendererMixin", "ReceivingLevelScreenMixin", "SlotAccessor", "ToastComponentMixin", "WorldOpenFlowsMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

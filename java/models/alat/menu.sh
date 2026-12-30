@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."; D=build/autopilot-menu; rm -rf $D; mkdir -p $D
 W=1920 H=991 S=4; [ -n "$KECIL" ] && W=854 H=480 S=2; [ -n "$SEMPIT" ] && W=1024 H=768 S=3
 printf "lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:$S\n" > $D/options.txt
 JAVA_HOME=${JDK25:-/usr/lib/jvm/java-25-openjdk-amd64} LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 ${W}x${H}x24" \
-	./gradlew $GRADLE_TAMBAHAN runAutopilotMenu --args="--width $W --height $H" > /tmp/menu.log 2>&1
+	./gradlew $GRADLE_TAMBAHAN runAutopilotMenu --args="--width $W --height $H --username Mineadd" > /tmp/menu.log 2>&1
 grep -E "GAGAL|LULUS|error:|Exception|Missing|Unable to (load|bake)|went wrong" /tmp/menu.log | cut -c1-220
 cd $D/screenshots && python3 - <<'P'
 from PIL import Image
