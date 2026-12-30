@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
@@ -92,6 +94,9 @@ final class DungeonFloors {
 	private final List<Birth> births = new ArrayList<>();
 	private final Set<Integer> openedNests = new HashSet<>();
 	private int birthTimer = Balance.FIRST_WAVE_DELAY;
+
+	/** Menunggu sampai seluruh lantainya terpasang; kalau tidak, airnya tumpah lewat dinding yang belum ada. */
+	private final Map<BlockPos, BlockState> water = new HashMap<>();
 
 	/** @param built banyaknya lantai yang sudah selesai dipasang sebelum world ditutup */
 	DungeonFloors(BlockPos origin, long seed, int built) {
@@ -239,8 +244,13 @@ final class DungeonFloors {
 			for (int z = cz * 16; z < cz * 16 + 16; z++) {
 				for (int x = cx * 16; x < cx * 16 + 16; x++) {
 					BlockState state = plan.blockAt(x, y, z);
-					if (chunk.getBlockState(at.setWithOffset(base, x, y, z)) != state) {
+					if (chunk.getBlockState(at.setWithOffset(base, x, y, z)) == state) {
+						continue;
+					}
+					if (state.getFluidState().isEmpty()) {
 						set(level, at, state);
+					} else {
+						water.put(at.immutable(), state);
 					}
 				}
 			}
@@ -260,6 +270,8 @@ final class DungeonFloors {
 
 	/** Isi peti dan bukaan ke aula, setelah satu lantai terpasang penuh. */
 	private void finish(ServerLevel level, int floor) {
+		water.forEach((at, state) -> set(level, at, state));
+		water.clear();
 		for (BlockPos chest : plan(floor).chests) {
 			if (level.getBlockEntity(world(floor, chest)) instanceof RandomizableContainerBlockEntity box) {
 				box.applyComponents(DataComponentMap.builder().set(DataComponents.CUSTOM_NAME, Component.translatable("block.mineadd.treasure_chest")).build(), DataComponentPatch.EMPTY);

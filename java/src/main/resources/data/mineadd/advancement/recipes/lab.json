@@ -1,0 +1,25 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"bahan": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"mineadd:arcane_ingot",
+							"mineadd:smelter",
+							"minecraft:amethyst_shard"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:mega_matrix",
+			"mineadd:alloy_smelter"
+		]
+	}
+}

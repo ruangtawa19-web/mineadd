@@ -1,0 +1,33 @@
+{
+	"type": "mineadd:alloy",
+	"element": "arcane",
+	"heat": 1400,
+	"time": 200,
+	"pressure": 35,
+	"pollution": 20,
+	"known": true,
+	"ingredients": [
+		{
+			"ingredient": {
+				"item": "minecraft:iron_ingot"
+			},
+			"count": 3
+		},
+		{
+			"ingredient": {
+				"tag": "minecraft:coals"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:lapis_lazuli"
+			},
+			"count": 2
+		}
+	],
+	"result": {
+		"id": "mineadd:rune_steel_ingot",
+		"count": 3
+	}
+}

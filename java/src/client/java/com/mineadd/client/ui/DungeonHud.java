@@ -41,6 +41,9 @@ public final class DungeonHud {
 
 	public static void update(HudPayload payload) {
 		hud = payload;
+		if (payload.party().isEmpty()) {
+			talk = null; // tidak ada lagi yang hidup untuk menyelesaikan kalimatnya
+		}
 	}
 
 	public static void show(BannerPayload payload) {

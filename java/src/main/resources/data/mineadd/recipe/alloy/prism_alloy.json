@@ -1,0 +1,45 @@
+{
+	"type": "mineadd:alloy",
+	"element": "arcane",
+	"heat": 2000,
+	"time": 480,
+	"pressure": 70,
+	"pollution": 15,
+	"known": false,
+	"ingredients": [
+		{
+			"ingredient": {
+				"item": "mineadd:glacium_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:solarite_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:viridium_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:crystal_heart"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:quartz"
+			},
+			"count": 4
+		}
+	],
+	"result": {
+		"id": "mineadd:prism_alloy_ingot",
+		"count": 3
+	}
+}

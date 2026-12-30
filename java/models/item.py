@@ -10,7 +10,7 @@ import json, math
 
 from PIL import Image
 
-from blok import ASSETS, DATA, GOLD, METALS, hexes, write
+from blok import ASSETS, DATA, FORGED, GOLD, METALS, hexes, write
 
 STEEL = hexes("1b2130 37435a 5d6e88 8c9fb6 bccbd9 f0f7fb")
 AZURE = hexes("10243d 1c4a78 2f78b4 58a9dc 9bdcf5 effcff")
@@ -776,15 +776,15 @@ def loot():
 
 
 def tags():
-	swords, picks = [f"{m}_sword" for m in METALS], [f"{m}_pickaxe" for m in METALS]
-	melee = [n for names in MOVES.values() for n in names if n != "crystal_bow" and not n.startswith("staff")] + swords
+	swords, picks = [f"{m}_sword" for m in METALS] + FORGED["sword"], [f"{m}_pickaxe" for m in METALS]
+	melee = [n for names in MOVES.values() for n in names if n != "crystal_bow" and not n.startswith("staff")] + swords + FORGED["spear"] + FORGED["greatsword"]
 	def tag(path, names, space="mineadd"):
 		write(DATA / f"{space}/tags/item/{path}.json", {"values": [n if ":" in n else f"mineadd:{n}" for n in names]})
 	tag("materials", MATERIALS)
 	tag("pickaxes", ["miner_pick", *picks], "minecraft")
 	tag("wands", ["wand_beginner", *MOVES["staff"]])
 	for move, names in MOVES.items():
-		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names)
+		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names + FORGED.get(move, []))
 	tag("gerak/sword", swords)
 	for group in ("sword", "sharp_weapon", "fire_aspect", "weapon"):
 		tag(f"enchantable/{group}", melee, "minecraft")

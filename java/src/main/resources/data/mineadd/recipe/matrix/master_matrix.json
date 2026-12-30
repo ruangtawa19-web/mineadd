@@ -1,0 +1,38 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "arcane",
+	"stability": 100,
+	"energy": 40,
+	"known": true,
+	"pattern": [
+		"PUAUP",
+		"UDRDU",
+		"ARMRA",
+		"UDRDU",
+		"PUAUP"
+	],
+	"key": {
+		"P": {
+			"item": "mineadd:azure_shard"
+		},
+		"U": {
+			"item": "mineadd:sun_bronze_ingot"
+		},
+		"A": {
+			"item": "minecraft:amethyst_shard"
+		},
+		"D": {
+			"item": "minecraft:polished_deepslate"
+		},
+		"R": {
+			"item": "mineadd:rune_steel_ingot"
+		},
+		"M": {
+			"item": "mineadd:mega_matrix"
+		}
+	},
+	"result": {
+		"id": "mineadd:master_matrix"
+	}
+}

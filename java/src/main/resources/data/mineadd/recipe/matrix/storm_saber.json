@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "storm",
+	"stability": 60,
+	"energy": 25,
+	"known": false,
+	"pattern": [
+		"   TC",
+		"  TCT",
+		" TCT ",
+		"GCT  ",
+		"SG   "
+	],
+	"key": {
+		"T": {
+			"item": "mineadd:storm_silver_ingot"
+		},
+		"C": {
+			"item": "minecraft:copper_ingot"
+		},
+		"G": {
+			"item": "minecraft:gold_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		}
+	},
+	"result": {
+		"id": "mineadd:storm_saber"
+	}
+}

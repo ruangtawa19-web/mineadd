@@ -15,7 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** Efek khas pedang tiap logam saat kena. 20 tick = 1 detik. */
-final class MetalStrikes {
+public final class MetalStrikes {
 	static final float SUN_DAMAGE = 5, SHOCK_DAMAGE = 4, LEAF_HEAL = 1, MANA = 4;
 	static final double SHOCK_RADIUS = 2.5;
 
@@ -62,7 +62,7 @@ final class MetalStrikes {
 	}
 
 	/** Hanya beberapa elemen punya gambar sabetan; sisanya memakai sabetan angin ditambah benturan warnanya sendiri. */
-	private static void cut(ServerLevel level, LivingEntity target, Element element) {
+	public static void cut(ServerLevel level, LivingEntity target, Element element) {
 		Vec3 at = target.getBoundingBox().getCenter();
 		Fx.cut(level, at, element.cut == null ? Element.WIND : element, 1.3, level.getRandom().nextInt(180));
 		if (element.cut == null) {
@@ -71,7 +71,7 @@ final class MetalStrikes {
 	}
 
 	/** Damage kedua dalam pukulan yang sama; tanpa ini tertahan jeda kebal sasaran. */
-	private static void extra(ServerLevel level, LivingEntity target, Player player, float amount) {
+	public static void extra(ServerLevel level, LivingEntity target, Player player, float amount) {
 		target.invulnerableTime = 0;
 		target.hurt(level.damageSources().indirectMagic(player, player), amount);
 	}

@@ -1,0 +1,29 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"a": {
+			"item": "minecraft:amethyst_shard"
+		},
+		"L": {
+			"item": "minecraft:lapis_lazuli"
+		},
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"T": {
+			"item": "minecraft:crafting_table"
+		},
+		"D": {
+			"item": "minecraft:polished_deepslate"
+		}
+	},
+	"pattern": [
+		"aLa",
+		"ATA",
+		"DDD"
+	],
+	"result": {
+		"id": "mineadd:mega_matrix"
+	}
+}
