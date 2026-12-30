@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "arcane",
+	"stability": 100,
+	"energy": 10,
+	"known": true,
+	"pattern": [
+		"   RR",
+		"  RLR",
+		"BRLR ",
+		" BR  ",
+		"S B  "
+	],
+	"key": {
+		"R": {
+			"item": "mineadd:rune_steel_ingot"
+		},
+		"L": {
+			"item": "minecraft:lapis_lazuli"
+		},
+		"B": {
+			"item": "mineadd:sun_bronze_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		}
+	},
+	"result": {
+		"id": "mineadd:runeblade"
+	}
+}

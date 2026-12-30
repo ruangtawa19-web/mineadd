@@ -1,0 +1,40 @@
+{
+	"type": "mineadd:matrix",
+	"size": 7,
+	"element": "arcane",
+	"stability": 45,
+	"energy": 50,
+	"known": false,
+	"pattern": [
+		"     PP",
+		"    PQR",
+		"   PQR ",
+		"G PQR  ",
+		" GQR   ",
+		" HG    ",
+		"S  G   "
+	],
+	"key": {
+		"P": {
+			"item": "mineadd:prism_alloy_ingot"
+		},
+		"Q": {
+			"item": "minecraft:quartz"
+		},
+		"R": {
+			"item": "mineadd:rune_steel_ingot"
+		},
+		"G": {
+			"item": "mineadd:sun_bronze_ingot"
+		},
+		"H": {
+			"item": "mineadd:crystal_heart"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		}
+	},
+	"result": {
+		"id": "mineadd:prism_blade"
+	}
+}

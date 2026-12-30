@@ -1,0 +1,39 @@
+{
+	"type": "mineadd:alloy",
+	"element": "storm",
+	"heat": 1600,
+	"time": 280,
+	"pressure": 45,
+	"pollution": 20,
+	"known": false,
+	"ingredients": [
+		{
+			"ingredient": {
+				"item": "minecraft:iron_ingot"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:copper_ingot"
+			},
+			"count": 2
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:redstone"
+			},
+			"count": 4
+		},
+		{
+			"ingredient": {
+				"item": "mineadd:azure_shard"
+			},
+			"count": 2
+		}
+	],
+	"result": {
+		"id": "mineadd:storm_silver_ingot",
+		"count": 3
+	}
+}
