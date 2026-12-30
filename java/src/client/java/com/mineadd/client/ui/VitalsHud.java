@@ -189,8 +189,12 @@ public final class VitalsHud {
 		}
 	}
 
-	static float mana() {
+	public static float mana() {
 		return mana;
+	}
+
+	public static float energy() {
+		return energy;
 	}
 
 	/** Sisa tick jeda makan cepat. */

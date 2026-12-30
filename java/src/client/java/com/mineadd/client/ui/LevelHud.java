@@ -30,6 +30,11 @@ public final class LevelHud {
 		now = payload;
 	}
 
+	/** 0 = belum ada kabar dari server. */
+	public static int level() {
+		return now == null ? 0 : now.level();
+	}
+
 	public static void clear() {
 		now = null;
 		age = NOTE;

@@ -97,6 +97,7 @@ Bentuk tanah ada di `vista/Relief`, bangunan di `vista/Builds` dan `vista/Places
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `SARANG="10"` arena bosnya saja, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg`. `PINTU`, `PETA`, dan `POTRET` memotret gerbang, peta, dan bosnya dari dekat |
 | `models/pengganti.py` | Menulis resep pengganti balok Nether dan End, dan menyembunyikan pencapaian yang tidak bisa diraih lagi |
 | `models/alat/desa.sh` | Memotret desa awal, desa pertama, dan kerajaan, memutar penutup prolog, dan mencoba keluar dari game di tengahnya. `DESA=k` hanya kerajaan. Foto di `/tmp/desa-*.jpg` |
+| `models/alat/menu.sh` | Dari menu utama memilih gaya inventori, masuk dunia, lalu mencoba semua kotak di tiga gaya dengan klik sungguhan. Foto di `/tmp/menu.jpg`. `KECIL=1` layar 427x240, `SEMPIT=1` layar 4:3 |
 | `models/alat/naik.sh` | World dari rilis lama dibuka dengan kode sekarang. `NAIK_DI=the_nether` atau `the_end`: pemainnya disimpan di sana dan harus dipulangkan |
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
 | `models/alat/level.sh` | Memotret tampilan level di game asli dan mencoba spawner sungguhan, disusun di `/tmp/level.jpg` |
