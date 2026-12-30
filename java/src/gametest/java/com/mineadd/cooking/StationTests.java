@@ -71,7 +71,7 @@ public class StationTests implements FabricGameTest {
 				for (var part : recipe.parts()) {
 					grid.add(part.getItems()[Math.min(pick, part.getItems().length - 1)].copy());
 				}
-				Plan plan = Plan.of(level, grid, t -> true);
+				Plan plan = Plan.of(level, grid, 4, t -> true);
 				helper.assertTrue(plan != null && plan.dish().is(recipe.result().getItem()) && plan.ready(), recipe.result() + " tertukar dengan " + plan);
 				helper.assertTrue(grid.stream().allMatch(s -> CookingStationBlockEntity.accepts(level, 0, s)), "bahan ditolak grid: " + grid);
 			}
@@ -140,12 +140,23 @@ public class StationTests implements FabricGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(station.getItem(OUT).is(Kitchen.BURNT_DISH), "jadi " + station.getItem(OUT)));
 	}
 
-	/** Mutu dengan arang: dibiarkan saja jarang Sempurna, dijaga hampir selalu Sempurna. Diuji 40 kali masing-masing. */
+	/** Mutu dengan arang: dibiarkan saja jarang Sempurna, dijaga hampir selalu Sempurna. Diuji 40 kali masing-masing. Di level 10 lebih mudah tanpa dijaga. */
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void attentionPaysOff(GameTestHelper helper) {
-		int[] left = new int[4], tended = new int[4];
+		int[][] first = cookMany(helper, 1), last = cookMany(helper, Upgrade.MAX);
+		String now = "level 1 " + java.util.Arrays.deepToString(first) + ", level 10 " + java.util.Arrays.deepToString(last);
+		Mineadd.LOG.info("[dapur] mutu [dibiarkan, dijaga] (gosong, biasa, lezat, sempurna): {}", now);
+		helper.assertTrue(first[0][0] == 0 && first[0][3] <= 14 && first[1][3] >= 15 && first[1][0] == 0, now);
+		helper.assertTrue(last[0][0] == 0 && last[1][0] == 0 && last[1][3] >= 15, now);
+		helper.succeed();
+	}
+
+	/** 40 masakan yang apinya dibiarkan, lalu 40 yang dijaga. */
+	private static int[][] cookMany(GameTestHelper helper, int rank) {
+		int[][] all = new int[2][4];
 		for (int run = 0; run < 80; run++) {
 			CookingStationBlockEntity station = place(helper, Items.COAL);
+			station.setRank(rank);
 			fill(station, 1, Items.BEEF, Kitchen.CHILI, Kitchen.CHILI, Kitchen.GARLIC, Items.BOWL);
 			station.setKnob(6);
 			station.toggle();
@@ -161,13 +172,78 @@ public class StationTests implements FabricGameTest {
 				}
 			}
 			ItemStack out = station.getItem(OUT);
-			(run % 2 == 1 ? tended : left)[out.is(Kitchen.BURNT_DISH) ? 0 : Quality.of(out)]++;
+			all[run % 2][out.is(Kitchen.BURNT_DISH) ? 0 : Quality.of(out)]++;
 			station.clearContent();
 			helper.setBlock(AT, Blocks.AIR);
 		}
-		String now = "dibiarkan " + java.util.Arrays.toString(left) + ", dijaga " + java.util.Arrays.toString(tended);
-		Mineadd.LOG.info("[dapur] mutu (gosong, biasa, lezat, sempurna): {}", now);
-		helper.assertTrue(left[0] == 0 && left[3] <= 18 && tended[3] >= 19 && tended[0] == 0, now);
+		return all;
+	}
+
+	/** Dari level 1 sampai 10: biayanya diambil pas, kurang satu ditolak, dan levelnya selamat saat blok dibongkar lalu dipasang lagi. */
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void upgradesCostAndStay(GameTestHelper helper) {
+		CookingStationBlockEntity station = place(helper, Items.COAL);
+		ServerPlayer player = cook(helper);
+		var bag = player.getInventory();
+		CookingStationMenu menu = (CookingStationMenu) station.createMenu(1, bag);
+		List<String> wrong = new ArrayList<>();
+		for (int level = 2; level <= Upgrade.MAX; level++) {
+			bag.clearContent();
+			List<ItemStack> cost = Upgrade.cost(level);
+			for (int i = 0; i < cost.size(); i++) { // dipecah ke dua tumpukan, dan yang terakhir kurang satu
+				ItemStack part = cost.get(i);
+				int count = part.getCount() + (i == 0 ? 3 : i == cost.size() - 1 ? -1 : 0);
+				bag.setItem(i * 2, part.copyWithCount(Math.min(1, count)));
+				bag.setItem(20 + i, part.copyWithCount(Math.max(0, count - 1)));
+			}
+			int before = bag.items.stream().mapToInt(ItemStack::getCount).sum();
+			if (menu.clickMenuButton(player, CookingStationMenu.UPGRADE) || station.level() != level - 1 || bag.items.stream().mapToInt(ItemStack::getCount).sum() != before) {
+				wrong.add("level " + level + " bisa dibeli dengan bahan kurang");
+			}
+			bag.add(cost.getLast().copyWithCount(1));
+			if (!menu.clickMenuButton(player, CookingStationMenu.UPGRADE) || station.level() != level || bag.items.stream().mapToInt(ItemStack::getCount).sum() != 3) {
+				wrong.add("level " + level + " sisa " + bag.items.stream().filter(s -> !s.isEmpty()).toList());
+			}
+			if (Upgrade.gust(level) <= Upgrade.zone(level) || Upgrade.batch(level) < Upgrade.batch(level - 1)) {
+				wrong.add("angka level " + level);
+			}
+		}
+		boolean over = menu.clickMenuButton(player, CookingStationMenu.UPGRADE);
+		player.discard();
+		helper.assertTrue(wrong.isEmpty() && !over, wrong + ", lewat batas " + over);
+		station.tick();
+		helper.assertTrue(helper.getBlockState(AT).getValue(CookingStationBlock.LOOK) == 2, "hiasan tidak berubah");
+		var pos = helper.absolutePos(AT);
+		ItemStack item = Block.getDrops(station.getBlockState(), helper.getLevel(), pos, station).getFirst();
+		CookingStationBlockEntity again = new CookingStationBlockEntity(pos, Kitchen.STATION.defaultBlockState()), old = new CookingStationBlockEntity(pos, Kitchen.STATION.defaultBlockState());
+		again.applyComponentsFromItemStack(item);
+		old.loadWithComponents(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+		helper.assertTrue(item.getOrDefault(Upgrade.COMPONENT, 0) == 10 && again.level() == 10 && old.level() == 1, item + " level " + again.level() + ", stasiun lama " + old.level());
+		helper.succeed();
+	}
+
+	/** Level 10: 16 porsi dalam separuh waktu, efeknya lebih lama, dan api terlalu besar tidak menghanguskan. */
+	@GameTest(template = EMPTY_STRUCTURE)
+	public void topLevelCooksBetter(GameTestHelper helper) {
+		CookingStationBlockEntity station = place(helper, Gear.EMBER_CORE);
+		station.setRank(Upgrade.MAX);
+		fill(station, 16, Kitchen.RICE, Items.EGG, Kitchen.CHILI, Kitchen.GARLIC);
+		station.setKnob(7);
+		station.toggle();
+		for (int i = 0; i < 400 && station.cooking(); i++) {
+			station.tick();
+		}
+		ItemStack out = station.removeItemNoUpdate(OUT);
+		int plain = new ItemStack(Kitchen.FRIED_RICE).get(DataComponents.FOOD).effects().getFirst().effect().getDuration();
+		helper.assertTrue(out.is(Kitchen.FRIED_RICE) && out.getCount() == 16 && Quality.of(out) == Quality.PERFECT && out.get(DataComponents.FOOD).effects().getFirst().effect().getDuration() == plain * 5 / 2, "jadi " + out);
+		station.setItem(FUEL, new ItemStack(Gear.EMBER_CORE, 4));
+		fill(station, 1, Kitchen.RICE, Items.DRIED_KELP, Kitchen.SALT);
+		station.setKnob(8);
+		station.toggle();
+		for (int i = 0; i < 600 && station.cooking(); i++) {
+			station.tick();
+		}
+		helper.assertTrue(station.getItem(OUT).is(Kitchen.ONIGIRI) && Quality.of(station.getItem(OUT)) == Quality.PLAIN, "terlalu panas jadi " + station.getItem(OUT));
 		helper.succeed();
 	}
 
@@ -216,12 +292,12 @@ public class StationTests implements FabricGameTest {
 	@GameTest(template = EMPTY_STRUCTURE)
 	public void mixturesFollowTags(GameTestHelper helper) {
 		var level = helper.getLevel();
-		Plan meat = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.CHICKEN), new ItemStack(Items.POTATO)), t -> t == Tool.WOK);
+		Plan meat = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.CHICKEN), new ItemStack(Items.POTATO)), 4, t -> t == Tool.WOK);
 		helper.assertTrue(meat != null && meat.ready() && meat.dish().is(Kitchen.HOME_DISH) && meat.dish().get(DataComponents.CUSTOM_MODEL_DATA).value() == FoodTag.PROTEIN.ordinal()
 				&& meat.dish().get(DataComponents.FOOD).effects().stream().map(e -> e.effect().getEffect()).toList().equals(List.of(MobEffects.DAMAGE_BOOST)), "daging: " + meat);
-		Plan bare = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.POTATO)), t -> false);
+		Plan bare = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.POTATO)), 4, t -> false);
 		helper.assertTrue(!bare.ready(), "tanpa wadah: " + bare);
-		helper.assertTrue(Plan.of(level, List.of(new ItemStack(Items.BEEF)), t -> true) == null && Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.STONE)), t -> true) == null, "batu ikut dimasak");
+		helper.assertTrue(Plan.of(level, List.of(new ItemStack(Items.BEEF)), 4, t -> true) == null && Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.STONE)), 4, t -> true) == null, "batu ikut dimasak");
 		helper.succeed();
 	}
 

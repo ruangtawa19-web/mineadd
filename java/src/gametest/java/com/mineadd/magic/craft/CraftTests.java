@@ -202,7 +202,8 @@ public class CraftTests implements FabricGameTest {
 		};
 		float[] promised = {0};
 		GameTestSequence steps = helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"));
+				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(foe.blockPosition()) > 7, "cahaya lantai belum menyebar")); // cahayanya dihitung di thread lain
 		for (Shape shape : Shape.values()) {
 			steps.thenExecute(() -> ready.accept(() -> {
 				promised[0] = 0;
