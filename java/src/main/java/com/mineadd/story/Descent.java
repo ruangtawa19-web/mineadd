@@ -36,7 +36,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -425,14 +424,14 @@ public final class Descent {
 				players.forEach(p -> {
 					ServerPlayNetworking.send(p, Finale.black(200));
 					ServerPlayNetworking.send(p, new HudPayload("deep_none", -1, 0, 1, List.of()));
-					p.playNotifySound(ModSounds.CRUSH, SoundSource.HOSTILE, 1, 1);
+					Fx.whisper(p, ModSounds.CRUSH, 1, 1);
 					Vitals.of(p).protect(400);
 				});
 			}
 			default -> { }
 		}
 		if (age > 150 && age < 380 && age % (age > 300 ? 14 : 26) == 0) {
-			players.forEach(p -> p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, age > 300 ? 1.4f : 0.8f, 0.7f));
+			players.forEach(p -> Fx.whisper(p, SoundEvents.WARDEN_HEARTBEAT, age > 300 ? 1.4f : 0.8f, 0.7f));
 		}
 	}
 

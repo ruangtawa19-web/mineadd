@@ -396,7 +396,7 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	@Override
-	public boolean causeFallDamage(float distance, float factor, DamageSource source) {
+	public boolean causeFallDamage(double distance, float factor, DamageSource source) {
 		return false;
 	}
 
@@ -425,23 +425,18 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	@Override
-	protected boolean shouldDespawnInPeaceful() {
-		return false;
-	}
-
-	@Override
 	public boolean isPushable() {
 		return false;
 	}
 
 	@Override
-	public boolean canChangeDimensions(Level from, Level to) {
+	public boolean canTeleport(Level from, Level to) {
 		return false;
 	}
 
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(4);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(4);
 	}
 
 	@Override

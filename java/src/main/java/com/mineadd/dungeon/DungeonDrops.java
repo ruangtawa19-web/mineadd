@@ -40,6 +40,6 @@ public final class DungeonDrops {
 	public static void drop(ServerLevel level, LivingEntity entity, DamageSource source, String name) {
 		LootTable table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id("dungeon/" + name)));
 		table.getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, entity).withParameter(LootContextParams.ORIGIN, entity.position())
-				.withParameter(LootContextParams.DAMAGE_SOURCE, source).create(LootContextParamSets.ENTITY), entity::spawnAtLocation);
+				.withParameter(LootContextParams.DAMAGE_SOURCE, source).create(LootContextParamSets.ENTITY), stack -> entity.spawnAtLocation(level, stack));
 	}
 }

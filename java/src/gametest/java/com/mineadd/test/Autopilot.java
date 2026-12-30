@@ -503,7 +503,7 @@ public class Autopilot implements ClientModInitializer {
 						// Tumbang di dungeon: bangkit di pintu masuk dengan nyawa penuh dan barang utuh, bosnya memulihkan diri
 						float before = boss.getHealth();
 						p.getAbilities().invulnerable = false;
-						p.setInvulnerableTime(0);
+						p.damageCooldownTime = 0;
 						p.hurtOrSimulate(boss.damageSources().mobAttack(boss), 1000);
 						p.getAbilities().invulnerable = true;
 						if (!p.isAlive() || p.getHealth() < p.getMaxHealth() || p.getX() > 10 || p.getMainHandItem().isEmpty() || boss.getHealth() <= before) {

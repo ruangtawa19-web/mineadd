@@ -1,5 +1,6 @@
 package com.mineadd.entity.boss;
 
+import net.minecraft.core.Holder;
 import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
@@ -11,8 +12,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -99,7 +98,7 @@ public class AbyssKraken extends HydraBoss {
 
 	/** Berenangnya diatur sendiri, bukan dilompatkan seperti monster darat yang tercebur. */
 	@Override
-	protected void jumpInLiquid(TagKey<Fluid> fluid) {}
+	protected void jumpInLiquid(List<Holder<Fluid>> fluids) {}
 
 	@Override
 	protected String stance(boolean moving) {
@@ -133,7 +132,7 @@ public class AbyssKraken extends HydraBoss {
 
 	@Override
 	public void travel(Vec3 input) {
-		if (!swims() || !isControlledByLocalInstance()) {
+		if (!swims() || !isLocalInstanceAuthoritative()) {
 			super.travel(input);
 			return;
 		}
@@ -432,7 +431,7 @@ public class AbyssKraken extends HydraBoss {
 
 	/** Lengannya jauh lebih panjang dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(12, 8, 12);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(12, 8, 12);
 	}
 }

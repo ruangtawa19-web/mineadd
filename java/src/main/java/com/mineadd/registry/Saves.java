@@ -3,8 +3,6 @@ package com.mineadd.registry;
 import com.mineadd.Mineadd;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
@@ -42,7 +40,7 @@ public final class Saves {
 			}
 			try {
 				T read = load.apply(NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getCompoundOrEmpty("data"));
-				Mineadd.LOGGER.info("Catatan lama {} dibaca", file.getFileName());
+				Mineadd.LOG.info("Catatan lama {} dibaca", file.getFileName());
 				return read;
 			} catch (java.io.IOException | RuntimeException e) {
 				// Jangan diam-diam mulai dari kosong: catatan kosong akan menimpa kemajuan pemain

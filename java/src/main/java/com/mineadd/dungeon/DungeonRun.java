@@ -1,5 +1,6 @@
 package com.mineadd.dungeon;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.ArcaneFxEntity;
@@ -56,7 +57,7 @@ public final class DungeonRun {
 	public static final String TAG = "mineadd_dungeon";
 	private static final String TAG_WAVE = "mineadd_wave";
 	private static final List<EntityType<? extends Mob>> MOBS =
-			List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.HUSK);
+			List.of(EntityTypes.ZOMBIE, EntityTypes.SKELETON, EntityTypes.SPIDER, EntityTypes.HUSK);
 
 	/**
 	 * Satu pendamping di prolog: di mana dia mulai, dan HP bos saat ultimate-nya keluar.
@@ -570,11 +571,11 @@ public final class DungeonRun {
 	 * terlihat seperti sudah mati, terutama di HP dengan jarak pandang kecil.
 	 */
 	private void forceChunks(ServerLevel level, boolean on) {
-		chunks().forEach(c -> level.setChunkForced(c.x, c.z, on));
+		chunks().forEach(c -> level.setChunkForced(c.x(), c.z(), on));
 	}
 
 	private boolean entitiesLoaded(ServerLevel level) {
-		return chunks().allMatch(c -> level.areEntitiesLoaded(c.toLong()));
+		return chunks().allMatch(c -> level.areEntitiesLoaded(c.pack()));
 	}
 
 	private Stream<ChunkPos> chunks() {

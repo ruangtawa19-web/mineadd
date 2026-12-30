@@ -1,11 +1,15 @@
 package com.mineadd.vista;
 
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.util.random.WeightedList;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import com.mineadd.Mineadd;
 import com.mineadd.registry.ModBlocks;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
@@ -14,13 +18,11 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
@@ -35,7 +37,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -53,16 +54,21 @@ public final class VistaGenerator extends ChunkGenerator {
 		this.biome = biome;
 	}
 
+	@Override
+	protected MapCodec<? extends ChunkGenerator> codec() {
+		return CODEC;
+	}
+
 	static void register() {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Mineadd.id("horizon"), CODEC);
 	}
 
 	@Override
-	public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
-		return CompletableFuture.supplyAsync(Util.wrapThreadWithTaskName("vista_fill", () -> {
+	public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures, WorldGenRegion carvers, Set<Holder<Biome>> biomes) {
+		return CompletableFuture.supplyAsync(() -> {
 			fill(chunk);
 			return chunk;
-		}), Util.backgroundExecutor());
+		}, Util.backgroundExecutor().forName("vista_fill"));
 	}
 
 	private static void fill(ChunkAccess chunk) {
@@ -202,7 +208,7 @@ public final class VistaGenerator extends ChunkGenerator {
 				BlockPos pos = new BlockPos(x0 + x, s * 16 + y, z0 + z);
 				if (block instanceof CrossCollisionBlock || block instanceof WallBlock || block instanceof StairBlock) {
 					// Pagar dan sudut atap baru tersambung sesudah tetangganya ada
-					chunk.markPosForPostprocessing(pos);
+					chunk.markPosForPostProcessing(pos);
 				}
 				if (block instanceof EntityBlock holder) {
 					var entity = holder.newBlockEntity(pos, state);
@@ -234,15 +240,9 @@ public final class VistaGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	public WeightedRandomList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome, StructureManager structures, MobCategory category, BlockPos pos) {
-		return WeightedRandomList.create();
+	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level, StructureManager structures, MobCategory category, BlockPos pos) {
+		return WeightedList.of();
 	}
-
-	@Override
-	public void buildSurface(WorldGenRegion level, StructureManager structures, RandomState random, ChunkAccess chunk) {}
-
-	@Override
-	public void applyCarvers(WorldGenRegion level, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk, GenerationStep.Carving step) {}
 
 	@Override
 	public void spawnOriginalMobs(WorldGenRegion level) {}
@@ -263,15 +263,19 @@ public final class VistaGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-		return Math.max(Relief.height(x, z), Relief.SEA) + 1;
-	}
-
-	@Override
 	public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-		return new NoiseColumn(level.getMinY(), new BlockState[0]);
+		int ground = Relief.height(x, z), top = Math.max(ground, Relief.SEA);
+		NoiseColumn column = new NoiseColumn(0, HEIGHT);
+		for (int y = 0; y <= top; y++) {
+			if (y <= ground) {
+				column.setSolid(y);
+			} else {
+				column.setFluid(y, Blocks.WATER.defaultBlockState());
+			}
+		}
+		return column;
 	}
 
 	@Override
-	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {}
+	public void addDebugScreenInfo(BiConsumer<String, String> info, RandomState random, BlockPos pos, SamplerContext context) {}
 }

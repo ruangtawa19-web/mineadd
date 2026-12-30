@@ -56,7 +56,7 @@ final class Lessons {
 	static boolean furnish(ServerLevel level, BlockPos origin) {
 		boolean any = false;
 		for (Station s : STATIONS) {
-			Block block = BuiltInRegistries.BLOCK.get(Mineadd.id(s.block));
+			Block block = BuiltInRegistries.BLOCK.getValue(Mineadd.id(s.block));
 			if (block == Blocks.AIR) {
 				continue;
 			}
@@ -93,7 +93,7 @@ final class Lessons {
 		if (level.getGameTime() % 20 == 0) {
 			for (Station s : STATIONS) {
 				CompanionEntity teacher = party.apply(s.teacher);
-				if (teacher != null && level.getBlockState(origin.offset(s.at)).is(BuiltInRegistries.BLOCK.get(Mineadd.id(s.block))) && !level.getBlockState(origin.offset(s.at)).isAir()) {
+				if (teacher != null && level.getBlockState(origin.offset(s.at)).is(BuiltInRegistries.BLOCK.getValue(Mineadd.id(s.block))) && !level.getBlockState(origin.offset(s.at)).isAir()) {
 					Vec3 post = Vec3.atBottomCenterOf(origin.offset(s.at).relative(s.facing).relative(Direction.WEST));
 					if (teacher.position().distanceToSqr(post) > 2) {
 						teacher.flee(post, 1);

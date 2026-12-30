@@ -21,7 +21,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
@@ -141,7 +140,7 @@ public final class StudioContent {
 		}
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			var player = handler.player;
-			if (!PROBLEMS.isEmpty() && (server.isSingleplayerOwner(player.getGameProfile()) || player.hasPermissions(2))) {
+			if (!PROBLEMS.isEmpty() && (server.isSingleplayerOwner(player.nameAndId()) || player.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))) {
 				PROBLEMS.stream().limit(MAX_CHAT_LINES).forEach(p ->
 						player.sendSystemMessage(Component.literal("[Mineadd Studio] " + p).withStyle(ChatFormatting.YELLOW)));
 				if (PROBLEMS.size() > MAX_CHAT_LINES) {
@@ -255,11 +254,14 @@ public final class StudioContent {
 				.forEach(skill -> problem(name, id.getPath() + ": skill \"" + skill.getPath() + "\" tidak ada"));
 
 		EntityType.Builder<StudioMob> builder = EntityType.Builder.of(StudioMob::new, MobCategory.MONSTER)
-				.sized(def.shape().width(), def.shape().height()).clientTrackingRange(10);
+				.sized(def.shape().width(), def.shape().height()).notInPeaceful().clientTrackingRange(10);
 		if (def.fireImmune()) {
 			builder.fireImmune();
 		}
 		EntityType<StudioMob> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, id, builder.build(ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id)));
+		if (def.burnsInDaylight()) {
+			pack.tag("entity_type/burn_in_daylight", id.toString());
+		}
 		MOBS.put(type, def);
 		FabricDefaultAttributeRegistry.register(type, StudioMob.attributes(def));
 

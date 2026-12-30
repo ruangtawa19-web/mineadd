@@ -346,7 +346,7 @@ public final class Spells {
 
 	/** Tongkat di tangan ikut memperkuat. */
 	private static void hurt(ServerLevel level, ServerPlayer player, Element element, LivingEntity e, float damage) {
-		e.setInvulnerableTime(0); // pukulan skill datang rapat, semuanya harus kena
+		e.damageCooldownTime = 0; // pukulan skill datang rapat, semuanya harus kena
 		e.hurtOrSimulate(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, element, null));
 	}
 

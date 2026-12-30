@@ -123,11 +123,6 @@ public class HydraPart extends Monster {
 	}
 
 	@Override
-	protected boolean shouldDespawnInPeaceful() {
-		return false;
-	}
-
-	@Override
 	public boolean shouldBeSaved() {
 		return false;
 	}

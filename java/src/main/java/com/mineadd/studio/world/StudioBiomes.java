@@ -1,5 +1,6 @@
 package com.mineadd.studio.world;
 
+import net.minecraft.core.HolderSet;
 import static com.mineadd.studio.StudioJson.number;
 
 import com.google.gson.JsonArray;
@@ -26,14 +27,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.levelgen.SurfaceRules;
+import net.minecraft.world.level.levelgen.material.MaterialRules;
+import net.minecraft.world.level.levelgen.material.condition.BiomeCondition;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.placement.CaveSurface;
 
 /**
  * Bioma permukaan overworld. Bioma vanilla pertama yang ditumpangi menjadi dasar (gua, ore, mob), lalu warna, tanah,
  * pohon, dan tanaman diganti sesuai Studio. Tempatnya diambil dari sebagian wilayah bioma yang ditumpangi.
  */
 public final class StudioBiomes {
-	private record Entry(ResourceKey<Biome> key, Set<ResourceKey<Biome>> hosts, double share, SurfaceRules.RuleSource ground) {}
+	private record Entry(ResourceKey<Biome> key, Set<ResourceKey<Biome>> hosts, double share, MaterialRule ground) {}
 
 	private static final int VEGETATION = 9;
 	/** Sebaran kelembapan di dunia kira-kira lonceng dengan lebar ini, dipakai supaya luas bioma mendekati permintaan. */
@@ -70,7 +74,7 @@ public final class StudioBiomes {
 			steps.set(VEGETATION, cleared);
 		}
 		String soil = "minecraft:dirt";
-		SurfaceRules.RuleSource rule = null;
+		MaterialRule rule = null;
 		if (o.get("ground") instanceof JsonObject g) {
 			String top = GsonHelper.getAsString(g, "top", "minecraft:grass_block");
 			String under = GsonHelper.getAsString(g, "under", "minecraft:dirt");
@@ -123,20 +127,19 @@ public final class StudioBiomes {
 		}
 	}
 
-	@SuppressWarnings("unchecked") // isBiome memakai varargs generik
-	private static SurfaceRules.RuleSource ground(String top, String under, String rock) {
-		SurfaceRules.RuleSource topRule = SurfaceRules.state(WorldNames.block(top).defaultBlockState());
-		SurfaceRules.RuleSource underRule = SurfaceRules.state(WorldNames.block(under).defaultBlockState());
-		List<SurfaceRules.RuleSource> rules = new ArrayList<>(List.of(
-				SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, SurfaceRules.sequence(
-						SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), topRule), underRule)),
-				SurfaceRules.ifTrue(SurfaceRules.waterStartCheck(-6, -1), SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, underRule))));
+	private static MaterialRule ground(String top, String under, String rock) {
+		MaterialRule topRule = MaterialRules.state(WorldNames.block(top).defaultBlockState());
+		MaterialRule underRule = MaterialRules.state(WorldNames.block(under).defaultBlockState());
+		List<MaterialRule> rules = new ArrayList<>(List.of(
+				MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false, CaveSurface.FLOOR), MaterialRules.sequence(
+						MaterialRules.ifTrue(MaterialRules.waterBlockCheck(-1, 0), topRule), underRule)),
+				MaterialRules.ifTrue(MaterialRules.waterStartCheck(-6, -1), MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), underRule))));
 		if (rock != null) {
-			rules.add(SurfaceRules.ifTrue(SurfaceRules.VERY_DEEP_UNDER_FLOOR,
-					SurfaceRules.state(WorldNames.block(rock).defaultBlockState())));
+			rules.add(MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, true, 30, CaveSurface.FLOOR),
+					MaterialRules.state(WorldNames.block(rock).defaultBlockState())));
 		}
-		return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-				SurfaceRules.sequence(rules.toArray(SurfaceRules.RuleSource[]::new)));
+		return MaterialRules.ifTrue(MaterialRules.abovePreliminarySurface(),
+				MaterialRules.sequence(rules.toArray(MaterialRule[]::new)));
 	}
 
 	private static void mobs(JsonObject biome, JsonObject o, Identifier id, Consumer<String> problem) {
@@ -322,19 +325,18 @@ public final class StudioBiomes {
 		return new Climate.ParameterPoint(p.temperature(), humidity, p.continentalness(), p.erosion(), p.depth(), p.weirdness(), p.offset());
 	}
 
-	/** Tanah bioma Studio diperiksa lebih dulu, sisanya aturan asli. */
-	@SuppressWarnings("unchecked") // isBiome memakai varargs generik
-	public static SurfaceRules.RuleSource ground(SurfaceRules.RuleSource original) {
-		List<SurfaceRules.RuleSource> rules = new ArrayList<>();
+	/** Tanah bioma Studio diperiksa lebih dulu, sisanya aturan asli. @param present bioma yang ada di chunk ini */
+	public static MaterialRule ground(MaterialRule original, Set<Holder<Biome>> present) {
+		List<MaterialRule> rules = new ArrayList<>();
 		for (Entry entry : ENTRIES) {
 			if (entry.ground != null) {
-				rules.add(SurfaceRules.ifTrue(SurfaceRules.isBiome(entry.key), entry.ground));
+				present.stream().filter(b -> b.is(entry.key)).forEach(b -> rules.add(MaterialRules.ifTrue(new BiomeCondition(HolderSet.direct(b)), entry.ground)));
 			}
 		}
 		if (rules.isEmpty()) {
 			return original;
 		}
 		rules.add(original);
-		return SurfaceRules.sequence(rules.toArray(SurfaceRules.RuleSource[]::new));
+		return MaterialRules.sequence(rules.toArray(MaterialRule[]::new));
 	}
 }

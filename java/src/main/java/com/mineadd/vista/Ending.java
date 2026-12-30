@@ -167,7 +167,7 @@ public final class Ending extends SavedData {
 			return false;
 		}
 		ServerLevel home = player.level().getServer().overworld();
-		Vec3 spawn = Vec3.atBottomCenterOf(home.getSharedSpawnPos());
+		Vec3 spawn = Vec3.atBottomCenterOf(home.getRespawnData().pos());
 		player.teleportTo(home, spawn.x, spawn.y, spawn.z, java.util.Set.of(), 0, 0, true);
 		player.setGameMode(player.level().getServer().getDefaultGameType());
 		return true;

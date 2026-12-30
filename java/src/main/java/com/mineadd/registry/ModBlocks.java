@@ -16,14 +16,12 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -70,7 +68,7 @@ public final class ModBlocks {
 	public static final Block EMBER_FLOOR = stone("ember_floor", MapColor.TERRACOTTA_BROWN, 0);
 	public static final Block EMBER_GLOW = stone("ember_glow", MapColor.TERRACOTTA_BROWN, 13);
 	public static final Block CRYSTAL_ROCK = stone("crystal_rock", MapColor.COLOR_LIGHT_BLUE, 0);
-	public static final Block CRYSTAL_BLOCK = add("crystal_block", props(MapColor.DIAMOND, 15).sound(AMETHYST), Block::new);
+	public static final Block CRYSTAL_BLOCK = add("crystal_block", props(MapColor.DIAMOND, 15).sound(BlockSoundSets.AMETHYST_BLOCK), Block::new);
 	public static final Block MEADOW = add("meadow", props(MapColor.GRASS, 0).sound(BlockSoundSets.MOSS), Block::new);
 	public static final Block CRYSTAL_CLUSTER = add("crystal_cluster", plant(12).sound(BlockSoundSets.AMETHYST_CLUSTER), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 14, 14), false));
 	public static final Block GLOW_FERN = add("glow_fern", plant(8).sound(BlockSoundSets.GRASS), p -> new PropBlock(p, Block.box(2, 0, 2, 14, 12, 14), false));
@@ -85,7 +83,7 @@ public final class ModBlocks {
 	public static final Block VERDANT_SPIKE = spike("verdant_spike", MapColor.COLOR_GREEN);
 	public static final Block EMBER_SPIKE = spike("ember_spike", MapColor.TERRACOTTA_BROWN);
 	public static final Block UMBRA_SPIKE = spike("umbra_spike", MapColor.COLOR_PURPLE);
-	public static final Block WAYSTONE = add("waystone", metal(15).sound(AMETHYST), WaystoneBlock::new);
+	public static final Block WAYSTONE = add("waystone", metal(15).sound(BlockSoundSets.AMETHYST_BLOCK), WaystoneBlock::new);
 
 	// Zona dungeon Hydra
 	public static final Block TERRA_ROCK = stone("terra_rock", MapColor.COLOR_ORANGE, 0);
@@ -133,7 +131,7 @@ public final class ModBlocks {
 	public static final Block ABYSS_KELP = add("abyss_kelp", plant(7).sound(BlockSoundSets.WET_GRASS), SeaPlantBlock::new);
 	/** Dinding laut di balik gerbang lantai 40 dan di atas lubang turunnya. */
 	public static final Block TIDE_VEIL = add("tide_veil", props(MapColor.COLOR_CYAN, 10).strength(-1, 3600000).noLootTable().noCollision().noOcclusion(), VeilBlock::new);
-	public static final Block PEARL = add("pearl", props(MapColor.QUARTZ, 14).sound(AMETHYST), Block::new);
+	public static final Block PEARL = add("pearl", props(MapColor.QUARTZ, 14).sound(BlockSoundSets.AMETHYST_BLOCK), Block::new);
 	public static final Block SHROOM_CAP = add("shroom_cap", props(MapColor.COLOR_MAGENTA, 0).sound(BlockSoundSets.WART_BLOCK), Block::new);
 	public static final Block SHROOM_STEM = add("shroom_stem", props(MapColor.WOOL, 0).sound(BlockSoundSets.STEM), Block::new);
 	public static final Block SHROOM_GILL = add("shroom_gill", props(MapColor.COLOR_LIGHT_GREEN, 12).sound(BlockSoundSets.WART_BLOCK), Block::new);
@@ -216,7 +214,7 @@ public final class ModBlocks {
 	}
 
 	public static void register() {
-		net.minecraft.world.level.block.entity.BlockEntityTypes.BARREL.addSupportedBlock(TREASURE_CHEST);
+		net.minecraft.world.level.block.entity.BlockEntityTypes.BARREL.addValidBlock(TREASURE_CHEST);
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Mineadd.id("blocks"), FabricCreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.mineadd.blocks")).icon(() -> new ItemStack(CHISELED_WARDEN))
 				.displayItems((params, out) -> ALL.forEach(out::accept)).build());

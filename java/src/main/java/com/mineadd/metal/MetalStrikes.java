@@ -72,7 +72,7 @@ public final class MetalStrikes {
 
 	/** Damage kedua dalam pukulan yang sama; tanpa ini tertahan jeda kebal sasaran. */
 	public static void extra(ServerLevel level, LivingEntity target, Player player, float amount) {
-		target.setInvulnerableTime(0);
+		target.damageCooldownTime = 0;
 		target.hurtOrSimulate(level.damageSources().indirectMagic(player, player), amount);
 	}
 }

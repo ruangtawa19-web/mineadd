@@ -1,5 +1,8 @@
 package com.mineadd.hydra;
 
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import com.mineadd.Mineadd;
 import com.mineadd.block.SpikeBlock;
 import com.mineadd.metal.MythrilOreBlock;
@@ -8,7 +11,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.util.Util;
@@ -21,7 +23,6 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -32,7 +33,6 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -59,12 +59,17 @@ public final class HydraGenerator extends ChunkGenerator {
 		this.biome = biome;
 	}
 
+	@Override
+	protected MapCodec<? extends ChunkGenerator> codec() {
+		return CODEC;
+	}
+
 	public static void register() {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Mineadd.id("abyss"), CODEC);
 	}
 
 	@Override
-	public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
+	public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures, WorldGenRegion carvers, Set<Holder<Biome>> biomes) {
 		int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ(), floor = HydraFloors.floorAt(x0 + 8);
 		if (floor < 0) {
 			return CompletableFuture.completedFuture(chunk);
@@ -73,7 +78,7 @@ public final class HydraGenerator extends ChunkGenerator {
 		if (lx + 16 < -edge || lx > edge || z0 + 16 < -edge || z0 > edge) {
 			return CompletableFuture.completedFuture(chunk);
 		}
-		return CompletableFuture.supplyAsync(Util.wrapThreadWithTaskName("hydra_fill", () -> {
+		return CompletableFuture.supplyAsync(() -> {
 			BlockState[] blocks = new Painter(HydraShape.of(HydraFloors.seed(random), floor), lx, z0).paint();
 			for (int s = 0; s < chunk.getSectionsCount() && s * 16 < HydraShape.HEIGHT; s++) {
 				LevelChunkSection section = chunk.getSection(s);
@@ -94,7 +99,7 @@ public final class HydraGenerator extends ChunkGenerator {
 			}
 			Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
 			return chunk;
-		}), Util.backgroundExecutor());
+		}, Util.backgroundExecutor().forName("hydra_fill"));
 	}
 
 	/** Isi peti sebagai data tertunda, karena potongan yang sedang dibentuk belum punya blok berisi. */
@@ -485,12 +490,6 @@ public final class HydraGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	public void buildSurface(WorldGenRegion level, StructureManager structures, RandomState random, ChunkAccess chunk) {}
-
-	@Override
-	public void applyCarvers(WorldGenRegion level, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk, GenerationStep.Carving step) {}
-
-	@Override
 	public void spawnOriginalMobs(WorldGenRegion level) {}
 
 	@Override
@@ -509,20 +508,15 @@ public final class HydraGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-		return level.getMinY();
-	}
-
-	@Override
 	public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-		return new NoiseColumn(level.getMinY(), new BlockState[0]);
+		return new NoiseColumn(level.getMinY(), 0);
 	}
 
 	@Override
-	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
+	public void addDebugScreenInfo(BiConsumer<String, String> info, RandomState random, BlockPos pos, SamplerContext context) {
 		int floor = HydraFloors.floorAt(pos.getX());
 		if (floor >= 0) {
-			info.add("Jurang: lantai " + (floor + 1) + ", " + HydraFloors.size(floor) + " blok");
+			info.accept("Jurang", "lantai " + (floor + 1) + ", " + HydraFloors.size(floor) + " blok");
 		}
 	}
 }

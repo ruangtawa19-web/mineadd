@@ -139,7 +139,7 @@ public class GearTests implements FabricGameTest {
 		boolean out = !back.isOnFire();
 
 		// Sabit: tetangga di depan ikut kena, nyawa pulih sebanyak yang kena
-		next.setInvulnerableTime(0);
+		next.damageCooldownTime = 0;
 		player.setHealth(10);
 		Vitals.of(player).refill();
 		Gear.UMBRA_SCYTHE.hurtEnemy(new ItemStack(Gear.UMBRA_SCYTHE), back, player);
@@ -147,7 +147,7 @@ public class GearTests implements FabricGameTest {
 
 		Gear.THORN_SPEAR.hurtEnemy(new ItemStack(Gear.THORN_SPEAR), back, player);
 		boolean slowed = back.hasEffect(MobEffects.SLOWNESS);
-		next.invulnerableTime = back.setInvulnerableTime(0);
+		next.damageCooldownTime = back.damageCooldownTime = 0;
 		int slammed = HammerItem.slam(player);
 		List.of(back, front, next).forEach(Husk::discard);
 		player.discard();
@@ -174,7 +174,7 @@ public class GearTests implements FabricGameTest {
 			}
 			player.moveTo(at.x, at.y, at.z, -90, 0);
 			foe.setHealth(200);
-			foe.setInvulnerableTime(0);
+			foe.damageCooldownTime = 0;
 			foe.removeAllEffects();
 			boolean enough = vitals.energy() >= cost;
 			player.attack(foe);
@@ -210,7 +210,7 @@ public class GearTests implements FabricGameTest {
 				}
 				player.moveTo(at.x, at.y, at.z, -90, 0);
 				beside.setHealth(200);
-				foe.setInvulnerableTime(0);
+				foe.damageCooldownTime = 0;
 				player.attack(foe);
 				player.attack(foe); // klik kedua di tick yang sama
 				steps.append(Math.round(lost(beside))).append(' ');
@@ -243,7 +243,7 @@ public class GearTests implements FabricGameTest {
 		for (int i = 0; i < staffs.length; i++) {
 			near.setHealth(200);
 			beside.setHealth(200);
-			near.invulnerableTime = beside.setInvulnerableTime(0);
+			near.damageCooldownTime = beside.damageCooldownTime = 0;
 			vitals.refill();
 			for (int n = 0; n < 4; n++) {
 				Streak.of(player).hurtOrSimulate(); // tanpa tambahan damage dari kombo tongkat sebelumnya

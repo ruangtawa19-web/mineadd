@@ -261,7 +261,7 @@ final class Builds {
 			p.disc(cx, y + i, cz, wide, -1, roof);
 		}
 		p.set(cx, y + h, cz, Blocks.GOLD_BLOCK);
-		p.set(cx, y + h + 1, cz, Blocks.LIGHTNING_ROD);
+		p.set(cx, y + h + 1, cz, Blocks.LIGHTNING_ROD.weathering().unaffected());
 	}
 
 	/** Bendera panjang di tiang, berkibar ke kanan. */
@@ -445,7 +445,7 @@ final class Builds {
 		}
 		p.box(-r + 1, tower - 7, 1, r - 1, tower - 7, r * 2 - 1, Blocks.SPRUCE_PLANKS);
 		p.set(0, tower - 3, r, Blocks.GOLD_BLOCK);
-		p.set(0, tower - 2, r, Blocks.CHAIN);
+		p.set(0, tower - 2, r, Blocks.IRON_CHAIN);
 		p.box(0, h - 6, 0, 0, h - 3, 0, ModBlocks.LATTICE_WINDOW);
 		// Bibir atap persegi, lalu puncak lancip dengan menara kecil di tiap sudut
 		p.box(-r - 1, tower + 1, -1, r + 1, tower + 1, r * 2 + 1, ModBlocks.PALE_TRIM);

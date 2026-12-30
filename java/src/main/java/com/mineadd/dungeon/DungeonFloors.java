@@ -1,5 +1,6 @@
 package com.mineadd.dungeon;
 
+import com.mineadd.registry.Near;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.showcase.Fx;
@@ -186,7 +187,7 @@ final class DungeonFloors {
 			return null;
 		}
 		BlockPos c = local(floor, BlockPos.containing(near));
-		return BlockPos.findClosestMatch(c, radius, 6, p -> plan.isReachable(p.getX(), p.getY(), p.getZ()) && plan.isFree(p.getX(), p.getY(), p.getZ()))
+		return Near.find(c, radius, 6, p -> plan.isReachable(p.getX(), p.getY(), p.getZ()) && plan.isFree(p.getX(), p.getY(), p.getZ()))
 				.map(p -> Vec3.atBottomCenterOf(world(floor, p))).orElse(null);
 	}
 

@@ -1,5 +1,7 @@
 package com.mineadd.showcase;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.registry.ModParticles;
@@ -147,6 +149,11 @@ public final class Fx {
 			level.sendParticles(type, center.x + Math.cos(a) * radius, center.y, center.z + Math.sin(a) * radius,
 					1, 0, 0, 0, 0);
 		}
+	}
+
+	/** Bunyi yang hanya didengar satu pemain. */
+	public static void whisper(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+		player.connection.send(new ClientboundSoundEntityPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.HOSTILE, player, volume, pitch, player.getRandom().nextLong()));
 	}
 
 	public static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {

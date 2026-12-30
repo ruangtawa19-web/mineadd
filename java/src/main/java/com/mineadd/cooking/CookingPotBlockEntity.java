@@ -1,5 +1,6 @@
 package com.mineadd.cooking;
 
+import net.minecraft.util.Prediction;
 import com.mineadd.registry.Recipes;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.world.level.storage.ValueInput;
@@ -94,7 +95,7 @@ public class CookingPotBlockEntity extends BlockEntity {
 		ItemStack portion = dish.split(1);
 		bowl.consume(1, player);
 		if (!player.getInventory().add(portion)) {
-			player.drop(portion, false);
+			player.drop(portion, false, Prediction.SERVER_ONLY);
 		}
 		sound(SoundEvents.BOTTLE_FILL, 0.8f, 0.9f);
 		changed();

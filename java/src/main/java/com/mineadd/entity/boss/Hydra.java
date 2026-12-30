@@ -33,7 +33,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -274,7 +273,7 @@ public class Hydra extends HydraBoss {
 	/** Dipanggil tiap satu bagian terluka: bar-nya jumlah semua kepala, dan pembunuhnya dicatat untuk hadiah. */
 	void wounded(Entity by) {
 		if (by instanceof Player player) {
-			setLastHurtByPlayer(player);
+			setLastHurtByPlayer(player, 100);
 		}
 		measure();
 	}
@@ -1004,7 +1003,7 @@ public class Hydra extends HydraBoss {
 	}
 
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(56, 60, 56);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(56, 60, 56);
 	}
 }

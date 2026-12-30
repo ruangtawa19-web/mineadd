@@ -175,7 +175,7 @@ public final class HydraRun extends SavedData {
 		Vec3 at = v.pos;
 		if (back == null || at.equals(Vec3.ZERO)) {
 			back = player.level().getServer().overworld();
-			at = Vec3.atBottomCenterOf(back.getSharedSpawnPos());
+			at = Vec3.atBottomCenterOf(back.getRespawnData().pos());
 		}
 		v.shown = -1;
 		player.resetFallDistance();
@@ -221,7 +221,7 @@ public final class HydraRun extends SavedData {
 		double far = Math.hypot(player.getX() - HydraFloors.centerX(floor) - exit.getX(), player.getZ() - exit.getZ());
 		if (far < PREPARE && level.getGameTime() % 20 == 0) {
 			BlockPos next = HydraFloors.world(floor + 1, HydraFloors.shape(level, floor + 1).start);
-			level.getChunkSource().addRegionTicket(TicketType.PORTAL, ChunkPos.containing(next), 4, next); // lepas sendiri sesudah 15 detik
+			level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(next), 4); // lepas sendiri sesudah 15 detik
 		}
 		if (far < HydraShape.HOLE + 2 && player.getY() < exit.getY() - DROP) {
 			arrive(level, player, floor + 1);

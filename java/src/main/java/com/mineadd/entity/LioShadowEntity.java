@@ -23,7 +23,7 @@ public class LioShadowEntity extends PathfinderMob implements GeoEntity {
 	public LioShadowEntity(EntityType<? extends LioShadowEntity> type, Level level) {
 		super(type, level);
 		setNoAi(true);
-		setInvulnerable(true);
+		setPermanentlyInvulnerable(true);
 		setSilent(true);
 	}
 
@@ -60,7 +60,7 @@ public class LioShadowEntity extends PathfinderMob implements GeoEntity {
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		controllers.add(new AnimationController<>(this, "action", 1, state -> state.setAndContinue(RawAnimation.begin().thenLoop("idle")))
+		controllers.add(new AnimationController<>("action", 1, state -> state.setAndContinue(RawAnimation.begin().thenLoop("idle")))
 				.triggerableAnim("cast", RawAnimation.begin().thenPlay("cast")));
 	}
 

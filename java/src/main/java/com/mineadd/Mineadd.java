@@ -14,6 +14,7 @@ import com.mineadd.metal.Metals;
 import com.mineadd.net.ModPayloads;
 import com.mineadd.quick.QuickItem;
 import com.mineadd.realm.SealedRealms;
+import com.mineadd.registry.Fuels;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEffects;
 import com.mineadd.registry.ModEntities;
@@ -51,6 +52,7 @@ public final class Mineadd implements ModInitializer {
 		Parry.register();
 		Metals.register();
 		Lab.register();
+		Fuels.register();
 		ModPayloads.register();
 		QuickItem.register();
 		DungeonEvents.register();

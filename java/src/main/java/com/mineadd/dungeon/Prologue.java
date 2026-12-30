@@ -201,7 +201,7 @@ public final class Prologue extends SavedData {
 			player.teleportTo(target, back.pos.x, back.pos.y, back.pos.z, java.util.Set.of(), back.yaw, 0, true);
 		} else {
 			ServerLevel overworld = player.level().getServer().overworld();
-			Vec3 spawn = Vec3.atBottomCenterOf(overworld.getSharedSpawnPos());
+			Vec3 spawn = Vec3.atBottomCenterOf(overworld.getRespawnData().pos());
 			player.teleportTo(overworld, spawn.x, spawn.y, spawn.z, java.util.Set.of(), 0, 0, true);
 		}
 		ServerLevel dungeon = player.level().getServer().getLevel(DIMENSION);

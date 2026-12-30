@@ -81,7 +81,7 @@ public final class Skills {
 				float pitch = 1 + done.size() * 0.12f;
 				Later.run(level, done.size() * 2, () -> Fx.sound(level, at, ModSounds.hit(Element.ARCANE), 0.9f, pitch));
 			}
-			target.setInvulnerableTime(0);
+			target.damageCooldownTime = 0;
 			target.hurtOrSimulate(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, Element.ARCANE, null));
 			done.add(target);
 			target = nearest(level, player, to, Balance.CHAIN_JUMP, done);
@@ -113,7 +113,7 @@ public final class Skills {
 		Fx.boom(level, at, 0.4f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(Balance.NOVA_RADIUS), BeginnerWandItem::canHurt)) {
 			if (e.distanceTo(player) <= Balance.NOVA_RADIUS + e.getBbWidth() / 2) {
-				e.setInvulnerableTime(0);
+				e.damageCooldownTime = 0;
 				e.hurtOrSimulate(level.damageSources().indirectMagic(player, player), Balance.NOVA_DAMAGE * Wands.power(player, Element.ARCANE, null));
 				Vec3 away = e.position().subtract(at);
 				e.knockback(1.5, -away.x, -away.z, e.damageSources().generic(), 0);

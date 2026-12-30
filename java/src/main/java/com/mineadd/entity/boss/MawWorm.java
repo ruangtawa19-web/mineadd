@@ -1,6 +1,5 @@
 package com.mineadd.entity.boss;
 
-import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -214,7 +213,7 @@ public class MawWorm extends HydraBoss {
 
 	/** Badannya jauh lebih panjang dari kotaknya, juga saat menyelam. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(10, 14, 10);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(10, 14, 10);
 	}
 }

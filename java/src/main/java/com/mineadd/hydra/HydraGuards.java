@@ -199,7 +199,7 @@ final class HydraGuards {
 	void load(CompoundTag tag) {
 		for (String floor : tag.keySet()) {
 			Guard g = new Guard();
-			g.returns = tag.getLong(floor);
+			g.returns = tag.getLongOr(floor, 0);
 			guards.put(Integer.parseInt(floor), g);
 		}
 	}

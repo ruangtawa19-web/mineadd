@@ -54,7 +54,7 @@ REGEX = [(r'(?<!super)\.hurt\(', '.hurtOrSimulate('), (r'super\.hurt\(', 'super.
  (r'MobEffects\.MOVEMENT_SLOWDOWN', 'MobEffects.SLOWNESS'), (r'MobEffects\.MOVEMENT_SPEED', 'MobEffects.SPEED'), (r'MobEffects\.DAMAGE_RESISTANCE', 'MobEffects.RESISTANCE'),
  (r'MobEffects\.DAMAGE_BOOST', 'MobEffects.STRENGTH'), (r'MobEffects\.DIG_SPEED', 'MobEffects.HASTE'), (r'MobEffects\.DIG_SLOWDOWN', 'MobEffects.MINING_FATIGUE'), (r'MobEffects\.CONFUSION', 'MobEffects.NAUSEA'), (r'MobEffects\.JUMP(?!_)', 'MobEffects.JUMP_BOOST'),
  (r'\bhurtMarked\b', 'syncVelocity'), (r'\.isClientSide\b(?!\()', '.isClientSide()'), (r'\bMth\.clamp\(', 'Math.clamp('), (r'\.serverLevel\(\)', '.level()'),
- (r'\.playS2C\(\)', '.clientboundPlay()'), (r'\.playC2S\(\)', '.serverboundPlay()'), (r'\.invulnerableTime = (\w+);', r'.setInvulnerableTime(\1);'),
+ (r'\.playS2C\(\)', '.clientboundPlay()'), (r'\.playC2S\(\)', '.serverboundPlay()'), (r'\.invulnerableTime = (\w+);', r'.damageCooldownTime = \1;'),
  (r'SoundEvents\.([A-Z_]+)_(BREAK|STEP|PLACE|HIT|FALL)\b', lambda m: suara(m)),
  (r'InteractionResultHolder\.(success|consume|fail|pass)\([^()]*(\([^()]*\))?[^()]*\)', lambda m: 'InteractionResult.' + m[1].upper()),
  (r'InteractionResultHolder\.sidedSuccess\(', 'InteractionResult.sidedSuccess('), (r'InteractionResult\.sidedSuccess\([^()]*(\([^()]*\)[^()]*)*\)', 'InteractionResult.SUCCESS'),

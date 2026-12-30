@@ -548,7 +548,7 @@ public final class SkillCast {
 	private void hit(LivingEntity e, Vec3 from, float power) {
 		if (skill.damage() > 0) {
 			// Tanpa ini, serangan yang datang beruntun ditelan jeda kebal bawaan Minecraft.
-			e.setInvulnerableTime(0);
+			e.damageCooldownTime = 0;
 			if (!e.hurtOrSimulate(level.damageSources().indirectMagic(caster, caster), skill.damage() * power)) {
 				return;
 			}
@@ -581,7 +581,7 @@ public final class SkillCast {
 		}
 		if (caster instanceof Player) {
 			return e instanceof Player || e instanceof CompanionEntity
-					|| e instanceof OwnableEntity pet && caster.getUUID().equals(pet.getOwnerUUID());
+					|| e instanceof OwnableEntity pet && pet.getOwnerReference() != null && caster.getUUID().equals(pet.getOwnerReference().getUUID());
 		}
 		return e.getType() == caster.getType() || e.isAlliedTo(caster);
 	}
@@ -591,7 +591,7 @@ public final class SkillCast {
 			return false;
 		}
 		if (caster instanceof Player player) {
-			return e instanceof Player other ? player.canHarmPlayer(other) && level.getServer().isPvpAllowed() : !isFriend(e);
+			return e instanceof Player other ? player.canHarmPlayer(other) && level.isPvpAllowed() : !isFriend(e);
 		}
 		// Mob hanya melukai pemain, companion, dan sasarannya, bukan sesama monster di dekatnya.
 		return e instanceof Player || e instanceof CompanionEntity || e == target;

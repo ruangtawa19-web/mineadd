@@ -1,6 +1,6 @@
 package com.mineadd.entity.boss;
 
-import com.mineadd.entity.SkillFxEntity;
+import com.mineadd.entity.monster.Wolves;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -121,7 +121,7 @@ public class RimeRavener extends HydraBoss {
 		if (tick == CROUCH) {
 			spot = targetSpot(8);
 			warn(server, spot, 3.2, LAND - CROUCH, SIGN);
-			playSound(SoundEvents.WOLF_GROWL, 3, 0.4f);
+			playSound(Wolves.GROWL, 3, 0.4f);
 		} else if (tick == LEAP) {
 			playSound(SoundEvents.ENDERMAN_SCREAM, 3, 0.5f);
 			Fx.debris(server, position(), 30, 1.2);
@@ -254,7 +254,7 @@ public class RimeRavener extends HydraBoss {
 
 	/** Tanduk, lengan, dan lompatannya keluar dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(6, 10, 6);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(6, 10, 6);
 	}
 }

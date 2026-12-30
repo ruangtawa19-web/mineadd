@@ -8,7 +8,6 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
@@ -16,7 +15,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
@@ -80,7 +78,7 @@ public class SmelterBlockEntity extends BaseContainerBlockEntity implements Worl
 			fire--;
 		}
 		SmelterRecipe recipe = items.get(METAL).isEmpty() || items.get(MIX).isEmpty() ? null
-				: recipes.getRecipeFor(new SmelterRecipe.Input(items.get(METAL), items.get(MIX)), level).map(RecipeHolder::value).orElse(null);
+				: Recipes.find(level, SmelterRecipe.TYPE, new SmelterRecipe.Input(items.get(METAL), items.get(MIX))).orElse(null);
 		if (recipe != null && !fits(recipe.result())) {
 			recipe = null;
 		}

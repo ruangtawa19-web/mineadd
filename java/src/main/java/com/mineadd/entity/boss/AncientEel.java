@@ -264,7 +264,7 @@ public class AncientEel extends HydraBoss {
 
 	/** Badannya jauh lebih panjang dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(10);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(10);
 	}
 }

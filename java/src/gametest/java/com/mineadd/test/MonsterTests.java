@@ -358,7 +358,7 @@ public class MonsterTests implements FabricGameTest {
 			player.moveTo(at.x, at.y, at.z);
 			ant.setYBodyRot(0); // menghadap z positif
 			ant.setHealth(400);
-			ant.setInvulnerableTime(0);
+			ant.damageCooldownTime = 0;
 			ant.hurtOrSimulate(player.damageSources().playerAttack(player), 10);
 			lost[i] = 400 - ant.getHealth();
 		}

@@ -103,7 +103,7 @@ final class CaveMaps {
 		for (String id : tag.keySet()) {
 			BitSet[] all = seen(UUID.fromString(id));
 			for (int f = 0; f < all.length; f++) {
-				all[f] = BitSet.valueOf(tag.getCompoundOrEmpty(id).getLongArray(String.valueOf(f)));
+				all[f] = BitSet.valueOf(tag.getCompoundOrEmpty(id).getLongArray(String.valueOf(f)).orElse(new long[0]));
 			}
 		}
 	}

@@ -303,7 +303,7 @@ final class FloorPlan {
 			double t = (double) i / n, side = Math.sin(Math.PI * t) * w1 + Math.sin(2 * Math.PI * t) * w2;
 			x[i] = Math.clamp(a.x + (b.x - a.x) * t + sx * side, MARGIN, SIZE - 1);
 			z[i] = Math.clamp(a.z + (b.z - a.z) * t + sz * side, MARGIN, SIZE - MARGIN);
-			y[i] = Mth.lerp(Mth.smoothstep(t), a.y, b.y);
+			y[i] = Mth.lerp(Mth.smoothstep((float) t), a.y, b.y);
 			r[i] = Mth.lerp(t, fromR, toR) + (noise((int) x[i], 30, (int) z[i], 7) - 0.5) * 2.6;
 		}
 		return new Path(x, y, z, r, h);

@@ -56,7 +56,7 @@ public record StudioSkill(Identifier id, Kind kind, int color, int color2, float
 		int level = 0;
 		if (o.get("effect") instanceof JsonObject e) {
 			String name = GsonHelper.getAsString(e, "id");
-			effect = BuiltInRegistries.MOB_EFFECT.getHolder(Identifier.parse(name))
+			effect = BuiltInRegistries.MOB_EFFECT.get(Identifier.parse(name))
 					.orElseThrow(() -> new IllegalArgumentException("efek \"" + name + "\" tidak ada di Minecraft Java"));
 			ticks = (int) (StudioJson.number(e, "seconds", 4, 0.5, 120) * 20);
 			level = (int) StudioJson.number(e, "level", 1, 1, 10) - 1;

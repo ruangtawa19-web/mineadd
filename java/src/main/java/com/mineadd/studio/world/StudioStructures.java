@@ -199,7 +199,7 @@ public final class StudioStructures {
 		}
 
 		CompoundTag root = new CompoundTag();
-		root.putInt("DataVersion", SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+		root.putInt("DataVersion", SharedConstants.getCurrentVersion().dataVersion().version());
 		root.put("size", ints(sx, sy, sz));
 		root.put("palette", palette);
 		root.put("blocks", blocks);
@@ -211,7 +211,7 @@ public final class StudioStructures {
 
 	private static BlockState state(String text, Consumer<String> problem) {
 		try {
-			return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
+			return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();
 		} catch (CommandSyntaxException e) {
 			problem.accept("blok \"" + text + "\" di dalam bangunan tidak ada, diganti udara");
 			return Blocks.AIR.defaultBlockState();

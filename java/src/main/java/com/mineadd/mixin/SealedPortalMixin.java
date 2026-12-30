@@ -1,5 +1,6 @@
 package com.mineadd.mixin;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mineadd.realm.SealedRealms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -17,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class SealedPortalMixin {
 	@Inject(method = "entityInside", at = @At("HEAD"), cancellable = true)
 	private void mineadd$dead(BlockState state, Level level, BlockPos pos, Entity entity, CallbackInfo info) {
-		if (level.isClientSide() || !SealedRealms.isOpen(level)) {
+		if (!(level instanceof ServerLevel server) || !SealedRealms.isOpen(server)) {
 			SealedRealms.explain(entity);
 			info.cancel();
 		}

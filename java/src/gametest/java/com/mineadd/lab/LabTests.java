@@ -353,7 +353,7 @@ public class LabTests implements FabricGameTest {
 			for (int i = 0; i < hits.size(); i++) {
 				husk.setHealth(20);
 				beside.setHealth(20);
-				beside.setInvulnerableTime(0);
+				beside.damageCooldownTime = 0;
 				hits.get(i).land(helper.getLevel(), husk, player, ItemStack.EMPTY);
 				helper.assertTrue((husk.getHealth() < 20) == (i == 1), "sasaran sesudah efek " + i + ": " + husk.getHealth());
 				helper.assertTrue((beside.getHealth() < 20) == (i == 2 || i == 3 || i == 8), "musuh di samping sesudah efek " + i + ": " + beside.getHealth());

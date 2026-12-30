@@ -256,7 +256,7 @@ public class GraveDragon extends HydraBoss {
 
 	/** Sayap dan lompatannya jauh melebihi kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(16, 40, 16);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(16, 40, 16);
 	}
 }

@@ -1,5 +1,6 @@
 package com.mineadd.studio;
 
+import com.mineadd.entity.Drawn;
 import net.minecraft.server.level.ServerLevel;
 import com.mineadd.studio.skill.SkillGoal;
 import com.mineadd.studio.skill.StudioSkill;
@@ -33,7 +34,7 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.util.GeckoLibUtil;
 
 /** Mob generik: semua angka dan animasinya datang dari paket Studio. */
-public class StudioMob extends Monster implements GeoEntity {
+public class StudioMob extends Monster implements Drawn, GeoEntity {
 	private static final String ATTACK = "attack";
 
 	private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
@@ -81,14 +82,6 @@ public class StudioMob extends Monster implements GeoEntity {
 	}
 
 	@Override
-	public void aiStep() {
-		if (def().burnsInDaylight() && isAlive() && isSunBurnTick()) {
-			igniteForSeconds(8);
-		}
-		super.aiStep();
-	}
-
-	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		super.customServerAiStep(level);
 		if (bar != null) {
@@ -122,8 +115,8 @@ public class StudioMob extends Monster implements GeoEntity {
 
 	/** Sayap dan ekor keluar dari hitbox, jadi area gambarnya dilebarkan supaya mob tidak hilang di tepi layar. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(def().shape().reach());
+	public AABB drawnBox(AABB body) {
+		return body.inflate(def().shape().reach());
 	}
 
 	@Override
@@ -132,13 +125,13 @@ public class StudioMob extends Monster implements GeoEntity {
 		if (animations.idle() != null || animations.walk() != null) {
 			RawAnimation idle = animations.idle() == null ? null : RawAnimation.begin().thenLoop(animations.idle());
 			RawAnimation walk = animations.walk() == null ? idle : RawAnimation.begin().thenLoop(animations.walk());
-			controllers.add(new AnimationController<>(this, "move", 5, state -> {
-				RawAnimation next = state.getLimbSwingAmount() > 0.05f ? walk : idle;
+			controllers.add(new AnimationController<>("move", 5, state -> {
+				RawAnimation next = walkAnimation.speed() > 0.05f ? walk : idle;
 				return next == null ? PlayState.STOP : state.setAndContinue(next);
 			}));
 		}
 		if (!animations.attacks().isEmpty()) {
-			AnimationController<StudioMob> attack = new AnimationController<>(this, ATTACK, 2, state -> PlayState.STOP);
+			AnimationController<StudioMob> attack = new AnimationController<>(ATTACK, 2, state -> PlayState.STOP);
 			for (StudioAnimations.Attack a : animations.attacks()) {
 				attack.triggerableAnim(a.name(), RawAnimation.begin().thenPlay(a.name()));
 			}
@@ -188,7 +181,7 @@ public class StudioMob extends Monster implements GeoEntity {
 		protected void checkAndPerformAttack(LivingEntity target) {
 			if (windup > 0) {
 				if (--windup == 0 && isWithinMeleeAttackRange(target)) {
-					doHurtTarget(target);
+					doHurtTarget(getServerLevel(StudioMob.this), target);
 				}
 				return;
 			}
@@ -198,8 +191,8 @@ public class StudioMob extends Monster implements GeoEntity {
 			var attacks = def().animations().attacks();
 			if (attacks.isEmpty()) {
 				cooldown = 20;
-				swing(InteractionHand.MAIN_HAND);
-				doHurtTarget(target);
+				swing(InteractionHand.MAIN_HAND, getMainHandItem().getAttackAnimation(), false);
+				doHurtTarget(getServerLevel(StudioMob.this), target);
 				return;
 			}
 			StudioAnimations.Attack attack = attacks.get(random.nextInt(attacks.size()));

@@ -4,7 +4,6 @@ import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.boss.HydraBoss;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.core.Holder;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -64,7 +63,7 @@ public final class LevelRules {
 	}
 
 	static boolean isBoss(EntityType<?> type, LivingEntity mob) {
-		return mob instanceof HydraBoss || mob instanceof GravewardenEntity || type.is(ConventionalEntityTypeTags.BOSSES);
+		return mob instanceof HydraBoss || mob instanceof GravewardenEntity || type.builtInRegistryHolder().is(ConventionalEntityTypeTags.BOSSES);
 	}
 
 	/** Setara level berapa monster ini, dari nyawa dan damage-nya, jadi mob dari mod lain dan dari Studio ikut terhitung. */

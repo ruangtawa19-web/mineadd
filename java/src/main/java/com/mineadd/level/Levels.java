@@ -171,7 +171,7 @@ public final class Levels {
 		// Yang sudah sekarat karena jatuh atau lava hanya bernilai sebesar sisa nyawanya
 		float total = boss ? toll.total : Math.max(toll.total, mob.getMaxHealth());
 		toll.players.forEach((id, own) -> {
-			if (mob.getServer().getPlayerList().getPlayer(id) instanceof ServerPlayer player && !player.getAbilities().instabuild && !player.isSpectator()) {
+			if (mob.level().getServer().getPlayerList().getPlayer(id) instanceof ServerPlayer player && !player.getAbilities().instabuild && !player.isSpectator()) {
 				reward(player, mob, boss, Math.min(1, (own + toll.friends / 2) / total));
 			}
 		});

@@ -349,11 +349,11 @@ public class ArtTests implements FabricGameTest {
 			player.setHealth(20);
 			got[0] = player.hurtOrSimulate(level.damageSources().mobAttack(ahead), 1);
 			player.setHealth(20);
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			got[1] = Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			got[2] = Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			got[3] = player.hurtOrSimulate(level.damageSources().mobAttack(back), 1);
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			player.setHealth(20);
 			got[4] = player.hurtOrSimulate(level.damageSources().mobAttack(ahead), 15);
 			energy[0] = vitals.energy();
@@ -364,15 +364,15 @@ public class ArtTests implements FabricGameTest {
 			ahead.discard();
 			back.discard();
 		}).thenExecuteAfter(12, () -> {
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			helper.assertTrue(player.hurtOrSimulate(level.damageSources().mobAttack(archer), 1), "jendelanya tidak pernah tertutup");
 			player.setHealth(20);
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			helper.assertTrue(!player.hurtOrSimulate(level.damageSources().fall(), 12) && player.getHealth() == 20, "jatuh tetap sakit");
 		}).thenExecuteAfter(15, () -> {
 			vitals.refill();
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			var arrow = EntityType.ARROW.create(level);
 			arrow.setOwner(archer);
@@ -404,7 +404,7 @@ public class ArtTests implements FabricGameTest {
 		helper.startSequence().thenExecuteAfter(70, () -> {
 			for (Case c : cases) {
 				Vitals.of(player).refill();
-				player.setInvulnerableTime(0);
+				player.damageCooldownTime = 0;
 				player.setHealth(20);
 				ItemStack own = new ItemStack(c.own);
 				player.setItemInHand(InteractionHand.MAIN_HAND, own);
@@ -421,7 +421,7 @@ public class ArtTests implements FabricGameTest {
 			}
 			Vitals vitals = Vitals.of(player);
 			vitals.refill();
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 			foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.WARDEN_HAMMER));
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);

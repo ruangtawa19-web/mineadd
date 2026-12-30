@@ -142,7 +142,7 @@ public final class Parry {
 			foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, Balance.PARRY_STAGGER, 1), player);
 		}
 		if (!(foe instanceof Player)) {
-			foe.setInvulnerableTime(0);
+			foe.damageCooldownTime = 0;
 			foe.hurtOrSimulate(player.damageSources().indirectMagic(player, player), Balance.PARRY_COUNTER * Blow.weapon(player));
 		}
 	}

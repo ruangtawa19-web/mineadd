@@ -295,8 +295,8 @@ public class HydraHead extends HydraBoss {
 	}
 
 	@Override
-	protected boolean shouldDropLoot() {
-		return owner == null && super.shouldDropLoot();
+	protected boolean shouldDropLoot(ServerLevel level) {
+		return owner == null && super.shouldDropLoot(level);
 	}
 
 	/** Kedua leher rebah bersama. */
@@ -329,7 +329,7 @@ public class HydraHead extends HydraBoss {
 
 	/** Lehernya menjangkau jauh dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(16, 6, 16);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(16, 6, 16);
 	}
 }

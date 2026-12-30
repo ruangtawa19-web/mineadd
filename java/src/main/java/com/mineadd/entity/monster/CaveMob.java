@@ -1,5 +1,6 @@
 package com.mineadd.entity.monster;
 
+import com.mineadd.entity.Drawn;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GuardianEntity;
 import com.mineadd.entity.SkillFxEntity;
@@ -42,7 +43,7 @@ import com.geckolib.util.GeckoLibUtil;
  * tertentu dari animasinya dan arahnya dikunci sedikit sebelum itu, jadi semuanya bisa dihindari.
  * Tidak ada yang merusak blok. Angka HP dan damage ada di ModMonsters, animasinya di java/models.
  */
-public abstract class CaveMob extends Monster implements GeoEntity {
+public abstract class CaveMob extends Monster implements Drawn, GeoEntity {
 	/** hit dan length dalam tick dan mengikuti animasinya; min dan max jarak ke sasaran; rest jeda sebelum bisa dipakai lagi. */
 	public record Move(int hit, int length, double min, double max, int rest) {}
 
@@ -306,11 +307,11 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 		RawAnimation death = RawAnimation.begin().thenPlayAndHold("death");
-		controllers.add(new AnimationController<>(this, "move", 4, state -> {
-			state.getController().setAnimationSpeed(frozen() && !isDeadOrDying() ? 0 : 1);
-			return state.setAndContinue(isDeadOrDying() ? death : RawAnimation.begin().thenLoop(stance(state.getLimbSwingAmount() > 0.05f)));
+		controllers.add(new AnimationController<>("move", 4, state -> {
+			state.controller().setAnimationSpeed(frozen() && !isDeadOrDying() ? 0 : 1);
+			return state.setAndContinue(isDeadOrDying() ? death : RawAnimation.begin().thenLoop(stance(walkAnimation.speed() > 0.05f)));
 		}));
-		AnimationController<CaveMob> acts = new AnimationController<>(this, ACT, 2, state -> PlayState.STOP);
+		AnimationController<CaveMob> acts = new AnimationController<>(ACT, 2, state -> PlayState.STOP);
 		animations().forEach(name -> acts.triggerableAnim(name, RawAnimation.begin().thenPlay(name)));
 		controllers.add(acts);
 	}
@@ -327,8 +328,8 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 
 	/** Senjata dan sayapnya keluar dari hitbox. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(1.5);
+	public AABB drawnBox(AABB body) {
+		return body.inflate(1.5);
 	}
 
 	@Override

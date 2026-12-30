@@ -440,7 +440,7 @@ public class DungeonTests implements FabricGameTest {
 		float full = boss.getHealth();
 		boss.hurtOrSimulate(boss.damageSources().mobAttack(kael), 10);
 		float fromKael = full - boss.getHealth();
-		boss.setInvulnerableTime(0);
+		boss.damageCooldownTime = 0;
 		boss.hurtOrSimulate(boss.damageSources().playerAttack(player), 10);
 		float fromPlayer = full - fromKael - boss.getHealth();
 		boss.discard();
@@ -470,11 +470,11 @@ public class DungeonTests implements FabricGameTest {
 		}
 		int steps = 0;
 		for (int i = 0; i < Streak.LENGTH; i++) {
-			husks[0].setInvulnerableTime(0);
+			husks[0].damageCooldownTime = 0;
 			steps = steps * 10 + BeginnerWandItem.strike(level, player);
 		}
 		float combo = 200 - husks[0].getHealth(), splash = 200 - husks[1].getHealth();
-		husks[0].invulnerableTime = husks[1].setInvulnerableTime(0);
+		husks[0].damageCooldownTime = husks[1].damageCooldownTime = 0;
 		float mana = Vitals.of(player).mana();
 		int pierced = BeginnerWandItem.lance(level, player), again = BeginnerWandItem.lance(level, player);
 		float lance = 200 - husks[1].getHealth() - splash, paid = mana - Vitals.of(player).mana();
@@ -561,7 +561,7 @@ public class DungeonTests implements FabricGameTest {
 		for (int i = 0; i < 40; i++) {
 			run = run.thenExecuteAfter(5, () -> {
 				husk.setHealth(1000);
-				husk.setInvulnerableTime(0);
+				husk.damageCooldownTime = 0;
 				husk.hurtOrSimulate(level.damageSources().playerAttack(player), 10);
 				last[0] = 1000 - husk.getHealth();
 			});
@@ -574,7 +574,7 @@ public class DungeonTests implements FabricGameTest {
 			seen[1] = streak.hits();
 			player.getAbilities().invulnerable = false;
 			player.getAbilities().instabuild = false;
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			streak.hurtOrSimulate();
 			seen[2] = streak.hits();
 		}).thenExecuteAfter(Balance.STREAK_WINDOW + 5, () -> {

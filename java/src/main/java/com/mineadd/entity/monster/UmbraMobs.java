@@ -163,12 +163,12 @@ public final class UmbraMobs {
 		}
 
 		@Override
-		public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+		public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
 			return false;
 		}
 
 		@Override
-		protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {}
+		protected void checkFallDamage(boolean onGround, BlockState state, BlockPos pos) {}
 
 		@Override
 		protected void attack(ServerLevel server, int tick) {
@@ -256,7 +256,7 @@ public final class UmbraMobs {
 		}
 
 		@Override
-		public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+		public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
 			return false;
 		}
 

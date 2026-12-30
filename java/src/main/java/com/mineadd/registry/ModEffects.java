@@ -1,5 +1,6 @@
 package com.mineadd.registry;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mineadd.Mineadd;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -26,7 +27,7 @@ public final class ModEffects {
 		}
 
 		@Override
-		public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+		public boolean applyEffectTick(ServerLevel level, LivingEntity entity, int amplifier) {
 			entity.setAirSupply(entity.getMaxAirSupply());
 			return true;
 		}

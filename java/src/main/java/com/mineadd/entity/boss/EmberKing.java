@@ -1,5 +1,6 @@
 package com.mineadd.entity.boss;
 
+import com.mineadd.entity.monster.Wolves;
 import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModBlocks;
@@ -227,7 +228,7 @@ public class EmberKing extends HydraBoss {
 			}
 		} else if (tick == ORDER) {
 			Fx.shake(server, position(), 24, 0.4f, 8);
-			playSound(SoundEvents.WOLF_HOWL, 4, 0.5f);
+			playSound(Wolves.HOWL, 4, 0.5f);
 			for (int i = 0; i < HOUNDS && hounds.size() < MOST_HOUNDS; i++) {
 				Vec3 at = den(i);
 				Fx.debris(server, at, 20, 0.6);
@@ -318,7 +319,13 @@ public class EmberKing extends HydraBoss {
 	/** Pengawalnya ikut padam atau pergi bersamanya. */
 	@Override
 	public void remove(Entity.RemovalReason reason) {
-		hounds.forEach(reason == RemovalReason.KILLED ? LivingEntity::kill : Entity::discard);
+		hounds.forEach(m -> {
+			if (reason == RemovalReason.KILLED && level() instanceof ServerLevel server) {
+				m.kill(server);
+			} else {
+				m.discard();
+			}
+		});
 		super.remove(reason);
 	}
 }

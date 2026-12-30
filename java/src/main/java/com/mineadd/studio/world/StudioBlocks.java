@@ -17,7 +17,6 @@ import net.minecraft.util.ColorRGBA;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ColoredFallingBlock;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -28,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public final class StudioBlocks {
 	private static final Map<String, ResourceKey<BlockSoundSet>> SOUNDS = Map.ofEntries(
 			Map.entry("stone", BlockSoundSets.STONE), Map.entry("deepslate", BlockSoundSets.DEEPSLATE), Map.entry("wood", BlockSoundSets.WOOD),
-			Map.entry("metal", BlockSoundSets.METAL), Map.entry("amethyst", BlockSoundSets.AMETHYST), Map.entry("glass", BlockSoundSets.GLASS),
+			Map.entry("metal", BlockSoundSets.METAL), Map.entry("amethyst", BlockSoundSets.AMETHYST_BLOCK), Map.entry("glass", BlockSoundSets.GLASS),
 			Map.entry("grass", BlockSoundSets.GRASS), Map.entry("gravel", BlockSoundSets.GRAVEL), Map.entry("sand", BlockSoundSets.SAND),
 			Map.entry("snow", BlockSoundSets.SNOW), Map.entry("wool", BlockSoundSets.WOOL), Map.entry("sculk", BlockSoundSets.SCULK),
 			Map.entry("nether", BlockSoundSets.NETHERRACK), Map.entry("bone", BlockSoundSets.BONE_BLOCK));

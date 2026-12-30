@@ -329,7 +329,7 @@ public class SporeQueen extends HydraBoss {
 	}
 
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(3);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(3);
 	}
 }

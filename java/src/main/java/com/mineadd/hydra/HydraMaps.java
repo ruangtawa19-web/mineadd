@@ -75,7 +75,7 @@ final class HydraMaps {
 		for (String id : tag.keySet()) {
 			CompoundTag t = tag.getCompoundOrEmpty(id);
 			Map<Integer, BitSet> floors = new HashMap<>();
-			t.keySet().forEach(floor -> floors.put(Integer.parseInt(floor), BitSet.valueOf(t.getLongArray(floor))));
+			t.keySet().forEach(floor -> floors.put(Integer.parseInt(floor), BitSet.valueOf(t.getLongArray(floor).orElse(new long[0]))));
 			explored.put(UUID.fromString(id), floors);
 		}
 	}

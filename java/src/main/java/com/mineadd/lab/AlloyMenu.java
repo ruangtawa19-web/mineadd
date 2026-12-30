@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 
-public class AlloyMenu extends LabMenu<AlloyRecipe> {
+public class AlloyMenu extends LabMenu<AlloyRecipe.Input, AlloyRecipe> {
 	public static final int OUT_X = 62, OUT_Y = 118;
 
 	AlloyMenu(int id, Inventory bag) {

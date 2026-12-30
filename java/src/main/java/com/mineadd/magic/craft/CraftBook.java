@@ -1,5 +1,6 @@
 package com.mineadd.magic.craft;
 
+import net.minecraft.world.phys.Vec3;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.item.BeginnerWandItem;
@@ -109,7 +110,7 @@ public final class CraftBook {
 	}
 
 	static boolean atBench(ServerPlayer player, BlockPos pos) {
-		return player.isAlive() && !player.isSpectator() && player.position().distanceTo(pos.getCenter()) <= REACH && player.level().getBlockState(pos).is(CraftContent.BENCH);
+		return player.isAlive() && !player.isSpectator() && player.position().distanceTo(Vec3.atCenterOf(pos)) <= REACH && player.level().getBlockState(pos).is(CraftContent.BENCH);
 	}
 
 	/** Bayar bahannya dan isi slot. Racikan lama di slot itu keluar sebagai gulungan. @return false kalau tidak boleh atau bahannya kurang */

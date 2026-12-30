@@ -225,7 +225,7 @@ public class StormEye extends HydraBoss {
 
 	/** Cincinnya bisa dilempar jauh keluar dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(18, 10, 18);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(18, 10, 18);
 	}
 }

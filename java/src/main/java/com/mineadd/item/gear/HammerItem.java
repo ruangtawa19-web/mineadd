@@ -44,7 +44,7 @@ public class HammerItem extends WeaponItem {
 				slam(sp);
 				Streak.of(sp).link(sp, "slam");
 				player.swing(hand, player.getItemInHand(hand).getAttackAnimation(), true);
-				stack.hurtAndBreak(3, player, LivingEntity.getSlotForHand(hand));
+				stack.hurtAndBreak(3, player, hand.asEquipmentSlot());
 			} else {
 				player.sendOverlayMessage(Component.translatable("mineadd.weapon.no_energy", (int) Vitals.of(sp).energy(), GearBalance.SLAM_ENERGY));
 			}

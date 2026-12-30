@@ -1,5 +1,6 @@
 package com.mineadd.mixin;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mineadd.realm.SealedRealms;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.EnderEyeItem;
@@ -17,7 +18,7 @@ abstract class EnderEyeItemMixin {
 	@Inject(method = "useOn", at = @At("HEAD"), cancellable = true)
 	private void mineadd$keepEye(UseOnContext context, CallbackInfoReturnable<InteractionResult> info) {
 		Level level = context.getLevel();
-		if (!level.isClientSide() && level.getBlockState(context.getClickedPos()).is(Blocks.END_PORTAL_FRAME) && !SealedRealms.isOpen(level)) {
+		if (level instanceof ServerLevel server && level.getBlockState(context.getClickedPos()).is(Blocks.END_PORTAL_FRAME) && !SealedRealms.isOpen(server)) {
 			SealedRealms.explain(context.getPlayer());
 			info.setReturnValue(InteractionResult.FAIL);
 		}

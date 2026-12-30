@@ -8,7 +8,6 @@ import com.mineadd.magic.art.ArtBook;
 import com.mineadd.magic.art.Form;
 import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.registry.ModParticles.Element;
-import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,10 +47,9 @@ public class WandItem extends Item {
 		return InteractionResult.CONSUME;
 	}
 
-	/** Tongkat legenda memancarkan elemennya selama dipegang. Hanya di client, jadi tidak membebani server. */
-	@Override
-	public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
-		if (level.isClientSide() && selected && tier == Wands.Tier.LEGEND && holder.tickCount % 4 == 0) {
+	/** Tongkat legenda memancarkan elemennya selama dipegang. Dipanggil di client saja, jadi tidak membebani server. */
+	public void glow(Level level, Entity holder) {
+		if (tier == Wands.Tier.LEGEND && holder.tickCount % 4 == 0) {
 			Vec3 front = Vec3.directionFromRotation(0, holder.getYRot()), at = holder.position().add(front.scale(0.6)).add(new Vec3(-front.z, 0, front.x).scale(0.5));
 			ElementFx fx = ElementFx.of(element);
 			level.addParticle(holder.tickCount % 12 == 0 ? fx.second : fx.main, at.x + (level.getRandom().nextDouble() - 0.5) * 0.4, at.y + 1.1 + level.getRandom().nextDouble() * 0.8, at.z + (level.getRandom().nextDouble() - 0.5) * 0.4, 0, 0.02, 0);

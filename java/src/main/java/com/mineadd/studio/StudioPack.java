@@ -1,5 +1,6 @@
 package com.mineadd.studio;
 
+import net.minecraft.server.packs.PackMetadataResources;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayInputStream;
@@ -30,7 +31,7 @@ import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackSource;
@@ -201,13 +202,13 @@ public final class StudioPack implements PackResources {
 	Pack asPack() {
 		Pack.ResourcesSupplier supplier = new Pack.ResourcesSupplier() {
 			@Override
-			public PackResources openPrimary(PackLocationInfo location) {
+			public PackMetadataResources openMetadata(PackLocationInfo location) {
 				return StudioPack.this;
 			}
 
 			@Override
-			public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
-				return StudioPack.this;
+			public Stream<PackResources> openResources(PackLocationInfo location, Pack.Metadata metadata) {
+				return Stream.of(StudioPack.this);
 			}
 		};
 		return new Pack(info, supplier,
@@ -255,7 +256,7 @@ public final class StudioPack implements PackResources {
 	}
 
 	@Override
-	public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) {
+	public <T> T getMetadataSection(MetadataSectionType<T> section) {
 		return null;
 	}
 

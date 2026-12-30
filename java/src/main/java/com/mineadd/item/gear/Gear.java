@@ -257,7 +257,7 @@ public final class Gear {
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer && source.is(DamageTypeTags.IS_FIRE) && GearArmorItem.wears(entity, "ember")));
-		ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, killer, killed) -> {
+		ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((level, killer, killed, source) -> {
 			if (killer instanceof ServerPlayer player && GearArmorItem.wears(player, "umbra")) {
 				player.heal(GearBalance.UMBRA_KILL_HEAL);
 				Fx.burst(level, player.position().add(0, 1, 0), ModParticles.WISP, 6, 0.4, 0.03);

@@ -23,7 +23,7 @@ public final class Affinity {
 	private Affinity() {}
 
 	public static float of(Element element, LivingEntity user, LivingEntity target) {
-		boolean strong = WEAK.containsKey(element) && target.getType().is(WEAK.get(element)) || switch (element) {
+		boolean strong = WEAK.containsKey(element) && target.is(WEAK.get(element)) || switch (element) {
 			case FROST -> target.fireImmune();
 			case WATER -> target.fireImmune() || target.isOnFire();
 			case STORM -> target.isInWaterOrRain() || target.getArmorValue() >= 5;

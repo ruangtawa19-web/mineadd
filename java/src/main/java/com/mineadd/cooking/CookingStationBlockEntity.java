@@ -13,7 +13,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -219,7 +218,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 			ItemStackTemplate rest = part.getItem().getCraftingRemainder();
 			part.shrink(done.portions());
 			if (rest != null) { // botol madu dan ember kembali kosong
-				ItemStack left = new ItemStack(rest, done.portions());
+				ItemStack left = rest.withCount(done.portions()).create();
 				if (part.isEmpty()) {
 					items.set(i, left);
 				} else {

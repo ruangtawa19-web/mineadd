@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.registry.Near;
 import com.mineadd.Balance;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
@@ -119,7 +120,7 @@ final class HydraHazards {
 
 	/** Kristal penunjuk jalan membersihkan udara di sekitarnya, jadi yang menjauh dari jalan utama keracunan. */
 	private static void breathe(ServerLevel level, ServerPlayer player, Exposure e) {
-		boolean clean = BlockPos.findClosestMatch(player.blockPosition(), 5, 3, p -> level.getBlockState(p).is(ModBlocks.CRYSTAL_CLUSTER)).isPresent();
+		boolean clean = Near.find(player.blockPosition(), 5, 3, p -> level.getBlockState(p).is(ModBlocks.CRYSTAL_CLUSTER)).isPresent();
 		e.poison = clean ? 0 : e.poison + 1;
 		if (e.poison == Balance.HYDRA_BREATH - 5) {
 			player.sendOverlayMessage(Component.translatable("mineadd.hydra.air").withStyle(ChatFormatting.GREEN));

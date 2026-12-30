@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -142,7 +141,7 @@ public abstract class Blow {
 		Element best = also > affinity ? second : element;
 		float factor = Math.max(affinity, also), amount = damage * strength * part * factor;
 		float before = e.getHealth() + e.getAbsorptionAmount();
-		e.setInvulnerableTime(0); // racikan bisa kena berkali-kali dengan cepat, semuanya harus terhitung
+		e.damageCooldownTime = 0; // racikan bisa kena berkali-kali dengan cepat, semuanya harus terhitung
 		Crits.withElement(best, factor >= Affinity.STRONG, () -> e.hurtOrSimulate(spell ? level.damageSources().indirectMagic(player, player) : level.damageSources().playerAttack(player), amount));
 		Fx.hit(level, e.getBoundingBox().getCenter(), turn(), Math.clamp(0.7 + amount * 0.04, 0.8, 1.9));
 		// Dari nyawa yang benar-benar hilang, supaya memukul musuh kebal tidak menyembuhkan dan tidak menaikkan rank

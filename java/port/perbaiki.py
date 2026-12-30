@@ -69,7 +69,7 @@ for f, errors in todo.items():
 		elif 'constructor ServerBossEvent' in msg: k = 'bar'; new = s[:at] + s[at:].replace('new ServerBossEvent(', 'new ServerBossEvent(java.util.UUID.randomUUID(), ', 1)
 		elif 'swing in class LivingEntity' in msg: k = 'swing'; who = receiver(s, col); new = call(s, at, 'swing', lambda a: f"swing({a[0]}, {who + '.' if who else ''}getItemInHand({a[0]}).getAttackAnimation(), {a[1] if len(a) > 1 else 'false'})")
 		elif 'kill in class' in msg: k = 'kill'; new = s[:at] + s[at:].replace('kill()', 'kill((ServerLevel) level())', 1)
-		elif 'placeItemBackInInventory(' in msg: k = 'taruh'; new = call(s, at, 'placeItemBackInInventory', lambda a: f"placeItemBackInInventory({', '.join(a)}, net.minecraft.util.Prediction.NONE)")
+		elif 'placeItemBackInInventory(' in msg: k = 'taruh'; new = call(s, at, 'placeItemBackInInventory', lambda a: f"placeItemBackInInventory({', '.join(a)}, net.minecraft.util.Prediction.SERVER_ONLY)")
 		elif 'double to float' in msg and 'smoothstep' in src:
 			k = 'halus'; new = s[:src.find('smoothstep(')] + s[src.find('smoothstep('):].replace('smoothstep((double) ', 'smoothstep((float) ') if 'smoothstep((double) ' in src else None
 		if new and new != s:

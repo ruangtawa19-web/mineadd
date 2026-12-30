@@ -62,7 +62,7 @@ final class HydraBirths {
 
 	/** Waktunya dinding di sekitar pemain ini retak. */
 	void hunt(ServerLevel level, ServerPlayer player, int floor) {
-		if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) || player.isSpectator()) {
+		if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MOBS) || player.isSpectator()) {
 			return;
 		}
 		long near = alive.stream().filter(m -> m.isAlive() && m.distanceToSqr(player) < 48 * 48).count();
@@ -114,7 +114,7 @@ final class HydraBirths {
 			if (at.distSqr(feet) < NEAREST * NEAREST) {
 				return null;
 			}
-			Direction in = Direction.getNearest(dx, 0, dz);
+			Direction in = Direction.getApproximateNearest(dx, 0, dz);
 			return birth(level, at, in);
 		}
 		return null;

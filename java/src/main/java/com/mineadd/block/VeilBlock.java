@@ -1,17 +1,16 @@
 package com.mineadd.block;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.mineadd.registry.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 
 /** Selaput yang menahan laut di belakangnya: bisa dilewati siapa saja, tapi airnya tidak ikut keluar. */
@@ -21,7 +20,7 @@ public class VeilBlock extends Block implements LiquidBlockContainer {
 	}
 
 	@Override
-	public boolean canPlaceLiquid(Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+	public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
 		return false;
 	}
 

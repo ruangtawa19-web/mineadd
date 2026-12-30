@@ -49,7 +49,7 @@ import com.geckolib.util.GeckoLibUtil;
  * Minibos lantai pertama. Tiga fase menurut sisa HP: tiap ganti fase dia meraung (kebal sebentar dan memanggil anak buah),
  * lalu bergerak lebih cepat dengan jurus lebih banyak. Semua jurus punya aba-aba di lantai. Modelnya dari java/models.
  */
-public class GravewardenEntity extends Monster implements GeoEntity {
+public class GravewardenEntity extends Monster implements Drawn, GeoEntity {
 	private static final String SHAPE = "gravewarden";
 	private static final String ATTACK = "attack", SWING = "attack_swing", ROAR = "attack_roar", ARRIVE = "emerge";
 	/** Saat palu lewat di depan badan dan panjang gerakan ayunannya, dalam tick. */
@@ -483,7 +483,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 				e -> !(e instanceof Enemy) && e.isAlive())) {
 			Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
 			if (to.length() < SWING_REACH && (to.length() < 1.2 || to.normalize().dot(front) > 0.2)) {
-				if (doHurtTarget(e) && level() instanceof ServerLevel server) {
+				if (level() instanceof ServerLevel server && doHurtTarget(server, e)) {
 					Fx.hit(server, e.getBoundingBox().getCenter(), Element.SOUL, 0.9);
 				}
 			}
@@ -508,9 +508,9 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 		RawAnimation idle = RawAnimation.begin().thenLoop("idle"), walk = RawAnimation.begin().thenLoop("walk");
 		RawAnimation death = RawAnimation.begin().thenPlayAndHold("death");
-		controllers.add(new AnimationController<>(this, "move", 5, state ->
-				state.setAndContinue(isDeadOrDying() ? death : state.getLimbSwingAmount() > 0.05f ? walk : idle)));
-		AnimationController<GravewardenEntity> attacks = new AnimationController<>(this, ATTACK, 3, state -> PlayState.STOP);
+		controllers.add(new AnimationController<>("move", 5, state ->
+				state.setAndContinue(isDeadOrDying() ? death : walkAnimation.speed() > 0.05f ? walk : idle)));
+		AnimationController<GravewardenEntity> attacks = new AnimationController<>(ATTACK, 3, state -> PlayState.STOP);
 		for (Special s : Special.values()) {
 			attacks.triggerableAnim(s.animation, RawAnimation.begin().thenPlay(s.animation));
 		}
@@ -528,8 +528,8 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 
 	/** Palu dan peti mati keluar jauh dari hitbox, dan saat melompat badannya naik di atasnya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(3.5);
+	public AABB drawnBox(AABB body) {
+		return body.inflate(3.5);
 	}
 
 	@Override
@@ -551,7 +551,7 @@ public class GravewardenEntity extends Monster implements GeoEntity {
 	}
 
 	@Override
-	public boolean canChangeDimensions(Level from, Level to) {
+	public boolean canTeleport(Level from, Level to) {
 		return false;
 	}
 

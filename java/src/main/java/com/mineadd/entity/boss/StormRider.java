@@ -331,7 +331,7 @@ public class StormRider extends HydraBoss {
 
 	/** Sayapnya membentang dan terbangnya jauh di atas kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(10, 18, 10);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(10, 18, 10);
 	}
 }

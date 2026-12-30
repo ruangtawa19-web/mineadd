@@ -1,5 +1,9 @@
 package com.mineadd.entity;
 
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModBlocks;
@@ -20,7 +24,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -351,9 +354,9 @@ final class GravewardenMoves {
 		tag.putInt("Time", 1);
 		tag.putBoolean("DropItem", false);
 		tag.putBoolean("CancelDrop", true);
-		Entity stone = EntityType.FALLING_BLOCK.create(level);
+		Entity stone = EntityTypes.FALLING_BLOCK.create(level, EntitySpawnReason.EVENT);
 		if (stone != null) {
-			stone.load(tag);
+			stone.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
 			stone.snapTo(at);
 			level.addFreshEntity(stone);
 		}

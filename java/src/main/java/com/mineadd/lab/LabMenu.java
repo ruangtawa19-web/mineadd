@@ -1,5 +1,6 @@
 package com.mineadd.lab;
 
+import net.minecraft.world.item.crafting.RecipeInput;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -16,7 +17,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /** Yang sama pada kedua stasiun: letak tas, slot pendukung di kolom kanan, tombol utama, dan mengisi resep dari tas. */
-public abstract class LabMenu<R extends LabRecipe<?>> extends AbstractContainerMenu {
+public abstract class LabMenu<I extends RecipeInput, R extends LabRecipe<I>> extends AbstractContainerMenu {
 	/** Letak tas dan kolom slot pendukung, dalam piksel layar. */
 	public static final int BAG_X = 8, BAG_Y = 152, SIDE_X = 177, SIDE_Y = 18, SIDE_STEP = 19;
 	/** Nomor tombol: 0 = tombol utama, 1 + n = isi resep ke-n. */

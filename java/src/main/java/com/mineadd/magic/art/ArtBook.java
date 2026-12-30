@@ -1,5 +1,6 @@
 package com.mineadd.magic.art;
 
+import net.minecraft.commands.suggestions.SuggestionContext;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.item.BeginnerWandItem;
@@ -72,9 +73,9 @@ public final class ArtBook {
 		// Untuk mencoba rank tinggi tanpa menunggu: /jurus rank meteor/fire SSS
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurus").requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 				.then(Commands.literal("rank").then(Commands.argument("rank", StringArgumentType.word())
-						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of(Rank.values()).stream().map(Rank::name), b))
+						.suggests((c, b) -> SuggestionContext.suggest(List.of(Rank.values()).stream().map(Rank::name), b))
 						.then(Commands.argument("jurus", StringArgumentType.greedyString())
-								.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(Art.all().stream().map(Art::id), b))
+								.suggests((c, b) -> SuggestionContext.suggest(Art.all().stream().map(Art::id), b))
 								.executes(c -> {
 									Art art = Art.byId(StringArgumentType.getString(c, "jurus"));
 									Rank rank = List.of(Rank.values()).stream().filter(r -> r.name().equalsIgnoreCase(StringArgumentType.getString(c, "rank"))).findFirst().orElse(null);

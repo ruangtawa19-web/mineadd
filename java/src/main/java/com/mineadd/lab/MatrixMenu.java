@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 
-public class MatrixMenu extends LabMenu<MatrixRecipe> {
+public class MatrixMenu extends LabMenu<Grid, MatrixRecipe> {
 	public static final int OUT_X = 258, OUT_Y = 188;
 	public final int side, cells;
 

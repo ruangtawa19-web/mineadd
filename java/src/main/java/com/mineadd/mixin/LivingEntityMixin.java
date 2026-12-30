@@ -22,7 +22,7 @@ abstract class LivingEntityMixin {
 		Streak streak = source.getEntity() instanceof ServerPlayer player && !(self instanceof Player) ? Streak.of(player) : null;
 		DamageSource last = self.getLastDamageSource();
 		if (streak != null && last != null && last.getEntity() != source.getEntity()) {
-			self.setInvulnerableTime(0); // kebal sesaat dari pukulan pendamping tidak boleh menelan pukulan pemain
+			self.damageCooldownTime = 0; // kebal sesaat dari pukulan pendamping tidak boleh menelan pukulan pemain
 		}
 		Crits.Crit crit = Crits.of(self, source);
 		float dealt = amount * crit.factor();
@@ -36,7 +36,7 @@ abstract class LivingEntityMixin {
 			if (streak != null) {
 				streak.landed((ServerPlayer) source.getEntity());
 			} else if (self instanceof ServerPlayer player) {
-				Streak.of(player).hurtOrSimulate();
+				Streak.of(player).hurt();
 			}
 		}
 		Levels.wounded(self, source, lost);

@@ -53,7 +53,7 @@ public final class ModEntities {
 	public static final EntityType<GuardianEntity> GUARDIAN = register("guardian",
 			EntityType.Builder.of(GuardianEntity::new, MobCategory.MISC).sized(1.5f, 3.2f).noSave().fireImmune().clientTrackingRange(10));
 	public static final EntityType<GravewardenEntity> GRAVEWARDEN = register("gravewarden",
-			EntityType.Builder.of(GravewardenEntity::new, MobCategory.MONSTER).sized(1.1f, 3.3f).eyeHeight(2.9f)
+			EntityType.Builder.of(GravewardenEntity::new, MobCategory.MONSTER).notInPeaceful().sized(1.1f, 3.3f).eyeHeight(2.9f)
 					.clientTrackingRange(10));
 	public static final EntityType<ArcaneFxEntity> ARCANE_FX = register("arcane_fx",
 			EntityType.Builder.of(ArcaneFxEntity::new, MobCategory.MISC).sized(0.1f, 0.1f).noSave().noSummon()

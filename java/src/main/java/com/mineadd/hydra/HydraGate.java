@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mojang.serialization.MapCodec;
 import com.mineadd.Mineadd;
 import com.mineadd.registry.ModBlocks;
 import java.util.Optional;
@@ -28,7 +29,13 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
  * wilayah yang baru dibentuk, seperti struktur lain. Jarak dan biomanya di data/mineadd/worldgen dan tags/worldgen.
  */
 public final class HydraGate extends Structure {
-	private static final StructureType<HydraGate> TYPE = () -> CODEC;
+	private static final MapCodec<HydraGate> CODEC = simpleCodec(HydraGate::new);
+	private static final StructureType<HydraGate> TYPE = new StructureType<>() {
+		@Override
+		public MapCodec<HydraGate> codec() {
+			return CODEC;
+		}
+	};
 	private static final StructurePieceType PIECE = (StructurePieceType.ContextlessType) Piece::new;
 	/** Jari-jari bangunan, kedalaman lubang sampai portalnya, dan tinggi cakar. */
 	static final int RADIUS = 14, DEPTH = 22, CLAW = 14;

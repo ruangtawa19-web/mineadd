@@ -289,13 +289,19 @@ public class SpiderQueen extends HydraBoss {
 	/** Anak-anaknya ikut mati atau pergi bersamanya. */
 	@Override
 	public void remove(Entity.RemovalReason reason) {
-		children.forEach(reason == RemovalReason.KILLED ? LivingEntity::kill : Entity::discard);
+		children.forEach(m -> {
+			if (reason == RemovalReason.KILLED && level() instanceof ServerLevel server) {
+				m.kill(server);
+			} else {
+				m.discard();
+			}
+		});
 		super.remove(reason);
 	}
 
 	/** Modelnya naik jauh di atas badannya saat bergantung. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().expandTowards(0, 30, 0);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).expandTowards(0, 30, 0);
 	}
 }

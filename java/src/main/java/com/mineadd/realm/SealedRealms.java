@@ -1,24 +1,25 @@
 package com.mineadd.realm;
 
+import net.minecraft.world.level.gamerules.GameRuleCategory;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
+import com.mineadd.Mineadd;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory;
-import net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
 
 /**
  * Nether dan End ditutup: tidak ada yang bisa masuk, dan pemain yang masih di sana dipulangkan. Dimensinya sendiri tetap terdaftar
- * dan berkas world-nya tidak disentuh, jadi /gamerule mineaddNetherEnd true membukanya lagi dengan isi yang sama.
+ * dan berkas world-nya tidak disentuh, jadi /gamerule mineadd:nether_end true membukanya lagi dengan isi yang sama.
  */
 public final class SealedRealms {
-	public static final GameRules.Key<GameRules.BooleanValue> OPEN =
-			GameRuleRegistry.register("mineaddNetherEnd", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(false));
+	public static final GameRule<Boolean> OPEN =
+			GameRuleBuilder.forBoolean(false).category(GameRuleCategory.PLAYER).buildAndRegister(Mineadd.id("nether_end"));
 
 	private SealedRealms() {}
 
@@ -42,8 +43,8 @@ public final class SealedRealms {
 		return isNetherOrEnd(level.dimension()) && !isOpen(level);
 	}
 
-	public static boolean isOpen(Level level) {
-		return level.getGameRules().getBooleanOr(OPEN, false);
+	public static boolean isOpen(ServerLevel level) {
+		return level.getGameRules().get(OPEN);
 	}
 
 	/** Pemain yang menyentuh portal atau bingkai lama perlu tahu itu disengaja, bukan rusak. */
@@ -54,14 +55,14 @@ public final class SealedRealms {
 	}
 
 	private static void sendHome(ServerPlayer player) {
-		if (isNetherOrEnd(player.getRespawnDimension())) {
-			player.setRespawnPosition(Level.OVERWORLD, null, 0, false, false);
+		if (player.getRespawnConfig() != null && isNetherOrEnd(player.getRespawnConfig().respawnData().dimension())) {
+			player.setRespawnPosition(null, false);
 		}
 		player.clearFire();
 		player.resetFallDistance();
 		// Kasur kalau masih ada, kalau tidak titik awal world; tunggangannya ikut
 		TeleportTransition home = player.findRespawnPositionAndUseSpawnBlock(true, TeleportTransition.DO_NOTHING);
-		player.getRootVehicle().changeDimension(home);
+		player.getRootVehicle().teleport(home);
 		player.sendSystemMessage(Component.translatable("mineadd.sealed.home"));
 	}
 }

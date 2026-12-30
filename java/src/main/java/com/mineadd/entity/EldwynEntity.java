@@ -40,7 +40,7 @@ public class EldwynEntity extends CompanionEntity {
 		Fx.hit(level, at, Element.SPIRIT, 1);
 		Fx.burst(level, at, ModParticles.LEAF, 6, 0.3, 0.08);
 		Fx.sound(level, position(), ModSounds.cast(Element.SPIRIT), 1.4f, 0.7f + hit * 0.2f);
-		target.setInvulnerableTime(0); // tiga peluru datang lebih rapat dari masa kebal
+		target.damageCooldownTime = 0; // tiga peluru datang lebih rapat dari masa kebal
 		target.hurtOrSimulate(damageSources().indirectMagic(this, this), Balance.ELDWYN_SKILL_DAMAGE);
 	}
 

@@ -1,6 +1,5 @@
 package com.mineadd.entity.boss;
 
-import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -199,7 +198,7 @@ public class PyreCentipede extends HydraBoss {
 
 	/** Badannya menjulur jauh ke belakang kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(14, 6, 14);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(14, 6, 14);
 	}
 }

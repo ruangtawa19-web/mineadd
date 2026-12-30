@@ -3,8 +3,6 @@ package com.mineadd.metal;
 import com.mineadd.registry.ModParticles.Element;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 
 /**

@@ -30,7 +30,7 @@ public record Cost(TagKey<Item> tag, int count) {
 	}
 
 	public List<Item> items() {
-		return BuiltInRegistries.ITEM.getTag(tag).map(set -> set.stream().map(Holder::value).toList()).orElse(List.of());
+		return BuiltInRegistries.ITEM.get(tag).map(set -> set.stream().map(Holder::value).toList()).orElse(List.of());
 	}
 
 	public int owned(Player player) {

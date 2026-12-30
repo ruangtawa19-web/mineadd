@@ -1,10 +1,11 @@
 package com.mineadd.vista;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import com.mineadd.Mineadd;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -38,7 +39,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Vista {
 	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, Mineadd.id("horizon"));
 	/** Dilepas sendiri kalau tidak diperbarui selama 30 detik. */
-	private static final TicketType<ChunkPos> TICKET = TicketType.create("mineadd_horizon", Comparator.comparingLong(ChunkPos::toLong), 600);
+	private static final TicketType TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, Mineadd.id("horizon"),
+			new TicketType(600, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE));
 	private static final int HAMLET_CHUNKS = 4;
 
 	/** Tempat berdiri dan arah hadapnya. */
@@ -104,11 +106,11 @@ public final class Vista {
 
 	static void hold(ServerLevel level, BlockPos at, int chunks) {
 		ChunkPos c = ChunkPos.containing(at);
-		level.getChunkSource().addRegionTicket(TICKET, c, chunks, c);
+		level.getChunkSource().addTicketWithRadius(TICKET, c, chunks);
 	}
 
 	static boolean isLoaded(ServerLevel level, BlockPos at, int chunks) {
-		return ChunkPos.rangeClosed(ChunkPos.containing(at), chunks - 1).allMatch(c -> level.getChunkSource().getChunkNow(c.x, c.z) != null);
+		return ChunkPos.rangeClosed(ChunkPos.containing(at), chunks - 1).allMatch(c -> level.getChunkSource().getChunkNow(c.x(), c.z()) != null);
 	}
 
 	/** Titik muncul pemain di desa awal: di sisi barat api unggun, menghadap ke arah teman-temannya dan pintu keluar. */

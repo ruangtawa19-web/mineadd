@@ -633,7 +633,7 @@ public class HydraTour implements ClientModInitializer {
 	}
 
 	private static void strike(HydraPart part, ServerPlayer p) {
-		part.setInvulnerableTime(0);
+		part.damageCooldownTime = 0;
 		part.hurtOrSimulate(p.damageSources().playerAttack(p), 1e6f);
 	}
 

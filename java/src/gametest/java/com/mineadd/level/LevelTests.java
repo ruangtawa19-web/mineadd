@@ -47,7 +47,7 @@ public class LevelTests implements FabricGameTest {
 	}
 
 	private static void hit(ServerPlayer player, LivingEntity mob, float amount) {
-		mob.setInvulnerableTime(0);
+		mob.damageCooldownTime = 0;
 		mob.hurtOrSimulate(player.damageSources().playerAttack(player), amount);
 	}
 

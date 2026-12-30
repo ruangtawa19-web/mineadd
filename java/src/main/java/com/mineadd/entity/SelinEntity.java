@@ -29,7 +29,7 @@ public class SelinEntity extends CompanionEntity {
 
 	/** Gravewarden ikut dihitung, walau tidak ada di daftar mayat hidup Minecraft. */
 	public static boolean undead(LivingEntity e) {
-		return e.getType().is(EntityTypeTags.UNDEAD) || e instanceof GravewardenEntity;
+		return e.is(EntityTypeTags.UNDEAD) || e instanceof GravewardenEntity;
 	}
 
 	@Override

@@ -124,7 +124,7 @@ public enum Finisher {
 	}
 
 	private static void hurt(ServerLevel level, ServerPlayer player, LivingEntity foe, float damage) {
-		foe.setInvulnerableTime(0); // pukulannya sendiri baru saja kena, dan damage kedua yang lebih kecil akan hilang
+		foe.damageCooldownTime = 0; // pukulannya sendiri baru saja kena, dan damage kedua yang lebih kecil akan hilang
 		foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), damage);
 	}
 

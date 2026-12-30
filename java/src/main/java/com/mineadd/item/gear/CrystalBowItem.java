@@ -5,7 +5,6 @@ import java.util.function.Consumer;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
-import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -21,6 +20,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Busur Kristal: panah yang ditarik penuh pecah menjadi serpihan saat kena. */
 public class CrystalBowItem extends BowItem {
+	/** Damage panah biasa. Yang baru dibuat selalu mulai dari sini, belum ada pesona yang mengubahnya. */
+	private static final double ARROW_DAMAGE = 2;
+
 	CrystalBowItem(Properties properties) {
 		super(properties);
 	}
@@ -29,7 +31,7 @@ public class CrystalBowItem extends BowItem {
 	protected Projectile createProjectile(Level level, LivingEntity shooter, ItemStack weapon, ItemStack ammo, boolean crit) {
 		Projectile made = super.createProjectile(level, shooter, weapon, ammo, crit);
 		if (made instanceof AbstractArrow arrow) {
-			arrow.setBaseDamage(arrow.getBaseDamage() + GearBalance.BOW_BONUS);
+			arrow.setBaseDamage(ARROW_DAMAGE + GearBalance.BOW_BONUS);
 		}
 		return made;
 	}

@@ -12,7 +12,6 @@ import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
-import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
@@ -152,11 +151,13 @@ public class BeginnerWandItem extends Item {
 	}
 
 	@Override
-	public void releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
 		if (level instanceof ServerLevel server && user instanceof ServerPlayer player
 				&& getUseDuration(stack, user) - left >= Balance.LANCE_CHARGE) {
 			lance(server, player);
+			return true;
 		}
+		return false;
 	}
 
 	/** Tombak Bintang: menembus semua musuh segaris sampai dinding. @return jumlah yang kena, -1 kalau skill belum siap */

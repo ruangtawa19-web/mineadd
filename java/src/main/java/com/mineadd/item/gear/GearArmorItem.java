@@ -1,7 +1,6 @@
 package com.mineadd.item.gear;
 
 import net.minecraft.world.item.component.TooltipDisplay;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.ChatFormatting;
@@ -16,7 +15,6 @@ import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
-import com.geckolib.constant.DataTickets;
 import com.geckolib.util.GeckoLibUtil;
 
 /** Zirah dengan model 3D dari java/models/zirah.py. Satu set lengkap memberi bonus, lihat {@link Gear#register}. */
@@ -51,8 +49,8 @@ public class GearArmorItem extends Item implements GeoItem {
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		controllers.add(new AnimationController<>(this, "move", 6, state ->
-				state.setAndContinue(state.getData(DataTickets.ENTITY) instanceof LivingEntity user && user.walkAnimation.speed() > 0.25f ? WALK : IDLE)));
+		controllers.add(new AnimationController<>("move", 6, state ->
+				state.setAndContinue(state.isMoving() ? WALK : IDLE)));
 	}
 
 	@Override
