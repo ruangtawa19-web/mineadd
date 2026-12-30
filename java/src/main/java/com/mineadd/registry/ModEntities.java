@@ -1,5 +1,7 @@
 package com.mineadd.registry;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.entity.AriaEntity;
@@ -68,7 +70,7 @@ public final class ModEntities {
 	private ModEntities() {}
 
 	private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
-		return Registry.register(BuiltInRegistries.ENTITY_TYPE, Mineadd.id(name), builder.build(name));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, Mineadd.id(name), builder.build(ResourceKey.create(Registries.ENTITY_TYPE, Mineadd.id(name))));
 	}
 
 	public static void register() {

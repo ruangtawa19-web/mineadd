@@ -1,5 +1,7 @@
 package com.mineadd.item.gear;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
@@ -33,12 +35,7 @@ public class CrystalBowItem extends BowItem {
 	}
 
 	@Override
-	public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-		return repair.is(Gear.CRYSTAL_HEART) || super.isValidRepairItem(stack, repair);
-	}
-
-	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		Gear.tip(this, lines);
 	}
 

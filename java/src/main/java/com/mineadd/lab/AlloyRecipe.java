@@ -1,5 +1,7 @@
 package com.mineadd.lab;
 
+import net.minecraft.world.item.ItemStackTemplate;
+import com.mineadd.registry.Recipes;
 import com.mineadd.registry.ModParticles.Element;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -15,7 +17,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /** Paduan: beberapa bahan sekaligus, di kotak mana pun. heat dalam derajat, time dalam tick, pressure dan pollution = kenaikan selama satu leburan. */
-public record AlloyRecipe(Element element, int heat, int time, int pressure, int pollution, boolean known, List<Part> parts, ItemStack result) implements LabRecipe<AlloyRecipe.Input> {
+public record AlloyRecipe(Element element, int heat, int time, int pressure, int pollution, boolean known, List<Part> parts, ItemStackTemplate made) implements LabRecipe<AlloyRecipe.Input> {
 	public record Input(List<ItemStack> items) implements RecipeInput {
 		@Override
 		public ItemStack getItem(int slot) {
@@ -32,16 +34,16 @@ public record AlloyRecipe(Element element, int heat, int time, int pressure, int
 			ELEMENT.fieldOf("element").forGetter(AlloyRecipe::element), Codec.intRange(20, 5000).fieldOf("heat").forGetter(AlloyRecipe::heat),
 			Codec.intRange(1, 30000).fieldOf("time").forGetter(AlloyRecipe::time), Codec.intRange(0, 200).fieldOf("pressure").forGetter(AlloyRecipe::pressure),
 			Codec.intRange(0, 200).fieldOf("pollution").forGetter(AlloyRecipe::pollution), Codec.BOOL.optionalFieldOf("known", false).forGetter(AlloyRecipe::known),
-			Part.CODEC.listOf(1, AlloyBlockEntity.INPUTS).fieldOf("ingredients").forGetter(AlloyRecipe::parts), ItemStack.STRICT_CODEC.fieldOf("result").forGetter(AlloyRecipe::result)).apply(i, AlloyRecipe::new));
+			Part.CODEC.listOf(1, AlloyBlockEntity.INPUTS).fieldOf("ingredients").forGetter(AlloyRecipe::parts), ItemStackTemplate.CODEC.fieldOf("result").forGetter(AlloyRecipe::made)).apply(i, AlloyRecipe::new));
 	private static final StreamCodec<RegistryFriendlyByteBuf, AlloyRecipe> STREAM = StreamCodec.of((buf, r) -> {
 		ELEMENT_STREAM.encode(buf, r.element);
 		buf.writeVarInt(r.heat).writeVarInt(r.time).writeVarInt(r.pressure).writeVarInt(r.pollution).writeBoolean(r.known);
 		Part.STREAM.apply(ByteBufCodecs.list()).encode(buf, r.parts);
-		ItemStack.STREAM_CODEC.encode(buf, r.result);
+		ItemStackTemplate.STREAM_CODEC.encode(buf, r.made);
 	}, buf -> new AlloyRecipe(ELEMENT_STREAM.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
-			Part.STREAM.apply(ByteBufCodecs.list()).decode(buf), ItemStack.STREAM_CODEC.decode(buf)));
-	public static final RecipeType<AlloyRecipe> TYPE = LabRecipe.type("alloy");
-	public static final RecipeSerializer<AlloyRecipe> SERIALIZER = LabRecipe.serializer("alloy", CODEC, STREAM);
+			Part.STREAM.apply(ByteBufCodecs.list()).decode(buf), ItemStackTemplate.STREAM_CODEC.decode(buf)));
+	public static final RecipeType<AlloyRecipe> TYPE = Recipes.type("alloy");
+	public static final RecipeSerializer<AlloyRecipe> SERIALIZER = Recipes.serializer("alloy", CODEC, STREAM);
 
 	/** Semua bahan cukup, dan tidak ada benda lain yang ikut tercampur. */
 	@Override
@@ -65,12 +67,17 @@ public record AlloyRecipe(Element element, int heat, int time, int pressure, int
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public ItemStack result() {
+		return made.create();
+	}
+
+	@Override
+	public RecipeSerializer<AlloyRecipe> getSerializer() {
 		return SERIALIZER;
 	}
 
 	@Override
-	public RecipeType<?> getType() {
+	public RecipeType<AlloyRecipe> getType() {
 		return TYPE;
 	}
 }

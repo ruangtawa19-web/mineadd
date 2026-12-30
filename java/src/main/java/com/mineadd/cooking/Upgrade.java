@@ -94,7 +94,7 @@ public final class Upgrade {
 	}
 
 	public static int count(Player player, Item item) {
-		return player.getInventory().items.stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+		return player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
 	}
 
 	public static boolean canPay(Player player, int level) {
@@ -110,7 +110,7 @@ public final class Upgrade {
 			Inventory bag = player.getInventory();
 			for (ItemStack part : cost(level)) {
 				int left = part.getCount();
-				for (ItemStack stack : bag.items) {
+				for (ItemStack stack : bag.getNonEquipmentItems()) {
 					if (left > 0 && stack.is(part.getItem())) {
 						int taken = Math.min(left, stack.getCount());
 						stack.shrink(taken);

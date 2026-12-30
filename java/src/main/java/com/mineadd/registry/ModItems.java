@@ -11,7 +11,7 @@ import net.minecraft.world.item.Rarity;
 
 public final class ModItems {
 	public static final Item WAND_BEGINNER =
-			new BeginnerWandItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+			new BeginnerWandItem(Ids.item("wand_beginner").stacksTo(1).rarity(Rarity.UNCOMMON));
 
 	private ModItems() {}
 

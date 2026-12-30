@@ -1,5 +1,7 @@
 package com.mineadd.item.gear;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.item.BeginnerWandItem;
@@ -77,7 +79,7 @@ public class StaffItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		Gear.tip(this, lines, mana);
 		WandItem.describe(this, lines);
 	}

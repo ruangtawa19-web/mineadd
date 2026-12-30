@@ -32,7 +32,7 @@ public class AlloyMenu extends LabMenu<AlloyRecipe> {
 	AlloyMenu(int id, Inventory bag, Container container, ContainerData data) {
 		super(Lab.ALLOY_MENU, id, bag, container, data);
 		for (int i = 0; i < INPUTS; i++) {
-			addSlot(new Slot(container, i, BAG_X + i % 9 * 18, SIDE_Y + i / 9 * 18));
+			addSlot(new Slot(container, i, BAG_X + i % 9 * 18, SIDE_Y + i / 9 * 18, Slot.Section.CONTAINER));
 		}
 		for (int i = FUEL; i <= SLAG; i++) {
 			addSlot(new Only(i, SIDE_X, SIDE_Y + (i - FUEL) * SIDE_STEP));

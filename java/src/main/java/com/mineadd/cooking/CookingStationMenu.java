@@ -45,10 +45,10 @@ public class CookingStationMenu extends AbstractContainerMenu {
 		addSlot(new Only(FUEL, 78, 60));
 		addSlot(new Only(OUT, 194, 116));
 		for (int i = 0; i < 27; i++) {
-			addSlot(new Slot(inventory, 9 + i, 10 + i % 9 * 18, 143 + i / 9 * 18));
+			addSlot(new Slot(inventory, 9 + i, 10 + i % 9 * 18, 143 + i / 9 * 18, Slot.Section.INVENTORY));
 		}
 		for (int i = 0; i < 9; i++) {
-			addSlot(new Slot(inventory, i, 10 + i * 18, 200));
+			addSlot(new Slot(inventory, i, 10 + i * 18, 200, Slot.Section.HOTBAR));
 		}
 		addDataSlots(data);
 	}
@@ -56,7 +56,7 @@ public class CookingStationMenu extends AbstractContainerMenu {
 	/** Slot yang hanya menerima isinya sendiri. Diperiksa lewat tag dan resep, jadi sama di client dan server. */
 	private final class Only extends Slot {
 		Only(int slot, int x, int y) {
-			super(CookingStationMenu.this.container, slot, x, y);
+			super(CookingStationMenu.this.container, slot, x, y, Section.CONTAINER);
 		}
 
 		@Override
@@ -130,7 +130,7 @@ public class CookingStationMenu extends AbstractContainerMenu {
 	private void fill(Player player, StationRecipe recipe, int portions) {
 		Inventory bag = player.getInventory();
 		for (int i = 0; i < GRID; i++) {
-			bag.placeItemBackInInventory(container.removeItemNoUpdate(i), net.minecraft.util.Prediction.NONE);
+			bag.placeItemBackInInventory(container.removeItemNoUpdate(i), net.minecraft.util.Prediction.SERVER_ONLY);
 		}
 		for (int i = 0; i < recipe.parts().size(); i++) {
 			ItemStack part = take(bag, recipe.parts().get(i), 1);

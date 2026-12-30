@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.registry.Saves;
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.level.Levels;
@@ -25,7 +26,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -49,6 +49,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Perjalanan pemain di dungeon Hydra: masuk, terjun ke lantai berikutnya, bangkit, dan kemajuan tiap pemain. Disimpan bersama world. */
 public final class HydraRun extends SavedData {
+	private static final Saves.Kind<HydraRun> SAVE = Saves.kind("hydra", HydraRun::new, HydraRun::load, run -> run.save(new CompoundTag()));
 	/** Sedalam ini di lubang turun, pemain pindah ke lantai berikutnya. */
 	private static final int DROP = 14;
 	/** Sejauh ini dari lubang turun, lantai berikutnya mulai dibentuk. */
@@ -79,7 +80,7 @@ public final class HydraRun extends SavedData {
 	final HydraLair lair = new HydraLair(this::setDirty);
 
 	public static HydraRun get(MinecraftServer server) {
-		return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(HydraRun::new, HydraRun::load, null), "mineadd_hydra");
+		return SAVE.of(server);
 	}
 
 	public static void register() {
@@ -271,8 +272,7 @@ public final class HydraRun extends SavedData {
 		ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.title.fallen"), Component.translatable("mineadd.title.fallen.floor"), 0xF4715C));
 	}
 
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+	public CompoundTag save(CompoundTag tag) {
 		tag.put(GUARDS, guards.save());
 		tag.putLong(LAIR, lair.returns);
 		tag.put(MAPS, maps.save());
@@ -288,7 +288,7 @@ public final class HydraRun extends SavedData {
 		return tag;
 	}
 
-	static HydraRun load(CompoundTag tag, HolderLookup.Provider registries) {
+	static HydraRun load(CompoundTag tag) {
 		HydraRun run = new HydraRun();
 		run.guards.load(tag.getCompoundOrEmpty(GUARDS));
 		run.lair.returns = tag.getLongOr(LAIR, 0);

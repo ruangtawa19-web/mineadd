@@ -64,11 +64,6 @@ public final class HydraGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	protected MapCodec<? extends ChunkGenerator> codec() {
-		return CODEC;
-	}
-
-	@Override
 	public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
 		int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ(), floor = HydraFloors.floorAt(x0 + 8);
 		if (floor < 0) {

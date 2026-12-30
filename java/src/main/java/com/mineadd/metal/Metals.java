@@ -1,5 +1,8 @@
 package com.mineadd.metal;
 
+import com.mineadd.registry.Ids;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.WeaponItem;
@@ -51,31 +54,31 @@ public final class Metals {
 	public static final Block ASTRALITE_ORE = ore("astralite_ore", BlockSoundSets.STONE, 6);
 	public static final Block MYTHRIL_ORE = ore("mythril_ore", BlockSoundSets.DEEPSLATE, 6, MythrilOreBlock::new);
 
-	public static final Block SMELTER = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("smelter"), new SmelterBlock(BlockBehaviour.Properties.of()
+	public static final Block SMELTER = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("smelter"), new SmelterBlock(Ids.block("smelter")
 			.mapColor(MapColor.COLOR_RED).strength(3.5f, 6).requiresCorrectToolForDrops().sound(BlockSoundSets.STONE).noOcclusion().lightLevel(s -> s.getValue(SmelterBlock.LIT) ? 13 : 0)));
 	public static final BlockEntityType<SmelterBlockEntity> SMELTER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("smelter"),
 			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(SmelterBlockEntity::new, SMELTER).build());
 	public static final MenuType<SmelterMenu> SMELTER_MENU = Registry.register(BuiltInRegistries.MENU, Mineadd.id("smelter"), new MenuType<>(SmelterMenu::new, FeatureFlags.VANILLA_SET));
-	public static final Item SMELTER_ITEM = item("smelter", new BlockItem(SMELTER, new Item.Properties()) {
+	public static final Item SMELTER_ITEM = item("smelter", new BlockItem(SMELTER, Ids.blockItem("smelter")) {
 		@Override
-		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 			tip(this, lines);
 		}
 	});
 
 	// Hasil tungku biasa: belum jadi ingot
-	public static final Item IRON_BLOOM = item("iron_bloom", new Tipped(new Item.Properties()));
-	public static final Item GOLD_BLOOM = item("gold_bloom", new Tipped(new Item.Properties()));
-	public static final Item COPPER_BLOOM = item("copper_bloom", new Tipped(new Item.Properties()));
+	public static final Item IRON_BLOOM = item("iron_bloom", new Tipped(Ids.item("iron_bloom")));
+	public static final Item GOLD_BLOOM = item("gold_bloom", new Tipped(Ids.item("gold_bloom")));
+	public static final Item COPPER_BLOOM = item("copper_bloom", new Tipped(Ids.item("copper_bloom")));
 
 	static {
 		for (Metal metal : Metal.values()) {
-			RAW.put(metal, item("raw_" + metal.id, new Tipped(properties(metal))));
-			INGOTS.put(metal, item(metal.id + "_ingot", new Item(properties(metal))));
+			RAW.put(metal, item("raw_" + metal.id, new Tipped(properties("raw_" + metal.id, metal))));
+			INGOTS.put(metal, item(metal.id + "_ingot", new Item(properties(metal.id + "_ingot", metal))));
 		}
 		for (Metal metal : Metal.values()) {
-			PICKAXES.put(metal, item(metal.id + "_pickaxe", new MetalPickaxe(metal, properties(metal))));
-			SWORDS.put(metal, item(metal.id + "_sword", new WeaponItem(metal.getUses(), () -> INGOTS.get(metal), metal.sword, 1.6f, 0, 0, metal.element, MetalStrikes.of(metal), properties(metal))));
+			PICKAXES.put(metal, item(metal.id + "_pickaxe", new MetalPickaxe(metal, properties(metal.id + "_pickaxe", metal))));
+			SWORDS.put(metal, item(metal.id + "_sword", new WeaponItem(metal.uses, INGOTS.get(metal), metal.sword, 1.6f, 0, 0, metal.element, MetalStrikes.of(metal), properties(metal.id + "_sword", metal))));
 		}
 	}
 
@@ -88,17 +91,17 @@ public final class Metals {
 		}
 
 		@Override
-		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 			tip(this, lines);
 		}
 	}
 
-	static void tip(Item item, List<Component> lines) {
-		lines.add(Component.translatable(item.getDescriptionId() + ".tip").withStyle(ChatFormatting.LIGHT_PURPLE));
+	static void tip(Item item, Consumer<Component> lines) {
+		lines.accept(Component.translatable(item.getDescriptionId() + ".tip").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
-	private static Item.Properties properties(Metal metal) {
-		Item.Properties properties = new Item.Properties().rarity(metal.high ? Rarity.RARE : Rarity.UNCOMMON);
+	private static Item.Properties properties(String id, Metal metal) {
+		Item.Properties properties = Ids.item(id).rarity(metal.high ? Rarity.RARE : Rarity.UNCOMMON);
 		return metal == Metal.INFERNITE ? properties.fireResistant() : properties;
 	}
 
@@ -113,8 +116,8 @@ public final class Metals {
 
 	private static Block ore(String id, ResourceKey<BlockSoundSet> sound, float strength, BiFunction<UniformInt, BlockBehaviour.Properties, Block> make) {
 		Block block = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id), make.apply(UniformInt.of(3, 7),
-				BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(strength, 6).requiresCorrectToolForDrops().sound(sound)));
-		Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), new BlockItem(block, new Item.Properties()));
+				Ids.block(id).mapColor(MapColor.STONE).strength(strength, 6).requiresCorrectToolForDrops().sound(sound)));
+		Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), new BlockItem(block, Ids.blockItem(id)));
 		ORES.add(block);
 		return block;
 	}

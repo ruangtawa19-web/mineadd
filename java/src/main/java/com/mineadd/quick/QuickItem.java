@@ -1,5 +1,6 @@
 package com.mineadd.quick;
 
+import com.mineadd.item.gear.Meal;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.Vitals;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -47,11 +48,11 @@ public enum QuickItem {
 	 */
 	private static int waste(ItemStack stack, int need) {
 		FoodProperties food = stack.get(DataComponents.FOOD);
-		if (food == null || food.canAlwaysEat() || food.effects().stream().anyMatch(e -> e.effect().getEffect().value().getCategory() == MobEffectCategory.HARMFUL)) {
+		if (food == null || food.canAlwaysEat() || Meal.effects(stack).stream().anyMatch(e -> e.effect().getEffect().value().getCategory() == MobEffectCategory.HARMFUL)) {
 			return -1;
 		}
 		int fit = food.nutrition() > need ? 100 + food.nutrition() : need - food.nutrition();
-		return food.effects().isEmpty() ? fit : 1000 + fit;
+		return Meal.effects(stack).isEmpty() ? fit : 1000 + fit;
 	}
 
 	/** Pakai sekarang juga. @return false kalau tidak bisa; tidak ada yang terpotong */
@@ -61,7 +62,7 @@ public enum QuickItem {
 			return false;
 		}
 		ItemStack stack = player.getInventory().getItem(slot);
-		if (player.isUsingItem() && player.getUseItem() == stack || player.getCooldowns().isOnCooldown(stack.getItem())) {
+		if (player.isUsingItem() && player.getUseItem() == stack || player.getCooldowns().isOnCooldown(stack)) {
 			return false;
 		}
 		Vitals vitals = Vitals.of(player);

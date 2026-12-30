@@ -1,5 +1,7 @@
 package com.mineadd.studio.skill;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.Balance;
 import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
@@ -53,16 +55,16 @@ public class SkillWandItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		StudioSkill skill = StudioContent.skill(skillId);
 		if (skill == null) {
 			return;
 		}
-		lines.add(Component.translatable("mineadd.studio.wand.skill", skill.name()).withStyle(style -> style.withColor(skill.color())));
+		lines.accept(Component.translatable("mineadd.studio.wand.skill", skill.name()).withStyle(style -> style.withColor(skill.color())));
 		Component power = skill.kind() == StudioSkill.Kind.BUFF
 				? Component.translatable("mineadd.studio.wand.heal", trim(skill.heal()), mana(skill))
 				: Component.translatable("mineadd.studio.wand.damage", trim(skill.damage()), mana(skill));
-		lines.add(power.copy().withStyle(ChatFormatting.GRAY));
+		lines.accept(power.copy().withStyle(ChatFormatting.GRAY));
 	}
 
 	private static String trim(float value) {

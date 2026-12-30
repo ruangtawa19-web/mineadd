@@ -646,7 +646,7 @@ public final class DungeonRun {
 			guest = tag.getStringOr("guest", "");
 		}
 		CompoundTag down = tag.getCompoundOrEmpty("returning");
-		down.keySet().forEach(id -> returning.put(id, down.getInt(id)));
+		down.keySet().forEach(id -> returning.put(id, down.getIntOr(id, 0)));
 		Stream.of(tag.getStringOr("ultimates", "").split(",")).filter(id -> !id.isEmpty()).forEach(ultimatesDone::add);
 	}
 }

@@ -1,5 +1,7 @@
 package com.mineadd.cooking;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.item.gear.DishItem;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
@@ -15,7 +17,7 @@ class MealItem extends DishItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		Quality.describe(stack, mana, lines);
 	}
 
@@ -27,7 +29,9 @@ class MealItem extends DishItem {
 
 		@Override
 		public Component getName(ItemStack stack) {
-			return Component.translatable(getDescriptionId() + "." + stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(0)).value());
+			CustomModelData kind = stack.get(DataComponents.CUSTOM_MODEL_DATA);
+			Float main = kind == null ? null : kind.getFloat(0);
+			return Component.translatable(getDescriptionId() + "." + (main == null ? 0 : main.intValue()));
 		}
 	}
 }

@@ -1,6 +1,6 @@
 package com.mineadd.metal;
 
-import com.mojang.serialization.MapCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,16 +31,10 @@ import net.minecraft.world.phys.BlockHitResult;
 public class SmelterBlock extends BaseEntityBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
 	private static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
-	private static final MapCodec<SmelterBlock> CODEC = simpleCodec(SmelterBlock::new);
 
 	SmelterBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
-	}
-
-	@Override
-	protected MapCodec<SmelterBlock> codec() {
-		return CODEC;
 	}
 
 	@Override
@@ -86,10 +80,10 @@ public class SmelterBlock extends BaseEntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
+	/** Isinya dijatuhkan block entity-nya sendiri; di sini hanya pembanding di sebelahnya yang dikabari. */
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-		Containers.dropContentsOnDestroy(state, next, level, pos);
-		super.onRemove(state, level, pos, next, moved);
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+		Containers.updateNeighboursAfterDestroy(state, level, pos);
 	}
 
 	@Override
@@ -98,7 +92,7 @@ public class SmelterBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction side) {
 		return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
 	}
 

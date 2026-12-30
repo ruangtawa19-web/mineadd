@@ -1,5 +1,7 @@
 package com.mineadd.studio;
 
+import com.mineadd.item.gear.Meal;
+import com.mineadd.registry.Ids;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -205,15 +207,15 @@ public final class StudioContent {
 
 	private static void item(String name, Identifier id, JsonObject o) {
 		requireFree(BuiltInRegistries.ITEM, id);
-		Item.Properties props = new Item.Properties().stacksTo((int) StudioJson.number(o, "stack", 64, 1, 99));
+		Item.Properties props = Ids.item(id).stacksTo((int) StudioJson.number(o, "stack", 64, 1, 99));
 		if (GsonHelper.getAsBoolean(o, "glint", false)) {
 			props.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 		}
 		if (o.get("food") instanceof JsonObject f) {
 			int nutrition = (int) StudioJson.number(f, "nutrition", 4, 0, 20);
 			float saturation = FoodConstants.saturationByModifier(nutrition, (float) StudioJson.number(f, "saturation", 0.6, 0, 20));
-			props.food(new FoodProperties(nutrition, saturation, GsonHelper.getAsBoolean(f, "alwaysEdible", false),
-					(float) StudioJson.number(f, "eatSeconds", 1.6, 0.1, 10), Optional.empty(), List.of()));
+			props.food(new FoodProperties(nutrition, saturation, GsonHelper.getAsBoolean(f, "alwaysEdible", false)),
+					Meal.consumable((float) StudioJson.number(f, "eatSeconds", 1.6, 0.1, 10), List.of()));
 		}
 		String tab = GsonHelper.getAsString(o, "tab", "items");
 		Identifier skill = o.has("skill") && !o.get("skill").isJsonNull()
@@ -257,12 +259,12 @@ public final class StudioContent {
 		if (def.fireImmune()) {
 			builder.fireImmune();
 		}
-		EntityType<StudioMob> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, id, builder.build(id.toString()));
+		EntityType<StudioMob> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, id, builder.build(ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, id)));
 		MOBS.put(type, def);
 		FabricDefaultAttributeRegistry.register(type, StudioMob.attributes(def));
 
 		Item egg = Registry.register(BuiltInRegistries.ITEM, eggId,
-				new SpawnEggItem(type, def.eggBase(), def.eggOverlay(), new Item.Properties()));
+				new SpawnEggItem(Ids.item(eggId).spawns(type)));
 		String eggModel = "assets/" + id.getNamespace() + "/models/item/" + eggId.getPath() + ".json";
 		pack.putIfAbsent(eggModel, "{\"parent\":\"minecraft:item/template_spawn_egg\"}");
 		TAB_ITEMS.add(egg);

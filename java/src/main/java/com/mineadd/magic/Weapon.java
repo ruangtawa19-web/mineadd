@@ -3,26 +3,26 @@ package com.mineadd.magic;
 import com.mineadd.Mineadd;
 import java.util.Locale;
 import net.minecraft.core.registries.Registries;
+import java.util.function.Predicate;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.BowItem;
-import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.MaceItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 
-/** Jenis senjata, untuk memilih gerakan pemain. Tag mineadd:gerak/... menang; tanpa tag ditebak dari kelas itemnya, jadi senjata mod lain ikut. */
+/** Jenis senjata, untuk memilih gerakan pemain. Tag mineadd:gerak/... menang; tanpa tag ditebak dari tag dan kelas bawaan, jadi senjata mod lain ikut. */
 public enum Weapon {
-	SWORD(SwordItem.class), GREATSWORD(null), DAGGER(null), AXE(AxeItem.class), HAMMER(MaceItem.class), SPEAR(TridentItem.class), SCYTHE(HoeItem.class), STAFF(null),
-	BOW(BowItem.class), CROSSBOW(CrossbowItem.class);
+	SWORD(s -> s.is(ItemTags.SWORDS)), GREATSWORD(null), DAGGER(null), AXE(s -> s.is(ItemTags.AXES)), HAMMER(s -> s.getItem() instanceof MaceItem),
+	SPEAR(s -> s.getItem() instanceof TridentItem || s.is(ItemTags.SPEARS)), SCYTHE(s -> s.is(ItemTags.HOES)), STAFF(null),
+	BOW(s -> s.getItem() instanceof BowItem), CROSSBOW(s -> s.getItem() instanceof CrossbowItem);
 
-	private final Class<? extends Item> kind;
+	private final Predicate<ItemStack> kind;
 	public final TagKey<Item> tag = TagKey.create(Registries.ITEM, Mineadd.id("gerak/" + id()));
 
-	Weapon(Class<? extends Item> kind) {
+	Weapon(Predicate<ItemStack> kind) {
 		this.kind = kind;
 	}
 
@@ -41,7 +41,7 @@ public enum Weapon {
 			}
 		}
 		for (Weapon weapon : values()) {
-			if (weapon.kind != null && weapon.kind.isInstance(stack.getItem())) {
+			if (weapon.kind != null && weapon.kind.test(stack)) {
 				return weapon;
 			}
 		}

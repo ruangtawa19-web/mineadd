@@ -1,5 +1,9 @@
 package com.mineadd.cooking;
 
+import com.mineadd.item.gear.Meal;
+import com.mineadd.registry.Ids;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.Mineadd;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,11 +21,9 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
@@ -46,17 +48,17 @@ public final class Kitchen {
 	/** Peluang satu bahan tanaman dari satu rumput, per jenis. */
 	private static final float GRASS_CHANCE = 0.03f;
 
-	public static final Block STATION = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("cooking_station"), new CookingStationBlock(BlockBehaviour.Properties.of()
+	public static final Block STATION = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("cooking_station"), new CookingStationBlock(Ids.block("cooking_station")
 			.mapColor(MapColor.WOOD).strength(2, 6).sound(BlockSoundSets.WOOD).noOcclusion().lightLevel(s -> s.getValue(CookingStationBlock.LIT) ? 12 : 0)));
 	public static final BlockEntityType<CookingStationBlockEntity> STATION_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("cooking_station"),
 			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(CookingStationBlockEntity::new, STATION).build());
 	public static final MenuType<CookingStationMenu> STATION_MENU = Registry.register(BuiltInRegistries.MENU, Mineadd.id("cooking_station"), new MenuType<>(CookingStationMenu::new, FeatureFlags.VANILLA_SET));
-	public static final Item STATION_ITEM = add("cooking_station", new BlockItem(STATION, new Item.Properties()) {
+	public static final Item STATION_ITEM = add("cooking_station", new BlockItem(STATION, Ids.blockItem("cooking_station")) {
 		@Override
-		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 			tip(this, lines);
 			if (stack.has(Upgrade.COMPONENT)) {
-				lines.add(Component.translatable("mineadd.station.level", stack.get(Upgrade.COMPONENT), Upgrade.MAX).withStyle(ChatFormatting.GOLD));
+				lines.accept(Component.translatable("mineadd.station.level", stack.get(Upgrade.COMPONENT), Upgrade.MAX).withStyle(ChatFormatting.GOLD));
 			}
 		}
 	});
@@ -70,12 +72,12 @@ public final class Kitchen {
 
 	// Bahan
 	public static final Block CHILI_CROP = crop("chili"), GARLIC_CROP = crop("garlic"), RICE_CROP = crop("rice");
-	public static final Item CHILI = add("chili", new ItemNameBlockItem(CHILI_CROP, new Item.Properties().food(food(1, 0.1f).effect(fx(MobEffects.NAUSEA, 4, 0), 0.3f).build())));
-	public static final Item GARLIC = add("garlic", new ItemNameBlockItem(GARLIC_CROP, new Item.Properties()));
-	public static final Item RICE = add("rice", new ItemNameBlockItem(RICE_CROP, new Item.Properties()));
-	public static final Item SALT = add("salt", new Item(new Item.Properties()));
-	public static final Item CRAB_MEAT = add("crab_meat", new Item(new Item.Properties().food(food(2, 0.2f).build())));
-	public static final Item TOAD_LEG = add("toad_leg", new Item(new Item.Properties().food(food(2, 0.2f).effect(fx(MobEffects.POISON, 5, 0), 0.5f).build())));
+	public static final Item CHILI = add("chili", new BlockItem(CHILI_CROP, food(1, 0.1f).effect(fx(MobEffects.NAUSEA, 4, 0), 0.3f).on(Ids.item("chili"))));
+	public static final Item GARLIC = add("garlic", new BlockItem(GARLIC_CROP, Ids.item("garlic")));
+	public static final Item RICE = add("rice", new BlockItem(RICE_CROP, Ids.item("rice")));
+	public static final Item SALT = add("salt", new Item(Ids.item("salt")));
+	public static final Item CRAB_MEAT = add("crab_meat", new Item(food(2, 0.2f).on(Ids.item("crab_meat"))));
+	public static final Item TOAD_LEG = add("toad_leg", new Item(food(2, 0.2f).effect(fx(MobEffects.POISON, 5, 0), 0.5f).on(Ids.item("toad_leg"))));
 
 	// Masakan: kenyang, mana, lalu efek. Lamanya untuk mutu Biasa; Lezat 1,5 kali, Sempurna 2 kali
 	public static final Item FRIED_RICE = dish("fried_rice", 0, food(10, 0.7f), fx(MobEffects.SPEED, 90, 0), fx(MobEffects.HASTE, 90, 0));
@@ -96,7 +98,7 @@ public final class Kitchen {
 	public static final Item PUMPKIN_CURRY = dish("pumpkin_curry", 0, bowl(10, 0.8f), fx(MobEffects.NIGHT_VISION, 240, 0));
 	public static final Item HONEY_ROAST = dish("honey_roast", 0, food(12, 0.9f), fx(MobEffects.ABSORPTION, 180, 1));
 	public static final Item LAYER_CAKE = dish("layer_cake", 0, food(6, 0.5f).fast(), fx(MobEffects.SPEED, 60, 0));
-	public static final Item HERBAL_TONIC = dish("herbal_tonic", 50, new FoodProperties.Builder().nutrition(2).saturationModifier(0.5f).alwaysEdible().usingConvertsTo(Items.GLASS_BOTTLE));
+	public static final Item HERBAL_TONIC = dish("herbal_tonic", 50, food(2, 0.5f).alwaysEdible().usingConvertsTo(Items.GLASS_BOTTLE));
 	public static final Item ANT_CRACKERS = dish("ant_crackers", 0, food(6, 0.5f).fast(), fx(MobEffects.RESISTANCE, 120, 0));
 	public static final Item CHILI_CRAB = dish("chili_crab", 0, food(12, 0.9f), fx(MobEffects.RESISTANCE, 180, 0), fx(MobEffects.WATER_BREATHING, 120, 0));
 	public static final Item TOAD_FRY = dish("toad_fry", 0, food(9, 0.7f), fx(MobEffects.JUMP_BOOST, 180, 1));
@@ -110,8 +112,8 @@ public final class Kitchen {
 	public static final Item BAKSO = dish("bakso", 0, bowl(11, 0.8f), fx(MobEffects.RESISTANCE, 120, 0));
 	public static final Item TUMPENG = dish("tumpeng", 40, food(20, 1), fx(MobEffects.HEALTH_BOOST, 240, 1), fx(MobEffects.STRENGTH, 240, 0), fx(MobEffects.RESISTANCE, 240, 0), fx(MobEffects.REGENERATION, 10, 1));
 
-	public static final Item HOME_DISH = add("home_dish", new MealItem.Home(new Item.Properties().food(food(5, 0.5f).build())));
-	public static final Item BURNT_DISH = add("burnt_dish", new MealItem(0, new Item.Properties().food(food(2, 0.1f).effect(fx(MobEffects.HUNGER, 15, 0), 0.8f).build())));
+	public static final Item HOME_DISH = add("home_dish", new MealItem.Home(food(5, 0.5f).on(Ids.item("home_dish"))));
+	public static final Item BURNT_DISH = add("burnt_dish", new MealItem(0, food(2, 0.1f).effect(fx(MobEffects.HUNGER, 15, 0), 0.8f).on(Ids.item("burnt_dish"))));
 
 	private Kitchen() {}
 
@@ -121,10 +123,10 @@ public final class Kitchen {
 	}
 
 	private static Item tool(String id) {
-		Item item = add(id, new Item(new Item.Properties().stacksTo(1)) {
+		Item item = add(id, new Item(Ids.item(id).stacksTo(1)) {
 			@Override
-			public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-				lines.add(Component.translatable("mineadd.tool.tip").withStyle(ChatFormatting.LIGHT_PURPLE));
+			public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
+				lines.accept(Component.translatable("mineadd.tool.tip").withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 		});
 		TOOLS.add(item);
@@ -133,7 +135,7 @@ public final class Kitchen {
 
 	/** Tanaman seperti wortel: bahannya sendiri yang ditanam. */
 	private static Block crop(String id) {
-		return Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id + "_crop"), new CropBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CARROTS)) {
+		return Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id + "_crop"), new CropBlock(Ids.block(id + "_crop", BlockBehaviour.Properties.ofFullCopy(Blocks.CARROTS))) {
 			@Override
 			protected ItemLike getBaseSeedId() {
 				return asItem();
@@ -141,11 +143,11 @@ public final class Kitchen {
 		});
 	}
 
-	private static FoodProperties.Builder food(int hunger, float saturation) {
-		return new FoodProperties.Builder().nutrition(hunger).saturationModifier(saturation);
+	private static Meal food(int hunger, float saturation) {
+		return new Meal(hunger, saturation);
 	}
 
-	private static FoodProperties.Builder bowl(int hunger, float saturation) {
+	private static Meal bowl(int hunger, float saturation) {
 		return food(hunger, saturation).usingConvertsTo(Items.BOWL);
 	}
 
@@ -153,17 +155,17 @@ public final class Kitchen {
 		return new MobEffectInstance(effect, seconds * 20, level);
 	}
 
-	private static Item dish(String id, float mana, FoodProperties.Builder food, MobEffectInstance... effects) {
+	private static Item dish(String id, float mana, Meal food, MobEffectInstance... effects) {
 		for (MobEffectInstance effect : effects) {
 			food.effect(effect, 1);
 		}
-		Item item = add(id, new MealItem(mana, new Item.Properties().food(food.build())));
+		Item item = add(id, new MealItem(mana, food.on(Ids.item(id))));
 		DISHES.add(item);
 		return item;
 	}
 
-	private static void tip(Item item, List<Component> lines) {
-		lines.add(Component.translatable(item.getDescriptionId() + ".tip").withStyle(ChatFormatting.LIGHT_PURPLE));
+	private static void tip(Item item, Consumer<Component> lines) {
+		lines.accept(Component.translatable(item.getDescriptionId() + ".tip").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
 	/** Satu alat per jenis, seurut dengan Tool. */

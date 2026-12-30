@@ -1,5 +1,7 @@
 package com.mineadd.registry;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.AbyssKraken;
 import com.mineadd.entity.boss.AncientEel;
@@ -128,9 +130,9 @@ public final class ModMonsters {
 	private static <T extends CaveMob> EntityType<T> create(String name, EntityType.EntityFactory<T> factory, float width, float height, boolean fireproof,
 			AttributeSupplier.Builder attributes, int eggBase, int eggSpots) {
 		EntityType.Builder<T> builder = EntityType.Builder.of(factory, MobCategory.MONSTER).sized(width, height).eyeHeight(height * 0.85f).clientTrackingRange(8);
-		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, Mineadd.id(name), (fireproof ? builder.fireImmune() : builder).build(name));
+		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, Mineadd.id(name), (fireproof ? builder.fireImmune() : builder).build(ResourceKey.create(Registries.ENTITY_TYPE, Mineadd.id(name))));
 		FabricDefaultAttributeRegistry.register(type, attributes);
-		Item egg = Registry.register(BuiltInRegistries.ITEM, Mineadd.id(name + "_spawn_egg"), new SpawnEggItem(type, eggBase, eggSpots, new Item.Properties()));
+		Item egg = Registry.register(BuiltInRegistries.ITEM, Mineadd.id(name + "_spawn_egg"), new SpawnEggItem(Ids.item(name + "_spawn_egg").spawns(type)));
 		// Hydra adalah kejutan di lantai 100, jadi tidak dipajang di menu kreatif
 		if (!name.startsWith("hydra")) {
 			CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(tab -> tab.accept(egg));

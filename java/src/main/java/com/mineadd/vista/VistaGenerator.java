@@ -58,11 +58,6 @@ public final class VistaGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	protected MapCodec<? extends ChunkGenerator> codec() {
-		return CODEC;
-	}
-
-	@Override
 	public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
 		return CompletableFuture.supplyAsync(Util.wrapThreadWithTaskName("vista_fill", () -> {
 			fill(chunk);

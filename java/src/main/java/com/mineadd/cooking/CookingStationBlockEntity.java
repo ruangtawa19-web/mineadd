@@ -1,10 +1,15 @@
 package com.mineadd.cooking;
 
+import com.mineadd.registry.Recipes;
+import net.minecraft.world.item.ItemStackTemplate;
+import com.mineadd.registry.Fuels;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.showcase.Fx;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,7 +30,6 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -70,7 +74,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	static int fuel(ItemStack stack) {
-		return stack.is(Kitchen.MAGIC_FUEL) ? MAGIC_TIME : Math.min(Short.MAX_VALUE, AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0));
+		return stack.is(Kitchen.MAGIC_FUEL) ? MAGIC_TIME : Math.min(Short.MAX_VALUE, Fuels.ticks(stack));
 	}
 
 	/** Memasang semua alat dan bahan bakar yang belum ada, untuk stasiun yang sudah tersedia di dunia (ruang harta, desa). */
@@ -212,7 +216,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 			if (part.isEmpty()) {
 				continue;
 			}
-			var rest = part.getItem().getCraftingRemainingItem();
+			ItemStackTemplate rest = part.getItem().getCraftingRemainder();
 			part.shrink(done.portions());
 			if (rest != null) { // botol madu dan ember kembali kosong
 				ItemStack left = new ItemStack(rest, done.portions());
@@ -243,10 +247,10 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		gustLeft = 0;
 		data.set(FIRE, time);
 		data.set(FIRE_FULL, time);
-		var rest = stack.getItem().getCraftingRemainingItem();
+		ItemStackTemplate rest = stack.getItem().getCraftingRemainder();
 		stack.shrink(1);
 		if (stack.isEmpty() && rest != null) {
-			items.set(FUEL, new ItemStack(rest));
+			items.set(FUEL, rest.create());
 		}
 		return true;
 	}
@@ -280,7 +284,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 
 	static boolean accepts(Level level, int slot, ItemStack stack) {
 		if (slot < GRID) {
-			return FoodTag.any(stack) || level.getRecipeManager().getAllRecipesFor(StationRecipe.TYPE).stream().anyMatch(r -> r.value().parts().stream().anyMatch(i -> i.test(stack)));
+			return FoodTag.any(stack) || Recipes.all(level, StationRecipe.TYPE).stream().anyMatch(r -> r.value().parts().stream().anyMatch(i -> i.test(stack)));
 		}
 		return slot < FUEL ? stack.is(Tool.values()[slot - TOOLS].tag) : slot == FUEL && fuel(stack) > 0;
 	}
@@ -338,9 +342,9 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		ContainerHelper.saveAllItems(tag, items, registries);
+	protected void saveAdditional(ValueOutput tag) {
+		super.saveAdditional(tag);
+		ContainerHelper.saveAllItems(tag, items);
 		tag.putInt("level", level());
 		int[] saved = new int[SAVED + 2];
 		for (int i = 0; i < SAVED; i++) {
@@ -352,12 +356,12 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput tag) {
+		super.loadAdditional(tag);
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(tag, items, registries);
+		ContainerHelper.loadAllItems(tag, items);
 		data.set(LEVEL, Math.clamp(tag.getIntOr("level", 0), 1, Upgrade.MAX)); // stasiun lama tanpa level = 1
-		int[] saved = tag.getIntArray("stove").orElse(new int[0]).orElse(new int[0]);
+		int[] saved = tag.getIntArray("stove").orElse(new int[0]);
 		if (saved.length == SAVED + 2) {
 			for (int i = 0; i < SAVED; i++) {
 				data.set(i, saved[i]);
@@ -378,14 +382,14 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	}
 
 	@Override
-	protected void applyImplicitComponents(DataComponentInput input) {
+	protected void applyImplicitComponents(DataComponentGetter input) {
 		super.applyImplicitComponents(input);
 		setRank(input.getOrDefault(Upgrade.COMPONENT, 1));
 	}
 
 	@Override
-	public void removeComponentsFromTag(CompoundTag tag) {
+	public void removeComponentsFromTag(ValueOutput tag) {
 		super.removeComponentsFromTag(tag);
-		tag.remove("level");
+		tag.discard("level");
 	}
 }

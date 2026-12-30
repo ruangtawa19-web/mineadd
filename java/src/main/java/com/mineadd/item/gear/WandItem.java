@@ -1,5 +1,7 @@
 package com.mineadd.item.gear;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.magic.Wands;
 import com.mineadd.magic.art.Art;
 import com.mineadd.magic.art.ArtBook;
@@ -57,22 +59,22 @@ public class WandItem extends Item {
 	}
 
 	/** Tingkat dan penguatnya, dipakai juga oleh tongkat lama. */
-	static void describe(Item item, List<Component> lines) {
+	static void describe(Item item, Consumer<Component> lines) {
 		Wands.Wand wand = Wands.of(new ItemStack(item));
 		if (wand == null) {
 			return;
 		}
 		Component element = Component.translatable("mineadd.element." + wand.element().name().toLowerCase(java.util.Locale.ROOT));
-		lines.add(Component.translatable("mineadd.wand.tier." + wand.tier().id()).withStyle(wand.tier() == Wands.Tier.LEGEND ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE));
-		lines.add(Component.translatable("mineadd.wand.boost", element, wand.tier().percent(true), wand.tier().percent(false)).withStyle(ChatFormatting.GRAY));
+		lines.accept(Component.translatable("mineadd.wand.tier." + wand.tier().id()).withStyle(wand.tier() == Wands.Tier.LEGEND ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE));
+		lines.accept(Component.translatable("mineadd.wand.boost", element, wand.tier().percent(true), wand.tier().percent(false)).withStyle(ChatFormatting.GRAY));
 		if (wand.tier() == Wands.Tier.LEGEND) {
-			lines.add(Component.translatable("mineadd.wand.thrift", element).withStyle(ChatFormatting.GRAY));
+			lines.accept(Component.translatable("mineadd.wand.thrift", element).withStyle(ChatFormatting.GRAY));
 		}
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		describe(this, lines);
-		lines.add(Component.translatable("mineadd.wand.click", art.name(), art.price()).withStyle(ChatFormatting.DARK_AQUA));
+		lines.accept(Component.translatable("mineadd.wand.click", art.name(), art.price()).withStyle(ChatFormatting.DARK_AQUA));
 	}
 }

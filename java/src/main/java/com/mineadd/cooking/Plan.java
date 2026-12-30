@@ -1,8 +1,9 @@
 package com.mineadd.cooking;
 
+import com.mineadd.registry.Recipes;
+import com.mineadd.item.gear.Meal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -24,7 +25,7 @@ public record Plan(ItemStack dish, int heat, int time, int portions, List<Tool> 
 			return null;
 		}
 		int portions = Math.min(batch, parts.stream().mapToInt(ItemStack::getCount).min().orElse(1));
-		StationRecipe recipe = level.getRecipeManager().getRecipeFor(StationRecipe.TYPE, CraftingInput.of(parts.size(), 1, parts), level).map(RecipeHolder::value).orElse(null);
+		StationRecipe recipe = Recipes.find(level, StationRecipe.TYPE, CraftingInput.of(parts.size(), 1, parts)).orElse(null);
 		if (recipe != null) {
 			return new Plan(recipe.result().copy(), recipe.heat(), recipe.time(), portions, recipe.tools().stream().filter(has.negate()).toList());
 		}
@@ -39,20 +40,21 @@ public record Plan(ItemStack dish, int heat, int time, int portions, List<Tool> 
 	private static ItemStack home(List<ItemStack> parts) {
 		int[] tags = FoodTag.count(parts);
 		FoodTag main = FoodTag.PROTEIN;
-		List<FoodProperties.PossibleEffect> effects = new ArrayList<>();
+		List<Meal.Effect> effects = new ArrayList<>();
 		for (FoodTag tag : FoodTag.values()) {
 			int n = tags[tag.ordinal()];
 			if (n > tags[main.ordinal()]) {
 				main = tag;
 			}
 			if (n >= FoodTag.STRONG) {
-				effects.add(new FoodProperties.PossibleEffect(new MobEffectInstance(tag.effect, 20 * tag.seconds * Math.min(n, FoodTag.FULL) / FoodTag.STRONG, 0), 1));
+				effects.add(new Meal.Effect(new MobEffectInstance(tag.effect, 20 * tag.seconds * Math.min(n, FoodTag.FULL) / FoodTag.STRONG, 0), 1));
 			}
 		}
 		ItemStack dish = new ItemStack(Kitchen.HOME_DISH);
 		int hunger = Math.min(10, 3 + parts.size());
-		dish.set(DataComponents.FOOD, new FoodProperties(hunger, hunger, false, 1.6f, Optional.empty(), effects));
-		dish.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(main.ordinal()));
+		dish.set(DataComponents.FOOD, new FoodProperties(hunger, hunger, false));
+		Meal.setEffects(dish, effects);
+		dish.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) main.ordinal()), List.of(), List.of(), List.of()));
 		return dish;
 	}
 

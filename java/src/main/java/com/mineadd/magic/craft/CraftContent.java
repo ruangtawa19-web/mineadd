@@ -1,5 +1,8 @@
 package com.mineadd.magic.craft;
 
+import com.mineadd.registry.Ids;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.Mineadd;
 import com.mineadd.block.PropBlock;
 import java.util.List;
@@ -36,9 +39,9 @@ public final class CraftContent {
 	public static final DataComponentType<Formula> FORMULA = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Mineadd.id("formula"),
 			DataComponentType.<Formula>builder().persistent(Formula.CODEC).networkSynchronized(Formula.STREAM_CODEC).build());
 	public static final Block BENCH = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("spell_bench"),
-			new Bench(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2.5f, 8).sound(BlockSoundSets.WOOD).lightLevel(state -> 9).noOcclusion()));
-	public static final Item BENCH_ITEM = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_bench"), new BlockItem(BENCH, new Item.Properties()));
-	public static final Item SCROLL = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_scroll"), new Scroll(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+			new Bench(Ids.block("spell_bench").mapColor(MapColor.COLOR_PURPLE).strength(2.5f, 8).sound(BlockSoundSets.WOOD).lightLevel(state -> 9).noOcclusion()));
+	public static final Item BENCH_ITEM = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_bench"), new BlockItem(BENCH, Ids.blockItem("spell_bench")));
+	public static final Item SCROLL = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_scroll"), new Scroll(Ids.item("spell_scroll").stacksTo(1).rarity(Rarity.UNCOMMON)));
 
 	private CraftContent() {}
 
@@ -55,16 +58,16 @@ public final class CraftContent {
 	}
 
 	/** Isi racikan dalam beberapa baris, untuk gulungan. */
-	static void describe(Formula f, List<Component> lines) {
-		lines.add(Component.translatable("mineadd.shape." + f.shape().id() + ".desc").withStyle(ChatFormatting.GRAY));
+	static void describe(Formula f, Consumer<Component> lines) {
+		lines.accept(Component.translatable("mineadd.shape." + f.shape().id() + ".desc").withStyle(ChatFormatting.GRAY));
 		MutableComponent parts = Component.empty();
 		f.extras().forEach(e -> parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("mineadd.extra." + e.id())));
 		f.boosts().forEach(b -> parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("mineadd.boost." + b.id())));
 		if (!parts.getSiblings().isEmpty()) {
-			lines.add(parts.withStyle(ChatFormatting.LIGHT_PURPLE));
+			lines.accept(parts.withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
-		lines.add(Component.translatable(f.shape().spell ? "mineadd.craft.tip.spell" : "mineadd.craft.tip.skill", f.price(), number(f.total())).withStyle(ChatFormatting.AQUA));
-		lines.add(Component.translatable("mineadd.craft.tip.learn").withStyle(ChatFormatting.DARK_GRAY));
+		lines.accept(Component.translatable(f.shape().spell ? "mineadd.craft.tip.spell" : "mineadd.craft.tip.skill", f.price(), number(f.total())).withStyle(ChatFormatting.AQUA));
+		lines.accept(Component.translatable("mineadd.craft.tip.learn").withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	/** Satu angka di belakang koma, tanpa ",0". */
@@ -109,10 +112,10 @@ public final class CraftContent {
 		}
 
 		@Override
-		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 			Formula formula = stack.get(FORMULA);
 			if (formula == null) {
-				lines.add(Component.translatable("item.mineadd.spell_scroll.empty").withStyle(ChatFormatting.GRAY));
+				lines.accept(Component.translatable("item.mineadd.spell_scroll.empty").withStyle(ChatFormatting.GRAY));
 			} else {
 				describe(formula, lines);
 			}

@@ -1,5 +1,8 @@
 package com.mineadd.lab;
 
+import com.mineadd.registry.Ids;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.WeaponItem;
 import com.mineadd.registry.ModParticles.Element;
@@ -46,9 +49,9 @@ public final class Lab {
 	/** Peluang satu catatan racik di peti dungeon. */
 	private static final Map<String, Float> NOTES = Map.of("chests/gear_upper", 0.15f, "chests/gear_deep", 0.25f);
 
-	public static final Block MEGA_MATRIX = block("mega_matrix", new MatrixBlock(5, stone().lightLevel(s -> 9)));
-	public static final Block MASTER_MATRIX = block("master_matrix", new MatrixBlock(7, stone().lightLevel(s -> 11)));
-	public static final Block ALLOY_SMELTER = block("alloy_smelter", new AlloyBlock(stone().lightLevel(s -> s.getValue(AlloyBlock.LIT) ? 14 : 5)));
+	public static final Block MEGA_MATRIX = block("mega_matrix", new MatrixBlock(5, stone("mega_matrix").lightLevel(s -> 9)));
+	public static final Block MASTER_MATRIX = block("master_matrix", new MatrixBlock(7, stone("master_matrix").lightLevel(s -> 11)));
+	public static final Block ALLOY_SMELTER = block("alloy_smelter", new AlloyBlock(stone("alloy_smelter").lightLevel(s -> s.getValue(AlloyBlock.LIT) ? 14 : 5)));
 	public static final BlockEntityType<MatrixBlockEntity> MATRIX_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("matrix"),
 			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MatrixBlockEntity::new, MEGA_MATRIX, MASTER_MATRIX).build());
 	public static final BlockEntityType<AlloyBlockEntity> ALLOY_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("alloy_smelter"),
@@ -59,10 +62,10 @@ public final class Lab {
 
 	public static final Item RUNE_STEEL = alloy("rune_steel", Rarity.COMMON), SUN_BRONZE = alloy("sun_bronze", Rarity.COMMON), STORM_SILVER = alloy("storm_silver", Rarity.UNCOMMON),
 			CINDER_STEEL = alloy("cinder_steel", Rarity.UNCOMMON), VOID_STEEL = alloy("void_steel", Rarity.RARE), PRISM_ALLOY = alloy("prism_alloy", Rarity.RARE), STAR_METAL = alloy("star_metal", Rarity.EPIC);
-	public static final Item SLAG = item("alloy_slag", new Tipped(new Item.Properties()));
-	public static final Item NOTE = item("lab_note", new NoteItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
-	public static final Item HAMMER = item("arcane_hammer", new Tipped(new Item.Properties().durability(200)));
-	public static final Item VALVE = item("pressure_valve", new Tipped(new Item.Properties().stacksTo(1)));
+	public static final Item SLAG = item("alloy_slag", new Tipped(Ids.item("alloy_slag")));
+	public static final Item NOTE = item("lab_note", new NoteItem(Ids.item("lab_note").stacksTo(16).rarity(Rarity.UNCOMMON)));
+	public static final Item HAMMER = item("arcane_hammer", new Tipped(Ids.item("arcane_hammer").durability(200)));
+	public static final Item VALVE = item("pressure_valve", new Tipped(Ids.item("pressure_valve").stacksTo(1)));
 	public static final Item RUNE_STORM = rune("storm", Element.STORM), RUNE_FLAME = rune("flame", Element.FIRE), RUNE_FROST = rune("frost", Element.FROST), RUNE_VOID = rune("void", Element.SHADOW),
 			RUNE_SUN = rune("sun", Element.HOLY);
 
@@ -84,7 +87,7 @@ public final class Lab {
 		}
 
 		@Override
-		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 			tip(this, lines);
 		}
 	}
@@ -118,7 +121,7 @@ public final class Lab {
 				return InteractionResult.FAIL;
 			}
 			var recipe = Util.getRandom(hidden, level.getRandom());
-			LabBook.teach(reader, recipe.id());
+			LabBook.teach(reader, recipe.id().identifier());
 			stack.consume(1, player);
 			player.sendOverlayMessage(Component.translatable("item.mineadd.lab_note.learned", recipe.value().result().getHoverName()));
 			level.playSound(null, player.blockPosition(), ModSounds.READY, SoundSource.PLAYERS, 1, 1);
@@ -126,19 +129,19 @@ public final class Lab {
 		}
 	}
 
-	static void tip(Item item, List<Component> lines) {
-		lines.add(Component.translatable(item.getDescriptionId() + ".tip").withStyle(ChatFormatting.LIGHT_PURPLE));
+	static void tip(Item item, Consumer<Component> lines) {
+		lines.accept(Component.translatable(item.getDescriptionId() + ".tip").withStyle(ChatFormatting.LIGHT_PURPLE));
 	}
 
-	private static BlockBehaviour.Properties stone() {
-		return BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(3.5f, 1200).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE_BRICKS).noOcclusion();
+	private static BlockBehaviour.Properties stone(String id) {
+		return Ids.block(id).mapColor(MapColor.DEEPSLATE).strength(3.5f, 1200).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE_BRICKS).noOcclusion();
 	}
 
 	private static Block block(String id, Block block) {
 		Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id), block);
-		item(id, new BlockItem(block, new Item.Properties().rarity(Rarity.UNCOMMON)) {
+		item(id, new BlockItem(block, Ids.blockItem(id).rarity(Rarity.UNCOMMON)) {
 			@Override
-			public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+			public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 				tip(this, lines);
 			}
 		});
@@ -150,15 +153,15 @@ public final class Lab {
 	}
 
 	private static Item alloy(String id, Rarity rarity) {
-		return item(id + "_ingot", new Item(new Item.Properties().rarity(rarity)));
+		return item(id + "_ingot", new Item(Ids.item(id + "_ingot").rarity(rarity)));
 	}
 
 	private static Item rune(String id, Element element) {
-		return item("rune_" + id, new Rune(element, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+		return item("rune_" + id, new Rune(element, Ids.item("rune_" + id).stacksTo(1).rarity(Rarity.UNCOMMON)));
 	}
 
 	private static Item weapon(String id, int uses, Item repair, float damage, float speed, float reach, Element element, WeaponItem.Hit hit, Rarity rarity) {
-		return item(id, new WeaponItem(uses, () -> repair, damage, speed, reach, 0, element, hit, new Item.Properties().rarity(rarity)));
+		return item(id, new WeaponItem(uses, repair, damage, speed, reach, 0, element, hit, Ids.item(id).rarity(rarity)));
 	}
 
 	private static Item item(String id, Item item) {

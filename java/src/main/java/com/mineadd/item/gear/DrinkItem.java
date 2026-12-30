@@ -1,5 +1,6 @@
 package com.mineadd.item.gear;
 
+import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,7 @@ public class DrinkItem extends Item {
 		}
 		if (player instanceof ServerPlayer sp) {
 			effect.accept(sp);
-			Gear.DRINKS.forEach(drink -> sp.getCooldowns().addCooldown(drink, GearBalance.DRINK_COOLDOWN));
+			Gear.DRINKS.forEach(drink -> sp.getCooldowns().addCooldown(new ItemStack(drink), GearBalance.DRINK_COOLDOWN));
 		}
 		return ItemUtils.createFilledResult(stack, player, new ItemStack(Items.GLASS_BOTTLE));
 	}
@@ -53,7 +54,7 @@ public class DrinkItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		Gear.tip(this, lines);
 	}
 }

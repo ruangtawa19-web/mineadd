@@ -9,7 +9,6 @@ import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
-import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Palu Penjaga Makam: klik kanan sambil berpijak menghantam tanah dan melempar musuh di sekitar. */
 public class HammerItem extends WeaponItem {
-	HammerItem(int uses, Supplier<Item> repair, Properties properties) {
+	HammerItem(int uses, Item repair, Properties properties) {
 		super(uses, repair, GearBalance.HAMMER_DAMAGE, GearBalance.HAMMER_SPEED, 0, 0, Element.STONE, HammerItem::crush, properties);
 	}
 

@@ -91,7 +91,7 @@ public final class LabBook {
 	}
 
 	public static boolean knows(ServerPlayer player, RecipeHolder<? extends LabRecipe<?>> recipe) {
-		return recipe.value().known() || of(player).known.contains(recipe.id());
+		return recipe.value().known() || of(player).known.contains(recipe.id().identifier());
 	}
 
 	/** Pemain ini sudah pernah berhasil membuatnya, termasuk yang cacat. Contoh id: mineadd:matrix/runeblade, mineadd:alloy/rune_steel. */
@@ -114,9 +114,9 @@ public final class LabBook {
 		Data data = of(player);
 		Set<Identifier> known = new LinkedHashSet<>(data.known), made = new LinkedHashSet<>(data.made);
 		if (recipe != null) {
-			known.add(recipe.id());
+			known.add(recipe.id().identifier());
 			if (outcome == Outcome.SUCCESS || outcome == Outcome.UNSTABLE) {
-				made.add(recipe.id());
+				made.add(recipe.id().identifier());
 			}
 		}
 		List<Entry> log = new ArrayList<>(data.log);

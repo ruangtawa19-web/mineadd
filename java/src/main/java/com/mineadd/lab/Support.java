@@ -1,5 +1,6 @@
 package com.mineadd.lab;
 
+import com.mineadd.registry.Fuels;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.craft.CraftContent;
@@ -15,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 
 /** Benda yang diterima slot pendukung, dan angkanya. Semua angka tebakan awal. */
 public final class Support {
@@ -82,7 +82,7 @@ public final class Support {
 	/** null kalau bukan bahan bakar. */
 	public static Fuel fuel(ItemStack stack) {
 		Fuel hot = HOT.get(stack.getItem());
-		int ticks = hot == null ? AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0) : 0;
+		int ticks = hot == null ? Fuels.ticks(stack) : 0;
 		return hot != null ? hot : ticks == 0 ? null : new Fuel(Math.min(ticks, 30000), ticks >= 1600 ? COAL_HEAT : WOOD_HEAT);
 	}
 

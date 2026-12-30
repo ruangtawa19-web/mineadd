@@ -36,10 +36,10 @@ public class SmelterMenu extends AbstractContainerMenu {
 		addSlot(new Only(FUEL, 49, 58));
 		addSlot(new Only(OUT, 124, 40));
 		for (int i = 0; i < 27; i++) {
-			addSlot(new Slot(inventory, 9 + i, 8 + i % 9 * 18, 90 + i / 9 * 18));
+			addSlot(new Slot(inventory, 9 + i, 8 + i % 9 * 18, 90 + i / 9 * 18, Slot.Section.INVENTORY));
 		}
 		for (int i = 0; i < 9; i++) {
-			addSlot(new Slot(inventory, i, 8 + i * 18, 148));
+			addSlot(new Slot(inventory, i, 8 + i * 18, 148, Slot.Section.HOTBAR));
 		}
 		addDataSlots(data);
 	}
@@ -49,7 +49,7 @@ public class SmelterMenu extends AbstractContainerMenu {
 		private final int kind;
 
 		Only(int kind, int x, int y) {
-			super(SmelterMenu.this.container, kind, x, y);
+			super(SmelterMenu.this.container, kind, x, y, Section.CONTAINER);
 			this.kind = kind;
 		}
 

@@ -1,6 +1,6 @@
 package com.mineadd.cooking;
 
-import com.mojang.serialization.MapCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,7 +39,6 @@ public class CookingStationBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	/** Hiasan menurut levelnya: 0 polos, 1 emas, 2 emas dan kristal. */
 	public static final IntegerProperty LOOK = IntegerProperty.create("look", 0, 2);
-	private static final MapCodec<CookingStationBlock> CODEC = simpleCodec(CookingStationBlock::new);
 	private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
 
 	CookingStationBlock(Properties properties) {
@@ -49,11 +48,6 @@ public class CookingStationBlock extends BaseEntityBlock {
 			state = state.setValue(tool.placed, false);
 		}
 		registerDefaultState(state);
-	}
-
-	@Override
-	protected MapCodec<CookingStationBlock> codec() {
-		return CODEC;
 	}
 
 	@Override
@@ -107,10 +101,10 @@ public class CookingStationBlock extends BaseEntityBlock {
 		return InteractionResult.SUCCESS;
 	}
 
+	/** Isinya dijatuhkan block entity-nya sendiri; di sini hanya pembanding di sebelahnya yang dikabari. */
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-		Containers.dropContentsOnDestroy(state, next, level, pos);
-		super.onRemove(state, level, pos, next, moved);
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+		Containers.updateNeighboursAfterDestroy(state, level, pos);
 	}
 
 	@Override
@@ -119,7 +113,7 @@ public class CookingStationBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction side) {
 		return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
 	}
 

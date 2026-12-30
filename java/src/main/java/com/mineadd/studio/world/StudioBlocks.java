@@ -1,5 +1,6 @@
 package com.mineadd.studio.world;
 
+import com.mineadd.registry.Ids;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import static com.mineadd.studio.StudioJson.number;
@@ -49,7 +50,7 @@ public final class StudioBlocks {
 		int minXp = xp.size() == 2 ? Math.clamp(xp.get(0).getAsInt(), 0, 100) : 0;
 		int maxXp = xp.size() == 2 ? Math.clamp(xp.get(1).getAsInt(), minXp, 100) : 0;
 
-		BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+		BlockBehaviour.Properties props = BlockBehaviour.Properties.of().setId(ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, id))
 				.strength(hardness, (float) number(o, "resistance", hardness, 0, 1200)).sound(sound).lightLevel(state -> light);
 		if (tool.equals("pickaxe") || !level.equals("none")) {
 			props.requiresCorrectToolForDrops();
@@ -65,7 +66,7 @@ public final class StudioBlocks {
 		Block block = Registry.register(BuiltInRegistries.BLOCK, id, GsonHelper.getAsBoolean(o, "falling", false)
 				? new ColoredFallingBlock(new ColorRGBA(0xff808080), props)
 				: new DropExperienceBlock(UniformInt.of(minXp, maxXp), props));
-		Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties()));
+		Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, Ids.blockItem(id)));
 
 		String assets = "assets/" + id.getNamespace() + "/";
 		pack.putIfAbsent(assets + "models/block/" + path + ".json", base == null

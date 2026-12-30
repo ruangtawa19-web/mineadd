@@ -1,5 +1,6 @@
 package com.mineadd.dungeon;
 
+import com.mineadd.registry.Saves;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Vitals;
@@ -18,7 +19,6 @@ import java.util.stream.Stream;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * jadi world pemain tidak pernah tertimpa bangunan.
  */
 public final class Prologue extends SavedData {
+	private static final Saves.Kind<Prologue> SAVE = Saves.kind("prologue", Prologue::new, Prologue::load, run -> run.save(new CompoundTag()));
 	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, Mineadd.id("dungeon"));
 	static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
 	private static final int CONFIRM_TICKS = 100;
@@ -63,8 +64,7 @@ public final class Prologue extends SavedData {
 	private int departing = -1;
 
 	public static Prologue get(MinecraftServer server) {
-		return server.overworld().getDataStorage()
-				.computeIfAbsent(new Factory<>(Prologue::new, Prologue::load, null), "mineadd_prologue");
+		return SAVE.of(server);
 	}
 
 	public DungeonRun run() {
@@ -289,8 +289,7 @@ public final class Prologue extends SavedData {
 		return dungeon.players().stream().filter(Player::isAlive).toList();
 	}
 
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+	public CompoundTag save(CompoundTag tag) {
 		CompoundTag runTag = new CompoundTag();
 		run.save(runTag);
 		tag.put("run", runTag);
@@ -312,7 +311,7 @@ public final class Prologue extends SavedData {
 		return tag;
 	}
 
-	private static Prologue load(CompoundTag tag, HolderLookup.Provider registries) {
+	private static Prologue load(CompoundTag tag) {
 		Prologue p = new Prologue();
 		p.run.load(tag.getCompoundOrEmpty("run"));
 		p.descent.load(tag.getCompoundOrEmpty("story"));

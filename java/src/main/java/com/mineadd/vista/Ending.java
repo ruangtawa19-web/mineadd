@@ -1,5 +1,6 @@
 package com.mineadd.vista;
 
+import com.mineadd.registry.Saves;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.CutscenePayload.Caption;
 import com.mineadd.net.CutscenePayload.Fade;
@@ -18,7 +19,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -37,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
  * seluruh dunia terlihat. Pemain ikut dibawa sebagai penonton yang tidak terlihat supaya potongan dunia di sekitar kamera dimuat.
  */
 public final class Ending extends SavedData {
+	private static final Saves.Kind<Ending> SAVE = Saves.kind("horizon", Ending::new, Ending::load, run -> run.save(new CompoundTag()));
 	/** Kamera di tick ini ada di pos dan melihat ke look. */
 	private record Key(int tick, Vec3 pos, Vec3 look) {}
 
@@ -84,7 +85,7 @@ public final class Ending extends SavedData {
 	}
 
 	private static Ending get(MinecraftServer server) {
-		return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(Ending::new, Ending::load, null), "mineadd_horizon");
+		return SAVE.of(server);
 	}
 
 	static void register() {
@@ -271,8 +272,7 @@ public final class Ending extends SavedData {
 		return a.scale(2 * t3 - 3 * t2 + 1).add(va.scale((t3 - 2 * t2 + t) * span)).add(b.scale(-2 * t3 + 3 * t2)).add(vb.scale((t3 - t2) * span));
 	}
 
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+	public CompoundTag save(CompoundTag tag) {
 		returns.forEach((id, r) -> {
 			CompoundTag t = new CompoundTag();
 			t.putString("level", r.level.identifier().toString());
@@ -287,7 +287,7 @@ public final class Ending extends SavedData {
 		return tag;
 	}
 
-	private static Ending load(CompoundTag tag, HolderLookup.Provider registries) {
+	private static Ending load(CompoundTag tag) {
 		Ending ending = new Ending();
 		for (String id : tag.keySet()) {
 			CompoundTag t = tag.getCompoundOrEmpty(id);

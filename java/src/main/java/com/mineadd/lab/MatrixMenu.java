@@ -26,7 +26,7 @@ public class MatrixMenu extends LabMenu<MatrixRecipe> {
 		cells = side * side;
 		int left = BAG_X + (162 - side * 18) / 2, top = 18 + (126 - side * 18) / 2;
 		for (int i = 0; i < cells; i++) {
-			addSlot(new Slot(container, i, left + i % side * 18, top + i / side * 18));
+			addSlot(new Slot(container, i, left + i % side * 18, top + i / side * 18, Slot.Section.CONTAINER));
 		}
 		for (int i = 0; i < MatrixBlockEntity.OUT; i++) {
 			addSlot(new Only(cells + i, SIDE_X, SIDE_Y + i * SIDE_STEP));

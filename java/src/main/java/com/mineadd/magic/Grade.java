@@ -1,5 +1,7 @@
 package com.mineadd.magic;
 
+import net.minecraft.world.item.enchantment.Repairable;
+import net.minecraft.core.component.DataComponents;
 import com.mineadd.Mineadd;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.art.Rank;
@@ -10,7 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.Items;
 
 /** Rank senjata dan rank musuh, D sampai SSS, untuk diadu saat menangkis. Senjata tidak naik rank: untuk itu buat senjata yang lebih baik. */
 public final class Grade {
@@ -34,8 +36,8 @@ public final class Grade {
 				return Rank.values()[i];
 			}
 		}
-		float bonus = stack.getItem() instanceof TieredItem item ? item.getTier().getAttackDamageBonus() : 0;
-		return bonus >= 4 ? Rank.A : bonus >= 3 ? Rank.B : bonus >= 2 ? Rank.C : Rank.D;
+		Repairable made = stack.get(DataComponents.REPAIRABLE);
+		return made == null ? Rank.D : made.items().contains(Items.NETHERITE_INGOT.builtInRegistryHolder()) ? Rank.A : made.items().contains(Items.DIAMOND.builtInRegistryHolder()) ? Rank.B : made.items().contains(Items.IRON_INGOT.builtInRegistryHolder()) ? Rank.C : Rank.D;
 	}
 
 	/** Pemain: senjatanya. Monster: yang lebih tinggi antara kekuatannya dan senjata di tangannya; bos naik satu rank. null (misalnya dispenser) = D. */

@@ -1,5 +1,7 @@
 package com.mineadd.lab;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.lab.LabBook.Outcome;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
@@ -8,7 +10,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -188,7 +189,7 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 	private void enhance(ItemStack made) {
 		Support.Enchant enchant = Support.modifier(extra(MODIFIER));
 		if (enchant != null) {
-			var holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(enchant.key());
+			var holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchant.key());
 			if (holder.value().canEnchant(made)) {
 				made.enchant(holder, enchant.level());
 				extra(MODIFIER).shrink(1);
@@ -260,17 +261,17 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		ContainerHelper.saveAllItems(tag, items, registries);
+	protected void saveAdditional(ValueOutput tag) {
+		super.saveAdditional(tag);
+		ContainerHelper.saveAllItems(tag, items);
 		tag.putInt("energy", energy());
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput tag) {
+		super.loadAdditional(tag);
 		items = NonNullList.withSize(cells + EXTRA, ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(tag, items, registries);
+		ContainerHelper.loadAllItems(tag, items);
 		data.set(D_ENERGY, tag.getIntOr("energy", 0));
 		stale = true;
 	}
