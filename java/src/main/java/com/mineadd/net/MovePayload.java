@@ -26,7 +26,7 @@ public record MovePayload(int player, String move) implements CustomPacketPayloa
 
 	/** way: arah menghindar di dunia. */
 	public static void send(ServerPlayer player, Skill skill, Vec3 way) {
-		if (!skill.evades()) {
+		if (!skill.evades() || skill == Skill.PARRY) {
 			send(player, skill.id());
 			return;
 		}

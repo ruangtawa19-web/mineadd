@@ -5,7 +5,9 @@ import com.mineadd.Mineadd;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
+import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
+import com.mineadd.magic.art.Mastery;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModSounds;
@@ -22,19 +24,15 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Empat slot racikan milik tiap pemain: tersimpan di dunia dan tetap ada sesudah mati. */
 public final class CraftBook {
 	public static final int SLOTS = 4;
 	private static final double REACH = 8;
-	private static final TagKey<Item> WANDS = TagKey.create(Registries.ITEM, Mineadd.id("wands"));
 	private static final AttachmentType<Map<String, Formula>> SAVED = AttachmentRegistry.<Map<String, Formula>>builder()
 			.persistent(Codec.unboundedMap(Codec.STRING, Formula.CODEC)).copyOnDeath().buildAndRegister(Mineadd.id("racikan"));
 
@@ -71,10 +69,15 @@ public final class CraftBook {
 	/** Benda di tangan cocok untuk racikan ini: tongkat untuk spell, senjata jarak dekat untuk skill. */
 	public static boolean holds(Player player, Formula formula) {
 		if (formula.shape().spell) {
-			return player.isHolding(stack -> stack.is(WANDS));
+			return Wands.holds(player);
 		}
 		Weapon weapon = Weapon.of(player.getMainHandItem());
 		return weapon != null && weapon != Weapon.STAFF && weapon != Weapon.BOW && weapon != Weapon.CROSSBOW;
+	}
+
+	/** Yang dibayar dengan benda di tangan sekarang. */
+	public static int price(Player player, Formula formula) {
+		return formula.shape().spell ? Wands.mana(player, formula.price(), formula.element(), null) : formula.price();
 	}
 
 	/** @return false kalau tidak jadi, tanpa biaya */
@@ -92,13 +95,13 @@ public final class CraftBook {
 			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
 			return false;
 		}
-		if (!Vitals.of(player).pay(player, shape.spell ? formula.price() : 0, shape.spell ? 0 : formula.price(), Balance.TEMPO)) {
+		if (!Vitals.of(player).pay(player, shape.spell ? price(player, formula) : 0, shape.spell ? 0 : formula.price(), Balance.TEMPO)) {
 			return false;
 		}
 		if (shape.spell) {
 			Fx.cast(player.serverLevel(), player, BeginnerWandItem.tip(player), formula.element());
 		}
-		CraftCast.start(player, formula);
+		CraftCast.start(player, formula, Mastery.power(player, formula));
 		MovePayload.send(player, shape.move);
 		Streak.of(player).link(player, "craft" + slot);
 		HitPayload.send(player, HitPayload.SKILL);

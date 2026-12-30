@@ -1757,5 +1757,83 @@
 				"attenuation_distance": 32
 			}
 		]
+	},
+	"hit_water": {
+		"subtitle": "mineadd.sound.hit_water",
+		"sounds": [
+			{
+				"name": "mineadd:hit_water_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:hit_water_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:hit_water_3",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:hit_water_1",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:hit_water_2",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:hit_water_3",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			}
+		]
+	},
+	"blast_water": {
+		"subtitle": "mineadd.sound.blast_water",
+		"sounds": [
+			{
+				"name": "mineadd:blast_water_1",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:blast_water_2",
+				"attenuation_distance": 64
+			},
+			{
+				"name": "mineadd:blast_water_1",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:blast_water_2",
+				"attenuation_distance": 64,
+				"pitch": 0.95
+			}
+		]
+	},
+	"cast_water": {
+		"subtitle": "mineadd.sound.cast_water",
+		"sounds": [
+			{
+				"name": "mineadd:cast_water_1",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:cast_water_2",
+				"attenuation_distance": 32
+			},
+			{
+				"name": "mineadd:cast_water_1",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			},
+			{
+				"name": "mineadd:cast_water_2",
+				"attenuation_distance": 32,
+				"pitch": 0.95
+			}
+		]
 	}
 }

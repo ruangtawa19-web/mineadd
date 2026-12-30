@@ -1,6 +1,7 @@
 package com.mineadd.hydra;
 
 import com.mineadd.Balance;
+import com.mineadd.combat.Might;
 import com.mineadd.entity.boss.Hydra;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.registry.ModMonsters;
@@ -68,7 +69,7 @@ final class HydraLair {
 		hydra.moveTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
 		hydra.setYBodyRot(hydra.getYRot());
 		hydra.setYHeadRot(hydra.getYRot());
-		hydra.settle(1 + Balance.HYDRA_BOSS_CROWD * (players.size() - 1));
+		hydra.settle(Might.toughness(players));
 		hydra.setTarget(first);
 		level.addFreshEntity(hydra);
 		hydra.awaken(at, HydraCavern.NEST, 1);

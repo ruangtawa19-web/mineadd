@@ -24,6 +24,14 @@ Semua di `magic/craft/`. Elemen, efek, atau penguat baru: tambah di AKHIR enum (
 Bentuk baru: satu baris di `Shape` (angka dan nama gerakan dari `client/anim/Moves`) dan satu metode di `CraftCast`. Nama yang sudah dirilis tersimpan di dunia pemain, jangan dihapus atau diganti.
 Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. Foto: `alat/racik.sh`.
 
+## Buku Jurus (skill per senjata, spell per elemen, rank)
+Semua di `magic/art/`. Satu jurus = bentuk (`Form`) x elemen, id-nya `bentuk/elemen` atau `bentuk/elemen1+elemen2`, tersimpan di dunia dan setelan pemain: boleh menambah, jangan mengganti atau menghapus.
+Yang benar-benar berbeda adalah bentuknya; elemen mengganti warna, suara, efek, dan kelemahan. Menambah jurus sesungguhnya = menambah bentuk: satu baris ketukan di `Form.java`, lalu ikon dan teks di `FORMS` (`jurus.py`).
+Damage bentuk dihitung dari biaya dan jenis areanya (`Area`), dibagi ke ketukannya, jadi ketukan lebih banyak tidak lebih kuat. Elemen yang boleh untuk tiap senjata: `Form.allows`. Pasangan gabungan: `Art.FUSIONS` dan nama di `jurus.py`.
+Rank: `Rank` (angka) dan `Mastery` (aturan anti-farming). Tongkat: `Wands` (tingkat), gambar dan resepnya di `item.py` (`wand`, `wand_recipes`), nama legenda di `jurus.py`. Coba rank tanpa menunggu: `/jurus rank SSS meteor/fire`.
+Tangkis (`magic/Parry.java`) bukan jurus dan tidak naik rank, tapi mengadu rank senjata dengan rank musuh (`magic/Grade.java`; rank senjata di tag `mineadd:rank/...`, dibuat `item.py`): jendela 8 tick, angkanya `PARRY_*` di `Balance`. Klik kanannya didaftarkan di `VitalsHud.registerParry`; senjata yang punya klik kanan sendiri harus dikecualikan di sana.
+Tes `ArtTests`; foto semua layar dan bentuk: `alat/jurus.sh` (PENDEK=1 untuk layar dan tangkis saja).
+
 ## Meja racik 5x5, 7x7, dan Tungku Paduan Arkana
 Kode di `lab/`, layar di `client/ui/LabScreen` dan turunannya. Resep baru: satu baris di `GRID` atau `MELT` (`matriks.py`), lalu `python3 models/matriks.py`; JSON hasilnya jangan diedit tangan. Item baru: `Lab.java`, ikonnya di `matriks.py`, teks di dua berkas lang.
 Senjata baru masuk `FORGED` di `blok.py` (lalu jalankan `blok.py` dan `item.py`) supaya dapat gerakan dan enchant. Nomor resep di tombol menu adalah urutan `LabRecipe.sorted`, sama di server dan client.

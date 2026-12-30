@@ -2,9 +2,11 @@ package com.mineadd.dungeon;
 
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
+import com.mineadd.entity.CompanionEntity;
 import com.mineadd.registry.ModItems;
 import com.mineadd.story.DeepPlace;
 import com.mineadd.story.Descent;
+import com.mineadd.vista.Vista;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -24,8 +26,9 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
-/** Memainkan prolog dari minibos kalah sampai kembali ke dunia, dengan berlari sungguhan: models/alat/prolog.sh. Aktif hanya dengan -Dmineadd.autopilot=prolog. */
+/** Memainkan prolog: ajakan di desa, lalu dari minibos kalah sampai penutup dan kembali ke dunia, dengan berlari sungguhan: models/alat/prolog.sh. Aktif hanya dengan -Dmineadd.autopilot=prolog. */
 public class PrologueTour implements ClientModInitializer {
 	private int wait = 40, total, state, age, shots;
 	private volatile Descent.Stage stage = Descent.Stage.OFF;
@@ -41,7 +44,7 @@ public class PrologueTour implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * 480) {
+		if (++total > 20 * 780) {
 			finish(mc, "waktu habis di langkah " + state + ", " + phase + ", " + stage);
 		}
 		if (failure != null) {
@@ -75,17 +78,58 @@ public class PrologueTour implements ClientModInitializer {
 			case 0 -> {
 				server(mc, p -> {
 					p.getInventory().setItem(0, new ItemStack(ModItems.WAND_BEGINNER));
+					Prologue.get(p.server).toggle(p);
+				});
+				next(10);
+			}
+			case 1 -> {
+				if (Vista.isInside(mc.level) && !CutsceneCamera.isActive()) {
+					next(1);
+				} else if (mc.level.dimension() == Prologue.DIMENSION) {
+					failure = "melewati desa";
+				}
+			}
+			case 2 -> {
+				// Dengarkan semua ajakan dulu, lalu ikut berjalan ke gapura
+				if (age % 150 == 60) {
+					shot(mc, "desa");
+				}
+				if (age > 860) {
+					mc.options.keyUp.setDown(true);
+					Vec3 gate = Vista.exit().pos();
+					double ahead = mc.player.getX() < Vista.arrival().pos().x + 12 ? 4 : 0; // memutari api unggun
+					mc.player.setYRot((float) Math.toDegrees(Math.atan2(-6, gate.z + ahead - mc.player.getZ())));
+				}
+				if (mc.level.dimension() == Prologue.DIMENSION) {
+					mc.options.keyUp.setDown(false);
+					next(70);
+				} else if (age > 1800) {
+					failure = "tidak sampai di gapura, x " + (mc.player.getX() - Vista.arrival().pos().x);
+				}
+			}
+			case 3 -> {
+				shot(mc, "masuk-gua");
+				server(mc, p -> {
+					int left = Vista.level(p.server).getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 200, 80, 200)).size();
+					if (left > 0) {
+						failure = left + " pendamping tertinggal di desa";
+					}
+					// Guanya dikelilingi CaveTour; dari sini langsung ke aula
+					Prologue.get(p.server).leave(p);
+					if (p.level().dimension() != Level.OVERWORLD) {
+						failure = "pulang ke " + p.level().dimension().location();
+					}
 					Prologue.get(p.server).enter(p, false);
 				});
 				next(60);
 			}
-			case 1 -> {
+			case 4 -> {
 				if (phase == DungeonRun.Phase.EXPLORE) {
 					server(mc, p -> Prologue.get(p.server).run().debugSpawnBoss(p.serverLevel()));
 					next(10);
 				}
 			}
-			case 2 -> {
+			case 5 -> {
 				server(mc, p -> {
 					var boss = Prologue.get(p.server).run().boss(p.serverLevel());
 					if (boss != null) {
@@ -97,7 +141,7 @@ public class PrologueTour implements ClientModInitializer {
 					next(50);
 				}
 			}
-			case 3 -> {
+			case 6 -> {
 				// Berdiri di depan tiap meja, tunggu kedua kalimatnya
 				double[][] desks = {{75.5, -1.5, 180}, {79.5, -1.5, 180}, {75.5, 2.5, 0}, {79.5, 2.5, 0}};
 				if (age % 250 == 1 && age / 250 < desks.length) {
@@ -110,7 +154,7 @@ public class PrologueTour implements ClientModInitializer {
 					next(40);
 				}
 			}
-			case 4 -> {
+			case 7 -> {
 				shot(mc, "lorong");
 				server(mc, p -> {
 					p.getAbilities().invulnerable = true;
@@ -118,7 +162,7 @@ public class PrologueTour implements ClientModInitializer {
 				});
 				next(1);
 			}
-			case 5 -> {
+			case 8 -> {
 				int t = CutsceneCamera.currentTick();
 				if (stage == Descent.Stage.ARRIVE) {
 					server(mc, p -> p.getAbilities().invulnerable = false);
@@ -127,7 +171,7 @@ public class PrologueTour implements ClientModInitializer {
 					shot(mc, "jebakan");
 				}
 			}
-			case 6 -> {
+			case 9 -> {
 				int t = CutsceneCamera.currentTick();
 				for (int at : new int[] {18, 45, 75, 104, 126, 133, 150, 166}) {
 					if (t >= at && lastCamera < at) {
@@ -140,7 +184,7 @@ public class PrologueTour implements ClientModInitializer {
 					next(1);
 				}
 			}
-			case 7 -> {
+			case 10 -> {
 				// Berlari lurus dengan tombol asli
 				boolean run = stage == Descent.Stage.FLEE || stage == Descent.Stage.QUIET;
 				mc.options.keyUp.setDown(run && !CutsceneCamera.isActive());
@@ -165,15 +209,18 @@ public class PrologueTour implements ClientModInitializer {
 					next(20);
 				}
 			}
-			case 8 -> {
+			case 11 -> {
 				shot(mc, "hitam");
 				next(90);
 			}
-			case 9 -> {
+			case 12 -> {
 				shot(mc, "judul");
 				next(1);
 			}
-			case 10 -> {
+			case 13 -> {
+				if (Vista.isInside(mc.level) && age % 200 == 0) {
+					shot(mc, "penutup");
+				}
 				if (mc.level.dimension() == Level.OVERWORLD && !CutsceneCamera.isActive()) {
 					shot(mc, "kembali");
 					server(mc, p -> {

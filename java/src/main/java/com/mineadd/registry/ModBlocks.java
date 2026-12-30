@@ -20,7 +20,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -143,6 +145,27 @@ public final class ModBlocks {
 	public static final Block HOLLOW_STONE = stone("hollow_stone", MapColor.COLOR_BLACK, 0);
 	public static final Block PALE_MASK = add("pale_mask", props(MapColor.QUARTZ, 5).sound(SoundType.BONE_BLOCK), Block::new);
 
+	// Desa dan kerajaan (models/desa.py)
+	public static final Block THATCH = add("thatch", props(MapColor.COLOR_YELLOW, 0).sound(SoundType.GRASS), Block::new);
+	public static final Block THATCH_STAIRS = stairs(THATCH), THATCH_SLAB = slab(THATCH);
+	public static final Block CLAY_TILES = add("clay_tiles", props(MapColor.TERRACOTTA_ORANGE, 0).sound(SoundType.DECORATED_POT), Block::new);
+	public static final Block CLAY_TILES_STAIRS = stairs(CLAY_TILES), CLAY_TILES_SLAB = slab(CLAY_TILES);
+	public static final Block SLATE_TILES = add("slate_tiles", props(MapColor.COLOR_CYAN, 0).sound(SoundType.DEEPSLATE_TILES), Block::new);
+	public static final Block SLATE_TILES_STAIRS = stairs(SLATE_TILES), SLATE_TILES_SLAB = slab(SLATE_TILES);
+	public static final Block PALE_BRICKS = add("pale_bricks", props(MapColor.SAND, 0).sound(SoundType.STONE), Block::new);
+	public static final Block PALE_BRICKS_STAIRS = stairs(PALE_BRICKS), PALE_BRICKS_SLAB = slab(PALE_BRICKS);
+	public static final Block MOSSY_PALE_BRICKS = add("mossy_pale_bricks", props(MapColor.SAND, 0).sound(SoundType.STONE), Block::new);
+	public static final Block PALE_TRIM = add("pale_trim", props(MapColor.SAND, 0).sound(SoundType.STONE), Block::new);
+	public static final Block PLASTER = add("plaster", props(MapColor.SAND, 0).sound(SoundType.PACKED_MUD), Block::new);
+	public static final Block PLASTER_CROSS = add("plaster_cross", props(MapColor.SAND, 0).sound(SoundType.PACKED_MUD), Block::new);
+	public static final Block PLASTER_BRACE = add("plaster_brace", props(MapColor.SAND, 0).sound(SoundType.PACKED_MUD), Block::new);
+	public static final Block PLASTER_BRACE_MIRRORED = add("plaster_brace_mirrored", props(MapColor.SAND, 0).sound(SoundType.PACKED_MUD), Block::new);
+	public static final Block FIELD_STONE = add("field_stone", props(MapColor.STONE, 0).sound(SoundType.STONE), Block::new);
+	public static final Block PAVING = add("paving", props(MapColor.STONE, 0).sound(SoundType.STONE), Block::new);
+	public static final Block LATTICE_WINDOW = add("lattice_window", props(MapColor.GOLD, 9).sound(SoundType.GLASS), Block::new);
+	public static final Block ROYAL_BANNER = add("royal_banner", plant(0).sound(SoundType.WOOL), p -> new FacingBlock(p, 16, 16, 1));
+	public static final Block ROYAL_BANNER_TAIL = add("royal_banner_tail", plant(0).sound(SoundType.WOOL), p -> new FacingBlock(p, 16, 16, 1));
+
 	/** Daun pintu ruang bos. Terbuka sendiri saat didekati (HydraGates), jadi tidak bisa dibongkar. */
 	public static final Block BOSS_DOOR = add("boss_door", metal(0).strength(-1, 3600000).noLootTable(), Block::new);
 	public static final Block BOSS_DOOR_EYE = add("boss_door_eye", metal(14).strength(-1, 3600000).noLootTable(), Block::new);
@@ -167,6 +190,14 @@ public final class ModBlocks {
 
 	private static Block spike(String id, MapColor color) {
 		return add(id, props(color, 0).noOcclusion(), SpikeBlock::new);
+	}
+
+	private static Block stairs(Block of) {
+		return add(BuiltInRegistries.BLOCK.getKey(of).getPath() + "_stairs", BlockBehaviour.Properties.ofFullCopy(of), p -> new StairBlock(of.defaultBlockState(), p));
+	}
+
+	private static Block slab(Block of) {
+		return add(BuiltInRegistries.BLOCK.getKey(of).getPath() + "_slab", BlockBehaviour.Properties.ofFullCopy(of), SlabBlock::new);
 	}
 
 	private static Block stone(String id, MapColor color, int light) {

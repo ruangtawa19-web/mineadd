@@ -1,5 +1,6 @@
 package com.mineadd.client.menu;
 
+import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.item.gear.Gear;
 import com.mojang.math.Axis;
 import net.minecraft.Util;
@@ -92,7 +93,7 @@ public final class Entrance {
 			opened = Math.max(now, landed + LANDING);
 		}
 		long since = now - opened;
-		if (since > FADE + TITLE) {
+		if (since > FADE + TITLE || since >= 0 && CutsceneCamera.isActive()) { // adegan cerita punya bar dan judulnya sendiri
 			landed = 0;
 			return;
 		}

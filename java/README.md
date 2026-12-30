@@ -8,7 +8,7 @@ Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
 - **Aria** ikut bertarung. Kalau tumbang, dia kembali setelah 30 detik.
 - **Gravewarden** (minibos): sebelas jurus yang terbuka per fase (4, 8, lalu 11), semuanya bertanda di lantai dan tidak pernah sama dua kali berturut-turut. Saat HP-nya setengah, Aria memakai ultimate "Hujan Bintang Arkana" dengan kamera sinematik.
 - Ruang harta terbuka setelah Gravewarden kalah.
-- **Level pemain** (1 sampai 100, terpisah dari XP enchant): naik dari membunuh monster dan pertama kali menginjak lantai dungeon seratus lantai. Tiap level menambah damage 1% dan kecepatan 0,2%, dan tiap sepuluh level satu hati. Mob dari spawner, telur, dan perintah tidak bernilai; monster yang 15 level lebih lemah juga tidak; nilainya turun di tempat yang sama sesudah 25 kill; dan hanya damage milik pemain yang dihitung. `/level` menampilkan angkanya, `/level atur <n>` untuk mencoba (perlu izin perintah). Angkanya di `level/LevelRules.java`.
+- **Level pemain** (1 sampai 100, terpisah dari XP enchant): naik dari membunuh monster dan pertama kali menginjak lantai dungeon seratus lantai. Tiap level menambah damage 1% dan kecepatan 0,2%, dan tiap sepuluh level satu hati. Mob dari spawner, telur, dan perintah tidak bernilai; monster yang 15 level lebih lemah juga tidak; nilainya turun di tempat yang sama sesudah 25 kill; dan hanya damage milik pemain yang dihitung. `/level` menampilkan angkanya, `/level atur <n>` untuk mencoba (perlu izin perintah). Angkanya di `level/LevelRules.java`. Nyawa bos penjaga dan Hydra di dungeon seratus lantai mengikuti level, rank jurus, dan tongkat pemain yang membangunkannya (`combat/Might`): pemain baru melawan nyawa bawaan, dan kenaikannya lebih lambat daripada damage pemain (`Balance.FOE_KEEPS_UP`).
 - **Nether dan End ditutup.** Portal tidak bisa dinyalakan, portal lama mati, mata ender tidak terpasang di bingkainya, dan `/tp` ke sana ditolak. Pemain yang tersimpan di sana dipulangkan ke kasur atau titik awal world, bersama tunggangannya. Isi kedua dimensi tidak dihapus: `/gamerule mineaddNetherEnd true` membukanya lagi, `false` menutupnya dan memulangkan semua orang. Bahannya pindah ke monster dan peti dungeon (`realm/Substitutes.java`) dan ke resep pengganti (`models/pengganti.py`).
 
 Model tokoh, blok, dan tampilan dibuat skrip di `models/` (panduan: `models/alat/PANDUAN.md`).
@@ -75,6 +75,14 @@ Api bergoyang sendiri. Klik api atau putar roda tetikus supaya jarumnya tetap di
 Tombol Lv menaikkan stasiunnya sampai level 10 dengan logam dan kristal: porsi lebih banyak (4 sampai 16), api lebih tenang, memasak lebih cepat, tidak pernah gosong, dan efek lebih lama. Bloknya berhias emas di level 5 dan kristal di level 10. Levelnya ikut terbawa saat bloknya dibongkar.
 Semua gambar, model, dan resepnya dihasilkan `python3 models/dapur.py`.
 
+## Desa dan kerajaan
+
+Dimensi `mineadd:horizon` berisi desa awal, desa pertama, dan kerajaan pertama. Tanah sampai belasan ribu blok digambar sendiri oleh mod ini, tanpa menaikkan jarak pandang. Dengan shader Iris menyala, bagian jauh itu tidak digambar.
+
+Untuk mencoba tanpa prolog (perlu cheat): `/desa awal`, `/desa pertama`, `/desa kerajaan`, `/desa penutup` untuk adegan kameranya, dan `/desa keluar` untuk pulang.
+
+Bentuk tanah ada di `vista/Relief`, bangunan di `vista/Builds` dan `vista/Places`. Tekstur bloknya dibuat `python3 models/desa.py`.
+
 ## Pengembangan
 
 | Perintah | Fungsi |
@@ -88,6 +96,7 @@ Semua gambar, model, dan resepnya dihasilkan `python3 models/dapur.py`.
 | `models/alat/musik.sh` | Mendatangi semua tempat yang punya musik, memeriksa lagunya, dan merekam suara gamenya ke `/tmp/musik.wav` |
 | `models/alat/hydra.sh` | Mendatangi beberapa lantai dungeon Hydra dan menyusun fotonya di `/tmp/hydra-<n>.jpg`. `LANTAI="1 100"` hanya lantai itu, `SARANG="10"` arena bosnya saja, `BOS="10"` (atau `100` untuk Hydra) memotret semua jurus bos lantai itu di `/tmp/hydra-bos-<n>.jpg`. `PINTU`, `PETA`, dan `POTRET` memotret gerbang, peta, dan bosnya dari dekat |
 | `models/pengganti.py` | Menulis resep pengganti balok Nether dan End, dan menyembunyikan pencapaian yang tidak bisa diraih lagi |
+| `models/alat/desa.sh` | Memotret desa awal, desa pertama, dan kerajaan, memutar penutup prolog, dan mencoba keluar dari game di tengahnya. `DESA=k` hanya kerajaan. Foto di `/tmp/desa-*.jpg` |
 | `models/alat/naik.sh` | World dari rilis lama dibuka dengan kode sekarang. `NAIK_DI=the_nether` atau `the_end`: pemainnya disimpan di sana dan harus dipulangkan |
 | `models/alat/bos.sh` | Memotret semua jurus Gravewarden di game asli, satu lembar tiap jurus di `/tmp`. `JURUS=LEAP,SPIN` hanya jurus itu |
 | `models/alat/level.sh` | Memotret tampilan level di game asli dan mencoba spawner sungguhan, disusun di `/tmp/level.jpg` |

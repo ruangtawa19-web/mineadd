@@ -73,6 +73,8 @@ public final class PixelParticle extends TextureSheetParticle {
 			Map.entry("leaf", Look.grain(Frames.LOOP, 0.15f, 40, 0.07f, 0.92f).sways(0.014f)),
 			Map.entry("spirit", Look.grain(Frames.AGE, 0.14f, 20, -0.02f, 0.88f)),
 			Map.entry("fury", Look.grain(Frames.AGE, 0.2f, 15, -0.12f, 0.88f)),
+			Map.entry("drop", Look.grain(Frames.PICK, 0.13f, 24, 0.9f, 0.97f).thrown(0.22f)),
+			Map.entry("bubble", Look.grain(Frames.AGE, 0.16f, 22, -0.05f, 0.88f).sways(0.01f)),
 			Map.entry("eye", Look.grain(Frames.AGE, 0.34f, 22, 0, 0.7f)));
 
 	private final Look look;

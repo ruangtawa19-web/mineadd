@@ -20,7 +20,9 @@ public enum Skill {
 	QUAKE(25, 25),
 	COMET(100, 40),
 	/** Menghindar kedua: pindah sekejap, lebih jauh tapi lebih mahal. */
-	BLINK(0, Balance.BLINK_ENERGY);
+	BLINK(0, Balance.BLINK_ENERGY),
+	/** Menangkis dengan senjata di tangan, lihat {@link Parry}. */
+	PARRY(0, Balance.PARRY_ENERGY);
 
 	public final int mana, energy;
 
@@ -29,9 +31,9 @@ public enum Skill {
 		this.energy = energy;
 	}
 
-	/** Skill menghindar: tidak perlu tongkat selama di dungeon. */
+	/** Gerakan bertahan: bisa keluar di tengah serangan. */
 	public boolean evades() {
-		return this == DODGE || this == BLINK;
+		return this == DODGE || this == BLINK || this == PARRY;
 	}
 
 	public String id() {

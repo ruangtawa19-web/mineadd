@@ -137,6 +137,77 @@
 					"chance": 0.2
 				}
 			]
+		},
+		{
+			"rolls": 1,
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_arcane_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_fire_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_soul_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_wind_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_holy_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_storm_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_frost_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_shadow_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_spirit_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_rage_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_stone_common",
+					"weight": 1
+				},
+				{
+					"type": "minecraft:item",
+					"name": "mineadd:wand_water_common",
+					"weight": 1
+				}
+			],
+			"conditions": [
+				{
+					"condition": "minecraft:random_chance",
+					"chance": 0.12
+				}
+			]
 		}
 	]
 }
