@@ -19,11 +19,11 @@ public final class ModParticles {
 			WISP = add("wisp"), GRAVE_HAND = add("grave_hand"), BONE = add("bone"), RUBBLE = add("rubble"), DUST = add("dust"),
 			SMOKE = add("smoke"), PETAL = add("petal"), MOTE = add("mote"), HEART = add("heart"), SPARK = add("spark"),
 			FEATHER = add("feather"), FLAKE = add("flake"), SHARD = add("shard"), LEAF = add("leaf"), SPIRIT = add("spirit"),
-			FURY = add("fury"), EYE = add("eye");
+			FURY = add("fury"), EYE = add("eye"), DROP = add("drop"), BUBBLE = add("bubble");
 
 	/** Tiap elemen punya bentuk benturan sendiri. shock: gelombang di tanah, cut: sabetan senjata; null = elemen itu tidak punya. */
 	public enum Element {
-		ARCANE, FIRE, SOUL, WIND, STEEL, HOLY, STORM, FROST, SHADOW, SPIRIT, RAGE, STONE;
+		ARCANE, FIRE, SOUL, WIND, STEEL, HOLY, STORM, FROST, SHADOW, SPIRIT, RAGE, STONE, WATER;
 
 		public final SimpleParticleType hit = add("hit_" + name().toLowerCase(Locale.ROOT));
 		public final SimpleParticleType shock = name().equals("STEEL") ? null : add("shock_" + name().toLowerCase(Locale.ROOT));

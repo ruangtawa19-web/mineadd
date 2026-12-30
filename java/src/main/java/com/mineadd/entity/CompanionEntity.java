@@ -100,6 +100,12 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 		getNavigation().moveTo(to.x, to.y, to.z, speed);
 	}
 
+	/** Diam di tempat atas perintah cerita, tetap tidak mengekor pemain. */
+	public void stand() {
+		fleeing = true;
+		getNavigation().stop();
+	}
+
 	public void stopFleeing() {
 		fleeing = false;
 		getNavigation().stop();

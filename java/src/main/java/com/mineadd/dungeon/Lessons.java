@@ -1,7 +1,9 @@
 package com.mineadd.dungeon;
 
 import com.mineadd.Mineadd;
+import com.mineadd.cooking.CookingStationBlockEntity;
 import com.mineadd.entity.CompanionEntity;
+import com.mineadd.lab.LabBook;
 import com.mineadd.registry.ModEntities;
 import java.util.HashSet;
 import java.util.List;
@@ -13,6 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -38,8 +41,9 @@ final class Lessons {
 			new Station("master_matrix", new BlockPos(79, 0, -4), Direction.SOUTH, ModEntities.ELDWYN),
 			new Station("alloy_smelter", new BlockPos(75, 0, 4), Direction.NORTH, ModEntities.TOREN),
 			new Station("cooking_station", new BlockPos(79, 0, 4), Direction.NORTH, ModEntities.SELIN));
-	/** Peti bahan latihan memasak. */
-	private static final BlockPos PANTRY = new BlockPos(81, 0, 4);
+	/** Tong bahan latihan: untuk satu Pedang Rune, dan untuk memasak. */
+	private static final BlockPos WORKSHOP = new BlockPos(81, 0, -4), PANTRY = new BlockPos(81, 0, 4);
+	private static final ResourceLocation BLADE = Mineadd.id("matrix/runeblade");
 	private static final double NEAR = 3.4;
 	/** Jeda antar kalimat, cukup untuk membacanya. */
 	private static final int PAUSE = 120;
@@ -64,18 +68,21 @@ final class Lessons {
 					state = state.setValue(HorizontalDirectionalBlock.FACING, s.facing);
 				}
 				level.setBlock(at, state, Block.UPDATE_ALL);
-				if (s.teacher == ModEntities.SELIN) {
-					pantry(level, origin.offset(PANTRY));
+				if (level.getBlockEntity(at) instanceof CookingStationBlockEntity kitchen) {
+					kitchen.furnish();
+					barrel(level, origin.offset(PANTRY), "chests/pantry");
+				} else if (s == STATIONS.getFirst()) {
+					barrel(level, origin.offset(WORKSHOP), "chests/workshop");
 				}
 			}
 		}
 		return any;
 	}
 
-	private static void pantry(ServerLevel level, BlockPos at) {
+	private static void barrel(ServerLevel level, BlockPos at, String loot) {
 		level.setBlock(at, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.WEST), Block.UPDATE_ALL);
 		if (level.getBlockEntity(at) instanceof RandomizableContainerBlockEntity box) {
-			box.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id("chests/pantry")), level.getRandom().nextLong());
+			box.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id(loot)), level.getRandom().nextLong());
 		}
 	}
 
@@ -96,6 +103,12 @@ final class Lessons {
 		}
 		if (wait > 0) {
 			wait--;
+			return;
+		}
+		if (open == null && level.getGameTime() % 20 == 0 && !told.contains("done") && players.stream().anyMatch(p -> LabBook.made(p, BLADE))) {
+			told.add("done");
+			talk.accept(ModEntities.GARRAN, "mineadd.lesson.done");
+			wait = PAUSE;
 			return;
 		}
 		if (open == null) {

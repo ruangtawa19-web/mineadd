@@ -7,7 +7,6 @@ import com.mineadd.hydra.HydraRun;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
-import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
@@ -32,7 +31,7 @@ public final class Skills {
 	/** direction: arah menghindar, mendatar. @return false kalau tidak jadi, tanpa biaya */
 	public static boolean use(ServerPlayer player, Skill skill, Vec3 direction) {
 		ServerLevel level = player.serverLevel();
-		boolean wand = player.isHolding(ModItems.WAND_BEGINNER);
+		boolean wand = Wands.holds(player);
 		if (!player.isAlive() || player.isSpectator() || !Vitals.of(player).ready(player, skill)) {
 			return false;
 		}
@@ -42,6 +41,7 @@ public final class Skills {
 			case NOVA -> wand && nova(level, player);
 			case METEOR, ICE, WARD, MEND, STORM, VOID, GALE, QUAKE, COMET -> wand && Spells.cast(level, player, skill);
 			case DODGE -> (wand || inDungeon(level)) && dodge(level, player, direction);
+			case PARRY -> Parry.raise(level, player);
 			case BLINK -> (wand || inDungeon(level)) && blink(level, player, direction);
 		};
 		if (cast) {
@@ -82,7 +82,7 @@ public final class Skills {
 				Later.run(level, done.size() * 2, () -> Fx.sound(level, at, ModSounds.hit(Element.ARCANE), 0.9f, pitch));
 			}
 			target.invulnerableTime = 0;
-			target.hurt(level.damageSources().indirectMagic(player, player), damage);
+			target.hurt(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, Element.ARCANE, null));
 			done.add(target);
 			target = nearest(level, player, to, Balance.CHAIN_JUMP, done);
 			from = to;
@@ -114,7 +114,7 @@ public final class Skills {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(Balance.NOVA_RADIUS), BeginnerWandItem::canHurt)) {
 			if (e.distanceTo(player) <= Balance.NOVA_RADIUS + e.getBbWidth() / 2) {
 				e.invulnerableTime = 0;
-				e.hurt(level.damageSources().indirectMagic(player, player), Balance.NOVA_DAMAGE);
+				e.hurt(level.damageSources().indirectMagic(player, player), Balance.NOVA_DAMAGE * Wands.power(player, Element.ARCANE, null));
 				Vec3 away = e.position().subtract(at);
 				e.knockback(1.5, -away.x, -away.z);
 			}

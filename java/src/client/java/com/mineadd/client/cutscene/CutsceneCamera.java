@@ -47,6 +47,11 @@ public final class CutsceneCamera {
 		return active != null && active.caption().grand();
 	}
 
+	/** Layarnya sedang tertutup penuh oleh warna fade. */
+	public static boolean isCovered() {
+		return active != null && active.fades().stream().anyMatch(f -> fadeAlpha(f, tick) >= 1);
+	}
+
 	/** Arah pandang sudut terakhir (yang dari atas), dipakai selama adegan supaya arah jalan tidak berubah di tengah. */
 	public static float yaw() {
 		Shot last = active.shots().getLast();
@@ -81,9 +86,9 @@ public final class CutsceneCamera {
 		Shot shot = shots.get(index);
 		Vec3 pos = shot.pos();
 		Vec3 look = shot.lookAt();
-		if (shot.ease() > 0 && index > 0) {
-			float t = Mth.clamp((now - shot.tick()) / shot.ease(), 0, 1);
-			t = t * t * (3 - 2 * t);
+		if (shot.ease() != 0 && index > 0) {
+			float t = Mth.clamp((now - shot.tick()) / Math.abs(shot.ease()), 0, 1);
+			t = shot.ease() < 0 ? t : t * t * (3 - 2 * t);
 			pos = shots.get(index - 1).pos().lerp(pos, t);
 			look = shots.get(index - 1).lookAt().lerp(look, t);
 		}

@@ -1,6 +1,7 @@
 package com.mineadd.mixin;
 
 import com.mineadd.hydra.HydraRun;
+import com.mineadd.vista.Vista;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Explosion;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Ledakan di dungeon seratus lantai tetap melukai, tapi tidak melubangi batunya. */
+/** Ledakan di dungeon seratus lantai dan di dunia desa tetap melukai, tapi tidak melubangi bangunannya. */
 @Mixin(Explosion.class)
 abstract class ExplosionMixin {
 	@Shadow
@@ -24,7 +25,7 @@ abstract class ExplosionMixin {
 
 	@Inject(method = "explode", at = @At("TAIL"))
 	private void mineadd$keepRock(CallbackInfo ci) {
-		if (HydraRun.isInside(level)) {
+		if (HydraRun.isInside(level) || Vista.isInside(level)) {
 			toBlow.clear();
 		}
 	}

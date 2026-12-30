@@ -29,6 +29,9 @@ public final class GearBalance {
 	public static final double BOW_SPLASH_RADIUS = 3;
 	public static final float BOW_SPLASH_DAMAGE = 5;
 
+	/** Penguat jurus panah dari Busur Kristal; busur biasa 1. */
+	public static final float BOW_SKILL = 1.4f;
+
 	// Senjata bawaan mob: lebih lemah dari yang dirakit, dan jatuhnya sudah aus
 	public static final float KNIFE_DAMAGE = 4, PICK_DAMAGE = 6, CINDER_DAMAGE = 8, CLEAVER_DAMAGE = 10, GRAVE_DAMAGE = 9;
 	public static final float KNIFE_SPEED = 2.4f, PICK_SPEED = 1.1f, CINDER_SPEED = 1.2f, CLEAVER_SPEED = 0.9f, GRAVE_SPEED = 1.3f;

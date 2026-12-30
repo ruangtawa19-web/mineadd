@@ -71,7 +71,7 @@ public class GravewardenTour implements ClientModInitializer {
 	}
 
 	private void plan(Minecraft mc) {
-		add(100, () -> server(mc, p -> Prologue.get(p.server).toggle(p)));
+		add(100, () -> server(mc, p -> Prologue.get(p.server).enter(p)));
 		add(60, () -> server(mc, p -> {
 			ServerLevel level = p.serverLevel();
 			DungeonRun run = Prologue.get(p.server).run();

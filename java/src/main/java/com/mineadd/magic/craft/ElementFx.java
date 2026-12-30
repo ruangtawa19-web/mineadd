@@ -22,10 +22,13 @@ public enum ElementFx {
 	SHADOW(0x6A34B8, ModParticles.SMOKE, ModParticles.EYE, ArcaneFxEntity.Kind.SHADOW_BLAST, null),
 	SPIRIT(0x86CC3A, ModParticles.SPIRIT, ModParticles.LEAF, ArcaneFxEntity.Kind.SPIRIT_BLAST, null),
 	RAGE(0xF0401E, ModParticles.FURY, ModParticles.CINDER, null, null),
-	STONE(0xA08C70, ModParticles.RUBBLE, ModParticles.DUST, null, ArcaneFxEntity.Kind.SPIKE);
+	STONE(0xA08C70, ModParticles.RUBBLE, ModParticles.DUST, null, ArcaneFxEntity.Kind.SPIKE),
+	WATER(0x3A8CF0, ModParticles.DROP, ModParticles.BUBBLE, null, null),
+	/** Hanya untuk jurus senjata; tidak bisa diracik. */
+	STEEL(0xD6DEEA, ModParticles.SPARK, ModParticles.DUST, null, null);
 
 	public final int color;
-	final ParticleOptions main, second;
+	public final ParticleOptions main, second;
 	private final ArcaneFxEntity.Kind blast, spike;
 
 	ElementFx(int color, ParticleOptions main, ParticleOptions second, ArcaneFxEntity.Kind blast, ArcaneFxEntity.Kind spike) {
@@ -41,11 +44,11 @@ public enum ElementFx {
 	}
 
 	/** Lingkaran sihir di lantai. */
-	void circle(ServerLevel level, Vec3 at, double radius, int life) {
+	public void circle(ServerLevel level, Vec3 at, double radius, int life) {
 		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, Element.valueOf(name()), at.add(0, 0.07, 0), (float) radius * 0.95f, life);
 	}
 
-	void blast(ServerLevel level, Vec3 at, double radius) {
+	public void blast(ServerLevel level, Vec3 at, double radius) {
 		if (blast == null) {
 			SkillFxEntity.spawn(level, SkillFxEntity.Kind.BLAST, at, color, (float) radius, 0, 13);
 		} else {
@@ -56,7 +59,7 @@ public enum ElementFx {
 	}
 
 	/** Duri dari lantai; tall kira-kira tingginya dalam blok. */
-	void spike(ServerLevel level, Vec3 at, double tall, int life) {
+	public void spike(ServerLevel level, Vec3 at, double tall, int life) {
 		if (spike == null) {
 			SkillFxEntity.spawn(level, SkillFxEntity.Kind.PILLAR, at, color, 0.24f, (float) tall, life);
 		} else {
@@ -64,19 +67,19 @@ public enum ElementFx {
 		}
 	}
 
-	void beam(ServerLevel level, Vec3 from, Vec3 to, float width, int life) {
+	public void beam(ServerLevel level, Vec3 from, Vec3 to, float width, int life) {
 		Vec3 path = to.subtract(from);
 		SkillFxEntity.spawn(level, SkillFxEntity.Kind.BEAM, from, path.normalize(), color, width, (float) path.length(), life);
 		trail(level, from, to, 0.7);
 	}
 
 	/** Batu elemen yang keluar dari lingkaran sihir di langit dan mendarat di at tepat life tick lagi. */
-	void falling(ServerLevel level, Vec3 at, float size, float high, int life) {
+	public void falling(ServerLevel level, Vec3 at, float size, float high, int life) {
 		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_SKY, Element.valueOf(name()), at.add(0, high, 0), size * 1.6f, life + 4);
 		SkillFxEntity.spawn(level, SkillFxEntity.Kind.METEOR, at, color, size, high, life);
 	}
 
-	void trail(ServerLevel level, Vec3 from, Vec3 to, double gap) {
+	public void trail(ServerLevel level, Vec3 from, Vec3 to, double gap) {
 		Vec3 path = to.subtract(from);
 		int steps = Math.min(40, Math.max(1, (int) (path.length() / gap)));
 		for (int i = 0; i <= steps; i++) {
@@ -85,7 +88,7 @@ public enum ElementFx {
 	}
 
 	/** Sabit piksel: busur dari kiri ke kanan di depan. front dan side harus tegak lurus; from dan to dalam derajat, 0 = lurus ke depan. */
-	void arc(ServerLevel level, Vec3 center, Vec3 front, Vec3 side, double radius, double from, double to) {
+	public void arc(ServerLevel level, Vec3 center, Vec3 front, Vec3 side, double radius, double from, double to) {
 		int points = (int) Math.min(26, 6 + radius * Math.abs(to - from) / 45);
 		for (int i = 0; i <= points; i++) {
 			double t = (double) i / points, a = Math.toRadians(from + (to - from) * t), thick = Math.sin(Math.PI * t);

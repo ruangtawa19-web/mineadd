@@ -74,6 +74,24 @@
 		},
 		{
 			"when": {
+				"facing": "north",
+				"look": "1|2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_gold"
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
+				"look": "2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_crystal"
+			}
+		},
+		{
+			"when": {
 				"facing": "east",
 				"lit": "false"
 			},
@@ -154,6 +172,26 @@
 		},
 		{
 			"when": {
+				"facing": "east",
+				"look": "1|2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_gold",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
+				"look": "2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_crystal",
+				"y": 90
+			}
+		},
+		{
+			"when": {
 				"facing": "south",
 				"lit": "false"
 			},
@@ -234,6 +272,26 @@
 		},
 		{
 			"when": {
+				"facing": "south",
+				"look": "1|2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_gold",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
+				"look": "2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_crystal",
+				"y": 180
+			}
+		},
+		{
+			"when": {
 				"facing": "west",
 				"lit": "false"
 			},
@@ -309,6 +367,26 @@
 			},
 			"apply": {
 				"model": "mineadd:block/cooking_station_mortar",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"look": "1|2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_gold",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"look": "2"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_crystal",
 				"y": 270
 			}
 		}

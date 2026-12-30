@@ -2,12 +2,19 @@ package com.mineadd.dungeon;
 
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.magic.Vitals;
 import com.mineadd.story.Descent;
 import com.mineadd.story.Finale;
+import com.mineadd.story.Invitation;
+import com.mineadd.vista.Ending;
+import com.mineadd.vista.Vista;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -34,6 +41,9 @@ public final class Prologue extends SavedData {
 	static final BlockPos ORIGIN = new BlockPos(0, 64, 0);
 	private static final int CONFIRM_TICKS = 100;
 	private static final int EMPTY_LIMIT = 200;
+	/** Menunggu desa terbentuk paling lama selama ini, lalu langsung ke dungeon. */
+	private static final int VILLAGE_PATIENCE = 600;
+	private static final int DEPART = 24;
 
 	private record Return(ResourceKey<Level> level, Vec3 pos, float yaw) {}
 
@@ -44,6 +54,13 @@ public final class Prologue extends SavedData {
 	private final Descent descent = new Descent();
 	/** Tick sejak judul penutup tampil, -1 = belum. */
 	private int ending = -1;
+	private final Invitation invitation = new Invitation();
+	/** Sudah pernah mendengar ajakan di desa, jadi berikutnya langsung ke dungeon. */
+	private final Set<UUID> invited = new HashSet<>();
+	/** Menunggu desanya terbentuk di balik layar hitam, dan sudah berapa tick. */
+	private final Map<UUID, Integer> waiting = new HashMap<>();
+	/** Tick sejak rombongan sampai di gapura, -1 = belum. */
+	private int departing = -1;
 
 	public static Prologue get(MinecraftServer server) {
 		return server.overworld().getDataStorage()
@@ -60,8 +77,14 @@ public final class Prologue extends SavedData {
 
 	/** Di luar: masuk. Di dalam: keluar, dengan konfirmasi supaya tidak kepencet. */
 	public void toggle(ServerPlayer player) {
-		if (player.level().dimension() != DIMENSION) {
-			enter(player);
+		if (player.level().dimension() != DIMENSION && !isGuest(player)) {
+			// Kalau teman sudah di dalam dungeon, langsung menyusul
+			ServerLevel dungeon = player.server.getLevel(DIMENSION);
+			if (invited.contains(player.getUUID()) || dungeon == null || Vista.level(player.server) == null || !inside(dungeon).isEmpty()) {
+				enter(player);
+			} else {
+				invite(player);
+			}
 			return;
 		}
 		long now = player.server.getTickCount();
@@ -71,6 +94,65 @@ public final class Prologue extends SavedData {
 			leave(player);
 		} else {
 			player.displayClientMessage(Component.translatable("mineadd.exit.confirm").withStyle(ChatFormatting.YELLOW), true);
+		}
+	}
+
+	/** Awal cerita: ke desa dulu. Perpindahannya menunggu sampai desanya terbentuk. */
+	public void invite(ServerPlayer player) {
+		remember(player);
+		waiting.put(player.getUUID(), 0);
+		ServerPlayNetworking.send(player, Finale.black(VILLAGE_PATIENCE + 40));
+	}
+
+	/** Di desa sebagai bagian dari cerita, bukan berkunjung lewat perintah. */
+	private boolean isGuest(ServerPlayer player) {
+		return Vista.isInside(player.level()) && returns.containsKey(player.getUUID()) && !player.isSpectator() && !Ending.isPlaying();
+	}
+
+	private void tickVillage(MinecraftServer server) {
+		ServerLevel village = Vista.level(server);
+		if (village == null) {
+			return;
+		}
+		waiting.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+		for (UUID id : List.copyOf(waiting.keySet())) {
+			ServerPlayer player = server.getPlayerList().getPlayer(id);
+			int waited = waiting.merge(id, 1, Integer::sum);
+			Vitals.of(player).protect(20);
+			if (Vista.isReady(village)) {
+				waiting.remove(id);
+				Vista.Spot at = Vista.arrival();
+				player.stopRiding();
+				player.teleportTo(village, at.pos().x, at.pos().y, at.pos().z, at.yaw(), 0);
+				Finale.open(List.of(player));
+				if (invitation.isStaged()) {
+					invitation.title(List.of(player));
+				}
+			} else if (waited > VILLAGE_PATIENCE) {
+				waiting.remove(id);
+				enter(player);
+				Finale.open(List.of(player));
+			}
+		}
+		List<ServerPlayer> guests = village.players().stream().filter(p -> p.isAlive() && isGuest(p)).toList();
+		if (guests.isEmpty()) {
+			invitation.end();
+			departing = -1;
+			return;
+		}
+		if (departing < 0) {
+			if (invitation.tick(village, guests)) {
+				departing = 0;
+				guests.forEach(p -> ServerPlayNetworking.send(p, Finale.close()));
+			}
+		} else if (++departing > DEPART) {
+			departing = -1;
+			invitation.end();
+			for (ServerPlayer p : guests) {
+				invited.add(p.getUUID());
+				enter(p);
+			}
+			Finale.open(guests);
 		}
 	}
 
@@ -95,14 +177,20 @@ public final class Prologue extends SavedData {
 				run.begin(dungeon);
 			}
 		}
-		returns.put(player.getUUID(), new Return(player.level().dimension(), player.position(), player.getYRot()));
-		setDirty();
+		if (!isGuest(player)) { // dari desa: pulangnya tetap ke tempat sebelum desa
+			remember(player);
+		}
 		Vec3 start = descent.isActive() ? descent.checkpoint() : run.playerStart();
 		player.stopRiding();
 		player.teleportTo(dungeon, start.x, start.y, start.z, -90, 0); // -90 = menghadap +X
 		if (!descent.isActive()) {
 			run.welcome(player);
 		}
+	}
+
+	private void remember(ServerPlayer player) {
+		returns.put(player.getUUID(), new Return(player.level().dimension(), player.position(), player.getYRot()));
+		setDirty();
 	}
 
 	public void leave(ServerPlayer player) {
@@ -124,12 +212,18 @@ public final class Prologue extends SavedData {
 	}
 
 	public void tick(MinecraftServer server) {
+		tickVillage(server);
 		ServerLevel dungeon = server.getLevel(DIMENSION);
 		if (dungeon != null && descent.isActive()) {
 			tickDescent(dungeon);
 			return;
 		}
-		if (dungeon == null || run.phase() == DungeonRun.Phase.IDLE) {
+		if (dungeon == null) {
+			return;
+		}
+		if (run.phase() == DungeonRun.Phase.IDLE) {
+			// Keluar dari game saat ceritanya berjalan, dan temannya menamatkannya: jangan terkurung di dungeon yang sudah selesai
+			inside(dungeon).stream().filter(p -> returns.containsKey(p.getUUID()) && !p.isSpectator()).forEach(this::leave);
 			return;
 		}
 		List<ServerPlayer> players = inside(dungeon);
@@ -214,6 +308,7 @@ public final class Prologue extends SavedData {
 			all.put(id.toString(), t);
 		});
 		tag.put("returns", all);
+		tag.putString("invited", String.join(",", invited.stream().map(UUID::toString).toList()));
 		return tag;
 	}
 
@@ -221,6 +316,9 @@ public final class Prologue extends SavedData {
 		Prologue p = new Prologue();
 		p.run.load(tag.getCompound("run"));
 		p.descent.load(tag.getCompound("story"));
+		if (!tag.getString("invited").isEmpty()) {
+			Stream.of(tag.getString("invited").split(",")).map(UUID::fromString).forEach(p.invited::add);
+		}
 		CompoundTag all = tag.getCompound("returns");
 		for (String id : all.getAllKeys()) {
 			CompoundTag t = all.getCompound(id);

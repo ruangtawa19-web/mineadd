@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"a": {
+			"item": "minecraft:amethyst_shard"
+		},
+		"m": {
+			"tag": "mineadd:racik/rage"
+		}
+	},
+	"pattern": [
+		" ma",
+		" Sm",
+		"S  "
+	],
+	"result": {
+		"id": "mineadd:wand_rage_common"
+	}
+}

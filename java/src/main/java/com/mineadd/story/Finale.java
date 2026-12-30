@@ -3,6 +3,7 @@ package com.mineadd.story;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.CutscenePayload.Fade;
 import com.mineadd.net.CutscenePayload.Shot;
+import com.mineadd.vista.Ending;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
@@ -17,8 +18,11 @@ public final class Finale {
 		void play(MinecraftServer server, List<ServerPlayer> players, Runnable done);
 	}
 
-	/** Diisi pemandangan desa dan kerajaan kalau sudah ada. */
-	public static Scene scene = (server, players, done) -> done.run();
+	public static Scene scene = (server, players, done) -> {
+		if (!Ending.play(server, players, done)) {
+			done.run();
+		}
+	};
 
 	private static final Vec3 NOWHERE = Vec3.ZERO;
 	public static final int TITLE = 110;
@@ -40,6 +44,12 @@ public final class Finale {
 	public static CutscenePayload flash() {
 		return new CutscenePayload(120, Component.empty(), Component.empty(), new CutscenePayload.Caption(9999, true), List.of(new Shot(9999, 0, NOWHERE, NOWHERE.add(1, 0, 0))),
 				List.of(new Fade(0, 0xFFFFFF, 10, 110, 0)));
+	}
+
+	/** Perlahan menjadi hitam dan tetap hitam sampai adegan berikutnya menggantikannya. */
+	public static CutscenePayload close() {
+		return new CutscenePayload(120, Component.empty(), Component.empty(), new CutscenePayload.Caption(9999, true), List.of(new Shot(9999, 0, NOWHERE, NOWHERE.add(1, 0, 0))),
+				List.of(new Fade(0, 0x000000, 16, 104, 0)));
 	}
 
 	/** Judul penutup di atas hitam, selama TITLE tick. */

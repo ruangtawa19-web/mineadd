@@ -21,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class CookingStationMenu extends AbstractContainerMenu {
-	/** Nomor tombol: tingkat api 1 sampai LEVELS, MASAK, lalu dua per resep (satu porsi, porsi penuh). */
-	public static final int COOK = 0, FILL = LEVELS + 1;
+	/** Nomor tombol: tingkat api 1 sampai LEVELS, MASAK, UPGRADE, lalu dua per resep (satu porsi, porsi penuh). */
+	public static final int COOK = 0, UPGRADE = LEVELS + 1, FILL = LEVELS + 2;
 	private final Container container;
 	private final ContainerData data;
 	private final Level level;
@@ -71,13 +71,17 @@ public class CookingStationMenu extends AbstractContainerMenu {
 	}
 
 	public Plan plan() {
-		return Plan.of(level, slots.subList(0, GRID).stream().map(Slot::getItem).toList(), tool -> slots.get(TOOLS + tool.ordinal()).hasItem());
+		return Plan.of(level, slots.subList(0, GRID).stream().map(Slot::getItem).toList(), Upgrade.batch(level()), tool -> slots.get(TOOLS + tool.ordinal()).hasItem());
 	}
 
 	/** Sisa api, 0 sampai 1. */
 	public float fire() {
 		int full = data.get(CookingStationBlockEntity.FIRE_FULL);
 		return full == 0 ? 0 : (float) data.get(CookingStationBlockEntity.FIRE) / full;
+	}
+
+	public int level() {
+		return Math.max(1, data.get(CookingStationBlockEntity.LEVEL));
 	}
 
 	public int heat() {
@@ -112,8 +116,10 @@ public class CookingStationMenu extends AbstractContainerMenu {
 			station.toggle();
 		} else if (button > 0 && button <= LEVELS) {
 			station.setKnob(button);
+		} else if (button == UPGRADE) {
+			return station.upgrade(player);
 		} else if (button >= FILL && button < FILL + recipes.size() * 2 && !station.cooking()) {
-			fill(player, recipes.get((button - FILL) / 2), (button - FILL) % 2 == 0 ? 1 : Plan.BATCH);
+			fill(player, recipes.get((button - FILL) / 2), (button - FILL) % 2 == 0 ? 1 : Upgrade.batch(station.level()));
 		} else {
 			return false;
 		}

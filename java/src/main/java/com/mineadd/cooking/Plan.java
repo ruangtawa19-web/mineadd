@@ -15,17 +15,15 @@ import net.minecraft.world.level.Level;
 
 /** Apa yang akan jadi dari isi stasiun sekarang. Dihitung sama persis di layar dan di server. */
 public record Plan(ItemStack dish, int heat, int time, int portions, List<Tool> missing) {
-	/** Paling banyak porsi sekali masak. */
-	public static final int BATCH = 4;
 	private static final int HOME_HEAT = 4, HOME_TIME = 160, HOME_PARTS = 2;
 
-	/** null = bahannya belum bisa dimasak. */
-	public static Plan of(Level level, List<ItemStack> grid, Predicate<Tool> has) {
+	/** batch = porsi paling banyak sekali masak. null = bahannya belum bisa dimasak. */
+	public static Plan of(Level level, List<ItemStack> grid, int batch, Predicate<Tool> has) {
 		List<ItemStack> parts = grid.stream().filter(s -> !s.isEmpty()).toList();
 		if (parts.isEmpty()) {
 			return null;
 		}
-		int portions = Math.min(BATCH, parts.stream().mapToInt(ItemStack::getCount).min().orElse(1));
+		int portions = Math.min(batch, parts.stream().mapToInt(ItemStack::getCount).min().orElse(1));
 		StationRecipe recipe = level.getRecipeManager().getRecipeFor(StationRecipe.TYPE, CraftingInput.of(parts.size(), 1, parts), level).map(RecipeHolder::value).orElse(null);
 		if (recipe != null) {
 			return new Plan(recipe.result().copy(), recipe.heat(), recipe.time(), portions, recipe.tools().stream().filter(has.negate()).toList());

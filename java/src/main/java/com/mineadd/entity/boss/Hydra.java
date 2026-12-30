@@ -156,7 +156,7 @@ public class Hydra extends HydraBoss {
 		return Element.ARCANE;
 	}
 
-	/** crowd = pengali nyawa untuk jumlah pemain. */
+	/** crowd = pengali nyawa untuk jumlah dan kekuatan pemain. */
 	public void settle(double crowd) {
 		this.crowd = crowd;
 	}

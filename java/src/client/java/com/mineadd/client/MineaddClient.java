@@ -9,6 +9,7 @@ import com.mineadd.client.render.PixelParticle;
 import com.mineadd.client.render.CaveMobRenderer;
 import com.mineadd.client.render.CompanionRenderer;
 import com.mineadd.client.render.DamageNumbers;
+import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.render.CookingPotRenderer;
 import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
@@ -21,6 +22,7 @@ import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.studio.StudioScreen;
+import com.mineadd.client.ui.Arts;
 import com.mineadd.client.ui.AlloyScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
@@ -35,10 +37,12 @@ import com.mineadd.client.ui.WandHud;
 import com.mineadd.lab.Lab;
 import com.mineadd.lab.LabBook;
 import com.mineadd.cooking.Kitchen;
+import com.mineadd.client.vista.Horizon;
 import com.mineadd.metal.Metals;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.net.DamagePayload;
+import com.mineadd.net.GradePayload;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.HudPayload;
 import com.mineadd.net.MapPayload;
@@ -94,7 +98,7 @@ public final class MineaddClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
 		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.TIDE_VEIL, RenderType.translucent());
-		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.SILK_STRAND, ModBlocks.ABYSS_KELP, ModBlocks.LUMA_LEAVES);
+		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.SILK_STRAND, ModBlocks.ABYSS_KELP, ModBlocks.LUMA_LEAVES, ModBlocks.ROYAL_BANNER, ModBlocks.ROYAL_BANNER_TAIL);
 		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
 		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
 		// Bijih langka juga tembus pandang di atas batu vanilla.
@@ -123,6 +127,7 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(HitPayload.TYPE, (payload, context) -> ShoulderCamera.punch(payload.kind()));
 		ClientPlayNetworking.registerGlobalReceiver(StreakPayload.TYPE, (payload, context) -> WandHud.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(DamagePayload.TYPE, (payload, context) -> DamageNumbers.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(GradePayload.TYPE, (payload, context) -> GradeTag.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(MovePayload.TYPE, (payload, context) -> {
 			if (context.player().level().getEntity(payload.player()) instanceof AbstractClientPlayer player) {
 				PlayerMoves.play(player, payload.move());
@@ -131,7 +136,11 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(MapPayload.TYPE, (payload, context) -> DungeonMap.update(payload));
 		ClientPlayNetworking.registerGlobalReceiver(LabBook.Data.TYPE, (payload, context) -> LabScreen.receive(payload));
 		CraftHud.register();
+		Horizon.register();
+		Arts.register();
+		VitalsHud.registerParry();
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
+		WorldRenderEvents.LAST.register(GradeTag::render);
 		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
 		KeyBindingHelper.registerKeyBinding(DungeonMap.OPEN);
 		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
@@ -152,8 +161,10 @@ public final class MineaddClient implements ClientModInitializer {
 			VitalsHud.clear();
 			LevelHud.clear();
 			CraftHud.clear();
+			Arts.clear();
 			LabScreen.clear();
 			DamageNumbers.clear();
+			GradeTag.clear();
 		}));
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (client.isPaused()) {
@@ -169,9 +180,11 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonMap.tick(client);
 			WandHud.tick();
 			DamageNumbers.tick();
+			GradeTag.tick(client);
 			VitalsHud.tick(client);
 			LevelHud.tick();
 			ShoulderCamera.tick(client);
+			Horizon.tick(client);
 		});
 	}
 
