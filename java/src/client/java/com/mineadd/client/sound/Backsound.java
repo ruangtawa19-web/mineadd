@@ -64,7 +64,7 @@ public final class Backsound {
 
 		final boolean loop;
 		final int rest;
-		final List<String> songs;
+		public final List<String> songs;
 
 		Place(boolean loop, int rest, String... songs) {
 			this.loop = loop;

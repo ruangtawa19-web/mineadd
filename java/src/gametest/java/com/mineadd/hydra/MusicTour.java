@@ -228,7 +228,7 @@ public class MusicTour implements ClientModInitializer {
 		steps.add(new Runnable() {
 			@Override
 			public void run() {
-				boolean right = Backsound.place() == place && java.util.Arrays.stream(songs.split("\\|")).anyMatch(s -> Backsound.playing().startsWith(s));
+				boolean right = Backsound.place() == place && (place == null || Backsound.playing().equals("-") || place.songs.contains(Backsound.playing())) && java.util.Arrays.stream(songs.split("\\|")).anyMatch(s -> Backsound.playing().startsWith(s));
 				if (!right) {
 					if (++age[0] > LIMIT) {
 						Mineadd.LOG.error("[musik] GAGAL {}: {} memutar {}", what, Backsound.place(), Backsound.playing());
