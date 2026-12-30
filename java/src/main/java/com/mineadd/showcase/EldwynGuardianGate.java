@@ -58,9 +58,9 @@ public final class EldwynGuardianGate {
 
 		GuardianEntity guardian = new GuardianEntity(ModEntities.GUARDIAN, level);
 		stage.at(EMERGE, () -> {
-			caster.getTags().forEach(guardian::addTag); // ikut dibersihkan bersama dungeon
+			caster.entityTags().forEach(guardian::addTag); // ikut dibersihkan bersama dungeon
 			float yaw = yaw(toTarget);
-			guardian.moveTo(gate.x, gate.y, gate.z, yaw, 0);
+			guardian.snapTo(gate.x, gate.y, gate.z, yaw, 0);
 			guardian.setYBodyRot(yaw);
 			guardian.setYHeadRot(yaw);
 			level.addFreshEntity(guardian);

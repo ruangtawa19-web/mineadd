@@ -195,7 +195,7 @@ final class HorizonMesh {
 	}
 
 	private static boolean fills(BlockState state) {
-		return state.getBlock() instanceof LeavesBlock || state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		return state.getBlock() instanceof LeavesBlock || state.isSolidRender();
 	}
 
 	private static final class Face {

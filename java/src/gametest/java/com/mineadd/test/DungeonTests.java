@@ -372,7 +372,7 @@ public class DungeonTests implements FabricGameTest {
 				helper.runAfterDelay(20, () -> {
 					boolean roaring = boss.isRoaring();
 					float before = boss.getHealth();
-					boss.hurt(boss.damageSources().magic(), 50);
+					boss.hurtOrSimulate(boss.damageSources().magic(), 50);
 					boolean immune = boss.getHealth() == before;
 					run.tick(level, List.of());
 					int called = run.countWaveMobs(level), second = boss.phase();
@@ -438,10 +438,10 @@ public class DungeonTests implements FabricGameTest {
 		boss.setYHeadRot(0);
 		player.setPos(boss.getX(), boss.getY(), boss.getZ() + 3);
 		float full = boss.getHealth();
-		boss.hurt(boss.damageSources().mobAttack(kael), 10);
+		boss.hurtOrSimulate(boss.damageSources().mobAttack(kael), 10);
 		float fromKael = full - boss.getHealth();
 		boss.setInvulnerableTime(0);
-		boss.hurt(boss.damageSources().playerAttack(player), 10);
+		boss.hurtOrSimulate(boss.damageSources().playerAttack(player), 10);
 		float fromPlayer = full - fromKael - boss.getHealth();
 		boss.discard();
 		kael.discard();
@@ -552,8 +552,8 @@ public class DungeonTests implements FabricGameTest {
 		level.addFreshEntity(husk);
 		husk.setHealth(1000);
 		// Pukulan pendamping tepat sebelumnya tidak menelan pukulan pemain yang lebih lemah
-		husk.hurt(level.damageSources().generic(), 30);
-		husk.hurt(level.damageSources().playerAttack(player), 5);
+		husk.hurtOrSimulate(level.damageSources().generic(), 30);
+		husk.hurtOrSimulate(level.damageSources().playerAttack(player), 5);
 		boolean counted = Math.abs(1000 - husk.getHealth() - 35) < 0.1f;
 		Streak streak = Streak.of(player);
 		float[] last = new float[1];
@@ -562,7 +562,7 @@ public class DungeonTests implements FabricGameTest {
 			run = run.thenExecuteAfter(5, () -> {
 				husk.setHealth(1000);
 				husk.setInvulnerableTime(0);
-				husk.hurt(level.damageSources().playerAttack(player), 10);
+				husk.hurtOrSimulate(level.damageSources().playerAttack(player), 10);
 				last[0] = 1000 - husk.getHealth();
 			});
 		}
@@ -575,7 +575,7 @@ public class DungeonTests implements FabricGameTest {
 			player.getAbilities().invulnerable = false;
 			player.getAbilities().instabuild = false;
 			player.setInvulnerableTime(0);
-			streak.hurt();
+			streak.hurtOrSimulate();
 			seen[2] = streak.hits();
 		}).thenExecuteAfter(Balance.STREAK_WINDOW + 5, () -> {
 			seen[3] = streak.hits();
@@ -711,7 +711,7 @@ public class DungeonTests implements FabricGameTest {
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 		boolean dodged = Skills.use(player, Skill.DODGE, new Vec3(0, 0, 5)), again = Skills.use(player, Skill.DODGE, new Vec3(0, 0, 5));
 		Vec3 speed = player.getDeltaMovement();
-		player.hurt(player.damageSources().generic(), 4);
+		player.hurtOrSimulate(player.damageSources().generic(), 4);
 		float safe = player.getHealth(), energy = Vitals.of(player).energy();
 		player.discard();
 		helper.assertTrue(dodged && !again && speed.z > 0.9 && Math.abs(speed.x) < 0.01, "menghindar " + dodged + again + " " + speed);

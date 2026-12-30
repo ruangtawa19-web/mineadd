@@ -168,7 +168,7 @@ public class MonsterTests implements FabricGameTest {
 		helper.runAfterDelay(15, () -> {
 			helper.assertTrue(roller.curled(), "harus sudah menggulung");
 			float before = roller.getHealth();
-			roller.hurt(helper.getLevel().damageSources().mobAttack(prey(helper, new Vec3(1.5, 1, 1.5))), 10);
+			roller.hurtOrSimulate(helper.getLevel().damageSources().mobAttack(prey(helper, new Vec3(1.5, 1, 1.5))), 10);
 			helper.assertTrue(before - roller.getHealth() > 2 && before - roller.getHealth() < 4, "sisiknya harus menahan 70%, hilang " + (before - roller.getHealth()));
 			helper.succeed();
 		});
@@ -302,7 +302,7 @@ public class MonsterTests implements FabricGameTest {
 		LivingEntity pig = prey(helper, new Vec3(3.5, 1, 4.5));
 		stalker.setTarget(pig);
 		stalker.startSpecial();
-		helper.runAfterDelay(13, () -> helper.assertFalse(stalker.hurt(helper.getLevel().damageSources().magic(), 5), "saat tenggelam tidak boleh terluka"));
+		helper.runAfterDelay(13, () -> helper.assertFalse(stalker.hurtOrSimulate(helper.getLevel().damageSources().magic(), 5), "saat tenggelam tidak boleh terluka"));
 		helper.runAfterDelay(19, () -> {
 			helper.assertTrue(stalker.getZ() > pig.getZ() + 1, "harus muncul di belakang mangsanya");
 			helper.succeed();
@@ -359,7 +359,7 @@ public class MonsterTests implements FabricGameTest {
 			ant.setYBodyRot(0); // menghadap z positif
 			ant.setHealth(400);
 			ant.setInvulnerableTime(0);
-			ant.hurt(player.damageSources().playerAttack(player), 10);
+			ant.hurtOrSimulate(player.damageSources().playerAttack(player), 10);
 			lost[i] = 400 - ant.getHealth();
 		}
 		player.discard();

@@ -1,5 +1,7 @@
 package com.mineadd.studio.world;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import static com.mineadd.studio.StudioJson.number;
 
 import com.google.gson.JsonArray;
@@ -23,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 /** Blok buatan sendiri: satu balok penuh. Model, tabel drop, dan tag alat dibuat di sini kalau paket tidak membawanya. */
 public final class StudioBlocks {
-	private static final Map<String, BlockSoundSets> SOUNDS = Map.ofEntries(
+	private static final Map<String, ResourceKey<BlockSoundSet>> SOUNDS = Map.ofEntries(
 			Map.entry("stone", BlockSoundSets.STONE), Map.entry("deepslate", BlockSoundSets.DEEPSLATE), Map.entry("wood", BlockSoundSets.WOOD),
 			Map.entry("metal", BlockSoundSets.METAL), Map.entry("amethyst", BlockSoundSets.AMETHYST), Map.entry("glass", BlockSoundSets.GLASS),
 			Map.entry("grass", BlockSoundSets.GRASS), Map.entry("gravel", BlockSoundSets.GRAVEL), Map.entry("sand", BlockSoundSets.SAND),
@@ -41,7 +43,7 @@ public final class StudioBlocks {
 		String tool = GsonHelper.getAsString(o, "tool", "pickaxe");
 		String level = GsonHelper.getAsString(o, "level", "none");
 		int light = (int) number(o, "light", 0, 0, 15);
-		BlockSoundSets sound = SOUNDS.getOrDefault(GsonHelper.getAsString(o, "sound", "stone"), BlockSoundSets.STONE);
+		ResourceKey<BlockSoundSet> sound = SOUNDS.getOrDefault(GsonHelper.getAsString(o, "sound", "stone"), BlockSoundSets.STONE);
 		float hardness = (float) number(o, "hardness", 3, 0, 100);
 		JsonArray xp = GsonHelper.getAsJsonArray(o, "xp", new JsonArray());
 		int minXp = xp.size() == 2 ? Math.clamp(xp.get(0).getAsInt(), 0, 100) : 0;

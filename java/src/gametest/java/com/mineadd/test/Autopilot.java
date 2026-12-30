@@ -74,7 +74,7 @@ public class Autopilot implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		if (Boolean.getBoolean("mineadd.autopilot")) {
+		if (Boolean.getBooleanOr("mineadd.autopilot", false)) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}
@@ -504,7 +504,7 @@ public class Autopilot implements ClientModInitializer {
 						float before = boss.getHealth();
 						p.getAbilities().invulnerable = false;
 						p.setInvulnerableTime(0);
-						p.hurt(boss.damageSources().mobAttack(boss), 1000);
+						p.hurtOrSimulate(boss.damageSources().mobAttack(boss), 1000);
 						p.getAbilities().invulnerable = true;
 						if (!p.isAlive() || p.getHealth() < p.getMaxHealth() || p.getX() > 10 || p.getMainHandItem().isEmpty() || boss.getHealth() <= before) {
 							failure = "tumbang di dungeon: nyawa " + p.getHealth() + ", x " + p.getX() + ", bos " + before + " ke " + boss.getHealth();

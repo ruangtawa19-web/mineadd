@@ -134,7 +134,7 @@ public final class Ending extends SavedData {
 			player.stopRiding();
 			player.closeContainer();
 			player.setGameMode(GameType.SPECTATOR);
-			player.teleportTo(level, start.pos.x, start.pos.y, start.pos.z, -90, 0);
+			player.teleportTo(level, start.pos.x, start.pos.y, start.pos.z, java.util.Set.of(), -90, 0, true);
 			running.players.add(player.getUUID());
 		}
 		return true;
@@ -142,7 +142,7 @@ public final class Ending extends SavedData {
 
 	/** Catat tempat pulang, kecuali kalau pemain sudah berada di dunia ini dan sudah punya catatan. */
 	static void remember(ServerPlayer player) {
-		Ending ending = get(player.server);
+		Ending ending = get(player.level().getServer());
 		if (!Vista.isInside(player.level()) || !ending.returns.containsKey(player.getUUID())) {
 			ending.returns.put(player.getUUID(), new Return(player.level().dimension(), player.position(), player.getYRot(), player.getXRot(), player.gameMode.getGameModeForPlayer()));
 			ending.setDirty();
@@ -151,24 +151,24 @@ public final class Ending extends SavedData {
 
 	/** Kembalikan pemain ke tempat dan mode main semula. */
 	static boolean leave(ServerPlayer player) {
-		Ending ending = get(player.server);
+		Ending ending = get(player.level().getServer());
 		Return back = ending.returns.remove(player.getUUID());
 		ending.setDirty();
-		ServerLevel level = back == null ? null : player.server.getLevel(back.level);
+		ServerLevel level = back == null ? null : player.level().getServer().getLevel(back.level);
 		player.resetFallDistance();
 		player.setDeltaMovement(Vec3.ZERO);
 		if (level != null) {
-			player.teleportTo(level, back.pos.x, back.pos.y, back.pos.z, back.yaw, back.pitch);
+			player.teleportTo(level, back.pos.x, back.pos.y, back.pos.z, java.util.Set.of(), back.yaw, back.pitch, true);
 			player.setGameMode(back.mode);
 			return true;
 		}
 		if (!Vista.isInside(player.level())) {
 			return false;
 		}
-		ServerLevel home = player.server.overworld();
+		ServerLevel home = player.level().getServer().overworld();
 		Vec3 spawn = Vec3.atBottomCenterOf(home.getSharedSpawnPos());
-		player.teleportTo(home, spawn.x, spawn.y, spawn.z, 0, 0);
-		player.setGameMode(player.server.getDefaultGameType());
+		player.teleportTo(home, spawn.x, spawn.y, spawn.z, java.util.Set.of(), 0, 0, true);
+		player.setGameMode(player.level().getServer().getDefaultGameType());
 		return true;
 	}
 
@@ -275,7 +275,7 @@ public final class Ending extends SavedData {
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
 		returns.forEach((id, r) -> {
 			CompoundTag t = new CompoundTag();
-			t.putString("level", r.level.location().toString());
+			t.putString("level", r.level.identifier().toString());
 			t.putDouble("x", r.pos.x);
 			t.putDouble("y", r.pos.y);
 			t.putDouble("z", r.pos.z);
@@ -289,10 +289,10 @@ public final class Ending extends SavedData {
 
 	private static Ending load(CompoundTag tag, HolderLookup.Provider registries) {
 		Ending ending = new Ending();
-		for (String id : tag.getAllKeys()) {
-			CompoundTag t = tag.getCompound(id);
-			ending.returns.put(UUID.fromString(id), new Return(ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getString("level"))),
-					new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")), t.getFloat("yaw"), t.getFloat("pitch"), GameType.byId(t.getInt("mode"))));
+		for (String id : tag.keySet()) {
+			CompoundTag t = tag.getCompoundOrEmpty(id);
+			ending.returns.put(UUID.fromString(id), new Return(ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getStringOr("level", ""))),
+					new Vec3(t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0)), t.getFloatOr("yaw", 0), t.getFloatOr("pitch", 0), GameType.byId(t.getIntOr("mode", 0))));
 		}
 		return ending;
 	}

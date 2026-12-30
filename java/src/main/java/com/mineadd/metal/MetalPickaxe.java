@@ -75,7 +75,7 @@ public class MetalPickaxe extends PickaxeItem {
 			case INFERNITE -> {
 				// Dengan Silk Touch yang jatuh adalah bloknya sendiri, dan menggandakannya berarti ore tanpa batas
 				boolean silk = EnchantmentHelper.getItemEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), stack) > 0;
-				if (ore && !silk && isCorrectToolForDrops(stack, state) && level.random.nextFloat() < DOUBLE_CHANCE) {
+				if (ore && !silk && isCorrectToolForDrops(stack, state) && level.getRandom().nextFloat() < DOUBLE_CHANCE) {
 					Block.dropResources(state, level, pos, null, player, stack);
 				}
 			}

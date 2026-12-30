@@ -70,7 +70,7 @@ final class LabStrikes {
 
 	/** Bergiliran acak: membakar, membekukan, atau melemahkan. */
 	static void prism(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
-		Element element = List.of(Element.FIRE, Element.FROST, Element.HOLY).get(level.random.nextInt(3));
+		Element element = List.of(Element.FIRE, Element.FROST, Element.HOLY).get(level.getRandom().nextInt(3));
 		switch (element) {
 			case FIRE -> target.igniteForTicks(80);
 			case FROST -> target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2), player);
@@ -96,6 +96,6 @@ final class LabStrikes {
 	}
 
 	private static void hurt(ServerLevel level, LivingEntity foe, Player player, float amount) {
-		foe.hurt(level.damageSources().indirectMagic(player, player), amount);
+		foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), amount);
 	}
 }

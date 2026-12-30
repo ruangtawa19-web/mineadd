@@ -52,7 +52,7 @@ final class StudioSpawns {
 		}
 		if (!found.startsWith("#")) {
 			Identifier biome = Identifier.parse(found);
-			return context -> context.getBiomeKey().location().equals(biome);
+			return context -> context.getBiomeKey().identifier().equals(biome);
 		}
 		TagKey<Biome> key = TagKey.create(Registries.BIOME, Identifier.parse(found.substring(1)));
 		return context -> context.hasTag(key);

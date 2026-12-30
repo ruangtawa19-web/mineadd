@@ -246,7 +246,7 @@ public class GearTests implements FabricGameTest {
 			near.invulnerableTime = beside.setInvulnerableTime(0);
 			vitals.refill();
 			for (int n = 0; n < 4; n++) {
-				Streak.of(player).hurt(); // tanpa tambahan damage dari kombo tongkat sebelumnya
+				Streak.of(player).hurtOrSimulate(); // tanpa tambahan damage dari kombo tongkat sebelumnya
 			}
 			boolean cast = staffs[i].cast(player), again = staffs[i].cast(player);
 			if (!cast || again || !near(lost(near), first[i]) || !near(lost(beside), second[i]) || !near(100 - vitals.mana(), cost[i])) {
@@ -275,7 +275,7 @@ public class GearTests implements FabricGameTest {
 		player.setHealth(20);
 		boolean three = GearArmorItem.wears(player, "ember");
 		player.setItemSlot(slots[3], new ItemStack(Gear.EMBER_SET.get(3)));
-		player.hurt(player.damageSources().lava(), 4);
+		player.hurtOrSimulate(player.damageSources().lava(), 4);
 		boolean immune = player.getHealth() == 20;
 		for (int i = 0; i < 4; i++) {
 			player.setItemSlot(slots[i], new ItemStack(Gear.UMBRA_SET.get(i)));

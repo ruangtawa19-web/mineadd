@@ -62,8 +62,8 @@ public class RhodanEntity extends CompanionEntity {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.4, 1, 3.4),
 				e -> e instanceof Enemy && e.isAlive())) {
 			if (e == target || e.position().subtract(position()).normalize().dot(front) > 0.2) {
-				e.hurt(damageSources().mobAttack(this), Balance.RHODAN_SKILL_DAMAGE);
-				e.knockback(0.9, -front.x, -front.z);
+				e.hurtOrSimulate(damageSources().mobAttack(this), Balance.RHODAN_SKILL_DAMAGE);
+				e.knockback(0.9, -front.x, -front.z, e.damageSources().generic(), 0);
 			}
 		}
 	}

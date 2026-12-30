@@ -106,7 +106,7 @@ final class ArtCast extends Blow {
 		}
 		Vec3 to = foe.position().subtract(at);
 		Fx.burst(level, from.add(0, 0.9, 0), fx().main, 14, 0.3, 0.05);
-		player.teleportTo(level, at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), player.getXRot());
+		player.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), (float) Math.toDegrees(Math.atan2(-to.x, to.z)), player.getXRot(), true);
 		player.resetFallDistance();
 		Fx.burst(level, at.add(0, 0.9, 0), fx().second, 8, 0.4, 0.05);
 		Fx.sound(level, at, ModSounds.BLINK, 0.6f, 1.1f);

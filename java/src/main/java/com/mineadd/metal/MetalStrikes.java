@@ -39,7 +39,7 @@ public final class MetalStrikes {
 				cut(level, target, metal.element);
 			};
 			case ABYSSITE -> (level, target, player, stack) -> {
-				WeaponItem.foes(level, target.getBoundingBox().getCenter(), SHOCK_RADIUS, target).forEach(foe -> foe.hurt(level.damageSources().indirectMagic(player, player), SHOCK_DAMAGE));
+				WeaponItem.foes(level, target.getBoundingBox().getCenter(), SHOCK_RADIUS, target).forEach(foe -> foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), SHOCK_DAMAGE));
 				cut(level, target, metal.element);
 			};
 			case INFERNITE -> (level, target, player, stack) -> {
@@ -73,6 +73,6 @@ public final class MetalStrikes {
 	/** Damage kedua dalam pukulan yang sama; tanpa ini tertahan jeda kebal sasaran. */
 	public static void extra(ServerLevel level, LivingEntity target, Player player, float amount) {
 		target.setInvulnerableTime(0);
-		target.hurt(level.damageSources().indirectMagic(player, player), amount);
+		target.hurtOrSimulate(level.damageSources().indirectMagic(player, player), amount);
 	}
 }

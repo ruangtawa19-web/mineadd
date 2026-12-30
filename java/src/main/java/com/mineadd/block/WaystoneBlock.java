@@ -21,7 +21,7 @@ public class WaystoneBlock extends PropBlock {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (HydraRun.isInside(level)) {
 			if (player instanceof ServerPlayer visitor) {
-				HydraRun.get(visitor.server).leave(visitor);
+				HydraRun.get(visitor.level().getServer()).leave(visitor);
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -29,7 +29,7 @@ public class WaystoneBlock extends PropBlock {
 			return InteractionResult.PASS;
 		}
 		if (player instanceof ServerPlayer visitor) {
-			Prologue.get(visitor.server).run().useWaystone(visitor);
+			Prologue.get(visitor.level().getServer()).run().useWaystone(visitor);
 		}
 		return InteractionResult.SUCCESS;
 	}

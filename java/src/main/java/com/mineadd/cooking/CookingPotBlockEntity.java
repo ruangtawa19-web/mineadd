@@ -186,8 +186,8 @@ public class CookingPotBlockEntity extends BlockEntity {
 		super.loadAdditional(tag, registries);
 		contents.clear();
 		ContainerHelper.loadAllItems(tag, contents, registries);
-		dish = ItemStack.parseOptional(registries, tag.getCompound("dish"));
-		cooked = tag.getInt("cooked");
+		dish = ItemStack.parseOptional(registries, tag.getCompoundOrEmpty("dish"));
+		cooked = tag.getIntOr("cooked", 0);
 		searched = false;
 	}
 

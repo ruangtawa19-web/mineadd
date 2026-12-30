@@ -78,7 +78,7 @@ public final class SkillCast {
 	}
 
 	public static void register() {
-		ServerTickEvents.END_WORLD_TICK.register(SkillCast::tickAll);
+		ServerTickEvents.END_LEVEL_TICK.register(SkillCast::tickAll);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RUNNING.clear());
 	}
 
@@ -511,10 +511,10 @@ public final class SkillCast {
 			if (!level.noCollision(type.getSpawnAABB(at.x, at.y, at.z))) {
 				at = caster.position();
 			}
-			if (!(type.create(level) instanceof Mob mob)) {
+			if (!(type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT) instanceof Mob mob)) {
 				return;
 			}
-			mob.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
+			mob.snapTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
 			mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), EntitySpawnReason.MOB_SUMMONED, null);
 			mob.setTarget(target);
 			level.addFreshEntity(mob);
@@ -549,7 +549,7 @@ public final class SkillCast {
 		if (skill.damage() > 0) {
 			// Tanpa ini, serangan yang datang beruntun ditelan jeda kebal bawaan Minecraft.
 			e.setInvulnerableTime(0);
-			if (!e.hurt(level.damageSources().indirectMagic(caster, caster), skill.damage() * power)) {
+			if (!e.hurtOrSimulate(level.damageSources().indirectMagic(caster, caster), skill.damage() * power)) {
 				return;
 			}
 		}

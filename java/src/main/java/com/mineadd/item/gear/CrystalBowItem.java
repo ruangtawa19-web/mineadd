@@ -50,7 +50,7 @@ public class CrystalBowItem extends BowItem {
 		}
 		Vec3 at = target.getBoundingBox().getCenter();
 		for (LivingEntity foe : WeaponItem.foes(level, at, GearBalance.BOW_SPLASH_RADIUS, target)) {
-			foe.hurt(level.damageSources().indirectMagic(player, player), GearBalance.BOW_SPLASH_DAMAGE);
+			foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), GearBalance.BOW_SPLASH_DAMAGE);
 		}
 		Fx.hit(level, at, Element.FROST, 1.4);
 		Fx.burst(level, at, ModParticles.SHARD, 18, 0.3, 0.25);

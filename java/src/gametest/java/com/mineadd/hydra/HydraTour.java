@@ -107,7 +107,7 @@ public class HydraTour implements ClientModInitializer {
 					p.level().addFreshEntity(mob[0]);
 					p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), -90, n == 2 ? 2 : 12);
 				}));
-				add(20, () -> server(mc, p -> mob[0].hurt(p.damageSources().playerAttack(p), 9)));
+				add(20, () -> server(mc, p -> mob[0].hurtOrSimulate(p.damageSources().playerAttack(p), 9)));
 				add(7, () -> shot(mc, "bos-000-kritis-%d".formatted(n)));
 				add(20, () -> server(mc, p -> mob[0].discard()));
 			}
@@ -502,7 +502,7 @@ public class HydraTour implements ClientModInitializer {
 				add(name.equals("heart") ? 14 : 8, () -> shot(mc, "bos-%03d-%02d-%s-%d".formatted(floor + 1, index, name, n)));
 			}
 		}
-		add(10, () -> server(mc, p -> HydraRun.get(p.server).guards.boss(floor).hurt(p.damageSources().genericKill(), 1e9f)));
+		add(10, () -> server(mc, p -> HydraRun.get(p.server).guards.boss(floor).hurtOrSimulate(p.damageSources().genericKill(), 1e9f)));
 		for (int i = 0; i < 4; i++) {
 			int n = i;
 			add(20, () -> shot(mc, "bos-%03d-99-kalah-%d".formatted(floor + 1, n)));
@@ -634,7 +634,7 @@ public class HydraTour implements ClientModInitializer {
 
 	private static void strike(HydraPart part, ServerPlayer p) {
 		part.setInvulnerableTime(0);
-		part.hurt(p.damageSources().playerAttack(p), 1e6f);
+		part.hurtOrSimulate(p.damageSources().playerAttack(p), 1e6f);
 	}
 
 	/** Agak menyerong dari jalan masuk sarang, supaya leher yang rebah tidak menutupi kamera. */

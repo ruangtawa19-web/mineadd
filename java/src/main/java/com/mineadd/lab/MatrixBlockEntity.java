@@ -153,7 +153,7 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 		List<Item> parts = grid.stream().filter(s -> !s.isEmpty()).map(ItemStack::getItem).distinct().limit(4).toList();
 		RecipeHolder<MatrixRecipe> used = match;
 		int stable = data.get(D_STABLE);
-		Outcome outcome = used == null ? Outcome.UNKNOWN : level.random.nextInt(100) < stable ? Outcome.SUCCESS : made.isDamageableItem() ? Outcome.UNSTABLE : Outcome.FIZZLE;
+		Outcome outcome = used == null ? Outcome.UNKNOWN : level.getRandom().nextInt(100) < stable ? Outcome.SUCCESS : made.isDamageableItem() ? Outcome.UNSTABLE : Outcome.FIZZLE;
 		if (used != null) {
 			extra(CATALYST).shrink(1);
 			extra(TOOL).hurtAndBreak(1, (ServerLevel) level, player, broken -> { });
@@ -271,7 +271,7 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 		super.loadAdditional(tag, registries);
 		items = NonNullList.withSize(cells + EXTRA, ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(tag, items, registries);
-		data.set(D_ENERGY, tag.getInt("energy"));
+		data.set(D_ENERGY, tag.getIntOr("energy", 0));
 		stale = true;
 	}
 }

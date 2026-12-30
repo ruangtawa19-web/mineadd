@@ -133,7 +133,7 @@ public final class ModMonsters {
 		Item egg = Registry.register(BuiltInRegistries.ITEM, Mineadd.id(name + "_spawn_egg"), new SpawnEggItem(type, eggBase, eggSpots, new Item.Properties()));
 		// Hydra adalah kejutan di lantai 100, jadi tidak dipajang di menu kreatif
 		if (!name.startsWith("hydra")) {
-			CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(tab -> tab.accept(egg));
+			CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(tab -> tab.accept(egg));
 		}
 		return type;
 	}

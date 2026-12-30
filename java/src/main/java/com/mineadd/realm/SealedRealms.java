@@ -24,7 +24,7 @@ public final class SealedRealms {
 
 	public static void register() {
 		// Tiap tick, bukan saat login saja: jangkar respawn dan perintah gamerule juga bisa membuat pemain berada di sana
-		ServerTickEvents.END_WORLD_TICK.register(level -> {
+		ServerTickEvents.END_LEVEL_TICK.register(level -> {
 			if (isSealed(level)) {
 				for (ServerPlayer player : level.getPlayers(ServerPlayer::isAlive)) {
 					sendHome(player);
@@ -43,7 +43,7 @@ public final class SealedRealms {
 	}
 
 	public static boolean isOpen(Level level) {
-		return level.getGameRules().getBoolean(OPEN);
+		return level.getGameRules().getBooleanOr(OPEN, false);
 	}
 
 	/** Pemain yang menyentuh portal atau bingkai lama perlu tahu itu disengaja, bukan rusak. */

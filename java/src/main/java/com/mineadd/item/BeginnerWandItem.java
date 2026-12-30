@@ -56,7 +56,7 @@ public class BeginnerWandItem extends Item {
 			} else {
 				strike(server, sp);
 			}
-			player.swing(hand, true); // dari server, supaya klik yang terlalu cepat tidak mengayun kosong
+			player.swing(hand, player.getItemInHand(hand).getAttackAnimation(), true); // dari server, supaya klik yang terlalu cepat tidak mengayun kosong
 		}
 		if (!player.isShiftKeyDown()) {
 			player.startUsingItem(hand); // terus ditahan = mengisi Tombak Bintang
@@ -100,7 +100,7 @@ public class BeginnerWandItem extends Item {
 		Fx.sound(level, player.position(), ModSounds.SWING, 0.7f, 0.9f + step * 0.09f);
 		if (hit != null) {
 			Vitals.of(player).gainMana(Balance.MANA_PER_HIT);
-			hit.hurt(level.damageSources().indirectMagic(player, player), Balance.COMBO_DAMAGE[step - 1]);
+			hit.hurtOrSimulate(level.damageSources().indirectMagic(player, player), Balance.COMBO_DAMAGE[step - 1]);
 			Fx.arcane(level, to, 8, 0.25, 0.12);
 			Fx.hit(level, to, Element.ARCANE, 0.8 + step * 0.08);
 		}
@@ -169,7 +169,7 @@ public class BeginnerWandItem extends Item {
 		int count = 0;
 		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(Balance.LANCE_WIDTH), BeginnerWandItem::canHurt)) {
 			if (target.getBoundingBox().inflate(Balance.LANCE_WIDTH / 2).clip(eye, end).isPresent()) {
-				target.hurt(level.damageSources().indirectMagic(player, player), Balance.LANCE_DAMAGE);
+				target.hurtOrSimulate(level.damageSources().indirectMagic(player, player), Balance.LANCE_DAMAGE);
 				Fx.hit(level, target.getBoundingBox().getCenter(), Element.ARCANE, 1.2);
 				count++;
 			}

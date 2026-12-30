@@ -40,11 +40,11 @@ public final class GravewardenArrival {
 			gather(level, at, front, side);
 			boss[0] = spawn.get();
 			if (boss[0] != null) {
-				boss[0].moveTo(at.x, at.y, at.z, yaw(front), 0);
+				boss[0].snapTo(at.x, at.y, at.z, yaw(front), 0);
 				boss[0].setYBodyRot(yaw(front));
 				boss[0].setYHeadRot(yaw(front));
 				boss[0].setNoAi(true);
-				boss[0].setInvulnerable(true);
+				boss[0].setPermanentlyInvulnerable(true);
 			}
 		}));
 		steps.add(new Showcase.Step(RISE, () -> {
@@ -120,7 +120,7 @@ public final class GravewardenArrival {
 		level.getEntitiesOfClass(CompanionEntity.class, area, CompanionEntity::isNoAi).forEach(c -> c.setNoAi(false));
 		level.getEntitiesOfClass(GravewardenEntity.class, area, GravewardenEntity::isNoAi).forEach(boss -> {
 			boss.setNoAi(false);
-			boss.setInvulnerable(false);
+			boss.setPermanentlyInvulnerable(false);
 		});
 	}
 

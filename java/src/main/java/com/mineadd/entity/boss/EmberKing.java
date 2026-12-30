@@ -286,8 +286,8 @@ public class EmberKing extends HydraBoss {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		pools.removeIf(p -> tickCount > p.until);
 		if (tickCount % 5 != 0 || !(level() instanceof ServerLevel server)) {
 			return;

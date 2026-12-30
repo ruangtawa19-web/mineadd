@@ -79,15 +79,15 @@ public final class Prologue extends SavedData {
 	public void toggle(ServerPlayer player) {
 		if (player.level().dimension() != DIMENSION && !isGuest(player)) {
 			// Kalau teman sudah di dalam dungeon, langsung menyusul
-			ServerLevel dungeon = player.server.getLevel(DIMENSION);
-			if (invited.contains(player.getUUID()) || dungeon == null || Vista.level(player.server) == null || !inside(dungeon).isEmpty()) {
+			ServerLevel dungeon = player.level().getServer().getLevel(DIMENSION);
+			if (invited.contains(player.getUUID()) || dungeon == null || Vista.level(player.level().getServer()) == null || !inside(dungeon).isEmpty()) {
 				enter(player);
 			} else {
 				invite(player);
 			}
 			return;
 		}
-		long now = player.server.getTickCount();
+		long now = player.level().getServer().getTickCount();
 		Long asked = exitAsked.put(player.getUUID(), now);
 		if (asked != null && now - asked < CONFIRM_TICKS) {
 			exitAsked.remove(player.getUUID());
@@ -123,7 +123,7 @@ public final class Prologue extends SavedData {
 				waiting.remove(id);
 				Vista.Spot at = Vista.arrival();
 				player.stopRiding();
-				player.teleportTo(village, at.pos().x, at.pos().y, at.pos().z, at.yaw(), 0);
+				player.teleportTo(village, at.pos().x, at.pos().y, at.pos().z, java.util.Set.of(), at.yaw(), 0, true);
 				Finale.open(List.of(player));
 				if (invitation.isStaged()) {
 					invitation.title(List.of(player));
@@ -162,7 +162,7 @@ public final class Prologue extends SavedData {
 
 	/** @param fromTop false = lewati lantai gua dan langsung ke aula, untuk mencoba bosnya */
 	public void enter(ServerPlayer player, boolean fromTop) {
-		ServerLevel dungeon = player.server.getLevel(DIMENSION);
+		ServerLevel dungeon = player.level().getServer().getLevel(DIMENSION);
 		if (dungeon == null) {
 			player.sendSystemMessage(Component.translatable("mineadd.error.no_dimension").withStyle(ChatFormatting.RED));
 			return;
@@ -182,7 +182,7 @@ public final class Prologue extends SavedData {
 		}
 		Vec3 start = descent.isActive() ? descent.checkpoint() : run.playerStart();
 		player.stopRiding();
-		player.teleportTo(dungeon, start.x, start.y, start.z, -90, 0); // -90 = menghadap +X
+		player.teleportTo(dungeon, start.x, start.y, start.z, java.util.Set.of(), -90, 0, true); // -90 = menghadap +X
 		if (!descent.isActive()) {
 			run.welcome(player);
 		}
@@ -196,15 +196,15 @@ public final class Prologue extends SavedData {
 	public void leave(ServerPlayer player) {
 		Return back = returns.remove(player.getUUID());
 		setDirty();
-		ServerLevel target = back == null ? null : player.server.getLevel(back.level);
+		ServerLevel target = back == null ? null : player.level().getServer().getLevel(back.level);
 		if (target != null) {
-			player.teleportTo(target, back.pos.x, back.pos.y, back.pos.z, back.yaw, 0);
+			player.teleportTo(target, back.pos.x, back.pos.y, back.pos.z, java.util.Set.of(), back.yaw, 0, true);
 		} else {
-			ServerLevel overworld = player.server.overworld();
+			ServerLevel overworld = player.level().getServer().overworld();
 			Vec3 spawn = Vec3.atBottomCenterOf(overworld.getSharedSpawnPos());
-			player.teleportTo(overworld, spawn.x, spawn.y, spawn.z, 0, 0);
+			player.teleportTo(overworld, spawn.x, spawn.y, spawn.z, java.util.Set.of(), 0, 0, true);
 		}
-		ServerLevel dungeon = player.server.getLevel(DIMENSION);
+		ServerLevel dungeon = player.level().getServer().getLevel(DIMENSION);
 		if (dungeon != null && inside(dungeon).isEmpty()) {
 			run.stop(dungeon);
 			descent.cancel(dungeon);
@@ -300,7 +300,7 @@ public final class Prologue extends SavedData {
 		CompoundTag all = new CompoundTag();
 		returns.forEach((id, r) -> {
 			CompoundTag t = new CompoundTag();
-			t.putString("level", r.level.location().toString());
+			t.putString("level", r.level.identifier().toString());
 			t.putDouble("x", r.pos.x);
 			t.putDouble("y", r.pos.y);
 			t.putDouble("z", r.pos.z);
@@ -314,17 +314,17 @@ public final class Prologue extends SavedData {
 
 	private static Prologue load(CompoundTag tag, HolderLookup.Provider registries) {
 		Prologue p = new Prologue();
-		p.run.load(tag.getCompound("run"));
-		p.descent.load(tag.getCompound("story"));
-		if (!tag.getString("invited").isEmpty()) {
-			Stream.of(tag.getString("invited").split(",")).map(UUID::fromString).forEach(p.invited::add);
+		p.run.load(tag.getCompoundOrEmpty("run"));
+		p.descent.load(tag.getCompoundOrEmpty("story"));
+		if (!tag.getStringOr("invited", "").isEmpty()) {
+			Stream.of(tag.getStringOr("invited", "").split(",")).map(UUID::fromString).forEach(p.invited::add);
 		}
-		CompoundTag all = tag.getCompound("returns");
-		for (String id : all.getAllKeys()) {
-			CompoundTag t = all.getCompound(id);
+		CompoundTag all = tag.getCompoundOrEmpty("returns");
+		for (String id : all.keySet()) {
+			CompoundTag t = all.getCompoundOrEmpty(id);
 			p.returns.put(UUID.fromString(id), new Return(
-					ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getString("level"))),
-					new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")), t.getFloat("yaw")));
+					ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getStringOr("level", ""))),
+					new Vec3(t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0)), t.getFloatOr("yaw", 0)));
 		}
 		return p;
 	}

@@ -343,7 +343,7 @@ public class FacelessShade extends HydraBoss {
 
 	/** Satu gema di sini, menghadap way, menjalankan gerakan ini lalu hilang. */
 	private void echo(ServerLevel server, Vec3 at, Vec3 way, Skill skill) {
-		FacelessShade e = (FacelessShade) getType().create(server);
+		FacelessShade e = (FacelessShade) getType().create(server, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (e == null) {
 			return;
 		}
@@ -352,7 +352,7 @@ public class FacelessShade extends HydraBoss {
 		e.setNoGravity(true);
 		e.targetSelector.removeAllGoals(g -> true);
 		e.goalSelector.removeAllGoals(g -> true);
-		e.moveTo(at.x, at.y, at.z, 0, 0);
+		e.snapTo(at.x, at.y, at.z, 0, 0);
 		e.face(at.add(way));
 		server.addFreshEntity(e);
 		e.start(skill == run ? e.run : e.reaping);
@@ -389,8 +389,8 @@ public class FacelessShade extends HydraBoss {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (echo && !isActing()) {
 			pop();
 		} else if (!echo && !echoes.isEmpty() && (skill() == null || skill().phase() == 0)) {
@@ -400,9 +400,9 @@ public class FacelessShade extends HydraBoss {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (!echo) {
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
 		playSound(SoundEvents.GLASS.breakSound().orElseThrow().value(), 1.6f, 0.8f);
 		pop();

@@ -82,7 +82,7 @@ public final class Levels {
 					c.getSource().sendSuccess(() -> Component.translatable("mineadd.level.info", g.level(), g.xp(), need(g), stats(g.level())), false);
 					return g.level();
 				})
-				.then(Commands.literal("atur").requires(s -> s.hasPermission(2)).then(Commands.argument("level", IntegerArgumentType.integer(1, LevelRules.MAX))
+				.then(Commands.literal("atur").requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)).then(Commands.argument("level", IntegerArgumentType.integer(1, LevelRules.MAX))
 						.executes(c -> {
 							ServerPlayer player = c.getSource().getPlayerOrException();
 							set(player, of(player).at(IntegerArgumentType.getInteger(c, "level")), 0, LevelPayload.NONE);
@@ -156,11 +156,11 @@ public final class Levels {
 
 	/** Seberapa segar tempat berburu ini untuk pemain itu: 1 = penuh, 0 = jenuh. Bos tidak terpengaruh. */
 	public static double freshness(ServerPlayer player, LivingEntity mob) {
-		return isBoss(mob) ? 1 : LevelRules.freshness(of(player).tired(place(mob), player.server.overworld().getGameTime()));
+		return isBoss(mob) ? 1 : LevelRules.freshness(of(player).tired(place(mob), player.level().getServer().overworld().getGameTime()));
 	}
 
 	private static String place(LivingEntity mob) {
-		return mob.level().dimension().location() + " " + (mob.getBlockX() >> 6) + " " + (mob.getBlockZ() >> 6);
+		return mob.level().dimension().identifier() + " " + (mob.getBlockX() >> 6) + " " + (mob.getBlockZ() >> 6);
 	}
 
 	private static void slain(LivingEntity mob, Toll toll) {
@@ -189,7 +189,7 @@ public final class Levels {
 			return;
 		}
 		String place = place(mob);
-		long now = player.server.overworld().getGameTime();
+		long now = player.level().getServer().overworld().getGameTime();
 		int amount = LevelRules.mob(g.level(), rank, share, g.tired(place, now));
 		gain(player, g.hunted(place, now), amount, LevelRules.gap(g.level(), rank) <= 0 ? LevelPayload.WEAK : LevelPayload.DRAINED);
 	}

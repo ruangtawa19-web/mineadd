@@ -206,7 +206,7 @@ public class FrostKnight extends HydraBoss {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (skill() == counter && actTick() >= GUARD && actTick() < LOWER && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
 				&& source.getEntity() instanceof LivingEntity attacker && isVictim(attacker)) {
 			rival = attacker;
@@ -214,7 +214,7 @@ public class FrostKnight extends HydraBoss {
 			start(riposte);
 			return false;
 		}
-		return super.hurt(source, amount);
+		return super.hurtServer(level, source, amount);
 	}
 
 	/** Muncul di belakang penyerangnya. Tandanya pendek, tapi pemain tahu apa yang baru dipukulnya. */

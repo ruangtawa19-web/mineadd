@@ -148,7 +148,7 @@ final class Stage {
 				e -> e instanceof Enemy && e.isAlive() && only.test(e))) {
 			if (e.position().distanceToSqr(at) <= radius * radius) {
 				e.setInvulnerableTime(0); // pukulan ultimate datang rapat, tiap pukulan harus tetap kena
-				e.hurt(level.damageSources().indirectMagic(caster, caster), damage);
+				e.hurtOrSimulate(level.damageSources().indirectMagic(caster, caster), damage);
 			}
 		}
 	}

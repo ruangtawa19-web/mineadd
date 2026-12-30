@@ -420,10 +420,10 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(tag, items, registries);
 		melt.clear();
-		tag.getList("melt", Tag.TAG_COMPOUND).forEach(t -> ItemStack.parse(registries, t).ifPresent(melt::add));
-		running = tag.contains("running") ? Identifier.tryParse(tag.getString("running")) : null;
+		tag.getListOrEmpty("melt").forEach(t -> ItemStack.parse(registries, t).ifPresent(melt::add));
+		running = tag.contains("running") ? Identifier.tryParse(tag.getStringOr("running", "")) : null;
 		owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
-		int[] saved = tag.getIntArray("fire");
+		int[] saved = tag.getIntArray("fire").orElse(new int[0]).orElse(new int[0]);
 		if (saved.length == 5) {
 			fire = saved[0];
 			fireFull = saved[1];
@@ -431,8 +431,8 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 			temp = saved[3];
 			progress = saved[4];
 		}
-		pressure = tag.getFloat("pressure");
-		pollution = tag.getFloat("pollution");
+		pressure = tag.getFloatOr("pressure", 0);
+		pollution = tag.getFloatOr("pollution", 0);
 		data.set(D_RUNNING, running == null ? 0 : 1);
 		stale = true;
 	}

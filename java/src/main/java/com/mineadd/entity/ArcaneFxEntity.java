@@ -102,7 +102,7 @@ public class ArcaneFxEntity extends Entity {
 	}
 
 	private ArcaneFxEntity place(ServerLevel level, Vec3 pos, float yaw, float pitch) {
-		moveTo(pos.x, pos.y, pos.z, yaw, pitch);
+		snapTo(pos.x, pos.y, pos.z, yaw, pitch);
 		level.addFreshEntity(this);
 		return this;
 	}

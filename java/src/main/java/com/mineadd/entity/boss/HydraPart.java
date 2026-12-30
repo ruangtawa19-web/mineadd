@@ -80,9 +80,9 @@ public class HydraPart extends Monster {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
 		if (owner == null || !(level() instanceof ServerLevel) || owner.isAllied(source.getEntity())) {
 			return false;
@@ -92,7 +92,7 @@ public class HydraPart extends Monster {
 			return false;
 		}
 		// Api membakar luka kepala yang putus jauh lebih cepat
-		boolean hit = super.hurt(source, kind == Kind.HEART && Crits.isFire(source) ? amount * Hydra.FIRE_ON_HEART : amount);
+		boolean hit = super.hurtServer(level, source, kind == Kind.HEART && Crits.isFire(source) ? amount * Hydra.FIRE_ON_HEART : amount);
 		if (hit && !isRemoved()) {
 			owner.wounded(source.getEntity());
 		}

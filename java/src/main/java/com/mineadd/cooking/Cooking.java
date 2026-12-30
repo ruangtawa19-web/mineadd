@@ -20,13 +20,13 @@ public final class Cooking {
 			new CookingPotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.2f, 6).sound(BlockSoundSets.LANTERN).noOcclusion()));
 	public static final Item POT_ITEM = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("cooking_pot"), new BlockItem(POT, new Item.Properties()));
 	public static final BlockEntityType<CookingPotBlockEntity> POT_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("cooking_pot"),
-			BlockEntityType.Builder.of(CookingPotBlockEntity::new, POT).build(null));
+			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(CookingPotBlockEntity::new, POT).build());
 
 	private Cooking() {}
 
 	public static void register() {
 		PotRecipe.TYPE.toString(); // memuat kelasnya, supaya jenis resepnya terdaftar sebelum data dibaca
-		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(POT_ITEM));
+		CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(POT_ITEM));
 		Kitchen.register();
 	}
 }

@@ -29,8 +29,8 @@ public final class DungeonEvents {
 	private DungeonEvents() {}
 
 	public static void register() {
-		ServerTickEvents.END_WORLD_TICK.register(Showcase::tick);
-		ServerTickEvents.END_WORLD_TICK.register(Later::tick);
+		ServerTickEvents.END_LEVEL_TICK.register(Showcase::tick);
+		ServerTickEvents.END_LEVEL_TICK.register(Later::tick);
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Prologue.get(server).tick(server);
 			Vitals.tickAll(server);
@@ -57,7 +57,7 @@ public final class DungeonEvents {
 					|| source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 				return true;
 			}
-			Prologue.get(player.server).fall(player);
+			Prologue.get(player.level().getServer()).fall(player);
 			return false;
 		});
 		// Dinding dungeon tidak bisa dibongkar, supaya pintu harta tidak bisa dilewati.

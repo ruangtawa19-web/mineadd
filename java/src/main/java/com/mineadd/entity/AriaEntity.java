@@ -30,7 +30,7 @@ public class AriaEntity extends CompanionEntity {
 		Fx.line(level, tip, target.getBoundingBox().getCenter());
 		Fx.hit(level, target.getBoundingBox().getCenter(), Element.ARCANE, 1.1);
 		Fx.sound(level, position(), ModSounds.cast(Element.ARCANE), 1, 1.4f);
-		target.hurt(damageSources().indirectMagic(this, this), Balance.ARIA_SKILL_DAMAGE);
+		target.hurtOrSimulate(damageSources().indirectMagic(this, this), Balance.ARIA_SKILL_DAMAGE);
 	}
 
 	@Override

@@ -45,10 +45,10 @@ public final class Substitutes {
 
 	static void register() {
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
-			if (!source.isBuiltin() || !key.location().getNamespace().equals(Mineadd.ID)) {
+			if (!source.isBuiltin() || !key.identifier().getNamespace().equals(Mineadd.ID)) {
 				return;
 			}
-			for (Extra extra : EXTRAS.getOrDefault(key.location().getPath(), List.of())) {
+			for (Extra extra : EXTRAS.getOrDefault(key.identifier().getPath(), List.of())) {
 				table.withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1)).when(LootItemRandomChanceCondition.randomChance(extra.chance))
 						.add(LootItem.lootTableItem(extra.item).apply(SetItemCountFunction.setCount(UniformGenerator.between(1, extra.most)))));
 			}

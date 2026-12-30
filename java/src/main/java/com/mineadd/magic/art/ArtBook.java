@@ -70,7 +70,7 @@ public final class ArtBook {
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> send(handler.player, new Uses(true, new HashMap<>(Mastery.all(handler.player)))));
 		// Untuk mencoba rank tinggi tanpa menunggu: /jurus rank meteor/fire SSS
-		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurus").requires(s -> s.hasPermission(2))
+		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurus").requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 				.then(Commands.literal("rank").then(Commands.argument("rank", StringArgumentType.word())
 						.suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(List.of(Rank.values()).stream().map(Rank::name), b))
 						.then(Commands.argument("jurus", StringArgumentType.greedyString())

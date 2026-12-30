@@ -50,7 +50,7 @@ public class MiraEntity extends CompanionEntity {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(bow, end).inflate(1), e -> e instanceof Enemy && e.isAlive())) {
 			AABB body = e.getBoundingBox().inflate(0.35);
 			if (e == target || body.contains(bow) || body.clip(bow, end).isPresent()) {
-				e.hurt(damageSources().indirectMagic(this, this), Balance.MIRA_SKILL_DAMAGE);
+				e.hurtOrSimulate(damageSources().indirectMagic(this, this), Balance.MIRA_SKILL_DAMAGE);
 			}
 		}
 	}

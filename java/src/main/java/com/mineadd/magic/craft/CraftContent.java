@@ -45,7 +45,7 @@ public final class CraftContent {
 	public static void register() {
 		CraftPayloads.register();
 		CraftBook.register();
-		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(BENCH_ITEM));
+		CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(BENCH_ITEM));
 	}
 
 	public static ItemStack scroll(Formula formula) {

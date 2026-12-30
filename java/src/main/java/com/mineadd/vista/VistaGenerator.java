@@ -225,7 +225,7 @@ public final class VistaGenerator extends ChunkGenerator {
 			return;
 		}
 		if (!get(chunk, x, h + 1, z).isAir()) {
-			if (get(chunk, x, h + 1, z).isSolidRender(chunk, new BlockPos(x, h + 1, z))) {
+			if (get(chunk, x, h + 1, z).isSolidRender()) {
 				put(chunk, x, h, z, Blocks.DIRT.defaultBlockState());
 			}
 			return;

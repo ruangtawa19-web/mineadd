@@ -143,7 +143,7 @@ public abstract class Blow {
 		float factor = Math.max(affinity, also), amount = damage * strength * part * factor;
 		float before = e.getHealth() + e.getAbsorptionAmount();
 		e.setInvulnerableTime(0); // racikan bisa kena berkali-kali dengan cepat, semuanya harus terhitung
-		Crits.withElement(best, factor >= Affinity.STRONG, () -> e.hurt(spell ? level.damageSources().indirectMagic(player, player) : level.damageSources().playerAttack(player), amount));
+		Crits.withElement(best, factor >= Affinity.STRONG, () -> e.hurtOrSimulate(spell ? level.damageSources().indirectMagic(player, player) : level.damageSources().playerAttack(player), amount));
 		Fx.hit(level, e.getBoundingBox().getCenter(), turn(), Math.clamp(0.7 + amount * 0.04, 0.8, 1.9));
 		// Dari nyawa yang benar-benar hilang, supaya memukul musuh kebal tidak menyembuhkan dan tidak menaikkan rank
 		float dealt = Math.max(0, before - e.getHealth() - e.getAbsorptionAmount());
@@ -174,7 +174,7 @@ public abstract class Blow {
 			case LAUNCH -> Spells.toss(e, 0.5);
 			case PUSH -> {
 				Vec3 away = e.position().subtract(from);
-				e.knockback(1.3, -away.x, -away.z);
+				e.knockback(1.3, -away.x, -away.z, e.damageSources().generic(), 0);
 			}
 			default -> {} // untuk pemakainya, sudah di self()
 		}

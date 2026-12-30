@@ -110,7 +110,7 @@ public class HydraTests implements FabricGameTest {
 			ServerPlayer still = helper.makeMockServerPlayerInLevel(), moved = helper.makeMockServerPlayerInLevel();
 			for (ServerPlayer p : List.of(still, moved)) {
 				p.setGameMode(GameType.SURVIVAL);
-				p.setInvulnerable(false);
+				p.setPermanentlyInvulnerable(false);
 			}
 			still.moveTo(at);
 			moved.moveTo(at.add(4, 0, 0));
@@ -281,7 +281,7 @@ public class HydraTests implements FabricGameTest {
 					helper.assertTrue(queen.children().size() == 3, "baru menetas " + queen.children().size());
 					children.addAll(queen.children());
 					float before = queen.getHealth();
-					queen.hurt(queen.damageSources().generic(), queen.getMaxHealth() * 0.06f);
+					queen.hurtOrSimulate(queen.damageSources().generic(), queen.getMaxHealth() * 0.06f);
 					helper.assertTrue(before - queen.getHealth() > queen.getMaxHealth() * 0.08, "perutnya bukan titik lemah: " + (before - queen.getHealth()));
 				})
 				.thenExecuteAfter(3, () -> {
@@ -342,11 +342,11 @@ public class HydraTests implements FabricGameTest {
 		float[] before = new float[1];
 		helper.startSequence()
 				.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
-				.thenExecute(() -> head.hurt(head.damageSources().generic(), head.getMaxHealth() * 0.55f))
+				.thenExecute(() -> head.hurtOrSimulate(head.damageSources().generic(), head.getMaxHealth() * 0.55f))
 				.thenExecuteAfter(100, () -> {
 					helper.assertTrue(head.twin() != null && head.twin().isAlive(), "kepala kedua tidak tumbuh");
 					before[0] = head.getHealth();
-					head.twin().hurt(head.damageSources().generic(), 50);
+					head.twin().hurtOrSimulate(head.damageSources().generic(), 50);
 					helper.assertTrue(head.getHealth() < before[0] && head.twin().getHealth() == head.twin().getMaxHealth(), "nyawanya tidak berbagi");
 					head.kill();
 				})
@@ -377,7 +377,7 @@ public class HydraTests implements FabricGameTest {
 					helper.assertTrue(players.get(1).getHealth() == 20, "yang berpaling ikut terluka");
 				})
 				.thenExecuteAfter(15, () -> {
-					shade.hurt(shade.damageSources().generic(), 50);
+					shade.hurtOrSimulate(shade.damageSources().generic(), 50);
 					helper.assertTrue(shade.getMaxHealth() - shade.getHealth() > 60, "tidak padam: " + (shade.getMaxHealth() - shade.getHealth()));
 					shade.discard();
 					players.forEach(Entity::discard);
@@ -401,9 +401,9 @@ public class HydraTests implements FabricGameTest {
 				.thenExecuteAfter(16, () -> {
 					echoes.addAll(shade.echoes());
 					helper.assertTrue(echoes.size() == 4, "gema: " + echoes.size());
-					echoes.get(0).hurt(shade.damageSources().generic(), 1);
+					echoes.get(0).hurtOrSimulate(shade.damageSources().generic(), 1);
 					helper.assertTrue(echoes.get(0).isRemoved() && !echoes.get(1).isRemoved(), "gema tidak pecah satu per satu");
-					shade.hurt(shade.damageSources().generic(), 200);
+					shade.hurtOrSimulate(shade.damageSources().generic(), 200);
 				})
 				.thenExecuteAfter(4, () -> {
 					helper.assertTrue(echoes.stream().allMatch(Entity::isRemoved), "gemanya masih ada");
@@ -441,7 +441,7 @@ public class HydraTests implements FabricGameTest {
 					act(king, "kiln");
 				})
 				.thenExecuteAfter(80, () -> {
-					king.hurt(king.damageSources().generic(), 50);
+					king.hurtOrSimulate(king.damageSources().generic(), 50);
 					helper.assertTrue(king.getMaxHealth() - king.getHealth() > 60, "tidak mendingin: " + (king.getMaxHealth() - king.getHealth()));
 					king.kill();
 				})
@@ -465,11 +465,11 @@ public class HydraTests implements FabricGameTest {
 		HydraBoss flying = riders.get(0), calling = riders.get(1);
 		helper.startSequence()
 				.thenExecuteAfter(40, () -> {
-					flying.hurt(flying.damageSources().generic(), 50);
+					flying.hurtOrSimulate(flying.damageSources().generic(), 50);
 					helper.assertTrue(flying.getHealth() == flying.getMaxHealth(), "terpukul saat terbang");
 				})
 				.thenExecuteAfter(85, () -> {
-					calling.hurt(calling.damageSources().generic(), 50);
+					calling.hurtOrSimulate(calling.damageSources().generic(), 50);
 					helper.assertTrue(calling.getMaxHealth() - calling.getHealth() > 60, "tidak kelelahan: " + (calling.getMaxHealth() - calling.getHealth()));
 					riders.forEach(Entity::discard);
 				})
@@ -494,12 +494,12 @@ public class HydraTests implements FabricGameTest {
 		knights.forEach(k -> k.start(k.skills().stream().filter(s -> s.name().equals("counter")).findFirst().orElseThrow()));
 		helper.startSequence()
 				.thenExecuteAfter(20, () -> {
-					hasty.hurt(hasty.damageSources().playerAttack(player), 50);
+					hasty.hurtOrSimulate(hasty.damageSources().playerAttack(player), 50);
 					helper.assertTrue(hasty.getHealth() == hasty.getMaxHealth(), "tidak menangkis");
 					helper.assertTrue(hasty.skill() != null && hasty.skill().name().equals("riposte"), "tidak membalas");
 				})
 				.thenExecuteAfter(35, () -> {
-					patient.hurt(patient.damageSources().generic(), 50);
+					patient.hurtOrSimulate(patient.damageSources().generic(), 50);
 					helper.assertTrue(patient.getMaxHealth() - patient.getHealth() > 60, "tidak terbuka: " + (patient.getMaxHealth() - patient.getHealth()));
 					knights.forEach(Entity::discard);
 				})
@@ -522,13 +522,13 @@ public class HydraTests implements FabricGameTest {
 		helper.runAfterDelay(5, () -> all.forEach(b -> {
 			helper.assertTrue(b.phase() == 2 && b.skill() != null && b.skill().name().equals("roar"), b.getType() + " tidak meraung di setengah nyawa");
 			float before = b.getHealth();
-			b.hurt(b.damageSources().generic(), 50);
+			b.hurtOrSimulate(b.damageSources().generic(), 50);
 			helper.assertTrue(b.getHealth() == before, b.getType() + " terluka saat meraung");
 		}));
 		helper.runAfterDelay(60, () -> {
 			all.forEach(b -> {
 				float before = b.getHealth();
-				b.hurt(b.damageSources().generic(), 50);
+				b.hurtOrSimulate(b.damageSources().generic(), 50);
 				helper.assertTrue(b.getHealth() < before, b.getType() + " masih kebal sesudah meraung");
 				b.discard();
 			});
@@ -908,7 +908,7 @@ public class HydraTests implements FabricGameTest {
 		visit.putInt("checkpoint", 34);
 		all.put("00000000-0000-0000-0000-000000000001", visit);
 		CompoundTag again = HydraRun.load(all, helper.getLevel().registryAccess()).save(new CompoundTag(), helper.getLevel().registryAccess());
-		helper.assertTrue(again.getCompound("00000000-0000-0000-0000-000000000001").getInt("checkpoint") == 34, "lantai mulai hilang: " + again);
+		helper.assertTrue(again.getCompoundOrEmpty("00000000-0000-0000-0000-000000000001").getIntOr("checkpoint", 0) == 34, "lantai mulai hilang: " + again);
 		helper.succeed();
 	}
 

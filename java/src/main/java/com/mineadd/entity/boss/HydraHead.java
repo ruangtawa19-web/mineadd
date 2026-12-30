@@ -262,14 +262,14 @@ public class HydraHead extends HydraBoss {
 	}
 
 	private void grow(ServerLevel server, Vec3 at, Vec3 center) {
-		HydraHead head = (HydraHead) getType().create(server);
+		HydraHead head = (HydraHead) getType().create(server, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (head == null) {
 			return;
 		}
 		head.owner = this;
 		head.xpReward = 0;
 		head.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * TWIN_DAMAGE);
-		head.moveTo(at.x, at.y, at.z, 0, 0);
+		head.snapTo(at.x, at.y, at.z, 0, 0);
 		head.face(center);
 		head.setTarget(getTarget());
 		server.addFreshEntity(head);
@@ -287,11 +287,11 @@ public class HydraHead extends HydraBoss {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (owner == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
-		return !guarded() && owner.hurt(source, amount * weakness());
+		return !guarded() && owner.hurtOrSimulate(source, amount * weakness());
 	}
 
 	@Override
@@ -304,7 +304,7 @@ public class HydraHead extends HydraBoss {
 	public void die(DamageSource source) {
 		super.die(source);
 		if (twin != null && twin.isAlive()) {
-			twin.kill();
+			twin.kill((ServerLevel) level());
 		}
 	}
 

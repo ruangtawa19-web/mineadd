@@ -928,8 +928,8 @@ final class FloorPlan {
 	/** Seperti hash, tapi berubah perlahan sejauh size blok. */
 	private double noise(int x, int y, int z, int size) {
 		int x0 = Math.floorDiv(x, size), y0 = Math.floorDiv(y, size), z0 = Math.floorDiv(z, size);
-		double fx = Mth.smoothstep((double) Math.floorMod(x, size) / size), fy = Mth.smoothstep((double) Math.floorMod(y, size) / size),
-				fz = Mth.smoothstep((double) Math.floorMod(z, size) / size);
+		double fx = Mth.smoothstep((float) Math.floorMod(x, size) / size), fy = Mth.smoothstep((float) Math.floorMod(y, size) / size),
+				fz = Mth.smoothstep((float) Math.floorMod(z, size) / size);
 		return Mth.lerp3(fx, fy, fz, hash(x0, y0, z0), hash(x0 + 1, y0, z0), hash(x0, y0 + 1, z0), hash(x0 + 1, y0 + 1, z0),
 				hash(x0, y0, z0 + 1), hash(x0 + 1, y0, z0 + 1), hash(x0, y0 + 1, z0 + 1), hash(x0 + 1, y0 + 1, z0 + 1));
 	}

@@ -71,7 +71,7 @@ public class StudioTests implements FabricGameTest {
 	public void mobDropsStudioLoot(GameTestHelper helper) {
 		StudioMob dragon = spawn(helper, "tesstudio:naga_es");
 		DamageSource source = helper.getLevel().damageSources().genericKill();
-		dragon.hurt(source, Float.MAX_VALUE);
+		dragon.hurtOrSimulate(source, Float.MAX_VALUE);
 		helper.succeedWhen(() -> helper.assertTrue(helper.getLevel().getEntitiesOfClass(
 				net.minecraft.world.entity.item.ItemEntity.class, dragon.getBoundingBox().inflate(4),
 				e -> e.getItem().is(item("tesstudio:kristal_es"))).size() > 0, "drop tidak keluar"));

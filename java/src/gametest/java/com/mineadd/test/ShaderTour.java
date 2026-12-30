@@ -47,7 +47,7 @@ public class ShaderTour implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		if (Boolean.getBoolean("mineadd.shadertour")) {
+		if (Boolean.getBooleanOr("mineadd.shadertour", false)) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}

@@ -498,7 +498,7 @@ public final class Descent {
 		for (EntityType<? extends CompanionEntity> type : DungeonRun.party()) {
 			double a = Math.PI * 2 * i++ / 10;
 			CompanionEntity c = add(level, type, DeepPlace.at(reached + Math.cos(a) * 3.2, 0, 0.5 + Math.sin(a) * 3.2), -90);
-			c.setInvulnerable(true); // tidak ada yang tumbang sebelum waktunya
+			c.setPermanentlyInvulnerable(true); // tidak ada yang tumbang sebelum waktunya
 			party.add(c);
 		}
 	}
@@ -515,7 +515,7 @@ public final class Descent {
 	/** Sisa dari sebelum world ditutup, yang baru terlihat saat chunk-nya dimuat. */
 	private void sweep(ServerLevel level) {
 		level.getEntitiesOfClass(Mob.class, new AABB(DeepPlace.at(-8, DeepPlace.LOW, -DeepPlace.SIDE), DeepPlace.at(DeepPlace.LENGTH, DeepPlace.HIGH, DeepPlace.SIDE)),
-				m -> m.getTags().contains(TAG) && m != victim && !party.contains(m) && !hunters.contains(m)).forEach(Entity::discard);
+				m -> m.entityTags().contains(TAG) && m != victim && !party.contains(m) && !hunters.contains(m)).forEach(Entity::discard);
 		hunters.removeIf(h -> {
 			if (h.getY() < DeepPlace.ORIGIN.getY() + DeepPlace.LOST) {
 				h.discard();
@@ -553,8 +553,8 @@ public final class Descent {
 	}
 
 	private static <T extends Mob> T add(ServerLevel level, EntityType<T> type, Vec3 at, float yaw) {
-		T mob = type.create(level);
-		mob.moveTo(at.x, at.y, at.z, yaw, 0);
+		T mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		mob.snapTo(at.x, at.y, at.z, yaw, 0);
 		mob.setYBodyRot(yaw);
 		mob.setYHeadRot(yaw);
 		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
@@ -576,7 +576,7 @@ public final class Descent {
 		p.stopRiding();
 		p.setDeltaMovement(Vec3.ZERO);
 		p.resetFallDistance();
-		p.teleportTo(level, at.x, at.y, at.z, -90, 0);
+		p.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), -90, 0, true);
 	}
 
 	private void sendHud(List<ServerPlayer> players, boolean dead) {
@@ -610,11 +610,11 @@ public final class Descent {
 
 	public void load(CompoundTag tag) {
 		try {
-			stage = Stage.valueOf(tag.getString("stage"));
+			stage = Stage.valueOf(tag.getStringOr("stage", ""));
 		} catch (IllegalArgumentException e) {
 			stage = Stage.OFF;
 		}
-		reached = Math.max(ARRIVAL_X, tag.getInt("reached"));
-		built = tag.getInt("built");
+		reached = Math.max(ARRIVAL_X, tag.getIntOr("reached", 0));
+		built = tag.getIntOr("built", 0);
 	}
 }

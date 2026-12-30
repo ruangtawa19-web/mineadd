@@ -50,9 +50,9 @@ public final class Lab {
 	public static final Block MASTER_MATRIX = block("master_matrix", new MatrixBlock(7, stone().lightLevel(s -> 11)));
 	public static final Block ALLOY_SMELTER = block("alloy_smelter", new AlloyBlock(stone().lightLevel(s -> s.getValue(AlloyBlock.LIT) ? 14 : 5)));
 	public static final BlockEntityType<MatrixBlockEntity> MATRIX_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("matrix"),
-			BlockEntityType.Builder.of(MatrixBlockEntity::new, MEGA_MATRIX, MASTER_MATRIX).build(null));
+			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MatrixBlockEntity::new, MEGA_MATRIX, MASTER_MATRIX).build());
 	public static final BlockEntityType<AlloyBlockEntity> ALLOY_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("alloy_smelter"),
-			BlockEntityType.Builder.of(AlloyBlockEntity::new, ALLOY_SMELTER).build(null));
+			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(AlloyBlockEntity::new, ALLOY_SMELTER).build());
 	public static final MenuType<MatrixMenu> MEGA_MENU = menu("mega_matrix", (id, bag) -> new MatrixMenu(id, bag, 5));
 	public static final MenuType<MatrixMenu> MASTER_MENU = menu("master_matrix", (id, bag) -> new MatrixMenu(id, bag, 7));
 	public static final MenuType<AlloyMenu> ALLOY_MENU = menu("alloy_smelter", AlloyMenu::new);
@@ -117,7 +117,7 @@ public final class Lab {
 				player.sendOverlayMessage(Component.translatable("item.mineadd.lab_note.done"));
 				return InteractionResult.FAIL;
 			}
-			var recipe = Util.getRandom(hidden, level.random);
+			var recipe = Util.getRandom(hidden, level.getRandom());
 			LabBook.teach(reader, recipe.id());
 			stack.consume(1, player);
 			player.sendOverlayMessage(Component.translatable("item.mineadd.lab_note.learned", recipe.value().result().getHoverName()));
@@ -174,9 +174,9 @@ public final class Lab {
 		MatrixRecipe.TYPE.toString(); // memuat kelasnya, supaya jenis resepnya terdaftar sebelum data dibaca
 		AlloyRecipe.TYPE.toString();
 		LabBook.register();
-		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
+		CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
-			Float chance = key.location().getNamespace().equals(Mineadd.ID) && source.isBuiltin() ? NOTES.get(key.location().getPath()) : null;
+			Float chance = key.identifier().getNamespace().equals(Mineadd.ID) && source.isBuiltin() ? NOTES.get(key.identifier().getPath()) : null;
 			if (chance != null) {
 				table.withPool(LootPool.lootPool().when(LootItemRandomChanceCondition.randomChance(chance)).add(LootItem.lootTableItem(NOTE)));
 			}

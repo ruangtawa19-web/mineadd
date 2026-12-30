@@ -38,7 +38,7 @@ public class NeshaEntity extends CompanionEntity {
 		Fx.sound(level, position(), ModSounds.cast(Element.FROST), 0.7f, 1.3f + hit * 0.2f);
 		Fx.sound(level, at, ModSounds.SPIKE, 0.7f, 1.4f + hit * 0.2f);
 		target.setInvulnerableTime(0); // tiga serpihan datang sebelum masa kebalnya habis
-		target.hurt(damageSources().indirectMagic(this, this), Balance.NESHA_SKILL_DAMAGE);
+		target.hurtOrSimulate(damageSources().indirectMagic(this, this), Balance.NESHA_SKILL_DAMAGE);
 		target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, Balance.NESHA_SLOW, 2, false, false));
 		target.setTicksFrozen(Math.max(target.getTicksFrozen(), Balance.NESHA_SLOW));
 	}

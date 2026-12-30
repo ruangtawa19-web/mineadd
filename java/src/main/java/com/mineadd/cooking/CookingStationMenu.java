@@ -130,7 +130,7 @@ public class CookingStationMenu extends AbstractContainerMenu {
 	private void fill(Player player, StationRecipe recipe, int portions) {
 		Inventory bag = player.getInventory();
 		for (int i = 0; i < GRID; i++) {
-			bag.placeItemBackInInventory(container.removeItemNoUpdate(i));
+			bag.placeItemBackInInventory(container.removeItemNoUpdate(i), net.minecraft.util.Prediction.NONE);
 		}
 		for (int i = 0; i < recipe.parts().size(); i++) {
 			ItemStack part = take(bag, recipe.parts().get(i), 1);

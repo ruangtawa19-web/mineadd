@@ -39,7 +39,7 @@ public class SkillWandItem extends Item {
 			if (Vitals.of(sp).pay(sp, mana(skill), 0, skill.castTicks() + Balance.TEMPO)) {
 				SkillCast.start(server, player, skill, null);
 				Streak.of(sp).link(sp, skillId.toString());
-				player.swing(hand, true);
+				player.swing(hand, player.getItemInHand(hand).getAttackAnimation(), true);
 			} else {
 				player.sendOverlayMessage(Component.translatable("mineadd.staff.no_mana", (int) Vitals.of(sp).mana(), mana(skill)));
 			}

@@ -131,8 +131,8 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (tickCount % 20 == 0) {
 			heal(1);
 		}
@@ -242,11 +242,11 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (source.getEntity() instanceof Player || level() instanceof ServerLevel server && Showcase.isRunning(server)) {
 			return false;
 		}
-		return super.hurt(source, amount);
+		return super.hurtServer(level, source, amount);
 	}
 
 	@Override

@@ -50,7 +50,7 @@ public class StaffItem extends Item {
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer sp && cast(sp)) {
-			player.swing(hand, true); // dari server: client tidak tahu sihirnya jadi keluar atau tidak
+			player.swing(hand, player.getItemInHand(hand).getAttackAnimation(), true); // dari server: client tidak tahu sihirnya jadi keluar atau tidak
 		}
 		return InteractionResult.CONSUME;
 	}
@@ -84,7 +84,7 @@ public class StaffItem extends Item {
 
 	/** Damage bawaan tongkat ini sudah termasuk tingkatnya, jadi tidak dikuatkan lagi oleh Wands. */
 	private static void hurt(ServerLevel level, ServerPlayer player, LivingEntity target, float damage) {
-		target.hurt(level.damageSources().indirectMagic(player, player), damage);
+		target.hurtOrSimulate(level.damageSources().indirectMagic(player, player), damage);
 	}
 
 	/** Titik yang ditunjuk: badan musuh yang dibidik, atau dinding. */

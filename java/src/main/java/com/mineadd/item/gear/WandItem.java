@@ -52,7 +52,7 @@ public class WandItem extends Item {
 		if (level.isClientSide() && selected && tier == Wands.Tier.LEGEND && holder.tickCount % 4 == 0) {
 			Vec3 front = Vec3.directionFromRotation(0, holder.getYRot()), at = holder.position().add(front.scale(0.6)).add(new Vec3(-front.z, 0, front.x).scale(0.5));
 			ElementFx fx = ElementFx.of(element);
-			level.addParticle(holder.tickCount % 12 == 0 ? fx.second : fx.main, at.x + (level.random.nextDouble() - 0.5) * 0.4, at.y + 1.1 + level.random.nextDouble() * 0.8, at.z + (level.random.nextDouble() - 0.5) * 0.4, 0, 0.02, 0);
+			level.addParticle(holder.tickCount % 12 == 0 ? fx.second : fx.main, at.x + (level.getRandom().nextDouble() - 0.5) * 0.4, at.y + 1.1 + level.getRandom().nextDouble() * 0.8, at.z + (level.getRandom().nextDouble() - 0.5) * 0.4, 0, 0.02, 0);
 		}
 	}
 

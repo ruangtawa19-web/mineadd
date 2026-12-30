@@ -30,7 +30,7 @@ public class HammerItem extends WeaponItem {
 
 	private static void crush(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
 		Vec3 away = target.position().subtract(player.position());
-		target.knockback(0.7, -away.x, -away.z);
+		target.knockback(0.7, -away.x, -away.z, target.damageSources().generic(), 0);
 		Fx.hit(level, target.getBoundingBox().getCenter(), Element.STONE, 1.3);
 	}
 
@@ -44,7 +44,7 @@ public class HammerItem extends WeaponItem {
 			if (Vitals.of(sp).pay(sp, 0, GearBalance.SLAM_ENERGY, Balance.TEMPO)) {
 				slam(sp);
 				Streak.of(sp).link(sp, "slam");
-				player.swing(hand, true);
+				player.swing(hand, player.getItemInHand(hand).getAttackAnimation(), true);
 				stack.hurtAndBreak(3, player, LivingEntity.getSlotForHand(hand));
 			} else {
 				player.sendOverlayMessage(Component.translatable("mineadd.weapon.no_energy", (int) Vitals.of(sp).energy(), GearBalance.SLAM_ENERGY));
@@ -59,9 +59,9 @@ public class HammerItem extends WeaponItem {
 		Vec3 at = player.position().add(Vec3.directionFromRotation(0, player.getYRot()).scale(1.2));
 		int count = 0;
 		for (LivingEntity foe : foes(level, at.add(0, 0.8, 0), GearBalance.SLAM_RADIUS, player)) {
-			foe.hurt(level.damageSources().playerAttack(player), GearBalance.SLAM_DAMAGE);
+			foe.hurtOrSimulate(level.damageSources().playerAttack(player), GearBalance.SLAM_DAMAGE);
 			Vec3 away = foe.position().subtract(at);
-			foe.knockback(0.8, -away.x, -away.z);
+			foe.knockback(0.8, -away.x, -away.z, foe.damageSources().generic(), 0);
 			foe.push(0, 0.45, 0);
 			count++;
 		}

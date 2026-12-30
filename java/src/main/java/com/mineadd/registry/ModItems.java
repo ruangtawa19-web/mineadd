@@ -17,6 +17,6 @@ public final class ModItems {
 
 	public static void register() {
 		Registry.register(BuiltInRegistries.ITEM, Mineadd.id("wand_beginner"), WAND_BEGINNER);
-		CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.COMBAT).register(tab -> tab.accept(WAND_BEGINNER));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(tab -> tab.accept(WAND_BEGINNER));
 	}
 }

@@ -200,7 +200,7 @@ public final class StudioContent {
 		Block block = StudioBlocks.register(id, o, pack, problem);
 		BLOCKS.add(block);
 		TAB_ITEMS.add(block.asItem());
-		CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> entries.accept(block));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(entries -> entries.accept(block));
 	}
 
 	private static void item(String name, Identifier id, JsonObject o) {
@@ -240,7 +240,7 @@ public final class StudioContent {
 			case "nature" -> CreativeModeTabs.NATURAL_BLOCKS;
 			default -> o.has("food") ? CreativeModeTabs.FOOD_AND_DRINKS : CreativeModeTabs.INGREDIENTS;
 		};
-		CreativeModeTabEvents.modifyEntriesEvent(vanilla).register(entries -> entries.accept(item));
+		CreativeModeTabEvents.modifyOutputEvent(vanilla).register(entries -> entries.accept(item));
 	}
 
 	private static void mob(String name, Identifier id, JsonObject o, StudioPack pack, List<Runnable> spawns) {
@@ -266,7 +266,7 @@ public final class StudioContent {
 		String eggModel = "assets/" + id.getNamespace() + "/models/item/" + eggId.getPath() + ".json";
 		pack.putIfAbsent(eggModel, "{\"parent\":\"minecraft:item/template_spawn_egg\"}");
 		TAB_ITEMS.add(egg);
-		CreativeModeTabEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> entries.accept(egg));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> entries.accept(egg));
 
 		StudioSpawns.placement(type, def.spawn());
 		if (def.spawn() != null) {

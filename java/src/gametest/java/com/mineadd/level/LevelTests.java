@@ -48,7 +48,7 @@ public class LevelTests implements FabricGameTest {
 
 	private static void hit(ServerPlayer player, LivingEntity mob, float amount) {
 		mob.setInvulnerableTime(0);
-		mob.hurt(player.damageSources().playerAttack(player), amount);
+		mob.hurtOrSimulate(player.damageSources().playerAttack(player), amount);
 	}
 
 	/** XP yang didapat dari membunuh satu zombi seperti ini. */
@@ -124,14 +124,14 @@ public class LevelTests implements FabricGameTest {
 		ServerPlayer player = player(helper, 1);
 		int whole = kill(helper, player, EntitySpawnReason.NATURAL);
 		Mob fallen = spawn(helper, EntityType.ZOMBIE, EntitySpawnReason.NATURAL);
-		fallen.hurt(fallen.damageSources().fall(), 19);
+		fallen.hurtOrSimulate(fallen.damageSources().fall(), 19);
 		int before = Levels.of(player).xp();
 		hit(player, fallen, 1000);
 		int rest = Levels.of(player).xp() - before;
 		// Dibantu pendamping: separuh bagiannya ikut pemain
 		Mob shared = spawn(helper, EntityType.ZOMBIE, EntitySpawnReason.NATURAL);
 		var aria = ModEntities.ARIA.create(helper.getLevel());
-		shared.hurt(aria.damageSources().mobAttack(aria), 10);
+		shared.hurtOrSimulate(aria.damageSources().mobAttack(aria), 10);
 		before = Levels.of(player).xp();
 		hit(player, shared, 1000);
 		int helped = Levels.of(player).xp() - before;

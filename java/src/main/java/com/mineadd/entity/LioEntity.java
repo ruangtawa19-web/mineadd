@@ -39,7 +39,7 @@ public class LioEntity extends CompanionEntity {
 		Fx.burst(level, at, ModParticles.SMOKE, 6, 0.3, 0.06);
 		Fx.sound(level, at, ModSounds.CUT, 1.2f, 1.3f);
 		target.setInvulnerableTime(0);
-		target.hurt(damageSources().mobAttack(this), Balance.LIO_SKILL_DAMAGE);
+		target.hurtOrSimulate(damageSources().mobAttack(this), Balance.LIO_SKILL_DAMAGE);
 	}
 
 	/** Kalau di belakang sasaran tidak ada tempat, dia menikam dari tempatnya berdiri. */

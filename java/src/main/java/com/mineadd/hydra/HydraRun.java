@@ -109,7 +109,7 @@ public final class HydraRun extends SavedData {
 			if (!(entity instanceof ServerPlayer player) || !isInside(player.level()) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 				return true;
 			}
-			get(player.server).fall(player);
+			get(player.level().getServer()).fall(player);
 			return false;
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> mayBreak(level, player, state));
@@ -117,7 +117,7 @@ public final class HydraRun extends SavedData {
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> mayBreak(level, player, level.getBlockState(pos)) ? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa mencari gerbangnya
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurang")
-				.requires(s -> s.hasPermission(2))
+				.requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 				.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), -1))
 				.then(Commands.literal("keluar").executes(c -> get(c.getSource().getServer()).leave(c.getSource().getPlayerOrException())))
 				.then(Commands.argument("lantai", IntegerArgumentType.integer(1, HydraFloors.COUNT))
@@ -134,7 +134,7 @@ public final class HydraRun extends SavedData {
 
 	/** @param floor -1 = lanjut dari lantai mulai terdalam yang sudah dicapai */
 	int enter(ServerPlayer player, int floor) {
-		ServerLevel level = player.server.getLevel(HydraFloors.DIMENSION);
+		ServerLevel level = player.level().getServer().getLevel(HydraFloors.DIMENSION);
 		if (level == null) {
 			player.sendSystemMessage(Component.translatable("mineadd.error.no_dimension"));
 			return 0;
@@ -170,15 +170,15 @@ public final class HydraRun extends SavedData {
 			return 0;
 		}
 		Visit v = visits.computeIfAbsent(player.getUUID(), id -> new Visit());
-		ServerLevel back = player.server.getLevel(v.level);
+		ServerLevel back = player.level().getServer().getLevel(v.level);
 		Vec3 at = v.pos;
 		if (back == null || at.equals(Vec3.ZERO)) {
-			back = player.server.overworld();
+			back = player.level().getServer().overworld();
 			at = Vec3.atBottomCenterOf(back.getSharedSpawnPos());
 		}
 		v.shown = -1;
 		player.resetFallDistance();
-		player.teleportTo(back, at.x, at.y, at.z, player.getYRot(), 0);
+		player.teleportTo(back, at.x, at.y, at.z, java.util.Set.of(), player.getYRot(), 0, true);
 		return 1;
 	}
 
@@ -220,7 +220,7 @@ public final class HydraRun extends SavedData {
 		double far = Math.hypot(player.getX() - HydraFloors.centerX(floor) - exit.getX(), player.getZ() - exit.getZ());
 		if (far < PREPARE && level.getGameTime() % 20 == 0) {
 			BlockPos next = HydraFloors.world(floor + 1, HydraFloors.shape(level, floor + 1).start);
-			level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(next), 4, next); // lepas sendiri sesudah 15 detik
+			level.getChunkSource().addRegionTicket(TicketType.PORTAL, ChunkPos.containing(next), 4, next); // lepas sendiri sesudah 15 detik
 		}
 		if (far < HydraShape.HOLE + 2 && player.getY() < exit.getY() - DROP) {
 			arrive(level, player, floor + 1);
@@ -236,7 +236,7 @@ public final class HydraRun extends SavedData {
 		player.stopRiding();
 		player.setDeltaMovement(Vec3.ZERO);
 		player.resetFallDistance();
-		player.teleportTo(level, at.x, at.y, at.z, -90, 0);
+		player.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), -90, 0, true);
 		Fx.sound(level, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.5f, 0.6f);
 		Fx.debris(level, at.add(0, 0.3, 0), 30, 0.8);
 	}
@@ -278,7 +278,7 @@ public final class HydraRun extends SavedData {
 		tag.put(MAPS, maps.save());
 		visits.forEach((id, v) -> {
 			CompoundTag t = new CompoundTag();
-			t.putString("level", v.level.location().toString());
+			t.putString("level", v.level.identifier().toString());
 			t.putDouble("x", v.pos.x);
 			t.putDouble("y", v.pos.y);
 			t.putDouble("z", v.pos.z);
@@ -290,18 +290,18 @@ public final class HydraRun extends SavedData {
 
 	static HydraRun load(CompoundTag tag, HolderLookup.Provider registries) {
 		HydraRun run = new HydraRun();
-		run.guards.load(tag.getCompound(GUARDS));
-		run.lair.returns = tag.getLong(LAIR);
-		run.maps.load(tag.getCompound(MAPS));
-		for (String id : tag.getAllKeys()) {
+		run.guards.load(tag.getCompoundOrEmpty(GUARDS));
+		run.lair.returns = tag.getLongOr(LAIR, 0);
+		run.maps.load(tag.getCompoundOrEmpty(MAPS));
+		for (String id : tag.keySet()) {
 			if (id.equals(GUARDS) || id.equals(LAIR) || id.equals(MAPS)) {
 				continue;
 			}
-			CompoundTag t = tag.getCompound(id);
+			CompoundTag t = tag.getCompoundOrEmpty(id);
 			Visit v = new Visit();
-			v.level = ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getString("level")));
-			v.pos = new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
-			v.checkpoint = Math.clamp(t.getInt("checkpoint"), 0, HydraFloors.LAIR);
+			v.level = ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getStringOr("level", "")));
+			v.pos = new Vec3(t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0));
+			v.checkpoint = Math.clamp(t.getIntOr("checkpoint", 0), 0, HydraFloors.LAIR);
 			run.visits.put(UUID.fromString(id), v);
 		}
 		return run;

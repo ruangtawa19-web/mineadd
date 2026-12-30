@@ -60,7 +60,7 @@ public final class Vista {
 				? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa memainkan prolog
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("desa")
-				.requires(s -> s.hasPermission(2))
+				.requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 				.then(Commands.literal("awal").executes(c -> visit(c, arrival())))
 				.then(Commands.literal("pertama").executes(c -> visit(c, ground(Relief.VILLAGE.getX() - 50, Relief.VILLAGE.getZ(), -90))))
 				.then(Commands.literal("kerajaan").executes(c -> visit(c, ground(-215, 0, -90))))
@@ -82,12 +82,12 @@ public final class Vista {
 
 	private static int visit(CommandContext<CommandSourceStack> context, Spot spot) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
-		ServerLevel level = level(player.server);
+		ServerLevel level = level(player.level().getServer());
 		if (level == null) {
 			return 0;
 		}
 		Ending.remember(player);
-		player.teleportTo(level, spot.pos.x, spot.pos.y, spot.pos.z, spot.yaw, 0);
+		player.teleportTo(level, spot.pos.x, spot.pos.y, spot.pos.z, java.util.Set.of(), spot.yaw, 0, true);
 		return 1;
 	}
 
@@ -103,12 +103,12 @@ public final class Vista {
 	}
 
 	static void hold(ServerLevel level, BlockPos at, int chunks) {
-		ChunkPos c = new ChunkPos(at);
+		ChunkPos c = ChunkPos.containing(at);
 		level.getChunkSource().addRegionTicket(TICKET, c, chunks, c);
 	}
 
 	static boolean isLoaded(ServerLevel level, BlockPos at, int chunks) {
-		return ChunkPos.rangeClosed(new ChunkPos(at), chunks - 1).allMatch(c -> level.getChunkSource().getChunkNow(c.x, c.z) != null);
+		return ChunkPos.rangeClosed(ChunkPos.containing(at), chunks - 1).allMatch(c -> level.getChunkSource().getChunkNow(c.x, c.z) != null);
 	}
 
 	/** Titik muncul pemain di desa awal: di sisi barat api unggun, menghadap ke arah teman-temannya dan pintu keluar. */

@@ -80,7 +80,7 @@ public class GraveDragon extends HydraBoss {
 				Fx.burst(server, at.add(0, 0.4, 0), ModParticles.EMBER, 10, 0.7, 0.1);
 			}
 			if (tick % 5 == 0) {
-				Fx.sound(server, at, SoundEvents.BLAZE_SHOOT, 1.6f, 0.5f);
+				Fx.sound(server, at, SoundEvents.BLAZE_SHOOT.value(), 1.6f, 0.5f);
 			}
 			if (tick % 3 == 0) {
 				plant(server, at, FESTER, 2, 0.9, SIGN, burst -> rib(server, burst));

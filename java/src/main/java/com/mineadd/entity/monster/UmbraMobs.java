@@ -47,13 +47,13 @@ public final class UmbraMobs {
 		}
 
 		@Override
-		public boolean hurt(DamageSource source, float amount) {
+		public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 			if (level() instanceof ServerLevel server && guards(source)) {
 				Fx.burst(server, muzzle().subtract(0, 0.6, 0), ModParticles.SPARK, 6, 0.3, 0.1);
 				playSound(SoundEvents.SHIELD_BLOCK, 0.8f, 0.7f);
 				amount *= BLOCKED;
 			}
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
 
 		@Override
@@ -87,8 +87,8 @@ public final class UmbraMobs {
 		}
 
 		@Override
-		public boolean hurt(DamageSource source, float amount) {
-			return (!sunk || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) && super.hurt(source, amount);
+		public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+			return (!sunk || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) && super.hurtServer(level, source, amount);
 		}
 
 		@Override
@@ -135,8 +135,8 @@ public final class UmbraMobs {
 		}
 
 		@Override
-		protected void customServerAiStep() {
-			super.customServerAiStep();
+		protected void customServerAiStep(ServerLevel level) {
+			super.customServerAiStep(level);
 			sunk &= isActing();
 		}
 	}
@@ -224,13 +224,13 @@ public final class UmbraMobs {
 		}
 
 		@Override
-		public boolean hurt(DamageSource source, float amount) {
-			return super.hurt(source, frozen() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? amount * STONE_DAMAGE : amount);
+		public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+			return super.hurtServer(level, source, frozen() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? amount * STONE_DAMAGE : amount);
 		}
 
 		@Override
-		protected void customServerAiStep() {
-			super.customServerAiStep();
+		protected void customServerAiStep(ServerLevel level) {
+			super.customServerAiStep(level);
 			if (!(level() instanceof ServerLevel server)) {
 				return;
 			}

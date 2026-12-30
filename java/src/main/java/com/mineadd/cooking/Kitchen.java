@@ -49,7 +49,7 @@ public final class Kitchen {
 	public static final Block STATION = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("cooking_station"), new CookingStationBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOD).strength(2, 6).sound(BlockSoundSets.WOOD).noOcclusion().lightLevel(s -> s.getValue(CookingStationBlock.LIT) ? 12 : 0)));
 	public static final BlockEntityType<CookingStationBlockEntity> STATION_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("cooking_station"),
-			BlockEntityType.Builder.of(CookingStationBlockEntity::new, STATION).build(null));
+			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(CookingStationBlockEntity::new, STATION).build());
 	public static final MenuType<CookingStationMenu> STATION_MENU = Registry.register(BuiltInRegistries.MENU, Mineadd.id("cooking_station"), new MenuType<>(CookingStationMenu::new, FeatureFlags.VANILLA_SET));
 	public static final Item STATION_ITEM = add("cooking_station", new BlockItem(STATION, new Item.Properties()) {
 		@Override

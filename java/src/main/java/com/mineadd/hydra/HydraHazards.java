@@ -177,7 +177,7 @@ final class HydraHazards {
 				continue;
 			}
 			if (damage > 0) {
-				p.hurt(w.strike == Strike.LIGHTNING ? level.damageSources().lightningBolt() : w.strike == Strike.ERUPTION ? level.damageSources().inFire() : level.damageSources().magic(), damage);
+				p.hurtOrSimulate(w.strike == Strike.LIGHTNING ? level.damageSources().lightningBolt() : w.strike == Strike.ERUPTION ? level.damageSources().inFire() : level.damageSources().magic(), damage);
 			}
 			switch (w.strike) {
 				case SNARE -> p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 5));
@@ -208,13 +208,13 @@ final class HydraHazards {
 				}
 			}
 			BlockState state = level.getBlockState(p);
-			if (!state.isSolidRender(level, p) || p.getY() == top.getY() && !level.getBlockState(p.above()).isAir()) {
+			if (!state.isSolidRender() || p.getY() == top.getY() && !level.getBlockState(p.above()).isAir()) {
 				continue;
 			}
 			hole.put(p.immutable(), state);
 		}
 		// Dasarnya harus padat, supaya tidak ada yang jatuh ke gua lain atau ke luar dunia
-		if (hole.keySet().stream().anyMatch(p -> !hole.containsKey(p.below()) && !level.getBlockState(p.below()).isSolidRender(level, p.below()))) {
+		if (hole.keySet().stream().anyMatch(p -> !hole.containsKey(p.below()) && !level.getBlockState(p.below()).isSolidRender())) {
 			return;
 		}
 		hole.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), QUIET));

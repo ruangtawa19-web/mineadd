@@ -110,7 +110,7 @@ public final class Parry {
 			return;
 		}
 		player.sendOverlayMessage(Component.translatable(stack.isDamageableItem() ? "mineadd.parry.worn" : "mineadd.parry.strained", other.name(), own.name()).withColor(0xF4715C));
-		Fx.sound(level, player.position(), SoundEvents.ITEM_BREAK, 0.6f, 0.7f);
+		Fx.sound(level, player.position(), SoundEvents.ITEM_BREAK.value(), 0.6f, 0.7f);
 		if (stack.isDamageableItem()) {
 			stack.hurtAndBreak(Mth.ceil(stack.getMaxDamage() * Balance.PARRY_WEAR[over - 1]), player, EquipmentSlot.MAINHAND);
 		} else {
@@ -137,13 +137,13 @@ public final class Parry {
 		}
 		if (!Levels.isBoss(foe)) {
 			Vec3 away = foe.position().subtract(player.position());
-			foe.knockback(0.9, -away.x, -away.z);
+			foe.knockback(0.9, -away.x, -away.z, foe.damageSources().generic(), 0);
 			foe.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, Balance.PARRY_STAGGER, 3), player);
 			foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, Balance.PARRY_STAGGER, 1), player);
 		}
 		if (!(foe instanceof Player)) {
 			foe.setInvulnerableTime(0);
-			foe.hurt(player.damageSources().indirectMagic(player, player), Balance.PARRY_COUNTER * Blow.weapon(player));
+			foe.hurtOrSimulate(player.damageSources().indirectMagic(player, player), Balance.PARRY_COUNTER * Blow.weapon(player));
 		}
 	}
 }

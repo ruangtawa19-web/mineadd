@@ -137,8 +137,8 @@ public enum Places {
 			p.set((int) Math.round(Math.cos(a) * 4.4), 0, (int) Math.round(Math.sin(a) * 4.4), Blocks.STRIPPED_OAK_LOG);
 		}
 		well(lots, s, -9, -9);
-		stall(lots, s, 8, -13, Direction.SOUTH, Blocks.GREEN_WOOL);
-		stall(lots, s, -13, 9, Direction.EAST, Blocks.RED_WOOL);
+		stall(lots, s, 8, -13, Direction.SOUTH, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.GREEN));
+		stall(lots, s, -13, 9, Direction.EAST, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.RED));
 		lots.take(-26, 22, -8, 42);
 		Builds.church(s.pen(x0 - 17, y, z0 + 24, Direction.NORTH), 5, 14, 9, 17, Style.TILED);
 		barnAt(lots, s, 24, -40);
@@ -162,9 +162,9 @@ public enum Places {
 		lots.take(10, -46, 30, -10);
 		Builds.church(s.pen(x0 + 19, y, z0 - 13, Direction.SOUTH), 6, 20, 11, 22, Style.NOBLE);
 		well(lots, s, -8, 9);
-		stall(lots, s, 9, 9, Direction.NORTH, Blocks.RED_WOOL);
-		stall(lots, s, -13, -8, Direction.EAST, Blocks.BLUE_WOOL);
-		stall(lots, s, -2, -15, Direction.SOUTH, Blocks.YELLOW_WOOL);
+		stall(lots, s, 9, 9, Direction.NORTH, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.RED));
+		stall(lots, s, -13, -8, Direction.EAST, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.BLUE));
+		stall(lots, s, -2, -15, Direction.SOUTH, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.YELLOW));
 		barnAt(lots, s, -50, 26);
 		lots.houses(9000, 64, 1, 5, 2, 0.12);
 		Builds.arch(s.pen(x0 + 60, y, z0 + (int) Math.round(Relief.road(x0 + 60) - z0), Direction.EAST));
@@ -267,7 +267,7 @@ public enum Places {
 		fountain(fountain);
 		for (int i = 0; i < 6; i++) {
 			double a = Math.PI * (i + 0.5) / 3;
-			Builds.stall(s.pen(-142 + (int) Math.round(Math.cos(a) * 12), base, (int) Math.round(Math.sin(a) * 12), Direction.fromYRot(Math.toDegrees(a) + 90)), new Block[] {Blocks.RED_WOOL, Blocks.BLUE_WOOL, Blocks.YELLOW_WOOL}[i % 3], lots.random);
+			Builds.stall(s.pen(-142 + (int) Math.round(Math.cos(a) * 12), base, (int) Math.round(Math.sin(a) * 12), Direction.fromYRot(Math.toDegrees(a) + 90)), new Block[] {Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.RED), Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.BLUE), Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.YELLOW)}[i % 3], lots.random);
 		}
 		lots.take(-118, 100, -84, 126);
 		Builds.church(s.pen(-116, base, 112, Direction.WEST), 7, 26, 15, 34, Style.NOBLE);
@@ -360,7 +360,7 @@ public enum Places {
 			}
 		}
 		Builds.cone(king, 0, 90, 0, 8.4, 40, roof);
-		Builds.flag(king, 0, 132, 0, Blocks.BLUE_WOOL);
+		Builds.flag(king, 0, 132, 0, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.BLUE));
 		// Halaman depan
 		fountain(p.at(0, 0, -34));
 		for (int side : new int[] {-1, 1}) {
@@ -424,10 +424,10 @@ public enum Places {
 				shore++;
 			}
 			Builds.pier(s.pen(x, y, shore - 4, Direction.SOUTH), 44);
-			Builds.ship(s.pen(x + 11, y, shore + 30, Direction.SOUTH), Blocks.WHITE_WOOL);
+			Builds.ship(s.pen(x + 11, y, shore + 30, Direction.SOUTH), Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE));
 		}
-		Builds.ship(s.pen(-120, y, 420, Direction.WEST), Blocks.WHITE_WOOL);
-		Builds.ship(s.pen(90, y, 455, Direction.EAST), Blocks.LIGHT_BLUE_WOOL);
+		Builds.ship(s.pen(-120, y, 420, Direction.WEST), Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE));
+		Builds.ship(s.pen(90, y, 455, Direction.EAST), Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.LIGHT_BLUE));
 		int shore = 215;
 		while (Relief.height(120, shore) >= y + 1) {
 			shore++;

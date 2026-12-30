@@ -86,12 +86,12 @@ public final class Invitation {
 		List<Vista.Spot> spots = Vista.companions();
 		for (EntityType<? extends CompanionEntity> type : DungeonRun.party()) {
 			Vista.Spot spot = spots.get(party.size());
-			CompanionEntity c = type.create(level);
-			c.moveTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
+			CompanionEntity c = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			c.snapTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
 			c.setYBodyRot(spot.yaw());
 			c.setYHeadRot(spot.yaw());
 			c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), EntitySpawnReason.EVENT, null);
-			c.setInvulnerable(true);
+			c.setPermanentlyInvulnerable(true);
 			c.addTag(TAG);
 			level.addFreshEntity(c);
 			party.add(c);
@@ -141,7 +141,7 @@ public final class Invitation {
 
 	/** Pendamping dari kunjungan sebelumnya yang baru terlihat saat chunk-nya dimuat. */
 	private void sweep(ServerLevel level) {
-		level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 160, 60, 160), c -> c.getTags().contains(TAG) && !party.contains(c)).forEach(Entity::discard);
+		level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 160, 60, 160), c -> c.entityTags().contains(TAG) && !party.contains(c)).forEach(Entity::discard);
 	}
 
 	public void end() {

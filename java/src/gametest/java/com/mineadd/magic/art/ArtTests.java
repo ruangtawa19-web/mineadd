@@ -347,15 +347,15 @@ public class ArtTests implements FabricGameTest {
 		float[] energy = {0};
 		helper.startSequence().thenExecuteAfter(70, () -> { // pemain yang baru masuk kebal tiga detik
 			player.setHealth(20);
-			got[0] = player.hurt(level.damageSources().mobAttack(ahead), 1);
+			got[0] = player.hurtOrSimulate(level.damageSources().mobAttack(ahead), 1);
 			player.setHealth(20);
 			player.setInvulnerableTime(0);
 			got[1] = Skills.use(player, Skill.PARRY, Vec3.ZERO);
 			got[2] = Skills.use(player, Skill.PARRY, Vec3.ZERO);
-			got[3] = player.hurt(level.damageSources().mobAttack(back), 1);
+			got[3] = player.hurtOrSimulate(level.damageSources().mobAttack(back), 1);
 			player.setInvulnerableTime(0);
 			player.setHealth(20);
-			got[4] = player.hurt(level.damageSources().mobAttack(ahead), 15);
+			got[4] = player.hurtOrSimulate(level.damageSources().mobAttack(ahead), 15);
 			energy[0] = vitals.energy();
 		}).thenExecuteAfter(3, () -> {
 			helper.assertTrue(got[0] && got[1] && !got[2] && got[3], "tanpa tangkis kena " + got[0] + ", keluar " + got[1] + ", diulang " + got[2] + ", dari belakang kena " + got[3]);
@@ -365,11 +365,11 @@ public class ArtTests implements FabricGameTest {
 			back.discard();
 		}).thenExecuteAfter(12, () -> {
 			player.setInvulnerableTime(0);
-			helper.assertTrue(player.hurt(level.damageSources().mobAttack(archer), 1), "jendelanya tidak pernah tertutup");
+			helper.assertTrue(player.hurtOrSimulate(level.damageSources().mobAttack(archer), 1), "jendelanya tidak pernah tertutup");
 			player.setHealth(20);
 			player.setInvulnerableTime(0);
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);
-			helper.assertTrue(!player.hurt(level.damageSources().fall(), 12) && player.getHealth() == 20, "jatuh tetap sakit");
+			helper.assertTrue(!player.hurtOrSimulate(level.damageSources().fall(), 12) && player.getHealth() == 20, "jatuh tetap sakit");
 		}).thenExecuteAfter(15, () -> {
 			vitals.refill();
 			player.setInvulnerableTime(0);
@@ -394,7 +394,7 @@ public class ArtTests implements FabricGameTest {
 		ServerPlayer player = player(helper, 200, Items.IRON_SWORD);
 		Mob foe = EntityType.HUSK.spawn(level, BlockPos.containing(player.position().add(2, 0, 0)), EntitySpawnReason.COMMAND);
 		foe.setNoAi(true);
-		foe.setInvulnerable(true);
+		foe.setPermanentlyInvulnerable(true);
 		List<String> bad = new ArrayList<>();
 		// senjata pemain, senjata musuh, ketahanan yang hilang
 		record Case(Item own, Item other, float share) {}
@@ -409,7 +409,7 @@ public class ArtTests implements FabricGameTest {
 				ItemStack own = new ItemStack(c.own);
 				player.setItemInHand(InteractionHand.MAIN_HAND, own);
 				foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(c.other));
-				boolean raised = Skills.use(player, Skill.PARRY, Vec3.ZERO), hurt = player.hurt(level.damageSources().mobAttack(foe), 5);
+				boolean raised = Skills.use(player, Skill.PARRY, Vec3.ZERO), hurt = player.hurtOrSimulate(level.damageSources().mobAttack(foe), 5);
 				int lost = own.isEmpty() ? own.getMaxDamage() : own.getDamageValue(), want = c.share == 0 ? 1 : (int) Math.ceil(new ItemStack(c.own).getMaxDamage() * c.share);
 				if (!raised || hurt || (c.share == 1 ? !own.isEmpty() : lost != want)) {
 					bad.add(c + " keluar " + raised + ", kena " + hurt + ", aus " + lost + " seharusnya " + want);
@@ -425,7 +425,7 @@ public class ArtTests implements FabricGameTest {
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 			foe.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.WARDEN_HAMMER));
 			Skills.use(player, Skill.PARRY, Vec3.ZERO);
-			player.hurt(level.damageSources().mobAttack(foe), 5);
+			player.hurtOrSimulate(level.damageSources().mobAttack(foe), 5);
 			if (vitals.energy() > Vitals.MAX - Balance.PARRY_STRAIN * 4) {
 				bad.add("tongkat pemula tidak membayar energi: " + vitals.energy());
 			}

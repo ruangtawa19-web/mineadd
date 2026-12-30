@@ -142,7 +142,7 @@ public class WeaponItem extends TieredItem {
 		Fx.cut(level, at, Element.RAGE, 1.6, 20);
 		if (target.isOnFire() && player instanceof ServerPlayer sp && Vitals.of(sp).swing(sp, GearBalance.BURST_ENERGY)) {
 			for (LivingEntity foe : foes(level, at, GearBalance.BURST_RADIUS, target)) {
-				foe.hurt(level.damageSources().indirectMagic(player, player), GearBalance.BURST_DAMAGE);
+				foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), GearBalance.BURST_DAMAGE);
 				foe.igniteForTicks(GearBalance.GREATSWORD_BURN);
 			}
 			target.clearFire();
@@ -162,7 +162,7 @@ public class WeaponItem extends TieredItem {
 		Fx.cut(level, player.getEyePosition().add(look.scale(1.8)).add(0, -0.4, 0), Element.SHADOW, 2.4, 90);
 		for (LivingEntity foe : foes(level, player.position().add(0, 1, 0), GearBalance.SCYTHE_RADIUS + 1, target)) {
 			if (count < GearBalance.SCYTHE_TARGETS && foe.position().subtract(player.position()).multiply(1, 0, 1).normalize().dot(look) > 0.2) {
-				foe.hurt(level.damageSources().playerAttack(player), GearBalance.SCYTHE_DAMAGE * GearBalance.SCYTHE_SPLASH);
+				foe.hurtOrSimulate(level.damageSources().playerAttack(player), GearBalance.SCYTHE_DAMAGE * GearBalance.SCYTHE_SPLASH);
 				count++;
 			}
 		}

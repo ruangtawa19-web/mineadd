@@ -196,7 +196,7 @@ public class SmelterBlockEntity extends BaseContainerBlockEntity implements Worl
 		super.loadAdditional(tag, registries);
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(tag, items, registries);
-		int[] saved = tag.getIntArray("fire");
+		int[] saved = tag.getIntArray("fire").orElse(new int[0]).orElse(new int[0]);
 		for (int i = 0; i < Math.min(DATA, saved.length); i++) {
 			data.set(i, saved[i]);
 		}

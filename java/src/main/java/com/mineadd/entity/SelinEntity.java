@@ -56,7 +56,7 @@ public class SelinEntity extends CompanionEntity {
 		} else {
 			Fx.hit(level, target.getBoundingBox().getCenter(), Element.HOLY, 1.1);
 			Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.MOTE, 10, 0.3, 0.08);
-			target.hurt(damageSources().indirectMagic(this, this), undead(target) ? Balance.SELIN_SKILL_DAMAGE * 2 : Balance.SELIN_SKILL_DAMAGE);
+			target.hurtOrSimulate(damageSources().indirectMagic(this, this), undead(target) ? Balance.SELIN_SKILL_DAMAGE * 2 : Balance.SELIN_SKILL_DAMAGE);
 		}
 	}
 

@@ -1,5 +1,6 @@
 package com.mineadd.metal;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.WeaponItem;
 import java.util.ArrayList;
@@ -53,7 +54,7 @@ public final class Metals {
 	public static final Block SMELTER = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("smelter"), new SmelterBlock(BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_RED).strength(3.5f, 6).requiresCorrectToolForDrops().sound(BlockSoundSets.STONE).noOcclusion().lightLevel(s -> s.getValue(SmelterBlock.LIT) ? 13 : 0)));
 	public static final BlockEntityType<SmelterBlockEntity> SMELTER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Mineadd.id("smelter"),
-			BlockEntityType.Builder.of(SmelterBlockEntity::new, SMELTER).build(null));
+			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(SmelterBlockEntity::new, SMELTER).build());
 	public static final MenuType<SmelterMenu> SMELTER_MENU = Registry.register(BuiltInRegistries.MENU, Mineadd.id("smelter"), new MenuType<>(SmelterMenu::new, FeatureFlags.VANILLA_SET));
 	public static final Item SMELTER_ITEM = item("smelter", new BlockItem(SMELTER, new Item.Properties()) {
 		@Override
@@ -106,11 +107,11 @@ public final class Metals {
 		return Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), item);
 	}
 
-	private static Block ore(String id, BlockSoundSets sound, float strength) {
+	private static Block ore(String id, ResourceKey<BlockSoundSet> sound, float strength) {
 		return ore(id, sound, strength, DropExperienceBlock::new);
 	}
 
-	private static Block ore(String id, BlockSoundSets sound, float strength, BiFunction<UniformInt, BlockBehaviour.Properties, Block> make) {
+	private static Block ore(String id, ResourceKey<BlockSoundSet> sound, float strength, BiFunction<UniformInt, BlockBehaviour.Properties, Block> make) {
 		Block block = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id(id), make.apply(UniformInt.of(3, 7),
 				BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(strength, 6).requiresCorrectToolForDrops().sound(sound)));
 		Registry.register(BuiltInRegistries.ITEM, Mineadd.id(id), new BlockItem(block, new Item.Properties()));
@@ -128,8 +129,8 @@ public final class Metals {
 
 	public static void register() {
 		SmelterRecipe.TYPE.toString(); // memuat kelasnya, supaya jenis resepnya terdaftar sebelum data dibaca
-		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
-		CreativeModeTabEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("blocks"))).register(tab -> ORES.forEach(tab::accept));
+		CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> ITEMS.forEach(tab::accept));
+		CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("blocks"))).register(tab -> ORES.forEach(tab::accept));
 		for (Metal metal : Metal.values()) {
 			if (metal != Metal.MYTHRIL) { // mitril ditaruh pembentuk dungeon, bukan world generation biasa
 				var id = Mineadd.id("ore/" + metal.id);

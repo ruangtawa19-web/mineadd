@@ -1,5 +1,6 @@
 package com.mineadd.studio;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mineadd.studio.skill.SkillGoal;
 import com.mineadd.studio.skill.StudioSkill;
 import net.minecraft.network.chat.Component;
@@ -44,7 +45,7 @@ public class StudioMob extends Monster implements GeoEntity {
 		xpReward = def().xp();
 		if (def().boss()) {
 			setPersistenceRequired();
-			bar = new ServerBossEvent(BossBars.name(getDisplayName()), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+			bar = new ServerBossEvent(java.util.UUID.randomUUID(), BossBars.name(getDisplayName()), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
 		} else {
 			bar = null;
 		}
@@ -88,8 +89,8 @@ public class StudioMob extends Monster implements GeoEntity {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (bar != null) {
 			bar.setProgress(getHealth() / getMaxHealth());
 		}

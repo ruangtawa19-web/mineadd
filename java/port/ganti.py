@@ -41,7 +41,17 @@ IMPORT = {
 WORD = {'ResourceLocation': 'Identifier', 'GuiGraphics': 'GuiGraphicsExtractor', 'MobSpawnType': 'EntitySpawnReason', 'UseAnim': 'ItemUseAnimation',
  'ItemInteractionResult': 'InteractionResult', 'SoundType': 'BlockSoundSets', 'DimensionTransition': 'TeleportTransition', 'FarmBlock': 'FarmlandBlock', 'ClickType': 'ContainerInput', 'ItemGroupEvents': 'CreativeModeTabEvents', 'FabricItemGroup': 'FabricCreativeModeTab',
  'DirectionProperty': 'EnumProperty<Direction>'}
-REGEX = [(r'MobEffects\.MOVEMENT_SLOWDOWN', 'MobEffects.SLOWNESS'), (r'MobEffects\.MOVEMENT_SPEED', 'MobEffects.SPEED'), (r'MobEffects\.DAMAGE_RESISTANCE', 'MobEffects.RESISTANCE'),
+REGEX = [(r'(?<!super)\.hurt\(', '.hurtOrSimulate('), (r'super\.hurt\(', 'super.hurtServer(level, '), (r'public boolean hurt\(DamageSource', 'public boolean hurtServer(ServerLevel level, DamageSource'),
+ (r'void customServerAiStep\(\)', 'void customServerAiStep(ServerLevel level)'), (r'super\.customServerAiStep\(\)', 'super.customServerAiStep(level)'),
+ (r'(?<!Helper)\.getInt\((\"[^\"]*\"|[A-Z_]+)\)', r'.getIntOr(\1, 0)'), (r'\.getLong\((\"[^\"]*\"|[A-Z_]+)\)', r'.getLongOr(\1, 0)'), (r'\.getFloat\((\"[^\"]*\"|[A-Z_]+)\)', r'.getFloatOr(\1, 0)'),
+ (r'\.getDouble\((\"[^\"]*\"|[A-Z_]+)\)', r'.getDoubleOr(\1, 0)'), (r'\.getBoolean\((\"[^\"]*\"|[A-Z_]+)\)', r'.getBooleanOr(\1, false)'), (r'\.getString\((\"[^\"]*\"|[A-Z_]+)\)', r'.getStringOr(\1, "")'),
+ (r'\.getIntArray\((\"[^\"]*\"|[A-Z_]+)\)', r'.getIntArray(\1).orElse(new int[0])'), (r'\.getCompound\(', '.getCompoundOrEmpty('), (r'\.getList\(([^,()]+), [^()]+\)', r'.getListOrEmpty(\1)'), (r'\.getAllKeys\(\)', '.keySet()'),
+ (r'\.hasPermission\(2\)', '.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)'), (r'ServerTickEvents\.END_WORLD_TICK', 'ServerTickEvents.END_LEVEL_TICK'), (r'ServerTickEvents\.START_WORLD_TICK', 'ServerTickEvents.START_LEVEL_TICK'),
+ (r'CreativeModeTabEvents\.modifyEntriesEvent', 'CreativeModeTabEvents.modifyOutputEvent'), (r'\.setInvulnerable\(', '.setPermanentlyInvulnerable('), (r'BlockEntityType\.Builder\.of\(', 'net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create('), (r'\.build\(null\)', '.build()'),
+ (r'Blocks\.(WHITE|ORANGE|MAGENTA|LIGHT_BLUE|YELLOW|LIME|PINK|GRAY|LIGHT_GRAY|CYAN|PURPLE|BLUE|BROWN|GREEN|RED|BLACK)_(WOOL|CARPET|TERRACOTTA|CONCRETE|CONCRETE_POWDER|BED|BANNER|WALL_BANNER|CANDLE|STAINED_GLASS|STAINED_GLASS_PANE|GLAZED_TERRACOTTA)\b',
+  lambda m: f"Blocks.{ {'TERRACOTTA': 'DYED_TERRACOTTA', 'CANDLE': 'DYED_CANDLE'}.get(m[2], m[2]) }.pick(net.minecraft.world.item.DyeColor.{m[1]})"),
+ (r'BlockSoundSets sound\b', 'ResourceKey<BlockSoundSet> sound'), (r'BlockSoundSets>', 'ResourceKey<BlockSoundSet>>'),
+ (r'MobEffects\.MOVEMENT_SLOWDOWN', 'MobEffects.SLOWNESS'), (r'MobEffects\.MOVEMENT_SPEED', 'MobEffects.SPEED'), (r'MobEffects\.DAMAGE_RESISTANCE', 'MobEffects.RESISTANCE'),
  (r'MobEffects\.DAMAGE_BOOST', 'MobEffects.STRENGTH'), (r'MobEffects\.DIG_SPEED', 'MobEffects.HASTE'), (r'MobEffects\.DIG_SLOWDOWN', 'MobEffects.MINING_FATIGUE'), (r'MobEffects\.CONFUSION', 'MobEffects.NAUSEA'), (r'MobEffects\.JUMP(?!_)', 'MobEffects.JUMP_BOOST'),
  (r'\bhurtMarked\b', 'syncVelocity'), (r'\.isClientSide\b(?!\()', '.isClientSide()'), (r'\bMth\.clamp\(', 'Math.clamp('), (r'\.serverLevel\(\)', '.level()'),
  (r'\.playS2C\(\)', '.clientboundPlay()'), (r'\.playC2S\(\)', '.serverboundPlay()'), (r'\.invulnerableTime = (\w+);', r'.setInvulnerableTime(\1);'),
@@ -95,6 +105,9 @@ for f in pathlib.Path(__file__).parent.parent.joinpath('src').rglob('*.java'):
 		out.append(line)
 	s = '\n'.join(out)
 	s = pesan(s)
+	for name, full in (('BlockSoundSet', 'net.minecraft.world.level.block.sounds.BlockSoundSet'), ('ServerLevel', 'net.minecraft.server.level.ServerLevel'), ('ResourceKey', 'net.minecraft.resources.ResourceKey')):
+		if re.search(r'(?<![\w.])' + name + r'(?!\w)', re.sub(r'(?m)^import .*$', '', s)) and f'import {full};' not in s and not str(f).endswith(name + '.java'):
+			s = re.sub(r'(?m)^import ', f'import {full};\nimport ', s, count=1)
 	if s != old:
 		f.write_text(s); n += 1
 print(n, 'berkas diubah')

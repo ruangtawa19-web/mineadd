@@ -256,7 +256,7 @@ public class Hydra extends HydraBoss {
 			return;
 		}
 		quiet = 10;
-		Fx.sound(server, part.position(), SoundEvents.SHIELD_BLOCK, 1.5f, 0.6f);
+		Fx.sound(server, part.position(), SoundEvents.SHIELD_BLOCK.value(), 1.5f, 0.6f);
 		Fx.hit(server, part.getBoundingBox().getCenter(), Element.STEEL, 1);
 		if (part.kind() == HydraPart.Kind.HEAD && part.index() == KING && !guarded()) {
 			tell("mineadd.hydra.king");
@@ -321,7 +321,7 @@ public class Hydra extends HydraBoss {
 			}
 			case HEAD -> {
 				if (i == KING) {
-					kill();
+					kill((ServerLevel) level());
 				} else {
 					sever(server, i);
 				}
@@ -386,15 +386,15 @@ public class Hydra extends HydraBoss {
 
 	/** Memukul badannya mengenai kaki terdekat, setengah kuat. */
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
 		Entity by = source.getEntity();
 		if (by == null || legs[0] == null || legs[1] == null) {
 			return false;
 		}
-		return legs[by.distanceToSqr(legs[0]) < by.distanceToSqr(legs[1]) ? 0 : 1].hurt(source, amount / 2);
+		return legs[by.distanceToSqr(legs[0]) < by.distanceToSqr(legs[1]) ? 0 : 1].hurtOrSimulate(source, amount / 2);
 	}
 
 	@Override
@@ -431,8 +431,8 @@ public class Hydra extends HydraBoss {
 	// ---- Gerak ----
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (!(level() instanceof ServerLevel server) || isDeadOrDying()) {
 			return;
 		}

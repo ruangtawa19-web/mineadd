@@ -268,7 +268,7 @@ final class GravewardenMoves {
 				Fx.hit(level, chest.add(flame.scale(4.5)).add(0, -0.7, 0), Element.SOUL, 1.1);
 			}
 			if (tick % 6 == 2) {
-				Fx.sound(level, chest, SoundEvents.BLAZE_SHOOT, 1.4f, 0.5f);
+				Fx.sound(level, chest, SoundEvents.BLAZE_SHOOT.value(), 1.4f, 0.5f);
 			}
 			for (LivingEntity e : boss.victims(boss.position(), Balance.BREATH_RANGE)) {
 				if (Math.abs(Mth.wrapDegrees(bearing(e.position()) - now)) <= BREATH_WIDTH && boss.hasLineOfSight(e) && struck.add(e)) {
@@ -354,7 +354,7 @@ final class GravewardenMoves {
 		Entity stone = EntityType.FALLING_BLOCK.create(level);
 		if (stone != null) {
 			stone.load(tag);
-			stone.moveTo(at);
+			stone.snapTo(at);
 			level.addFreshEntity(stone);
 		}
 	}
@@ -453,7 +453,7 @@ final class GravewardenMoves {
 	}
 
 	private void strike(ServerLevel level, LivingEntity e, float damage, double push) {
-		if (e.hurt(boss.damageSources().mobAttack(boss), damage)) {
+		if (e.hurtOrSimulate(boss.damageSources().mobAttack(boss), damage)) {
 			GravewardenEntity.push(e, boss.position(), push);
 			Fx.hit(level, e.getBoundingBox().getCenter(), Element.SOUL, 0.9);
 		}

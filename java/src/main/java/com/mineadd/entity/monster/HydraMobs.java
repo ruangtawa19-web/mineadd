@@ -42,8 +42,8 @@ public final class HydraMobs {
 		}
 
 		@Override
-		public boolean hurt(DamageSource source, float amount) {
-			return super.hurt(source, curled() && !source.is(DamageTypeTags.BYPASSES_ARMOR) ? amount * SHELL : amount);
+		public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+			return super.hurtServer(level, source, curled() && !source.is(DamageTypeTags.BYPASSES_ARMOR) ? amount * SHELL : amount);
 		}
 
 		@Override

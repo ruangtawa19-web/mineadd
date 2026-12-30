@@ -59,14 +59,14 @@ final class HydraLair {
 	}
 
 	private void wake(ServerLevel level, List<ServerPlayer> players) {
-		Hydra hydra = ModMonsters.HYDRA.create(level);
+		Hydra hydra = ModMonsters.HYDRA.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (hydra == null) {
 			return;
 		}
 		Vec3 at = nest(level);
 		ServerPlayer first = players.stream().min((a, b) -> Double.compare(far(a), far(b))).orElseThrow();
 		Vec3 to = first.position().subtract(at);
-		hydra.moveTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
+		hydra.snapTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
 		hydra.setYBodyRot(hydra.getYRot());
 		hydra.setYHeadRot(hydra.getYRot());
 		hydra.settle(Might.toughness(players));

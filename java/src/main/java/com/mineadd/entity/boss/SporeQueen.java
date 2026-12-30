@@ -250,8 +250,8 @@ public class SporeQueen extends HydraBoss {
 
 	/** Taman yang terputus di tengah jalan, misalnya oleh cutscene, tidak boleh tertinggal. */
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (!pods.isEmpty() && skill() != garden) {
 			wither((ServerLevel) level());
 		}

@@ -136,7 +136,7 @@ public final class Spells {
 		}
 		for (LivingEntity e : enemies(level, at.add(0, 1, 0), 4)) {
 			Vec3 away = e.position().subtract(at);
-			e.knockback(1.4, -away.x, -away.z);
+			e.knockback(1.4, -away.x, -away.z, e.damageSources().generic(), 0);
 		}
 	}
 
@@ -347,7 +347,7 @@ public final class Spells {
 	/** Tongkat di tangan ikut memperkuat. */
 	private static void hurt(ServerLevel level, ServerPlayer player, Element element, LivingEntity e, float damage) {
 		e.setInvulnerableTime(0); // pukulan skill datang rapat, semuanya harus kena
-		e.hurt(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, element, null));
+		e.hurtOrSimulate(level.damageSources().indirectMagic(player, player), damage * Wands.power(player, element, null));
 	}
 
 	public static void toss(LivingEntity e, double up) {

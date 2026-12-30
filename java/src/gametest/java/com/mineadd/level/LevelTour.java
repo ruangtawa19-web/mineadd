@@ -111,7 +111,7 @@ public class LevelTour implements ClientModInitializer {
 		}));
 		add(20, () -> server(mc, p -> {
 			var born = p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(16));
-			born.forEach(m -> m.hurt(p.damageSources().playerAttack(p), 9000));
+			born.forEach(m -> m.hurtOrSimulate(p.damageSources().playerAttack(p), 9000));
 			int xp = Levels.of(p).xp();
 			if (born.isEmpty() || xp != 0) {
 				Mineadd.LOG.error("[level] GAGAL: spawner melahirkan {}, XP {}", born.size(), xp);
@@ -129,7 +129,7 @@ public class LevelTour implements ClientModInitializer {
 		for (int i = 0; i < count; i++) {
 			Mob mob = type.spawn(p.level(), p.blockPosition().offset(i * 2 - 2, 0, 5), EntitySpawnReason.NATURAL);
 			mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-			mob.hurt(p.damageSources().playerAttack(p), 9000);
+			mob.hurtOrSimulate(p.damageSources().playerAttack(p), 9000);
 		}
 	}
 

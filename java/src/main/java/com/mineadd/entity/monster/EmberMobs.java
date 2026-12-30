@@ -36,8 +36,8 @@ public final class EmberMobs {
 		}
 
 		@Override
-		protected void customServerAiStep() {
-			super.customServerAiStep();
+		protected void customServerAiStep(ServerLevel level) {
+			super.customServerAiStep(level);
 			if (!cracked && getHealth() < getMaxHealth() * 0.5 && level() instanceof ServerLevel server) {
 				cracked = true;
 				getAttribute(Attributes.ARMOR).setBaseValue(0);

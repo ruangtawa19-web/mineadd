@@ -135,7 +135,7 @@ public final class CraftBook {
 		Formula old = get(player, slot);
 		if (old != null) {
 			set(player, slot, null);
-			player.getInventory().placeItemBackInInventory(CraftContent.scroll(old));
+			player.getInventory().placeItemBackInInventory(CraftContent.scroll(old), net.minecraft.util.Prediction.NONE);
 		}
 	}
 

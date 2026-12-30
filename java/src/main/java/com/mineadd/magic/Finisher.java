@@ -98,7 +98,7 @@ public enum Finisher {
 					Vec3 to = foe.position().subtract(player.position()).multiply(1, 0, 1);
 					if (foe != target && to.normalize().dot(look) > 0.1) {
 						hurt(level, player, foe, damage);
-						foe.knockback(large ? 0.7 : 0.35, -to.x, -to.z);
+						foe.knockback(large ? 0.7 : 0.35, -to.x, -to.z, foe.damageSources().generic(), 0);
 					}
 				}
 				Element cut = element.cut == null ? Element.WIND : element;
@@ -125,7 +125,7 @@ public enum Finisher {
 
 	private static void hurt(ServerLevel level, ServerPlayer player, LivingEntity foe, float damage) {
 		foe.setInvulnerableTime(0); // pukulannya sendiri baru saja kena, dan damage kedua yang lebih kecil akan hilang
-		foe.hurt(level.damageSources().indirectMagic(player, player), damage);
+		foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), damage);
 	}
 
 	/** Gelombang di lantai di bawah titik itu, kalau lantainya dekat. */

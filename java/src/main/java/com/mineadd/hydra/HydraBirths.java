@@ -161,8 +161,8 @@ final class HydraBirths {
 		}
 		Vec3 at = Vec3.atBottomCenterOf(base).relative(in, 0.5);
 		// Harus dinding sungguhan, bukan batu runcing yang berdiri sendiri, dan lantainya tidak berlubang
-		if (hole.size() < 15 || hole.values().stream().filter(s -> s.isSolidRender(level, foot)).count() < 14
-				|| !level.getBlockState(base.below()).isSolidRender(level, foot) || !level.getBlockState(base.relative(in).below()).isSolidRender(level, foot)
+		if (hole.size() < 15 || hole.values().stream().filter(s -> s.isSolidRender()).count() < 14
+				|| !level.getBlockState(base.below()).isSolidRender() || !level.getBlockState(base.relative(in).below()).isSolidRender()
 				// Lubang yang berdekatan akan saling menambal dan mengubur monsternya
 				|| births.stream().anyMatch(b -> b.at.distanceToSqr(at) < 36)) {
 			return null;
@@ -216,11 +216,11 @@ final class HydraBirths {
 		Fx.debris(level, b.at.add(b.out.getStepX() * 0.8, 0.8, b.out.getStepZ() * 0.8), 28, 0.5);
 		Fx.sound(level, b.at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		List<EntityType<? extends Mob>> types = HydraFloors.zone(b.floor).monsters;
-		Mob mob = types.get(level.getRandom().nextInt(types.size())).create(level);
+		Mob mob = types.get(level.getRandom().nextInt(types.size())).create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (mob == null) {
 			return;
 		}
-		mob.moveTo(b.at.x, b.at.y, b.at.z, b.out.toYRot(), 0);
+		mob.snapTo(b.at.x, b.at.y, b.at.z, b.out.toYRot(), 0);
 		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
 		strengthen(mob, b.floor);
 		mob.setDeltaMovement(b.out.getStepX() * 0.45, 0.2, b.out.getStepZ() * 0.45);

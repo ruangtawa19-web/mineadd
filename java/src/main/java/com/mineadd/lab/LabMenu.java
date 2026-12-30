@@ -112,7 +112,7 @@ public abstract class LabMenu<R extends LabRecipe<?>> extends AbstractContainerM
 			Ingredient want = wanted(recipe, i);
 			if (!now.isEmpty() && (want == null || !want.test(now))) {
 				container.setItem(i, ItemStack.EMPTY);
-				player.getInventory().placeItemBackInInventory(now);
+				player.getInventory().placeItemBackInInventory(now, net.minecraft.util.Prediction.NONE);
 			}
 		}
 		for (int i = 0; i < fillable(); i++) {

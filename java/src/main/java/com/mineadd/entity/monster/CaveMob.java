@@ -149,8 +149,8 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (!(level() instanceof ServerLevel server)) {
 			return;
 		}
@@ -268,7 +268,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 
 	/** factor dikali atribut damage, jadi jurus ikut menguat di lantai yang lebih dalam. */
 	protected boolean harm(LivingEntity e, double factor) {
-		return e.hurt(damageSources().mobAttack(this), (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * factor));
+		return e.hurtOrSimulate(damageSources().mobAttack(this), (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * factor));
 	}
 
 	/** Mengenai semua yang di depan dalam jangkauan; facing 1 = lurus di depan, -1 = sekeliling. */
@@ -285,7 +285,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 
 	protected static void push(LivingEntity e, Vec3 from, double strength) {
 		Vec3 away = e.position().subtract(from);
-		e.knockback(strength, -away.x, -away.z);
+		e.knockback(strength, -away.x, -away.z, e.damageSources().generic(), 0);
 		e.syncVelocity = true;
 	}
 

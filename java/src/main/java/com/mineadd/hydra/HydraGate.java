@@ -79,7 +79,7 @@ public final class HydraGate extends Structure {
 
 		Piece(CompoundTag tag) {
 			super(PIECE, tag);
-			center = new BlockPos(tag.getInt("CX"), tag.getInt("CY"), tag.getInt("CZ"));
+			center = new BlockPos(tag.getIntOr("CX", 0), tag.getIntOr("CY", 0), tag.getIntOr("CZ", 0));
 		}
 
 		@Override

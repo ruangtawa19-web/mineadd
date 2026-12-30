@@ -35,7 +35,7 @@ public class KaelEntity extends CompanionEntity {
 				e -> e instanceof Enemy && e.isAlive())) {
 			if (e == target || e.position().subtract(position()).normalize().dot(front) > 0.3) {
 				e.setInvulnerableTime(0); // tebasan kedua datang sebelum masa kebalnya habis
-				e.hurt(damageSources().mobAttack(this), Balance.KAEL_SKILL_DAMAGE);
+				e.hurtOrSimulate(damageSources().mobAttack(this), Balance.KAEL_SKILL_DAMAGE);
 			}
 		}
 	}

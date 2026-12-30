@@ -164,8 +164,8 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		}
 		boolean lit = get(FIRE) > 0;
 		if (lit && --gustLeft <= 0) {
-			gustLeft = 30 + level.random.nextInt(30);
-			gust = magic ? 0 : level.random.nextIntBetweenInclusive(-Upgrade.gust(level()), Upgrade.gust(level()));
+			gustLeft = 30 + level.getRandom().nextInt(30);
+			gust = magic ? 0 : level.getRandom().nextIntBetweenInclusive(-Upgrade.gust(level()), Upgrade.gust(level()));
 		}
 		int goal = lit ? get(KNOB) * STEP + gust : 0;
 		data.set(HEAT, get(HEAT) + Math.clamp(goal - get(HEAT), -SPEED, SPEED));
@@ -356,8 +356,8 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		super.loadAdditional(tag, registries);
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(tag, items, registries);
-		data.set(LEVEL, Math.clamp(tag.getInt("level"), 1, Upgrade.MAX)); // stasiun lama tanpa level = 1
-		int[] saved = tag.getIntArray("stove");
+		data.set(LEVEL, Math.clamp(tag.getIntOr("level", 0), 1, Upgrade.MAX)); // stasiun lama tanpa level = 1
+		int[] saved = tag.getIntArray("stove").orElse(new int[0]).orElse(new int[0]);
 		if (saved.length == SAVED + 2) {
 			for (int i = 0; i < SAVED; i++) {
 				data.set(i, saved[i]);

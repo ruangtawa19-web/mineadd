@@ -36,7 +36,7 @@ abstract class LivingEntityMixin {
 			if (streak != null) {
 				streak.landed((ServerPlayer) source.getEntity());
 			} else if (self instanceof ServerPlayer player) {
-				Streak.of(player).hurt();
+				Streak.of(player).hurtOrSimulate();
 			}
 		}
 		Levels.wounded(self, source, lost);
