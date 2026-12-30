@@ -4,6 +4,8 @@ import com.mineadd.client.anim.PlayerMoves;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
 import com.mineadd.client.cutscene.ShoulderCamera;
+import com.mineadd.client.menu.Entrance;
+import com.mineadd.client.menu.Menus;
 import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.PixelParticle;
 import com.mineadd.client.render.CaveMobRenderer;
@@ -19,7 +21,6 @@ import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
-import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.DungeonMap;
@@ -96,7 +97,7 @@ public final class MineaddClient implements ClientModInitializer {
 		MenuScreens.register(Metals.SMELTER_MENU, SmelterScreen::new);
 		MenuScreens.register(Kitchen.STATION_MENU, CookingStationScreen::new);
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Kitchen.STATION, Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP);
-		StudioScreen.addTitleButton();
+		Menus.register();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
 		CookingPotRenderer.register();
@@ -131,8 +132,10 @@ public final class MineaddClient implements ClientModInitializer {
 			LevelHud.render(graphics);
 			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
 			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
+			Entrance.overlay(graphics);
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			Entrance.reset();
 			CutsceneCamera.stop();
 			ScreenShake.clear();
 			DungeonHud.clear();

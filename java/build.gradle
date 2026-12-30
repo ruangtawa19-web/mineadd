@@ -130,6 +130,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=cepat"
 			runDir "build/autopilot-cepat"
 		}
+		// Menu utama, pilih dunia, masuk dunia, dan semua gaya inventori: java/models/alat/menu.sh
+		autopilotMenu {
+			client()
+			name "Autopilot Menu"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=menu"
+			runDir "build/autopilot-menu"
+		}
 		// Prolog dari minibos kalah sampai layar hitam: java/models/alat/prolog.sh
 		autopilotProlog {
 			client()
