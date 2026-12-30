@@ -164,9 +164,11 @@ public class MenuTour implements ClientModInitializer {
 		until(() -> mc.player != null && mc.screen == null && !Entrance.isPlaying());
 		check(mc, "dunia kedua terbuka", () -> mc.getSingleplayerServer().getWorldData().getLevelName().equals("Puncak Salju"));
 		add(20, () -> {
-			if (failed == 0) {
-				Mineadd.LOG.info("[menu] SEMUA LANGKAH LULUS");
+			if (failed > 0) {
+				Mineadd.LOG.error("[menu] GAGAL: {} langkah", failed);
+				Runtime.getRuntime().halt(1);
 			}
+			Mineadd.LOG.info("[menu] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
 	}

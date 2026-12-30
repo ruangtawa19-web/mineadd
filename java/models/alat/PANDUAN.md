@@ -64,3 +64,7 @@ Merekam suara game: tulis berkas alsoft berisi `drivers=wave` di `[general]` dan
   `rotate` pada KUBUS berlawanan tanda dengan sendi untuk x dan z. Kalau satu bagian miring ke arah yang salah, cek ini dulu.
 - Tangan yang harus menempel ke benda (tali busur, gagang dua tangan) dihitung, jangan dikira-kira: lihat `archer` dan `shoot` di `mira.py`.
 - Bagian yang berputar terus saat idle (kepingan salju Nesha) harus berputar 360 derajat penuh, supaya awal dan akhir idle sama.
+
+## Menu utama dan inventori
+Semua di `client/menu/`. Ukuran memakai satuan `Stage` (tinggi layar selalu 247,75, x = 0 di tengah, lebar yang pasti terlihat 424), bukan piksel GUI. `Menus` menukar layar bawaan; layar mod lain yang mewarisi layar bawaan tidak ikut ditukar.
+Gaya inventori baru: tambah di `InventoryStyle` (namanya tersimpan di config pemain, jangan diganti), letak kotaknya di `SceneInventoryScreen`, latar dan pratinjaunya di `textures/gui/inventori/`. Tes dan foto: `alat/menu.sh`.
