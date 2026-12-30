@@ -19,6 +19,7 @@ RAMPS = {
 	"shadow": "f0d8ff b878ff 6a34b8 34195e 120a20",
 	"spirit": "f6ffd0 ccf56a 86cc3a 478a2c 24502a",
 	"rage": "fff0b0 ff9a3c f0401e a01420 3c0a14",
+	"water": "f0fbff 9fe0ff 3a9cf2 1b5fd0 122f78",
 	"grain": "ffffff e4e4ec c6c6d2 a4a4b4 82828f",
 	"stone": "e2e6ea b4bcc4 848e98 5a636e 383f48",
 	"crypt": "b4aec2 8f88a2 6b647f 4a4460 2a263a",
@@ -285,7 +286,23 @@ def hit_stone(t):
 	return a
 
 
-for element in ("arcane", "fire", "soul", "wind", "steel", "holy", "storm", "frost", "shadow", "spirit", "rage", "stone"):
+def hit_water(t):
+	"""Mahkota cipratan: riak yang melebar, dan sepuluh tetes yang terlempar lalu jatuh."""
+	a = Art("water", 24)
+	out, wide = [3, 6, 8.5, 10, 11, 11.6, 12][t], [3, 3.4, 2.4, 1.8, 1.3, 1, .7][t]
+	a.fill(lambda x, y: (1 + int((out - math.hypot(x, y * 1.15)) / wide * 2.4) + t // 4) if out - wide <= math.hypot(x, y * 1.15) < out else None)
+	for i in range(10):
+		angle, far = math.tau * i / 10 + .3, [2, 6, 9.5, 11, 11.5, 11.5, 11][t] * (.75 + .25 * (i % 2))
+		x, y, size = 12 + math.cos(angle) * far, 12 + math.sin(angle) * far - [0, 1.5, 2.5, 2, .5, -1.5, -3][t], [2, 3, 3, 3, 2, 2, 1][t]
+		for px in range(size):
+			for py in range(size + (t in (1, 2))):
+				a.dot(x + px - size / 2, y + py - size / 2, 0 if px == 0 and py < 2 else 2 + (px + py) // 3)
+	if t < 3:
+		a.fill(lambda x, y: t if math.hypot(x, y) < 3.4 - t else None)
+	return a
+
+
+for element in ("arcane", "fire", "soul", "wind", "steel", "holy", "storm", "frost", "shadow", "spirit", "rage", "stone", "water"):
 	save("hit_" + element, [globals()["hit_" + element](t) for t in range(7)])
 
 
@@ -300,21 +317,21 @@ def flash(element, t):
 	return a
 
 
-for element in ("arcane", "fire", "soul", "wind", "steel", "holy", "storm", "frost", "shadow", "spirit", "rage", "stone"):
+for element in ("arcane", "fire", "soul", "wind", "steel", "holy", "storm", "frost", "shadow", "spirit", "rage", "stone", "water"):
 	save("flash_" + element, [flash(element, t) for t in range(3)])
 	# Pecahan: kotak polos bertepi gelap, seperti serpihan blok
 	save("bit_" + element, [Art(element, 6).rows(*f.split("/")) for f in ("0011/0112/1123/2233", "011/112/223", "0111/1223", "01/12")])
 
 
 # --- Gelombang di tanah: cincin rebah yang melebar, tepinya bergerigi khas elemen ---
-TEETH = {"arcane": 12, "fire": 18, "soul": 9, "wind": 11, "holy": 8, "storm": 24, "frost": 6, "shadow": 7, "spirit": 10, "rage": 14, "stone": 16}
+TEETH = {"arcane": 12, "fire": 18, "soul": 9, "wind": 11, "holy": 8, "storm": 24, "frost": 6, "shadow": 7, "spirit": 10, "rage": 14, "stone": 16, "water": 10}
 def shock(element, t):
 	a, teeth = Art(element, 48), TEETH[element]
 	def pixel(x, y):
 		d, angle = math.hypot(x, y), math.atan2(y, x)
 		wave = angle * teeth / math.tau % 1
 		tooth = {"fire": abs(wave - .5) * 5, "storm": (wave > .5) * 3, "frost": (1 - abs(wave - .5) * 2) ** 3 * 6, "soul": math.sin(wave * math.pi) * 3,
-			"rage": abs(wave - .5) * 6, "arcane": (.35 < wave < .65) * 3, "stone": (wave > .35) * 2}.get(element, math.sin(wave * math.tau) * 1.5)
+			"rage": abs(wave - .5) * 6, "arcane": (.35 < wave < .65) * 3, "stone": (wave > .35) * 2, "water": (1 - wave) ** 2 * 4.5}.get(element, math.sin(wave * math.tau) * 1.5)
 		out, wide = [6, 12, 16, 19, 20.5, 21.5, 22][t] - 3 + tooth, [6, 6.5, 5.5, 4.2, 3, 2, 1][t]
 		if not out - wide <= d < out + 1 or element in ("stone", "rage") and t > 2 and wave < (t - 2) * .16:
 			return None
@@ -439,6 +456,8 @@ save("feather", rows("storm", 10, "......12/....1012/...10122/..10122./.10122../
 save("flake", rows("frost", 9, "...1.../.1.1.1./..101../1100011/..101../.1.1.1./...1...", "1.2.1/.101./20002/.101./1.2.1", "..1../..0../10001/..0../..1..", ".1.1./10.01/..2../10.01/.1.1."))
 save("shard", rows("frost", 8, "...0.../..011../..011../.0112../.0122../..123../...3...", "0...../.01.../.0112./..1223/....3.", ".01../01123/.1233/..3.."))
 save("leaf", rows("spirit", 8, ".....11/..11112/.112113/1121123/1211233/.22233./2......", "......./.11111./1222222/.11133./......3", "..1../.121./.121./.123./.123./..3../..3..", "11...../2111.../31211../.312211/..33122/....33."))
+save("drop", rows("water", 8, "...1.../...1.../..111../.10122./.11223./.12233./..333..", "..1.../.112../10123./11233./.333..", ".11./1123/1233/.33.", ".1./123/.3."))
+save("bubble", rows("water", 9, ".111./10..2/1...2/2...3/.223.", "..111../.10..2./10....2/1.....2/2.....3/.2...3./..223..", ".11222./10...2./1....3/2....3/.2233.", "1.2.1/...../2...2/...../1.2.3"))
 save("spirit", rows("spirit", 9, "..2../.212./21012/.212./..2..", "...2.../..212../.21012./2100012/.21012./..212../...2...", "..2../.212./21012/.212./..2..", ".3./323/.3.", "3"))
 save("fury", rows("rage", 8, "..2..../.212.2./.21212./2101122/2100112/.31113./..333..", "...2.../.2.212./.21212./.310113/.3113../..33...", "..3../.323./.3123/..323/..3..", ".3./334/.4.", "4"))
 save("eye", rows("shadow", 12, "..........\n.1111111..".replace("\n", "/"), "...11111.../.112222211./1122000221./.112222211./...11111...", "....111..../..1122211../.112000211./1120040021./.112000211./..1122211../....111....", "....111..../..1122211../.112040211./1120040021./.112040211./..1122211../....111....", "...11111.../.112222211./1122040221./.112222211./...11111...", "11.......11/.111111111."))

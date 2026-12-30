@@ -64,7 +64,7 @@ public final class CraftHud {
 	static boolean ready(LocalPlayer player, int slot) {
 		Formula formula = SLOTS[slot];
 		return formula != null && CraftBook.holds(player, formula)
-				&& VitalsHud.affords(player, formula.shape().spell ? formula.price() : 0, formula.shape().spell ? 0 : formula.price());
+				&& VitalsHud.affords(player, formula.shape().spell ? CraftBook.price(player, formula) : 0, formula.shape().spell ? 0 : formula.price());
 	}
 
 	static void press(LocalPlayer player, int slot) {
@@ -74,9 +74,8 @@ public final class CraftHud {
 			player.playSound(ModSounds.DENIED, 0.7f, 1);
 			return;
 		}
-		int mana = formula.shape().spell ? formula.price() : 0, energy = formula.shape().spell ? 0 : formula.price();
-		if (VitalsHud.busy() || CraftBook.holds(player, formula) && !VitalsHud.affords(player, mana, energy)) {
-			VitalsHud.denied(player, VitalsHud.busy() ? 0 : mana, VitalsHud.busy() ? 0 : energy);
+		int price = CraftBook.price(player, formula);
+		if (VitalsHud.blocked(player, CraftBook.holds(player, formula), formula.shape().spell ? price : 0, formula.shape().spell ? 0 : price)) {
 			return;
 		}
 		if (ClientPlayNetworking.canSend(CraftPayloads.Use.TYPE)) {
@@ -113,7 +112,7 @@ public final class CraftHud {
 			return;
 		}
 		icon(g, formula, x + 3, y + 3);
-if (!usable) {
+		if (!usable) {
 			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
 		}
 	}
@@ -124,9 +123,13 @@ if (!usable) {
 	}
 
 	static void tinted(GuiGraphics g, String sprite, int color, int x, int y) {
-		g.setColor(channel(color >> 16), channel(color >> 8), channel(color), 1);
+		tint(g, color);
 		g.blitSprite(Mineadd.id(sprite), x, y, 16, 16);
 		g.setColor(1, 1, 1, 1);
+	}
+
+	static void tint(GuiGraphics g, int color) {
+		g.setColor(channel(color >> 16), channel(color >> 8), channel(color), 1);
 	}
 
 	/** Dicerahkan sedikit, supaya warna gelap seperti bayangan tetap terbaca di kotak gelap. */

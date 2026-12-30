@@ -8,6 +8,7 @@ public final class ModPayloads {
 	public static void register() {
 		PayloadTypeRegistry.playS2C().register(CutscenePayload.TYPE, CutscenePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(DamagePayload.TYPE, DamagePayload.CODEC);
+		GradePayload.register();
 		PayloadTypeRegistry.playS2C().register(HitPayload.TYPE, HitPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(HudPayload.TYPE, HudPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(LevelPayload.TYPE, LevelPayload.CODEC);

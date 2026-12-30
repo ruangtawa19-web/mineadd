@@ -11,6 +11,7 @@ import json, math
 from PIL import Image
 
 from blok import ASSETS, DATA, FORGED, GOLD, METALS, hexes, write
+from lingkaran import EDGES, EMBLEMS, RAMPS
 
 STEEL = hexes("1b2130 37435a 5d6e88 8c9fb6 bccbd9 f0f7fb")
 AZURE = hexes("10243d 1c4a78 2f78b4 58a9dc 9bdcf5 effcff")
@@ -483,6 +484,83 @@ def staff_umbra():
 	return a.outline(), held(22, 1.75, .8)
 
 
+# ---- Tongkat bertingkat: satu elemen, tiga tingkat. Kepalanya memakai lambang dan tepi yang sama dengan lingkaran sihir elemen itu ----
+ELEMENTS = "arcane fire soul wind holy storm frost shadow spirit rage stone water".split()
+TIERS = ("common", "rare", "legend")
+# Tongkat lama sudah menjadi tingkat langka elemennya
+OLD_STAFF = {"frost": "staff_frost", "fire": "staff_ember", "storm": "staff_storm", "shadow": "staff_umbra"}
+GILT = hexes("2e1a08 7a4a14 b87a1e e8b43c ffe08a fffbe0")
+
+
+def tones(element):
+	"""Enam nada gelap ke terang dari warna partikel elemennya."""
+	five = [tuple(c) for c in reversed(RAMPS[element])]
+	return [tuple(int(v * .45) for v in five[0][:3]) + (255,)] + five
+
+
+def emblem(a, x, y, pal, rows, depth):
+	for j, row in enumerate(rows):
+		for i, c in enumerate(row):
+			if c != ".":
+				a.put(x + i - len(row) // 2, y + j - len(rows) // 2, pal, 5 - int(c), depth, True)
+
+
+def wand(element, tier):
+	a, pal, n = Art(), tones(element), ELEMENTS.index(element)
+	if tier == "common":
+		# Ranting dengan satu permata; cara cabangnya memegang permata berbeda tiap elemen
+		shaft(a, WOOD, 40, LEATHER)
+		cx, cy = 22, 9
+		far = lambda x, y: math.hypot(x - cx, y - cy)
+		turn = lambda x, y: (math.degrees(math.atan2(y - cy, x - cx)) - 135) % 360
+		gap = [(120, 240), (150, 330), (60, 210), (100, 180)][n % 4]
+		a.region(lambda x, y: 4.3 < far(x, y) <= 6 and not gap[0] < turn(x, y) < gap[1], WOOD, lambda x, y: 5 if x + y < 29 else 4 if x + y < 33 else 2, 2)
+		shape = [lambda x, y: abs(x - cx) + abs(y - cy) <= 3, lambda x, y: far(x, y) <= 2.7, lambda x, y: max(abs(x - cx), abs(y - cy)) <= 2][n % 3]
+		a.region(shape, pal, lambda x, y: 5 if x + y < cx + cy - 1 else 4 if x + y < cx + cy + 2 else 3, 4, True)
+		return a.outline(), held(22, 1.6, .75)
+	metal = STEEL if tier == "rare" else GILT
+	shaft(a, pal, 36 if tier == "legend" else 38, metal)
+	cx, cy, size = (21, 10, 7.2) if tier == "legend" else (22, 9, 6.6)
+	far = lambda x, y: math.hypot(x - cx, y - cy)
+	edge = lambda x, y: EDGES[element](math.atan2(y - cy, x - cx) % math.tau)
+	light = lambda x, y: 5 if x + y < cx + cy - 6 else 4 if x + y < cx + cy + 2 else 3
+	if tier == "legend":
+		# Dua sayap di pangkal kepala, lalu mahkota bergerigi khas elemen
+		for side in (-1, 1):
+			for i in range(9):
+				for w in range(max(1, 4 - i // 2)):
+					x, y = 14 + side * i // 2 + (i // 2 if side > 0 else 0) + w * (side > 0), 17 + side * i // 2 - (i // 2 if side < 0 else 0) + w * (side < 0)
+					a.put(x + (2 if side > 0 else -2), y + (2 if side > 0 else -2), GILT, 5 - min(3, i // 3 + w), 2.2)
+		a.region(lambda x, y: size < far(x, y) <= size + .9 + 2.6 * edge(x, y), pal, light, 1.6, True)
+	a.region(lambda x, y: size - 1.7 < far(x, y) <= size + .3, metal, light, 3 if tier == "legend" else 2.4)
+	rows = EMBLEMS[element].split()
+	emblem(a, cx, cy, pal, rows, 3.4 if tier == "legend" else 2.6)
+	if tier == "legend":
+		for x, y in ((cx, cy - 7), (cx + 7, cy), (cx - 7, cy), (cx, cy + 7)):
+			gem(a, x, y, pal, 1, 4.4)
+		gem(a, 3, 28, pal, 1, 4)
+	return a.outline(), held(20 if tier == "legend" else 22, 1.95 if tier == "legend" else 1.75, .85 if tier == "legend" else .8)
+
+
+WANDS = {f"wand_{e}_{t}": (e, t) for t in TIERS for e in ELEMENTS if t != "rare" or e not in OLD_STAFF}
+
+
+def wand_recipes():
+	"""Biasa dari ranting dan bahan racik elemennya; langka dari yang biasa; legenda butuh tulang Gravewarden dan Mitril dari lantai dalam."""
+	for name, (e, tier) in WANDS.items():
+		material, before = {"tag": f"mineadd:racik/{e}"}, {"rare": f"wand_{e}_common", "legend": OLD_STAFF.get(e, f"wand_{e}_rare")}.get(tier)
+		pattern = {"common": [" ma", " Sm", "S  "], "rare": ["mAm", "AwA", " A "], "legend": ["MhM", "bwb", "mAm"]}[tier]
+		keys = {"m": material, "w": {"item": f"mineadd:{before}"}, "a": {"item": "minecraft:amethyst_shard"}, "S": {"item": "minecraft:stick"}, "A": {"item": "mineadd:arcane_ingot"},
+			"M": {"item": "mineadd:mythril_ingot"}, "b": {"item": "mineadd:warden_bone"}, "h": {"item": "mineadd:crystal_heart"}}
+		if e == "arcane" and tier == "common": # bahan racik Bintang juga ametis
+			pattern = [" mm", " Sm", "S  "]
+		write(DATA / f"mineadd/recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "equipment", "key": {k: keys[k] for k in sorted(set("".join(pattern)) - {" "})},
+			"pattern": pattern, "result": {"id": f"mineadd:{name}"}})
+	for tier, item in (("common", "minecraft:amethyst_shard"), ("rare", "mineadd:arcane_ingot"), ("legend", "mineadd:warden_bone")):
+		write(DATA / f"mineadd/advancement/recipes/wands_{tier}.json", {"parent": "minecraft:recipes/root", "criteria": {"bahan": {"trigger": "minecraft:inventory_changed",
+			"conditions": {"items": [{"items": [item]}]}}}, "rewards": {"recipes": [f"mineadd:{n}" for n, (_, t) in WANDS.items() if t == tier]}})
+
+
 # ---- Ikon 16x16 ----
 DIGITS = lambda pal: {str(i): (pal, i, False) for i in range(6)}
 LETTERS = lambda pal: {c: (pal, i + 1, False) for i, c in enumerate("abcde")}
@@ -590,6 +668,8 @@ SOLID = {f.__name__: f for f in (azure_dagger, thorn_spear, ember_greatsword, um
 def build():
 	for name, make in SOLID.items():
 		solid(name, make())
+	for name, kind in WANDS.items():
+		solid(name, wand(*kind))
 	for pull in (1, 2, 3):
 		solid(f"crystal_bow_{pull}", crystal_bow(pull))
 	bow = solid("crystal_bow", crystal_bow(0))
@@ -760,9 +840,11 @@ def loot():
 		write(DATA / f"mineadd/loot_table/entities/{name}.json", {"type": "minecraft:entity", "random_sequence": f"mineadd:entities/{name}", "pools": pools})
 	chests = {
 		"gear_upper": [pool([entry("azure_shard", 5, 1, 3), entry("venom_fang", 5, 1, 3), entry("glow_horn", 2), entry("ant_carapace", 2), entry("arcane_ingot", 3, 1, 2)], 1, 2), pool([entry("potion_blood", 3), entry("potion_mana", 3), entry("potion_stone"), entry("potion_rage")], .6),
-			pool([entry("azure_dagger", 3), entry("thorn_spear", 3), entry("staff_frost", 2), *(entry(f"azure_{p}", 2) for p in PIECES)], .2)],
+			pool([entry("azure_dagger", 3), entry("thorn_spear", 3), entry("staff_frost", 2), *(entry(f"azure_{p}", 2) for p in PIECES)], .2),
+			pool([entry(n) for n, (_, t) in WANDS.items() if t == "common"], .12)],
 		"gear_deep": [pool([entry("ember_core", 5, 1, 3), entry("umbra_essence", 5, 1, 3), entry("slag_plate", 2), entry("grave_iron", 2), entry("arcane_ingot", 3, 1, 3), entry("crystal_heart", 3)], 1, 2), pool([entry("potion_blood", 3, 1, 2), entry("potion_mana", 3, 1, 2), entry("potion_shadow"), entry("potion_rage"), entry("potion_stone")], .7),
-			pool([entry("ember_greatsword", 2), entry("crystal_bow", 3), entry("staff_ember", 2), entry("staff_storm", 2), entry("staff_umbra"), entry("umbra_scythe"), *(entry(f"ember_{p}") for p in PIECES), *(entry(f"umbra_{p}") for p in PIECES)], .25)],
+			pool([entry("ember_greatsword", 2), entry("crystal_bow", 3), entry("staff_ember", 2), entry("staff_storm", 2), entry("staff_umbra"), entry("umbra_scythe"), *(entry(f"ember_{p}") for p in PIECES), *(entry(f"umbra_{p}") for p in PIECES)], .25),
+			pool([entry(n) for n, (_, t) in WANDS.items() if t == "rare"], .06)],
 	}
 	for name, pools in chests.items():
 		write(DATA / f"mineadd/loot_table/chests/{name}.json", {"type": "minecraft:chest", "pools": pools})
@@ -782,10 +864,20 @@ def tags():
 		write(DATA / f"{space}/tags/item/{path}.json", {"values": [n if ":" in n else f"mineadd:{n}" for n in names]})
 	tag("materials", MATERIALS)
 	tag("pickaxes", ["miner_pick", *picks], "minecraft")
-	tag("wands", ["wand_beginner", *MOVES["staff"]])
+	tag("wands", ["wand_beginner", *MOVES["staff"], *WANDS])
 	for move, names in MOVES.items():
-		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names + FORGED.get(move, []))
+		tag(f"gerak/{move}", ["wand_beginner"] * (move == "staff") + names + FORGED.get(move, []) + [*WANDS] * (move == "staff"))
 	tag("gerak/sword", swords)
+	# Rank senjata untuk adu tangkis (magic/Grade). Yang tidak ada di sini ditebak dari bahannya: kayu dan batu D, besi C, berlian B, netherite A
+	for rank, names in {
+		"c": ["goblin_knife", "miner_pick", *(n for n, (_, t) in WANDS.items() if t == "common")],
+		"b": ["azure_dagger", "thorn_spear", "cinder_spear", "orc_cleaver", "glacium_sword", "solarite_sword", "viridium_sword", "runeblade", "sun_spear", "minecraft:trident"],
+		"a": ["ember_greatsword", "umbra_scythe", "crystal_bow", "grave_blade", "storm_saber", "magma_cleaver", *OLD_STAFF.values(), *(n for n, (_, t) in WANDS.items() if t == "rare"), "minecraft:mace"],
+		"s": ["warden_hammer", "abyssite_sword", "infernite_sword", "astralite_sword", "void_glaive"],
+		"ss": ["mythril_sword", "prism_blade"],
+		"sss": ["starfall", *(n for n, (_, t) in WANDS.items() if t == "legend")],
+	}.items():
+		tag(f"rank/{rank}", names)
 	for group in ("sword", "sharp_weapon", "fire_aspect", "weapon"):
 		tag(f"enchantable/{group}", melee, "minecraft")
 	tag("enchantable/bow", ["crystal_bow"], "minecraft")
@@ -797,7 +889,7 @@ def tags():
 
 def sheet(out, zoom=8):
 	"""Semua gambar dalam satu lembar untuk diperiksa."""
-	files = [*SOLID, *(f"crystal_bow{s}" for s in ("", "_1", "_3")), *MATERIALS, *POTIONS, *DISHES, *(f"{s}_{p}" for s in ARMOR for p in ARMOR[s][3])]
+	files = [*WANDS, *SOLID, *(f"crystal_bow{s}" for s in ("", "_1", "_3")), *MATERIALS, *POTIONS, *DISHES, *(f"{s}_{p}" for s in ARMOR for p in ARMOR[s][3])]
 	im = Image.new("RGB", (9 * 270, -(-len(files) // 9) * 270), (139, 139, 139))
 	for i, name in enumerate(files):
 		pic = Image.open(ASSETS / f"textures/item/{name}.png")
@@ -810,6 +902,7 @@ if __name__ == "__main__":
 	import sys
 	build()
 	recipes()
+	wand_recipes()
 	cooking()
 	loot()
 	tags()

@@ -134,11 +134,38 @@ public final class Levels {
 		}
 	}
 
-	private static void slain(LivingEntity mob, Toll toll) {
-		boolean boss = LevelRules.isBoss(mob.getType(), mob);
+	/** Lahir sendiri di dunia. Bos ditaruh langsung oleh dungeon atau dirakit pemain, jadi cukup bukan dari telur, spawner, atau perintah. */
+	private static boolean wild(LivingEntity mob) {
 		Boolean wild = mob.getAttached(BORN_WILD);
-		// Bos ditaruh langsung oleh dungeon atau dirakit pemain, jadi cukup bukan dari telur, spawner, atau perintah
-		if (boss ? wild == Boolean.FALSE : wild != Boolean.TRUE) {
+		return isBoss(mob) ? wild != Boolean.FALSE : wild == Boolean.TRUE;
+	}
+
+	public static boolean isBoss(LivingEntity mob) {
+		return LevelRules.isBoss(mob.getType(), mob);
+	}
+
+	/** Setara level berapa monster ini, dari mana pun asalnya. */
+	public static int strength(LivingEntity mob) {
+		return LevelRules.rank(mob);
+	}
+
+	/** Setara level berapa monster ini, 0 = tidak bernilai sebagai lawan. */
+	public static int prey(LivingEntity mob) {
+		return mob instanceof Enemy && wild(mob) ? LevelRules.rank(mob) : 0;
+	}
+
+	/** Seberapa segar tempat berburu ini untuk pemain itu: 1 = penuh, 0 = jenuh. Bos tidak terpengaruh. */
+	public static double freshness(ServerPlayer player, LivingEntity mob) {
+		return isBoss(mob) ? 1 : LevelRules.freshness(of(player).tired(place(mob), player.server.overworld().getGameTime()));
+	}
+
+	private static String place(LivingEntity mob) {
+		return mob.level().dimension().location() + " " + (mob.getBlockX() >> 6) + " " + (mob.getBlockZ() >> 6);
+	}
+
+	private static void slain(LivingEntity mob, Toll toll) {
+		boolean boss = isBoss(mob);
+		if (!wild(mob)) {
 			return;
 		}
 		// Yang sudah sekarat karena jatuh atau lava hanya bernilai sebesar sisa nyawanya
@@ -161,7 +188,7 @@ public final class Levels {
 			gain(player, g.beat(id), LevelRules.boss(g.level(), rank, share, g.bosses().contains(id)), LevelPayload.WEAK);
 			return;
 		}
-		String place = mob.level().dimension().location() + " " + (mob.getBlockX() >> 6) + " " + (mob.getBlockZ() >> 6);
+		String place = place(mob);
 		long now = player.server.overworld().getGameTime();
 		int amount = LevelRules.mob(g.level(), rank, share, g.tired(place, now));
 		gain(player, g.hunted(place, now), amount, LevelRules.gap(g.level(), rank) <= 0 ? LevelPayload.WEAK : LevelPayload.DRAINED);

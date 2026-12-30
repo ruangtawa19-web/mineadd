@@ -1,0 +1,33 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"bahan": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:amethyst_shard"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:wand_arcane_common",
+			"mineadd:wand_fire_common",
+			"mineadd:wand_soul_common",
+			"mineadd:wand_wind_common",
+			"mineadd:wand_holy_common",
+			"mineadd:wand_storm_common",
+			"mineadd:wand_frost_common",
+			"mineadd:wand_shadow_common",
+			"mineadd:wand_spirit_common",
+			"mineadd:wand_rage_common",
+			"mineadd:wand_stone_common",
+			"mineadd:wand_water_common"
+		]
+	}
+}
