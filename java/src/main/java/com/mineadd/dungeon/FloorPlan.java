@@ -35,6 +35,8 @@ final class FloorPlan {
 	/** Pintu aula di tepi timur lantai terakhir. */
 	static final int DOOR_Z = SIZE / 2;
 	private static final int LOW = BOTTOM - 1;
+	/** Yang dihitung lebih tinggi dari yang dipasang: satu baris di bawah (LOW) dan satu di atas, supaya lereng di batas dua lantai terbaca utuh dari kedua sisi. */
+	private static final int EXTRA = 2;
 	private static final int MARGIN = 9;
 	/** Turun satu blok tiap dua blok berjalan. */
 	private static final double SLOPE = 0.5;
@@ -123,8 +125,8 @@ final class FloorPlan {
 		this.theme = theme;
 		this.height = height;
 		random = new Random(seed);
-		open = new BitSet(SIZE * SIZE * height);
-		reachable = new BitSet(SIZE * SIZE * height);
+		open = new BitSet(SIZE * SIZE * (height + EXTRA));
+		reachable = new BitSet(SIZE * SIZE * (height + EXTRA));
 		double x = entry == null ? 28 : entry.x[entry.last()], z = entry == null ? 60 + random.nextInt(SIZE - 120) : entry.z[entry.last()];
 		nodes.add(new Node(x, 0, z, entry == null ? 19 : 11, entry == null ? 24 : 17));
 		start = BlockPos.containing(x, 0, z);
@@ -821,7 +823,7 @@ final class FloorPlan {
 	}
 
 	private boolean inside(int x, int y, int z) {
-		return x >= 0 && x < SIZE && z >= 0 && z < SIZE && y >= LOW && y < LOW + height;
+		return x >= 0 && x < SIZE && z >= 0 && z < SIZE && y >= LOW && y < LOW + height + EXTRA;
 	}
 
 	boolean isOpen(int x, int y, int z) {

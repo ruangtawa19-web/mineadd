@@ -7,10 +7,14 @@ import com.mineadd.hydra.MapGrid;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.showcase.Showcase;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.ToIntFunction;
 import java.util.stream.IntStream;
@@ -70,6 +74,58 @@ public class CaveTests implements FabricGameTest {
 		}).toList();
 		helper.assertTrue(bad.isEmpty(), bad.size() + " dari 192 peta gua salah (angka acak:lantai): " + bad);
 		helper.succeed();
+	}
+
+	/** Berjalan kaki dari pintu masuk lantai 1 sampai lantai 8 di blok yang benar-benar dipasang, termasuk sambungan di tengah lereng. */
+	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_walk", timeoutTicks = 4000)
+	public void everyFloorLeadsToTheNext(GameTestHelper helper) {
+		List<String> bad = LongStream.rangeClosed(1, 12).boxed().flatMap(seed -> {
+			DungeonFloors floors = new DungeonFloors(BlockPos.ZERO, seed * 6133, 0);
+			List<FloorPlan> all = floors.await();
+			return IntStream.range(0, all.size() - 1).filter(i -> !walks(helper, floors, all, i)).mapToObj(i -> seed + ":" + (i + 1));
+		}).toList();
+		helper.assertTrue(bad.isEmpty(), bad.size() + " dari 84 jalan turun putus (angka acak:lantai): " + bad);
+		helper.succeed();
+	}
+
+	/** Langkah pemain biasa: naik satu blok dengan melompat, turun paling banyak tiga blok, dan ruang setinggi dua blok. */
+	private static boolean walks(GameTestHelper helper, DungeonFloors floors, List<FloorPlan> all, int floor) {
+		BlockPos goal = BlockPos.containing(floors.start(floor + 1)), from = BlockPos.containing(floors.start(floor));
+		Deque<BlockPos> next = new ArrayDeque<>(List.of(from));
+		Set<BlockPos> seen = new HashSet<>(next);
+		while (!next.isEmpty()) {
+			BlockPos at = next.poll();
+			if (at.equals(goal)) {
+				return true;
+			}
+			for (Direction d : Direction.Plane.HORIZONTAL) {
+				for (int step = 1; step >= -3; step--) {
+					BlockPos to = at.relative(d).above(step);
+					boolean clear = !solid(helper, floors, all, to) && !solid(helper, floors, all, to.above()) && (step < 1 || !solid(helper, floors, all, at.above(2)));
+					for (int y = to.getY() + 2; y <= at.getY() + 1; y++) {
+						clear &= !solid(helper, floors, all, to.atY(y));
+					}
+					if (clear && solid(helper, floors, all, to.below())) {
+						if (seen.add(to)) {
+							next.add(to);
+						}
+						break;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean solid(GameTestHelper helper, DungeonFloors floors, List<FloorPlan> all, BlockPos world) {
+		for (int i = 0; i < all.size(); i++) {
+			BlockPos p = floors.local(i, world);
+			if (p.getY() >= FloorPlan.BOTTOM && p.getY() < FloorPlan.BOTTOM + all.get(i).height) {
+				boolean inside = p.getX() >= 0 && p.getX() < FloorPlan.SIZE && p.getZ() >= 0 && p.getZ() < FloorPlan.SIZE;
+				return inside && !all.get(i).blockAt(p.getX(), p.getY(), p.getZ()).getCollisionShape(helper.getLevel(), BlockPos.ZERO).isEmpty();
+			}
+		}
+		return false;
 	}
 
 	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_shape", timeoutTicks = 4000)
@@ -221,6 +277,28 @@ public class CaveTests implements FabricGameTest {
 					helper.assertTrue(again.phase() == DungeonRun.Phase.EXPLORE && again.floors().built() == DungeonFloors.COUNT, "gua harus tetap jadi sesudah dunia dibuka lagi");
 					for (int i = 0; i < DungeonFloors.COUNT; i++) {
 						helper.assertTrue(again.floors().await().get(i).start.equals(run.floors().await().get(i).start), "bentuk lantai " + (i + 1) + " berubah sesudah dunia dibuka lagi");
+					}
+					// Permainan yang disimpan versi lama: lerengnya tersumbat dan pijakannya bolong, diperbaiki begitu dibuka
+					tag.remove("joined");
+					DungeonRun old = new DungeonRun(ORIGIN);
+					old.load(tag);
+					List<FloorPlan> plans = old.floors().await();
+					List<BlockPos> seams = new ArrayList<>();
+					for (int i = 1; i < DungeonFloors.COUNT; i++) {
+						FloorPlan.Path slope = plans.get(i - 1).exit;
+						for (int s = 0; s < 24; s++) {
+							BlockPos seam = new BlockPos((int) slope.x()[s], FloorPlan.BOTTOM + plans.get(i).height - 1, (int) slope.z()[s]);
+							boolean open = plans.get(i).blockAt(seam.getX(), seam.getY(), seam.getZ()).isAir();
+							level.setBlockAndUpdate(old.floors().world(i, seam), (open ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+							seams.add(seam.atY(seam.getY() + i * 1000));
+						}
+					}
+					old.floors().build(level, 0);
+					for (BlockPos seam : seams) {
+						int floor = seam.getY() / 1000;
+						BlockPos at = seam.atY(seam.getY() % 1000);
+						helper.assertTrue(level.getBlockState(old.floors().world(floor, at)).getBlock() == plans.get(floor).blockAt(at.getX(), at.getY(), at.getZ()).getBlock(),
+								"sambungan lama ke lantai " + (floor + 1) + " belum diperbaiki di " + at.toShortString());
 					}
 					put(p, DungeonLayout.at(ORIGIN, DungeonLayout.PLAYER_START));
 				})

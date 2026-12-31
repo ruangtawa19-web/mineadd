@@ -624,6 +624,7 @@ public final class DungeonRun {
 		if (floors != null) {
 			tag.putLong("seed", floors.seed());
 			tag.putInt("built", floors.built());
+			tag.putBoolean("joined", floors.joined());
 			tag.putInt("deepest", deepest);
 			tag.put("maps", maps.save());
 		}
@@ -638,7 +639,7 @@ public final class DungeonRun {
 		waveTimer = tag.getInt("wave");
 		checkpoint = tag.getBoolean("checkpoint");
 		if (phase != Phase.IDLE && tag.contains("seed")) {
-			floors = new DungeonFloors(origin, tag.getLong("seed"), tag.getInt("built"));
+			floors = new DungeonFloors(origin, tag.getLong("seed"), tag.getInt("built"), tag.getBoolean("joined"));
 			deepest = tag.getInt("deepest");
 			maps.load(tag.getCompound("maps"));
 		}
