@@ -3,6 +3,7 @@ package com.mineadd.dungeon;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Vitals;
+import com.mineadd.registry.ModItems;
 import com.mineadd.story.Descent;
 import com.mineadd.story.Finale;
 import com.mineadd.story.Invitation;
@@ -28,6 +29,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
@@ -42,8 +44,15 @@ public final class Prologue extends SavedData {
 	private static final int CONFIRM_TICKS = 100;
 	private static final int EMPTY_LIMIT = 200;
 	/** Menunggu desa terbentuk paling lama selama ini, lalu langsung ke dungeon. */
-	private static final int VILLAGE_PATIENCE = 600;
+	private static final int VILLAGE_PATIENCE = 1200;
 	private static final int DEPART = 24;
+	/** Server yang belum didatangi siapa pun berhenti menyiapkan desa sesudah ini. */
+	private static final int PREPARE = 600;
+	/** Pembuka world baru: layar hitam berjudul paling singkat selama ini, supaya adegan masuk dunia selesai dan petunjuknya terbaca. */
+	private static final int OPENING = 150;
+
+	/** Prolog mulai sendiri di world baru. Dimatikan oleh tur dan tes yang membuat world baru untuk hal lain. */
+	public static boolean automatic = true;
 
 	private record Return(ResourceKey<Level> level, Vec3 pos, float yaw) {}
 
@@ -57,6 +66,10 @@ public final class Prologue extends SavedData {
 	private final Invitation invitation = new Invitation();
 	/** Sudah pernah mendengar ajakan di desa, jadi berikutnya langsung ke dungeon. */
 	private final Set<UUID> invited = new HashSet<>();
+	/** World ini dibuat dengan versi yang prolognya mulai sendiri. World lama selalu false. */
+	private boolean fresh;
+	/** Di world baru: yang prolognya sudah pernah mulai, jadi tidak diulang. */
+	private final Set<UUID> greeted = new HashSet<>();
 	/** Menunggu desanya terbentuk di balik layar hitam, dan sudah berapa tick. */
 	private final Map<UUID, Integer> waiting = new HashMap<>();
 	/** Tick sejak rombongan sampai di gapura, -1 = belum. */
@@ -75,16 +88,44 @@ public final class Prologue extends SavedData {
 		return descent;
 	}
 
+	/** Dipanggil saat server menyala. Waktu nol berarti world-nya baru saja dibuat. */
+	void open(MinecraftServer server) {
+		if (automatic && server.overworld().getGameTime() == 0) {
+			fresh = true;
+			setDirty();
+		}
+	}
+
+	/** Pemain masuk ke world. Yang pertama kali datang ke world baru langsung memulai ceritanya. */
+	void join(ServerPlayer player) {
+		if (!isOpening(player)) {
+			return;
+		}
+		if (player.gameMode.isSurvival()) {
+			start(player);
+		} else { // membangun di mode kreatif: jangan diganggu, sekarang maupun nanti
+			greeted.add(player.getUUID());
+			setDirty();
+		}
+	}
+
+	/** Baru dicatat sesudah pemain benar-benar sampai, supaya keluar di tengah layar hitam tidak menghilangkan prolognya. */
+	private void greet(ServerPlayer player) {
+		if (!isOpening(player)) {
+			return;
+		}
+		greeted.add(player.getUUID());
+		setDirty();
+		if (!player.getInventory().contains(new ItemStack(ModItems.WAND_BEGINNER))) {
+			player.getInventory().add(new ItemStack(ModItems.WAND_BEGINNER));
+			player.sendSystemMessage(Component.translatable("mineadd.prologue.skip").withStyle(ChatFormatting.GRAY));
+		}
+	}
+
 	/** Di luar: masuk. Di dalam: keluar, dengan konfirmasi supaya tidak kepencet. */
 	public void toggle(ServerPlayer player) {
 		if (player.level().dimension() != DIMENSION && !isGuest(player)) {
-			// Kalau teman sudah di dalam dungeon, langsung menyusul
-			ServerLevel dungeon = player.server.getLevel(DIMENSION);
-			if (invited.contains(player.getUUID()) || dungeon == null || Vista.level(player.server) == null || !inside(dungeon).isEmpty()) {
-				enter(player);
-			} else {
-				invite(player);
-			}
+			start(player);
 			return;
 		}
 		long now = player.server.getTickCount();
@@ -97,11 +138,27 @@ public final class Prologue extends SavedData {
 		}
 	}
 
+	private void start(ServerPlayer player) {
+		// Kalau teman sudah di dalam dungeon, langsung menyusul
+		ServerLevel dungeon = player.server.getLevel(DIMENSION);
+		if (invited.contains(player.getUUID()) || dungeon == null || Vista.level(player.server) == null || !inside(dungeon).isEmpty()) {
+			enter(player);
+		} else {
+			invite(player);
+		}
+	}
+
 	/** Awal cerita: ke desa dulu. Perpindahannya menunggu sampai desanya terbentuk. */
 	public void invite(ServerPlayer player) {
 		remember(player);
 		waiting.put(player.getUUID(), 0);
-		ServerPlayNetworking.send(player, Finale.black(VILLAGE_PATIENCE + 40));
+		int longest = VILLAGE_PATIENCE + 40;
+		ServerPlayNetworking.send(player, isOpening(player) ? Finale.opening(longest) : Finale.black(longest));
+	}
+
+	/** Prolog yang mulai sendiri dan belum sampai di desanya. */
+	private boolean isOpening(ServerPlayer player) {
+		return automatic && fresh && !greeted.contains(player.getUUID());
 	}
 
 	/** Di desa sebagai bagian dari cerita, bukan berkunjung lewat perintah. */
@@ -114,17 +171,25 @@ public final class Prologue extends SavedData {
 		if (village == null) {
 			return;
 		}
+		if (fresh && greeted.isEmpty() && server.getPlayerCount() == 0 && server.getTickCount() < PREPARE) {
+			Vista.build(village); // disiapkan selagi pemainnya masih di layar masuk dunia
+		}
 		waiting.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
 		for (UUID id : List.copyOf(waiting.keySet())) {
 			ServerPlayer player = server.getPlayerList().getPlayer(id);
 			int waited = waiting.merge(id, 1, Integer::sum);
 			Vitals.of(player).protect(20);
-			if (Vista.isReady(village)) {
+			boolean ready = Vista.isReady(village);
+			if (ready && isOpening(player) && waited < OPENING) {
+				continue;
+			}
+			if (ready) {
 				waiting.remove(id);
 				Vista.Spot at = Vista.arrival();
 				player.stopRiding();
 				player.teleportTo(village, at.pos().x, at.pos().y, at.pos().z, at.yaw(), 0);
 				Finale.open(List.of(player));
+				greet(player);
 				if (invitation.isStaged()) {
 					invitation.title(List.of(player));
 				}
@@ -183,6 +248,7 @@ public final class Prologue extends SavedData {
 		Vec3 start = descent.isActive() ? descent.checkpoint() : run.playerStart();
 		player.stopRiding();
 		player.teleportTo(dungeon, start.x, start.y, start.z, -90, 0); // -90 = menghadap +X
+		greet(player);
 		if (!descent.isActive()) {
 			run.welcome(player);
 		}
@@ -309,6 +375,8 @@ public final class Prologue extends SavedData {
 		});
 		tag.put("returns", all);
 		tag.putString("invited", String.join(",", invited.stream().map(UUID::toString).toList()));
+		tag.putBoolean("fresh", fresh);
+		tag.putString("greeted", String.join(",", greeted.stream().map(UUID::toString).toList()));
 		return tag;
 	}
 
@@ -318,6 +386,10 @@ public final class Prologue extends SavedData {
 		p.descent.load(tag.getCompound("story"));
 		if (!tag.getString("invited").isEmpty()) {
 			Stream.of(tag.getString("invited").split(",")).map(UUID::fromString).forEach(p.invited::add);
+		}
+		p.fresh = tag.getBoolean("fresh");
+		if (!tag.getString("greeted").isEmpty()) {
+			Stream.of(tag.getString("greeted").split(",")).map(UUID::fromString).forEach(p.greeted::add);
 		}
 		CompoundTag all = tag.getCompound("returns");
 		for (String id : all.getAllKeys()) {

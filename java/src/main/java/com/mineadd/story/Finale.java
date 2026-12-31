@@ -34,6 +34,11 @@ public final class Finale {
 		return card(ticks, Component.empty(), Component.empty(), 9999, 0);
 	}
 
+	/** Layar hitam pembuka world baru: judul dan cara melewatinya. */
+	public static CutscenePayload opening(int ticks) {
+		return card(ticks, Component.translatable("mineadd.title.opening"), Component.translatable("mineadd.title.opening.sub"), 35, 0);
+	}
+
 	/** Hitam dengan judul di tengah. out = lama gambarnya kembali di ujung. */
 	private static CutscenePayload card(int ticks, Component title, Component subtitle, int at, int out) {
 		return new CutscenePayload(ticks, title, subtitle, new CutscenePayload.Caption(at, true), List.of(new Shot(9999, 0, NOWHERE, NOWHERE.add(1, 0, 0))),

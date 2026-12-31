@@ -154,6 +154,7 @@ public final class MineaddClient implements ClientModInitializer {
 			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			Entrance.overlay(graphics);
 		});
+		ClientTickEvents.END_CLIENT_TICK.register(client -> Entrance.tick());
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			Entrance.reset();
 			CutsceneCamera.stop();
