@@ -83,14 +83,21 @@ public class MetalTour implements ClientModInitializer {
 		steps.poll().run();
 	}
 
+	/** LOGAM_SAJA=solarite,viridium: hanya menghitung logam itu, tanpa memotret sisanya. */
+	private static final String ONLY = System.getenv("LOGAM_SAJA");
+
 	private void plan(Minecraft mc) {
 		for (Metal metal : Metal.values()) {
-			if (metal != Metal.MYTHRIL) {
+			if (metal != Metal.MYTHRIL && (ONLY == null || ONLY.contains(metal.id))) {
 				add(100, () -> server(mc, p -> find(p, metal)));
 				add(1, () -> Rig.hide(true));
 				add(2, () -> shot(mc, "bijih-" + metal.id));
 				add(1, () -> Rig.hide(false));
 			}
+		}
+		if (ONLY != null) {
+			add(1, mc::stop);
+			return;
 		}
 		// Mitril di dinding dungeon, dekat titik masuk dua lantai
 		for (int floor : new int[] {31, 81}) {
@@ -157,6 +164,7 @@ public class MetalTour implements ClientModInitializer {
 		ChunkPos mid = ChunkPos.containing(found.getFirst());
 		int ore = 0, stray = 0, chunks = 0;
 		Map<Integer, Integer> heights = new TreeMap<>();
+		Map<String, Integer> biomes = new TreeMap<>();
 		BlockPos best = null;
 		for (int cx = mid.x() - RADIUS; cx <= mid.x() + RADIUS; cx++) {
 			for (int cz = mid.z() - RADIUS; cz <= mid.z() + RADIUS; cz++) {
@@ -164,13 +172,16 @@ public class MetalTour implements ClientModInitializer {
 				boolean inside = false;
 				for (BlockPos at : BlockPos.betweenClosed(cx << 4, level.getMinY(), cz << 4, (cx << 4) + 15, Math.min(level.getMaxY(), 256), (cz << 4) + 15)) {
 					if ((at.getX() & 3) == 0 && (at.getY() & 7) == 0 && (at.getZ() & 3) == 0) {
-						inside |= chunk.getBiome(at.getX(), at.getY(), at.getZ()).is(home);
+						var biome = chunk.getBiome(at.getX(), at.getY(), at.getZ());
+						inside |= biome.is(home);
+						biomes.merge(Math.floorDiv(at.getY(), 32) * 32 + " " + biome.getRegisteredName().replace("minecraft:", ""), 1, Integer::sum);
 					}
 					BlockState state = chunk.getBlockState(at);
 					var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
 					if (!id.getNamespace().equals(Mineadd.ID) || !id.getPath().endsWith("_ore")) {
 						continue;
 					}
+					biomes.merge("bijih " + id.getPath().replace("deepslate_", ""), 1, Integer::sum);
 					if (!id.getPath().contains(metal.id)) {
 						continue; // bijih lain dari bioma tetangga
 					}
@@ -191,6 +202,9 @@ public class MetalTour implements ClientModInitializer {
 				}
 				chunks += inside ? 1 : 0;
 			}
+		}
+		if (ONLY != null) {
+			Mineadd.LOG.info("[logam] {}: bioma per ketinggian {}", metal.id, biomes);
 		}
 		Mineadd.LOG.info("[logam] {}: bioma di {} ({} blok dari awal), {} blok bijih di {} chunk yang berisi biomanya = {} per chunk, di luar bioma {}, ketinggian {}", metal.id, found.getFirst().toShortString(),
 				Math.round(Math.sqrt(found.getFirst().distSqr(BlockPos.ZERO))), ore, chunks, chunks == 0 ? 0 : Math.round(10f * ore / chunks) / 10f, stray, heights);
