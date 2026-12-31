@@ -49,6 +49,7 @@ public class ResidueTests {
 		}
 	}
 
+	/** Wajib dilepas di akhir tes: selama ada pemain di dunia, monster yang jauh darinya langsung menghilang dan tes lain gagal. */
 	private static ServerPlayer player(GameTestHelper helper, int high) {
 		return CastTests.player(helper, high);
 	}
@@ -87,7 +88,7 @@ public class ResidueTests {
 				helper.assertTrue(level.getBlockState(chest).is(Blocks.CHEST) && level.getBlockState(planks).is(Blocks.OAK_PLANKS), id + " merusak bangunan");
 			}).thenExecuteAfter(1, () -> helper.assertTrue(id.contains("ultimate") ? count(level, feet, BlockState::isAir) > 21 * 21 * 10 + 60 : count(level, feet, ResidueTests::isTrace) > 5, id + " tidak berbekas: " + count(level, feet, ResidueTests::isTrace)));
 		}
-		steps.thenExecute(() -> helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(feet).inflate(12)).isEmpty(), "ada benda jatuh")).thenSucceed();
+		steps.thenExecute(() -> helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(feet).inflate(12)).isEmpty(), "ada benda jatuh")).thenExecute(player::discard).thenSucceed();
 	}
 
 	/** Kawah dan pohon berumur pendek; sesudahnya semua blok sama persis, kecuali yang dibangun pemain. */
@@ -123,7 +124,7 @@ public class ResidueTests {
 			before.put(built, Blocks.GOLD_BLOCK.defaultBlockState());
 			before.forEach((pos, state) -> helper.assertTrue(level.getBlockState(pos) == state, pos.subtract(feet) + " jadi " + level.getBlockState(pos) + ", seharusnya " + state));
 			helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(feet).inflate(12)).isEmpty(), "pohon sihir menjatuhkan benda");
-		}).thenSucceed();
+		}).thenExecute(player::discard).thenSucceed();
 	}
 
 	/** Waktunya habis selagi chunknya tersimpan di disk. */
@@ -148,7 +149,7 @@ public class ResidueTests {
 				.thenExecute(() -> level.setChunkForced(chunk.x(), chunk.z(), true)).thenWaitUntil(() -> Cases.active(helper, List.of(chunk).stream()))
 				.thenExecuteAfter(55, () -> helper.assertTrue(level.getBlockState(feet.below()).is(Blocks.STONE) && level.getBlockState(feet.below(2)).is(Blocks.STONE), "tanah tidak kembali: " + level.getBlockState(feet.below())))
 				.thenWaitUntil(() -> Cases.await(helper, level.getBrightness(LightLayer.BLOCK, feet.offset(4, 0, 0)) == 0, "cahaya api tertinggal " + level.getBrightness(LightLayer.BLOCK, feet.offset(4, 0, 0)) + " di " + level.getBlockState(feet.offset(4, 0, 0))))
-				.thenSucceed();
+				.thenExecute(player::discard).thenSucceed();
 	}
 
 	/** Di dungeon hanya lapisan tipis, walau jurusnya bisa membuat kawah permanen dan hutan. */
@@ -166,6 +167,7 @@ public class ResidueTests {
 			BlockState state = level.getBlockState(p);
 			helper.assertTrue(p.getY() < feet.getY() ? !state.isAir() : p.getY() == feet.getY() ? state.isAir() || isTrace(state) : state.isAir(), "medan dungeon berubah di " + p.subtract(feet) + ": " + state);
 		}
+		player.discard();
 		helper.succeed();
 	}
 }
