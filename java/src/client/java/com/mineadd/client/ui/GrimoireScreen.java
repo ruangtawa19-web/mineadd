@@ -1,6 +1,11 @@
 package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
+import com.mineadd.cooking.CookRules;
+import com.mineadd.cooking.CookingStationMenu;
+import com.mineadd.cooking.Dish;
+import com.mineadd.cooking.Food;
+import com.mineadd.cooking.Kitchen;
 import com.mineadd.furnace.Alloy;
 import com.mineadd.furnace.FurnaceMenu;
 import com.mineadd.furnace.Furnaces;
@@ -23,11 +28,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.text.DateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -51,9 +59,9 @@ public final class GrimoireScreen extends Screen {
 	/** Lama dua benda saling mendekat, dan lama tulisan penemuan tampil, dalam tick. */
 	private static final int PULL = 7, BANNER = 50;
 
-	/** Tiga yang terakhir hanya untuk dibaca: bendanya dibuat di dunia, bukan di meja ini. */
+	/** Empat yang terakhir hanya untuk dibaca: bendanya dibuat di dunia, bukan di meja ini. */
 	private enum Tab {
-		SPELL(Hints.Of.SPELL), ULTIMATE(Hints.Of.ULTIMATE), SKILL(Hints.Of.SKILL), COMBO(Hints.Of.COMBO), ALLOY(null), RUNE(null), BESTIARY(null);
+		SPELL(Hints.Of.SPELL), ULTIMATE(Hints.Of.ULTIMATE), SKILL(Hints.Of.SKILL), COMBO(Hints.Of.COMBO), ALLOY(null), RUNE(null), DISH(null), BESTIARY(null);
 
 		final Hints.Of of;
 
@@ -66,24 +74,29 @@ public final class GrimoireScreen extends Screen {
 		}
 	}
 
-	/** Satu baris daftar. thing null = hanya untuk dibaca. stack = gambarnya, kalau bendanya item. */
-	private record Row(Thing thing, boolean known, Component name, long at, int size, ItemStack stack, Bestiary met, Difficulty hard, Rank rank) {
+	/** Satu baris daftar. thing null = hanya untuk dibaca. stack = gambarnya, kalau bendanya item. words = kata lain yang juga menemukannya saat dicari. */
+	private record Row(Thing thing, boolean known, Component name, long at, int size, String words, ItemStack stack, Bestiary met, Difficulty hard, Rank rank) {
 		static Row of(Thing thing) {
 			boolean known = Finds.has(thing);
 			Found found = Finds.get(thing);
 			List<Cast> casts = known ? Cast.kinds(thing).stream().map(kind -> new Cast(thing, kind)).toList() : List.of();
-			return new Row(thing, known, known ? thing.name() : Component.translatable("mineadd.fuse.hidden"), found == null ? 0 : found.at(), thing.atoms().size(), null, null,
+			return new Row(thing, known, known ? thing.name() : Component.translatable("mineadd.fuse.hidden"), found == null ? 0 : found.at(), thing.atoms().size(), "", null, null,
 					casts.stream().map(Difficulty::of).max(Comparator.naturalOrder()).orElse(null),
 					casts.stream().map(cast -> Practice.rank(Practice.level(Casts.points(cast)))).max(Comparator.naturalOrder()).orElse(null));
 		}
 
-		static Row of(ItemStack stack, Component name, long at, int size) {
-			return new Row(null, true, name, at, size, stack, null, null, null);
+		static Row of(ItemStack stack, Component name, long at, int size, String words) {
+			return new Row(null, true, name, at, size, words, stack, null, null, null);
 		}
 
 		static Row of(Bestiary met, long at) {
-			return new Row(null, true, met.name(), at, 1, null, met, null, null);
+			return new Row(null, true, met.name(), at, 1, "", null, met, null, null);
 		}
+	}
+
+	/** Cara masak, golongan, dan rempahnya dengan nama biasa: di nama hidangan, lada hanya tertulis "Berlada". */
+	private static String words(Dish dish) {
+		return Stream.concat(Stream.of(dish.method().title()), dish.foods().stream().map(Food::word)).map(Component::getString).collect(Collectors.joining(" "));
 	}
 
 	private enum Sort { NEWEST, NAME, SIZE }
@@ -213,7 +226,6 @@ public final class GrimoireScreen extends Screen {
 	protected void init() {
 		String before = search == null ? "" : search.getValue();
 		search = new EditBox(font, listX(), top() + 42, listWide(), 14, Component.translatable("mineadd.fuse.search"));
-		search.setHint(Component.translatable("mineadd.fuse.search").withColor(DIM));
 		search.setValue(before);
 		search.setResponder(text -> refresh());
 		addRenderableWidget(search);
@@ -224,6 +236,7 @@ public final class GrimoireScreen extends Screen {
 	private void refresh() {
 		version = Finds.version();
 		String query = search.getValue().toLowerCase(Locale.ROOT).strip();
+		search.setHint(Component.translatable(tab == Tab.DISH ? "mineadd.fuse.search.dish" : "mineadd.fuse.search").withColor(DIM));
 		Comparator<Row> name = Comparator.comparing(row -> row.name().getString());
 		Comparator<Row> order = switch (sort) {
 			case NEWEST -> Comparator.<Row>comparingLong(row -> -row.at());
@@ -233,7 +246,7 @@ public final class GrimoireScreen extends Screen {
 		List<Row> found = found();
 		total = found.size();
 		shown.clear();
-		shown.addAll(found.stream().filter(row -> row.name().getString().toLowerCase(Locale.ROOT).contains(query)).sorted(order).toList());
+		shown.addAll(found.stream().filter(row -> matches(row, query)).sorted(order).toList());
 		if (query.isEmpty() && !pure && tab.of != null) {
 			tab.of.all.stream().filter(t -> !Finds.has(t) && t.reachable(Finds::has)).map(Row::of).forEach(shown::add);
 		}
@@ -241,20 +254,29 @@ public final class GrimoireScreen extends Screen {
 		cursor = Math.min(cursor, shown.size() - 1);
 	}
 
+	/** Semua kata yang diketik harus ada, dalam urutan apa pun. */
+	private static boolean matches(Row row, String query) {
+		String all = (row.name().getString() + " " + row.words()).toLowerCase(Locale.ROOT);
+		return Arrays.stream(query.split("[\\s,]+")).allMatch(all::contains);
+	}
+
 	private List<Row> found() {
 		if (tab.of != null) {
 			return tab.of.all.stream().filter(Finds::has).map(Row::of).toList();
 		}
 		List<Row> rows = new ArrayList<>();
-		Discovered.of(minecraft.player, tab == Tab.ALLOY ? FurnaceMenu.KIND : tab == Tab.RUNE ? Runes.KIND : Bestiary.KIND).forEach((id, at) -> {
+		Discovered.of(minecraft.player, tab == Tab.ALLOY ? FurnaceMenu.KIND : tab == Tab.RUNE ? Runes.KIND : tab == Tab.DISH ? CookingStationMenu.KIND : Bestiary.KIND).forEach((id, at) -> {
 			// Yang tidak dikenal versi ini dilewati, tapi tetap tersimpan
 			Alloy alloy = tab == Tab.ALLOY ? Alloy.byId(id) : null;
 			Rune rune = tab == Tab.RUNE ? Rune.byId(id) : null;
+			Dish dish = tab == Tab.DISH ? Dish.byId(id) : null;
 			Bestiary met = tab == Tab.BESTIARY ? Bestiary.byId(id) : null;
 			if (alloy != null) {
-				rows.add(Row.of(Furnaces.bar(alloy, 1), alloy.name(), at, alloy.bases().size()));
+				rows.add(Row.of(Furnaces.bar(alloy, 1), alloy.name(), at, alloy.bases().size(), ""));
 			} else if (rune != null) {
-				rows.add(Row.of(Runes.item(new Carved(rune, 1), 1), rune.name(), at, rune.essences().size() + rune.powders().size()));
+				rows.add(Row.of(Runes.item(new Carved(rune, 1), 1), rune.name(), at, rune.essences().size() + rune.powders().size(), ""));
+			} else if (dish != null) {
+				rows.add(Row.of(Kitchen.dish(dish, 1), dish.name(), at, dish.foods().size() + (dish.part() == null ? 0 : 1), words(dish)));
 			} else if (met != null) {
 				rows.add(Row.of(met, at));
 			}
@@ -264,7 +286,7 @@ public final class GrimoireScreen extends Screen {
 
 	private Component count() {
 		return tab == Tab.BESTIARY ? Component.translatable("mineadd.fuse.count.met", total)
-				: Component.translatable("mineadd.fuse.count", total, tab.of != null ? tab.of.all.size() : tab == Tab.ALLOY ? Alloy.ALL.size() : RuneRules.count());
+				: Component.translatable("mineadd.fuse.count", total, tab.of != null ? tab.of.all.size() : tab == Tab.ALLOY ? Alloy.ALL.size() : tab == Tab.DISH ? String.format(Locale.GERMANY, "%,d", CookRules.count()) : RuneRules.count());
 	}
 
 	@Override
@@ -493,7 +515,7 @@ public final class GrimoireScreen extends Screen {
 
 	/** Di petak kosong sesudah tab terakhir. */
 	private boolean onPure(double x, double y) {
-		return within(x, y, tabX(Tab.values().length + 1), tabY(Tab.values().length + 1), tabWide() - 1, TAB_TALL - 1);
+		return within(x, y, tabX(Tab.values().length), tabY(Tab.values().length), tabWide() - 1, TAB_TALL - 1);
 	}
 
 	private void show(Tab next) {
@@ -614,7 +636,7 @@ public final class GrimoireScreen extends Screen {
 			box(g, x, y, tabWide() - 1, TAB_TALL - 1, each == tab);
 			g.centeredText(font, each.title(), x + tabWide() / 2, y + 2, each == tab ? GOLD : TEXT);
 		}
-		int last = Tab.values().length + 1;
+		int last = Tab.values().length;
 		box(g, tabX(last), tabY(last), tabWide() - 1, TAB_TALL - 1, pure);
 		g.centeredText(font, Component.translatable("mineadd.fuse.pure_mode"), tabX(last) + tabWide() / 2, tabY(last) + 2, pure ? GOLD : DIM);
 		if (onPure(mouseX, mouseY)) {
@@ -648,7 +670,7 @@ public final class GrimoireScreen extends Screen {
 		Chip over = chipAt(mouseX, mouseY, null);
 		Row row = over == null ? rowAt(mouseX, mouseY) : null;
 		if (over != null || row != null) {
-			List<Component> lines = over != null ? List.of(tip(over.thing)) : row.stack() != null ? Screen.getTooltipFromItem(minecraft, row.stack()) : List.of(row.met() != null ? tip(row.met()) : tip(row.thing()));
+			List<Component> lines = over != null ? List.of(tip(over.thing)) : row.stack() != null ? tip(row) : List.of(row.met() != null ? tip(row.met()) : tip(row.thing()));
 			g.setTooltipForNextFrame(font, lines.stream().flatMap(line -> font.split(line, 190).stream()).toList(), mouseX, mouseY);
 		}
 	}
@@ -682,6 +704,23 @@ public final class GrimoireScreen extends Screen {
 			room -= font.width(rank) + 4;
 		}
 		g.text(font, fit(row.name(), room), listX() + 21, y + 5, row.known() ? TEXT : 0xFF5A627A);
+	}
+
+	/** Keterangan itemnya, cara masak dan panasnya kalau hidangan, dan kapan ditemukan. */
+	private List<Component> tip(Row row) {
+		List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, row.stack()));
+		Dish dish = row.stack().get(Kitchen.DISH);
+		if (dish != null) {
+			CookRules.Way way = CookRules.way(dish.method());
+			lines.add(Component.translatable("mineadd.station.method", dish.method().title()).withColor(GOLD));
+			lines.add((dish.method().hot() ? Component.translatable("mineadd.station.method.heat", way.min(), way.max()) : Component.translatable("mineadd.station.method.cold")).withColor(DIM));
+		}
+		lines.add(foundAt(row.at()));
+		return lines;
+	}
+
+	private static Component foundAt(long at) {
+		return Component.translatable("mineadd.fuse.found_at", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(at))).withColor(DIM);
 	}
 
 	private Component tip(Bestiary met) {
@@ -739,7 +778,7 @@ public final class GrimoireScreen extends Screen {
 		Thing a = found == null ? null : Thing.byId(found.a()), b = found == null ? null : Thing.byId(found.b());
 		if (a != null && b != null && !pure) {
 			tip.append("\n").append(Component.translatable("mineadd.fuse.found_from", a.name(), b.name()).withColor(DIM));
-			tip.append("\n").append(Component.translatable("mineadd.fuse.found_at", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(found.at()))).withColor(DIM));
+			tip.append("\n").append(foundAt(found.at()));
 		}
 		return tip;
 	}

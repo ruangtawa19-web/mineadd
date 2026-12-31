@@ -155,6 +155,9 @@ public class GrimoireTour implements ClientModInitializer {
 			for (String id : new String[] {"fire+iron", "water+wind+lapis/mineadd:hound_fang"}) {
 				com.mineadd.registry.Discovered.add(p, "rune", id);
 			}
+			for (String id : new String[] {"boil:meat+vegetable+pepper/mineadd:orc#liver", "fry:egg+grain+chili", "steam:fish+ginger", "cut:fruit+fruit+milk", "grill:mushroom+garlic"}) {
+				com.mineadd.registry.Discovered.add(p, "dish", id);
+			}
 			for (String id : new String[] {"minecraft:husk/m_grasp", "minecraft:stray/water+wind/damage"}) {
 				com.mineadd.registry.Discovered.add(p, "bestiary", id);
 			}
@@ -164,6 +167,8 @@ public class GrimoireTour implements ClientModInitializer {
 		add(3, () -> click(mc, 260 + 120, 23));
 		add(2, () -> shot(mc, "6-tab-rune"));
 		add(3, () -> click(mc, 260 + 20, 36));
+		add(2, () -> shot(mc, "6-tab-masakan"));
+		add(3, () -> click(mc, 260 + 70, 36));
 		add(2, () -> shot(mc, "6-tab-bestiari"));
 		add(3, () -> click(mc, 260 + 120, 36));
 		add(3, () -> click(mc, 260 + 20, 10));

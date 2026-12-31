@@ -1743,5 +1743,8 @@
 	"mineadd.station.state.working": "Cooking",
 	"mineadd.station.state.burning": "Too hot! The limit is %3$s °C",
 	"mineadd.station.state.leave": "Take it out, the fire is still on!",
-	"block.mineadd.cooking_pot.worn": "This pot is worn. Repair it first, or use it in the Cooking Station"
+	"block.mineadd.cooking_pot.worn": "This pot is worn. Repair it first, or use it in the Cooking Station",
+	"mineadd.fuse.tab.dish": "Dishes",
+	"mineadd.fuse.search.dish": "meat, pepper, orc",
+	"mineadd.fuse.empty.dish": "No dishes yet. Combine any ingredients at a Cooking Station, then take the result."
 }

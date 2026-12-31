@@ -1743,5 +1743,8 @@
 	"mineadd.station.state.working": "Memasak",
 	"mineadd.station.state.burning": "Terlalu panas! Batasnya %3$s °C",
 	"mineadd.station.state.leave": "Angkat sekarang, apinya masih menyala!",
-	"block.mineadd.cooking_pot.worn": "Panci ini aus. Perbaiki dulu, atau pakai di Stasiun Masak"
+	"block.mineadd.cooking_pot.worn": "Panci ini aus. Perbaiki dulu, atau pakai di Stasiun Masak",
+	"mineadd.fuse.tab.dish": "Masakan",
+	"mineadd.fuse.search.dish": "daging, lada, orc",
+	"mineadd.fuse.empty.dish": "Belum ada hidangan. Gabungkan bahan apa saja di Stasiun Masak, lalu ambil hasilnya."
 }
