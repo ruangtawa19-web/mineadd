@@ -29,6 +29,14 @@ public final class Entrance {
 		landed = opened = 0;
 	}
 
+	/** Layar hitam sebuah cerita sudah mengambil alih, jadi adegannya tidak boleh muncul lagi saat gambarnya kembali. */
+	public static void tick() {
+		if (CutsceneCamera.isCovered()) {
+			armed = false;
+			landed = opened = 0;
+		}
+	}
+
 	public static boolean isPlaying() {
 		return landed != 0;
 	}

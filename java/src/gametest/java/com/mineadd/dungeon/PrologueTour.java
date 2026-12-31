@@ -13,12 +13,13 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -29,9 +30,9 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Memainkan prolog: ajakan di desa, lalu dari minibos kalah sampai penutup dan kembali ke dunia, dengan berlari sungguhan: models/alat/prolog.sh. Aktif hanya dengan -Dmineadd.autopilot=prolog. */
+/** Memainkan prolog: mulai sendiri di world baru, ajakan di desa, lalu dari minibos kalah sampai penutup dan kembali ke dunia, dengan berlari sungguhan: models/alat/prolog.sh. Aktif hanya dengan -Dmineadd.autopilot=prolog. */
 public class PrologueTour implements ClientModInitializer {
-	private int wait = 40, total, state, age, shots;
+	private int wait = 40, total, state = -3, age, shots;
 	private volatile Descent.Stage stage = Descent.Stage.OFF;
 	private volatile DungeonRun.Phase phase = DungeonRun.Phase.IDLE;
 	private volatile String failure;
@@ -56,7 +57,10 @@ public class PrologueTour implements ClientModInitializer {
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.gui.screen() instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen && state != -3) {
+				mc.createWorldOpenFlows().openWorld("prolog", () -> failure = "world tidak bisa dibuka lagi");
+				wait = 60;
+			} else if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(10);
 				Rig.off(GameRules.SPAWN_MOBS);
@@ -75,13 +79,46 @@ public class PrologueTour implements ClientModInitializer {
 		});
 		age++;
 		switch (state) {
-			case 0 -> {
-				server(mc, p -> {
-					p.getInventory().setItem(0, new ItemStack(ModItems.WAND_BEGINNER));
-					Prologue.get(p.level().getServer()).toggle(p);
-				});
-				next(10);
+			case -3 -> {
+				if (age % 40 == 39) {
+					shot(mc, "pembuka");
+				}
+				// Tidak menekan apa pun: di world baru ceritanya mulai sendiri
+				if (Vista.isInside(mc.level) && mc.gui.screen() == null && !CutsceneCamera.isActive()) {
+					Mineadd.LOG.info("[prolog] di desa {} tick sesudah masuk world", age);
+					shot(mc, "mulai-sendiri");
+					server(mc, p -> {
+						if (!p.getInventory().getItem(0).is(ModItems.WAND_BEGINNER)) {
+							failure = "tidak diberi tongkat";
+						}
+					});
+					next(1);
+				} else if (age > 1500) {
+					failure = "prolog tidak mulai sendiri";
+				}
 			}
+			case -2 -> {
+				if (age % 25 == 1) {
+					shot(mc, "awal"); // peralihan dari adegan masuk dunia, dan petunjuk cara melewatinya
+				}
+				if (age > 130) {
+					next(40);
+					quit(mc);
+				}
+			}
+			case -1 -> {
+				if (age > 100) {
+					server(mc, p -> {
+						int friends = p.level().getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 200, 80, 200)).size();
+						if (!Vista.isInside(p.level()) || friends != 10 || p.getInventory().countItem(ModItems.WAND_BEGINNER) != 1) {
+							failure = "masuk lagi di tengah ajakan: " + p.level().dimension().identifier() + ", " + friends + " pendamping, " + p.getInventory().countItem(ModItems.WAND_BEGINNER) + " tongkat";
+						}
+					});
+					shot(mc, "masuk-lagi");
+					next(5);
+				}
+			}
+			case 0 -> next(1);
 			case 1 -> {
 				if (Vista.isInside(mc.level) && !CutsceneCamera.isActive()) {
 					next(1);
@@ -231,11 +268,28 @@ public class PrologueTour implements ClientModInitializer {
 					next(20);
 				}
 			}
+			case 14 -> {
+				next(40);
+				quit(mc);
+			}
+			case 15 -> {
+				if (mc.level.dimension() != Level.OVERWORLD || CutsceneCamera.isActive()) {
+					failure = "prolog terulang saat masuk lagi";
+				} else if (age > 200) {
+					next(1);
+				}
+			}
 			default -> {
 				Mineadd.LOG.info("[prolog] SEMUA LANGKAH LULUS");
 				mc.stop();
 			}
 		}
+	}
+
+	private static void quit(Minecraft mc) {
+		mc.level.disconnect(Component.empty());
+		mc.disconnect(new GenericMessageScreen(Component.empty()), false);
+		mc.gui.setScreen(new TitleScreen());
 	}
 
 	private void next(int after) {

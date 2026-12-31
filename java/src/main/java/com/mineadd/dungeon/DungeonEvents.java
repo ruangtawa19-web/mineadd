@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +39,8 @@ public final class DungeonEvents {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(SkillPayload.TYPE, (payload, context) ->
 				Skills.use(context.player(), payload.skill(), new Vec3(payload.x(), 0, payload.z())));
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> Prologue.get(server).open(server));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Prologue.get(server).join(handler.player));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Showcase.clearAll();
 			Later.clearAll();

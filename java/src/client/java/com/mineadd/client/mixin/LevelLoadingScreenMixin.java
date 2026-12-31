@@ -16,6 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LevelLoadingScreenMixin {
 	@Shadow
 	private LevelLoadTracker loadTracker;
+	/** Pernah tertutup layar hitam adegan: tetap hitam sampai dunianya siap, walau adegannya selesai lebih dulu di laptop yang lambat. */
+	@Unique
+	private boolean mineadd$black;
 	/** Latar sudah menggambar semuanya, jadi tulisan dan peta bawaannya dilewati. */
 	@Unique
 	private boolean mineadd$ours;
@@ -23,7 +26,8 @@ abstract class LevelLoadingScreenMixin {
 	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
 	private void mineadd$scene(GuiGraphicsExtractor g, CallbackInfo ci) {
 		mineadd$ours = true;
-		if (CutsceneCamera.isCovered()) { // pindah dunia di balik layar hitam sebuah adegan tetap hitam, tanpa gambar "memuat" yang berkedip
+		mineadd$black |= CutsceneCamera.isCovered();
+		if (mineadd$black) { // pindah dunia di balik layar hitam sebuah adegan tetap hitam, tanpa gambar "memuat" yang berkedip
 			g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xFF000000);
 		} else {
 			mineadd$ours = Entrance.wait(g, loadTracker.serverProgress()); // hanya saat masuk dunia, bukan saat berpindah dimensi
