@@ -9,6 +9,7 @@ import com.mineadd.lab.Lab;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Parry;
 import com.mineadd.magic.art.ArtBook;
+import com.mineadd.magic.fuse.Grimoire;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.metal.Metals;
 import com.mineadd.net.ModPayloads;
@@ -49,6 +50,7 @@ public final class Mineadd implements ModInitializer {
 		Cooking.register();
 		CraftContent.register();
 		ArtBook.register();
+		Grimoire.register();
 		Parry.register();
 		Metals.register();
 		Lab.register();

@@ -1,0 +1,47 @@
+"""Nama sihir dan skill gabungan (magic/fuse). Jalankan: python3 java/models/gabung.py
+Hanya mengisi kunci mineadd.fuse.* di kedua berkas bahasa. Ganti nama di sini, bukan id-nya."""
+import json, pathlib, re
+
+LANG = pathlib.Path(__file__).parent.parent / "src/main/resources/assets/mineadd/lang"
+E, M = "fire water earth wind light dark".split(), "dash leap spin slash thrust slam pull dodge".split()
+# (Indonesia, Inggris); pasangan diurut seperti Atom.java: a+a, a+b, ...
+ONE = dict(zip(E + M, ["Api|Fire", "Air|Water", "Tanah|Earth", "Angin|Wind", "Cahaya|Light", "Gelap|Dark",
+	"Lesat|Dash", "Lompat|Leap", "Putar|Spin", "Tebas|Slash", "Tusuk|Thrust", "Hentak|Slam", "Tarik|Pull", "Hindar|Dodge"]))
+TRAIT = dict(zip(E + M, ["Berapi|Burning", "Berair|Drenched", "Berbatu|Stony", "Berangin|Windborne", "Bercahaya|Radiant", "Kelam|Gloomy",
+	"Melesat|Rushing", "Melompat|Leaping", "Berputar|Whirling", "Menebas|Slashing", "Menusuk|Piercing", "Menghentak|Crushing", "Menarik|Dragging", "Mengelak|Evasive"]))
+SPELLS = """Api Agung|Great Fire; Uap|Steam; Magma|Magma; Kobaran|Blaze; Surya|Sunfire; Bara Hitam|Black Ember
+Samudra|Ocean; Tanaman|Plant; Hujan Badai|Rainstorm; Embun Suci|Holy Dew; Racun|Poison
+Gunung|Mountain; Badai Pasir|Sandstorm; Kristal|Crystal; Makam|Tomb
+Topan|Typhoon; Listrik|Lightning; Bayangan|Shade
+Fajar|Dawn; Gerhana|Eclipse
+Kehampaan|Emptiness"""
+SKILLS = """Lesat Ganda|Double Dash; Lesat Pantul|Rebound Dash; Bor Lesat|Drill Dash; Tebas Kilat|Flash Slash; Tusuk Terobos|Breakthrough; Terjang Bumi|Ground Charge; Seret Paksa|Forced Drag; Langkah Semu|Phantom Step
+Lompat Langit|Sky Leap; Salto|Somersault; Tebas Udara|Air Slash; Tukik Elang|Eagle Dive; Jatuh Meteor|Meteor Fall; Angkat Jerat|Snare Lift; Lenting Mundur|Back Spring
+Gasing|Spinning Top; Kincir Pedang|Blade Mill; Bor Baja|Steel Drill; Putaran Gempa|Quake Spin; Pusaran Tarik|Pulling Whirl; Kelit Putar|Spin Dodge
+Tebas Silang|Cross Slash; Tebas Tembus|Piercing Cut; Belah Tanah|Earth Splitter; Sabit Jerat|Hooked Sickle; Tebas Balas|Counter Slash
+Tusuk Beruntun|Flurry Thrust; Pasak Bumi|Earth Stake; Kail Tombak|Spear Hook; Sengat Kelit|Dodging Sting
+Gempa Ganda|Twin Quake; Banting|Body Slam; Hentak Mundur|Recoil Slam
+Jerat Rantai|Chain Snare; Tukar Tempat|Switch Places
+Kelit Bayangan|Shadow Dodge"""
+REST = {
+	"water+earth+wind": "Daun|Leaf", "water+earth+earth": "Pohon|Tree", "water+water+earth": "Lumpur|Mud", "water+water+earth+earth+earth": "Hutan|Forest",
+	"pure": "Inti %1$s %2$s|%1$s Core %2$s", "three": "%1$s %2$s|%2$s %1$s", "four": "%1$s %2$s|%1$s %2$s", "five": "Amukan %1$s %2$s %3$s|%3$s %1$s %2$s Fury", "combo": "%1$s × %2$s|%1$s × %2$s",
+	"problem.unstable": "Terlalu tidak stabil|Too unstable", "problem.inert": "Tidak bereaksi|No reaction",
+	"new": "Penemuan baru: %s|New discovery: %s", "ultimate": "Ultimate ditemukan: %s|Ultimate discovered: %s", "again": "Sudah ditemukan: %s|Already discovered: %s",
+	"unknown": "Nama bahannya tidak dikenal. Contoh: api+air|Unknown ingredient. Example: fire+water", "not_owned": "Kamu belum menemukan %s|You have not discovered %s yet",
+}
+
+
+def pairs(atoms, text):
+	names = [n.strip() for n in re.split(r"[;\n]", text)]
+	keys = [f"{a}+{b}" for i, a in enumerate(atoms) for b in atoms[i:]]
+	assert len(names) == len(keys), (len(names), len(keys))
+	return dict(zip(keys, names))
+
+
+names = ONE | {"trait." + k: v for k, v in TRAIT.items()} | pairs(E, SPELLS) | pairs(M, SKILLS) | REST
+for i, code in enumerate(["id_id", "en_us"]):
+	path = LANG / f"{code}.json"
+	lang = {k: v for k, v in json.loads(path.read_text("utf-8")).items() if not k.startswith("mineadd.fuse.")}
+	lang |= {"mineadd.fuse." + k: v.split("|")[i] for k, v in names.items()}
+	path.write_text(json.dumps(lang, ensure_ascii=False, indent="\t") + "\n", "utf-8")
