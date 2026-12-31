@@ -84,9 +84,9 @@ public final class CraftHud {
 	}
 
 	/** Slot racikan dua kali dua di kiri daftar kombo, supaya bidikan di tengah layar tetap terlihat. Layar yang terlalu sempit memakai satu baris di atas daftarnya. */
-	static void renderBeside(GuiGraphics g, Minecraft mc, int panelLeft, int panelTop, int panelTall, int chord) {
+	static int renderBeside(GuiGraphics g, Minecraft mc, int panelLeft, int panelTop, int panelTall, int chord) {
 		if (Arrays.stream(SLOTS).allMatch(f -> f == null)) {
-			return;
+			return panelTop;
 		}
 		int columns = panelLeft >= CARD * 2 + 6 ? 2 : SLOTS.length, width = CARD * columns + 4, height = SLOTS.length / columns * ROW + 4;
 		int left = columns == 2 ? panelLeft - width - 1 : (g.guiWidth() - width) / 2, top = columns == 2 ? panelTop + panelTall - height : panelTop - 15 - height;
@@ -103,6 +103,7 @@ public final class CraftHud {
 				g.fill(x, y, x + CARD, y + ROW, 0x900B0C12);
 			}
 		}
+		return top;
 	}
 
 	static void slot(GuiGraphics g, Minecraft mc, int slot, int x, int y, boolean lit, boolean usable) {

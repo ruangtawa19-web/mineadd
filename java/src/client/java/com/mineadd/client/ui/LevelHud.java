@@ -47,12 +47,6 @@ public final class LevelHud {
 		}
 	}
 
-	/** Baris hati tambahan dari level tertutup chat, yang berhenti 40 piksel dari bawah. */
-	public static int chatLift(Minecraft mc) {
-		int rows = mc.player == null || !mc.gameMode.canHurtPlayer() ? 1 : Mth.positiveCeilDiv(Mth.ceil(mc.player.getMaxHealth() + mc.player.getAbsorptionAmount()), 20);
-		return rows < 2 ? 0 : 1 + (rows - 1) * Math.max(3, 12 - rows) + (mc.player.getArmorValue() > 0 ? 10 : 0);
-	}
-
 	public static void render(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (now == null || mc.options.hideGui || mc.player == null || mc.player.isSpectator() || !mc.gameMode.canHurtPlayer() || mc.screen instanceof ChatScreen) {
