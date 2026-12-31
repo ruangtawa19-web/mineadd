@@ -1,5 +1,8 @@
 package com.mineadd.client.render;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import com.mineadd.Mineadd;
 import com.mineadd.cooking.Cooking;
 import com.mineadd.cooking.CookingPotBlock;
@@ -12,7 +15,6 @@ import java.util.List;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -39,7 +41,7 @@ public class CookingPotRenderer implements BlockEntityRenderer<CookingPotBlockEn
 	}
 
 	public static void register() {
-		BlockEntityRenderers.register(Cooking.POT_ENTITY, CookingPotRenderer::new);
+		Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(Cooking.POT_ENTITY), (BlockEntityRendererProvider<CookingPotBlockEntity, CookingPotRenderer.State>) CookingPotRenderer::new);
 	}
 
 	@Override

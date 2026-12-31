@@ -48,8 +48,8 @@ public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRend
 	}
 
 	@Override
-	public boolean shouldRender(T entity, Frustum frustum, double x, double y, double z) {
-		return opacity(entity) > 0 && super.shouldRender(entity, frustum, x, y, z);
+	public boolean shouldRender(T entity, Frustum frustum, double x, double y, double z, float partial) {
+		return opacity(entity) > 0 && super.shouldRender(entity, frustum, x, y, z, partial);
 	}
 
 	@Override

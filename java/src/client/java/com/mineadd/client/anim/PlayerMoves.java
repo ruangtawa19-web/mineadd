@@ -1,5 +1,6 @@
 package com.mineadd.client.anim;
 
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import com.mineadd.client.anim.Clip.Part;
 import com.mineadd.client.ui.Skin;
 import com.mineadd.magic.Weapon;
@@ -35,6 +36,8 @@ public final class PlayerMoves {
 		int seen;
 	}
 
+	/** Pemain di balik gambar yang sedang disusun. */
+	public static final RenderStateDataKey<AbstractClientPlayer> PLAYER = RenderStateDataKey.create(() -> "mineadd:player");
 	private static final Map<AbstractClientPlayer, State> STATES = new WeakHashMap<>();
 
 	private PlayerMoves() {}

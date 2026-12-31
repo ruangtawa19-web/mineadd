@@ -53,7 +53,7 @@ final class HydraMotion {
 
 	private static String acting(Hydra hydra) {
 		AnimationController<?> acts = hydra.getAnimatableInstanceCache().getManagerForId(hydra.getId()).getAnimationControllers().get("act");
-		return acts == null || !acts.isPlayingTriggeredAnimation() || acts.getCurrentAnimation() == null ? "" : acts.getCurrentAnimation().animation().name();
+		return acts == null || !acts.isPlayingTriggeredAnimation() || acts.getCurrentAnimationPoint() == null ? "" : acts.getCurrentAnimationPoint().animation().name();
 	}
 
 	/** Leher ini tidak digerakkan jurus yang sedang berjalan. */

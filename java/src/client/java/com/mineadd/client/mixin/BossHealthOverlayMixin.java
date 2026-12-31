@@ -20,7 +20,7 @@ abstract class BossHealthOverlayMixin {
 	@Shadow @Final
 	Map<UUID, LerpingBossEvent> events;
 
-	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
 	private void mineadd$bossBars(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (events.values().stream().anyMatch(event -> BossBars.isOurs(event.getName()))) {
 			BossBarView.render(graphics, events);

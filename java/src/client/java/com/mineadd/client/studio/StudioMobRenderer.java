@@ -51,8 +51,12 @@ public class StudioMobRenderer extends GeoEntityRenderer<StudioMob, LivingEntity
 
 	/** Mob yang diperbesar melangkah lebih jauh, jadi irama kakinya dibagi ukurannya. */
 	public static void registerQueries() {
-		MolangQueries.<StudioMob>setActorVariable("query.modified_distance_moved", actor -> walk(actor.renderState()).walkAnimationPos / scale(actor.animatable()));
+		MolangQueries.<StudioMob>setActorVariable("query.modified_distance_moved", actor -> walk(actor.renderState()).walkAnimationPos / actor.animatable().def().scale());
 		MolangQueries.<StudioMob>setActorVariable("query.modified_move_speed", actor -> walk(actor.renderState()).walkAnimationSpeed);
+	}
+
+	private static LivingEntityRenderState walk(GeoRenderState state) {
+		return (LivingEntityRenderState) state;
 	}
 
 	private static final class Model extends GeoModel<StudioMob> {

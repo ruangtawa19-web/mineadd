@@ -1,9 +1,10 @@
 package com.mineadd.client.sound;
 
+import com.mineadd.client.mixin.ClientLevelAccessor;
+import com.mineadd.client.mixin.LevelEventHandlerAccessor;
 import net.minecraft.sounds.Music;
 import com.mineadd.Mineadd;
 import com.mineadd.client.mixin.BossHealthOverlayAccessor;
-import com.mineadd.client.mixin.LevelRendererAccessor;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.ui.Skin;
 import com.mineadd.dungeon.CaveMood;
@@ -236,7 +237,7 @@ public final class Backsound {
 	}
 
 	private static boolean jukebox(Minecraft mc, BlockPos at) {
-		for (var record : ((LevelRendererAccessor) mc.levelRenderer).mineadd$records().entrySet()) {
+		for (var record : ((LevelEventHandlerAccessor) ((ClientLevelAccessor) mc.level).mineadd$events()).mineadd$records().entrySet()) {
 			if (record.getKey().closerThan(at, JUKEBOX_RANGE) && mc.getSoundManager().isActive(record.getValue())) {
 				return true;
 			}

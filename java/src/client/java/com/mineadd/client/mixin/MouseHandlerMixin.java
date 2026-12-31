@@ -1,5 +1,7 @@
 package com.mineadd.client.mixin;
 
+import java.util.ArrayList;
+import java.nio.file.InvalidPathException;
 import net.minecraft.client.Minecraft;
 import com.mineadd.client.studio.StudioScreen;
 import java.nio.file.Path;
@@ -14,7 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MouseHandler.class)
 public class MouseHandlerMixin {
 	@Inject(method = "onDrop", at = @At("HEAD"), cancellable = true)
-	private void mineadd$installStudioPack(long window, List<Path> paths, int failed, CallbackInfo ci) {
+	private void mineadd$installStudioPack(List<String> names, CallbackInfo ci) {
+		List<Path> paths = new ArrayList<>();
+		for (String name : names) {
+			try {
+				paths.add(Path.of(name));
+			} catch (InvalidPathException e) {
+				return; // Minecraft yang memberi tahu pemain
+			}
+		}
 		if (StudioScreen.onDrop(paths)) {
 			ci.cancel();
 		}

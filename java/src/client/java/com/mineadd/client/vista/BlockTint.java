@@ -1,5 +1,8 @@
 package com.mineadd.client.vista;
 
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.color.block.BlockTintSource;
+import java.util.ArrayList;
 import com.mineadd.client.mixin.SpriteContentsAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.util.List;
@@ -31,7 +34,9 @@ final class BlockTint {
 
 	private int[] measure(BlockState state) {
 		int[] out = new int[6];
-		var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+		var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+		List<BlockStateModelPart> parts = new ArrayList<>();
+		model.collectParts(RandomSource.create(42), parts);
 		for (Direction side : Direction.values()) {
 			float shade = switch (side) {
 				case UP -> 1;
@@ -44,11 +49,11 @@ final class BlockTint {
 				out[side.ordinal()] = scale(biome.getWaterColor(), 0.62f * shade);
 				continue;
 			}
-			List<BakedQuad> quads = model.getQuads(state, side, RandomSource.create(42));
-			TextureAtlasSprite sprite = quads.isEmpty() ? model.getParticleIcon() : quads.getFirst().getSprite();
+			List<BakedQuad> quads = parts.stream().flatMap(part -> part.getQuads(side).stream()).toList();
+			TextureAtlasSprite sprite = quads.isEmpty() ? model.particleMaterial().sprite() : quads.getFirst().materialInfo().sprite();
 			int color = average(((SpriteContentsAccessor) sprite.contents()).mineadd$image());
-			if (!quads.isEmpty() && quads.getFirst().isTinted()) {
-				color = multiply(color, tint(state, quads.getFirst().getTintIndex()));
+			if (!quads.isEmpty() && quads.getFirst().materialInfo().tintIndex() >= 0) {
+				color = multiply(color, tint(state, quads.getFirst().materialInfo().tintIndex()));
 			}
 			// Sela-sela daun memperlihatkan bagian dalam yang lebih gelap
 			out[side.ordinal()] = scale(color, shade * (state.getBlock() instanceof LeavesBlock ? 0.86f : 1));
@@ -60,7 +65,11 @@ final class BlockTint {
 		if (state.is(Blocks.GRASS_BLOCK)) {
 			return biome.getGrassColor(0, 0);
 		}
-		return state.is(Blocks.OAK_LEAVES) ? biome.getFoliageColor() : Minecraft.getInstance().getBlockColors().getColor(state, null, null, index);
+		if (state.is(Blocks.OAK_LEAVES)) {
+			return biome.getFoliageColor();
+		}
+		BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(state, index);
+		return source == null ? 0xFFFFFF : source.color(state);
 	}
 
 	private static int average(NativeImage image) {
@@ -68,11 +77,11 @@ final class BlockTint {
 		int size = Math.min(image.getWidth(), image.getHeight());
 		for (int x = 0; x < size; x++) {
 			for (int y = 0; y < size; y++) {
-				int abgr = image.getPixelRGBA(x, y);
-				if (abgr >>> 24 > 100) {
-					r += abgr & 255;
-					g += abgr >> 8 & 255;
-					b += abgr >> 16 & 255;
+				int argb = image.getPixel(x, y);
+				if (argb >>> 24 > 100) {
+					r += argb >> 16 & 255;
+					g += argb >> 8 & 255;
+					b += argb & 255;
 					count++;
 				}
 			}

@@ -5,7 +5,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureResources;
@@ -29,6 +31,14 @@ public final class LiveTexture implements AutoCloseable {
 
 	public NativeImage pixels() {
 		return pixels;
+	}
+
+	public GpuTextureView view() {
+		return gpu.textureView();
+	}
+
+	public GpuSampler sampler() {
+		return gpu.sampler();
 	}
 
 	public void upload() {

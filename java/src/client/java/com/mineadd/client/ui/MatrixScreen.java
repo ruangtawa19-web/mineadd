@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import com.mineadd.lab.Grid;
 import net.minecraft.client.gui.GuiPipeline;
 import static com.mineadd.lab.MatrixBlockEntity.D_BONUS;
 import static com.mineadd.lab.MatrixBlockEntity.D_COST;

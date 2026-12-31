@@ -1,5 +1,8 @@
 package com.mineadd.client.render;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import com.mineadd.Mineadd;
 import com.mineadd.lab.Lab;
 import com.mineadd.lab.MatrixBlockEntity;
@@ -8,7 +11,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -27,7 +29,7 @@ public class MatrixRenderer implements BlockEntityRenderer<MatrixBlockEntity, Ma
 	private MatrixRenderer(BlockEntityRendererProvider.Context context) {}
 
 	public static void register() {
-		BlockEntityRenderers.register(Lab.MATRIX_ENTITY, MatrixRenderer::new);
+		Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(Lab.MATRIX_ENTITY), (BlockEntityRendererProvider<MatrixBlockEntity, MatrixRenderer.State>) MatrixRenderer::new);
 	}
 
 	@Override

@@ -1,5 +1,6 @@
 package com.mineadd.client.vista;
 
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mineadd.vista.Places;
 import com.mineadd.vista.Relief;
 import com.mineadd.vista.Sketch;
@@ -8,7 +9,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -217,7 +217,7 @@ final class HorizonMesh {
 	/** Menulis segi empat berwarna ke satu potongan. */
 	private final class Pencil implements AutoCloseable {
 		private final ByteBufferBuilder memory = new ByteBufferBuilder(1 << 16);
-		private final BufferBuilder lines = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+		private final BufferBuilder lines = new BufferBuilder(memory, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
 		/** Sisi terakhir yang belum ditulis: per arah, dan per kolom untuk sisi yang memanjang ke z. */
 		private final Face[][] open = new Face[6][CELLS + 1];
 		private boolean handed;

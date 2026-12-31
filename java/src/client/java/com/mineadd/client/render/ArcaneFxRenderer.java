@@ -341,7 +341,7 @@ public class ArcaneFxRenderer extends EntityRenderer<ArcaneFxEntity, FxState<Arc
 				cuboid(own, stone, side * 3.1f - 0.3f, 5.5f, -0.3f, side * 3.1f + 0.3f, 6.7f, 0.3f, 1);
 				own.pushPose();
 				own.translate(side * 1.75f, 0, 0.35f);
-				own.mulPose(Axis.YP.rotationDegrees(side * 105 * open));
+				own.rotateDegrees(Axis.YP, side * 105 * open);
 				cuboid(own, stone, Math.min(0, -side * 1.74f), 0.3f, -0.12f, Math.max(0, -side * 1.74f), 4.7f, 0.12f, 1);
 				own.popPose();
 			}
