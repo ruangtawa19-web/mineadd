@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
  */
 public class ShaderTour implements ClientModInitializer {
 	private static final String[] SCENE = {
-		"gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "gamemode spectator",
+		"gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "gamemode spectator",
 		"fill 4 -62 6 24 -61 26 water", "fill 6 -63 8 22 -63 24 sand",
 		"fill -12 -60 14 -6 -57 20 oak_planks hollow", "fill -9 -60 14 -8 -59 14 air", "fill -11 -59 14 -11 -58 14 magenta_stained_glass",
 		"setblock -9 -60 18 lantern", "setblock -5 -60 13 torch", "setblock 2 -60 12 glowstone", "setblock 3 -60 16 stone_bricks", "setblock 3 -59 16 lantern",

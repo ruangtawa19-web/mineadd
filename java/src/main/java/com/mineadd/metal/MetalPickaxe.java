@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -96,7 +95,7 @@ public class MetalPickaxe extends Item {
 		for (Direction side : Direction.values()) {
 			BlockPos at = pos.relative(side);
 			// Hanya blok lava murni; blok lain yang berisi lava tidak diganti
-			if (level.getBlockState(at).is(Blocks.LAVA) && level.getFluidState(at).is(FluidTags.LAVA)) {
+			if (level.getBlockState(at).is(Blocks.LAVA)) {
 				level.setBlockAndUpdate(at, (level.getFluidState(at).isSource() ? Blocks.OBSIDIAN : Blocks.COBBLESTONE).defaultBlockState());
 				level.playSound(null, at, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.4f);
 			}
