@@ -39,6 +39,7 @@ public class MetalTests {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(4.5, 2, 0.5));
 		player.snapTo(at.x, at.y, at.z, 0, 0); // menghadap +z
+		player.setYHeadRot(0); // arah kepalanya diacak saat pemain dibuat
 		player.setGameMode(GameType.SURVIVAL);
 		player.setItemInHand(InteractionHand.MAIN_HAND, tool);
 		return player;
@@ -168,6 +169,7 @@ public class MetalTests {
 		ServerPlayer player = miner(helper, wide);
 		player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(4, 3, 3)));
 		long gone = BlockPos.betweenClosedStream(2, 1, 3, 6, 5, 4).filter(p -> helper.getBlockState(p).isAir()).count();
+		String left = BlockPos.betweenClosedStream(3, 2, 3, 5, 4, 3).filter(p -> !helper.getBlockState(p).isAir()).map(p -> p.toShortString() + " " + helper.getBlockState(p)).toList().toString();
 		int worn = wide.getDamageValue();
 		boolean kept = helper.getBlockState(new BlockPos(5, 4, 3)).is(Blocks.FURNACE) && helper.getBlockState(new BlockPos(3, 2, 3)).is(Blocks.OBSIDIAN);
 		wall(helper, Blocks.STONE);
@@ -204,7 +206,7 @@ public class MetalTests {
 		}
 		level.getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(12)).forEach(ItemEntity::discard);
 		player.discard();
-		helper.assertTrue(gone == 7 && worn == 7 && kept, "3x3 menghancurkan " + gone + ", aus " + worn + ", tungku dan obsidian utuh " + kept);
+		helper.assertTrue(gone == 7 && worn == 7 && kept, "3x3 menghancurkan " + gone + ", aus " + worn + ", tungku dan obsidian utuh " + kept + ", tersisa " + left);
 		helper.assertTrue(single == 1, "jongkok menghancurkan " + single);
 		helper.assertTrue(frozen, "lava tidak membeku");
 		helper.assertTrue(healed == MetalPickaxe.REPAIR, "pulih " + healed);

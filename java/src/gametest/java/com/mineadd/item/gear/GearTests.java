@@ -299,7 +299,7 @@ public class GearTests {
 		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		Husk hit = husk(level, player.position().add(5, 0, 0), 90), beside = husk(level, player.position().add(6, 0, 1.8), 90);
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					player.getInventory().add(new ItemStack(Items.ARROW, 4));
 					ItemStack bow = player.getMainHandItem();
@@ -310,7 +310,6 @@ public class GearTests {
 					hit.discard();
 					beside.discard();
 					player.discard();
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 					helper.assertTrue(direct > 6 && near(splash, GearBalance.BOW_SPLASH_DAMAGE), "panah " + direct + ", serpihan " + splash);
 				})
 				.thenSucceed();

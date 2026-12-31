@@ -32,12 +32,7 @@ public class HydraLairTests {
 		BlockPos c = BlockPos.containing(at);
 		ChunkPos from = ChunkPos.containing(c.offset(-REACH, 0, -REACH)), to = ChunkPos.containing(c.offset(REACH, 0, REACH));
 		ChunkPos.rangeClosed(from, to).forEach(p -> level.setChunkForced(p.x(), p.z(), true));
-		return helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(p -> level.isPositionEntityTicking(p.getWorldPosition())), "chunk belum aktif"));
-	}
-
-	private static void leave(GameTestHelper helper, Vec3 at) {
-		BlockPos c = BlockPos.containing(at);
-		ChunkPos.rangeClosed(ChunkPos.containing(c.offset(-REACH, 0, -REACH)), ChunkPos.containing(c.offset(REACH, 0, REACH))).forEach(p -> helper.getLevel().setChunkForced(p.x(), p.z(), false));
+		return helper.startSequence().thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)));
 	}
 
 	private static Vec3 center(GameTestHelper helper) {
@@ -119,7 +114,6 @@ public class HydraLairTests {
 			helper.assertTrue(skill.wide() || lost == 0, name + " tetap mengenai yang berlari: " + lost);
 			hydra.discard();
 			pig.discard();
-			leave(helper, at);
 		}).thenSucceed();
 	}
 
@@ -175,7 +169,6 @@ public class HydraLairTests {
 			helper.assertTrue(hydra.isDeadOrDying(), "raja tidak mati, bar " + bar(hydra));
 		}).thenExecuteAfter(170, () -> {
 			helper.assertTrue(hydra.isRemoved() && hydra.head(0).isRemoved() && hydra.leg(1).isRemoved(), "sisa tubuhnya tertinggal");
-			leave(helper, at);
 		}).thenSucceed();
 	}
 

@@ -208,7 +208,7 @@ public class HydraTests {
 		pig.snapTo(at.x, height, at.z + far, 180, 0);
 		int length = skill.move().length() + 30;
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					level.addFreshEntity(boss);
 					level.addFreshEntity(pig);
@@ -251,7 +251,6 @@ public class HydraTests {
 					pig.discard();
 					tank.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
 					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 				})
 				.thenSucceed();
 	}
@@ -268,7 +267,7 @@ public class HydraTests {
 		ChunkPos from = ChunkPos.containing(at.offset(-9, 0, -9)), to = ChunkPos.containing(at.offset(9, 0, 9));
 		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					slab.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
 					queen.snapTo(at.getX(), at.getY(), at.getZ());
@@ -289,7 +288,6 @@ public class HydraTests {
 				.thenExecuteAfter(90, () -> {
 					helper.assertTrue(queen.isRemoved() && children.stream().noneMatch(CaveMob::isAlive), "anaknya masih hidup");
 					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 				})
 				.thenSucceed();
 	}
@@ -304,7 +302,7 @@ public class HydraTests {
 		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		float[] before = new float[1];
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					queen.setNoGravity(true);
 					queen.snapTo(at.getX(), at.getY(), at.getZ());
@@ -321,7 +319,6 @@ public class HydraTests {
 				.thenExecuteAfter(3, () -> {
 					helper.assertTrue(queen.skill() != null && queen.skill().name().equals("stagger"), "tidak terhuyung");
 					queen.discard();
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 				})
 				.thenSucceed();
 	}
@@ -339,7 +336,7 @@ public class HydraTests {
 		level.addFreshEntity(head);
 		float[] before = new float[1];
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, chunks.stream()))
 				.thenExecute(() -> head.hurtOrSimulate(head.damageSources().generic(), head.getMaxHealth() * 0.55f))
 				.thenExecuteAfter(100, () -> {
 					helper.assertTrue(head.twin() != null && head.twin().isAlive(), "kepala kedua tidak tumbuh");
@@ -350,7 +347,6 @@ public class HydraTests {
 				})
 				.thenExecuteAfter(70, () -> {
 					helper.assertTrue(head.isRemoved() && head.twin().isRemoved(), "kepala kedua tidak ikut rebah");
-					chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 				})
 				.thenSucceed();
 	}
@@ -394,7 +390,7 @@ public class HydraTests {
 		FacelessShade shade = shade(helper, at);
 		List<FacelessShade> echoes = new ArrayList<>();
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, chunks.stream()))
 				.thenExecute(() -> act(shade, "mirror"))
 				.thenExecuteAfter(16, () -> {
 					echoes.addAll(shade.echoes());
@@ -407,7 +403,6 @@ public class HydraTests {
 					helper.assertTrue(echoes.stream().allMatch(Entity::isRemoved), "gemanya masih ada");
 					helper.assertTrue(shade.skill() != null && shade.skill().name().equals("stagger"), "tidak terhuyung");
 					shade.discard();
-					chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 				})
 				.thenSucceed();
 	}

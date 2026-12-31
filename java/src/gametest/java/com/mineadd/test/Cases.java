@@ -12,7 +12,9 @@ import com.mineadd.registry.Recipes;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -39,6 +41,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -101,6 +104,19 @@ public class Cases implements ModInitializer {
 
 	public static void load(Entity entity, CompoundTag saved) {
 		entity.load(TagValueInput.create(ProblemReporter.DISCARDING, entity.registryAccess(), saved));
+	}
+
+	/**
+	 * Gagal selama masih ada chunk yang mobnya belum bergerak. Batas waktu tes dihitung dalam tick, dan server tes menjalankan tick secepat
+	 * mungkin, sedangkan membuat medan butuh waktu sungguhan. Jadi selama menunggu, tiap tick diperlambat.
+	 */
+	public static void active(GameTestHelper helper, Stream<ChunkPos> chunks) {
+		ServerLevel level = helper.getLevel();
+		List<ChunkPos> idle = chunks.filter(c -> !level.isPositionEntityTicking(c.getWorldPosition())).toList();
+		if (!idle.isEmpty()) {
+			LockSupport.parkNanos(5_000_000);
+		}
+		helper.assertTrue(idle.isEmpty(), idle.size() + " chunk belum aktif: " + idle.stream().limit(3).toList());
 	}
 
 	public static void time(ServerLevel level, long ticks) {

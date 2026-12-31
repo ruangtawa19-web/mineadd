@@ -204,7 +204,7 @@ public class CraftTests {
 		};
 		float[] promised = {0};
 		GameTestSequence steps = helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(foe.blockPosition()) > 7, "cahaya lantai belum menyebar")); // cahayanya dihitung di thread lain
 		for (Shape shape : Shape.values()) {
 			steps.thenExecute(() -> ready.accept(() -> {
@@ -240,7 +240,6 @@ public class CraftTests {
 			boolean slowed = foe.hasEffect(MobEffects.SLOWNESS), innocent = villager.getHealth() == LIFE && friend.getHealth() == friend.getMaxHealth();
 			List.of(foe, hidden, villager, friend, player).forEach(LivingEntity::discard);
 			fill(level, low, high, Blocks.AIR);
-			ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 			helper.assertTrue(wrong.isEmpty(), wrong.toString());
 			helper.assertTrue(Math.abs(dealt - promised[0]) < 0.2f, "gema: " + dealt + " bukan " + promised[0]);
 			helper.assertTrue(healed > 1 && healed <= Extra.LEECH_MOST, "serapan " + healed);

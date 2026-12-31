@@ -211,7 +211,7 @@ public class ArtTests {
 		StringBuilder wrong = new StringBuilder();
 		float[] promised = {0};
 		GameTestSequence steps = helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					mobs[0] = foe(level, EntityTypes.HUSK, at.add(2.6, 0, 0), EntitySpawnReason.COMMAND);
 					mobs[1] = foe(level, EntityTypes.HUSK, at.add(5.3, 0, 0), EntitySpawnReason.COMMAND);
@@ -254,7 +254,6 @@ public class ArtTests {
 			List.of(mobs).forEach(LivingEntity::discard);
 			leave(player);
 			fill(level, low, high, Blocks.AIR);
-			ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 			helper.assertTrue(wrong.isEmpty(), wrong.toString());
 			helper.assertTrue(innocent, "warga ikut kena");
 		}).thenSucceed();
