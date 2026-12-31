@@ -26,11 +26,10 @@ public final class Balance {
 	public static final int LINK_HOLD = 50;
 	/** Hitungan kena hilang kalau selama ini tidak ada yang kena. */
 	public static final int STREAK_WINDOW = 60;
-	/** Sesudah STREAK_FREE kena, tiap kena menambah damage STREAK_STEP, paling banyak STREAK_MAX. */
-	public static final int STREAK_FREE = 5;
-	public static final float STREAK_STEP = 0.01f, STREAK_MAX = 0.25f;
+	/** Tiap kena menambah damage STREAK_STEP, paling banyak STREAK_MAX. */
+	public static final float STREAK_STEP = 0.1f, STREAK_MAX = 1;
 	/** Tambahan hitungan saat menyambung skill yang belum dipakai di kombo itu. */
-	public static final int LINK_HITS = 3;
+	public static final int LINK_HITS = 1;
 	/** Damage penutup langkah 3 dan 6, dikali damage dasar senjatanya. */
 	public static final float FINISH_SMALL = 0.5f, FINISH_BIG = 1;
 	/** Bagian damage tusukan yang juga mengenai sasaran yang dibidik. */

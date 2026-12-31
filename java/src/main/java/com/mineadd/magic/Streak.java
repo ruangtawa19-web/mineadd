@@ -111,14 +111,15 @@ public final class Streak {
 		}
 	}
 
-	/** Pemain terluka: kombonya tinggal separuh, jadi menghindar tetap lebih untung daripada memukul terus. */
-	public void hurt() {
-		hits /= 2;
+	/** Pemain terluka, atau jurusnya tidak mengenai siapa pun: hitungannya mulai lagi dari nol. */
+	public void lose() {
+		hits = 0;
+		links.clear();
 	}
 
 	/** Pengali damage dari kombo yang sedang berjalan. */
 	public float bonus() {
-		return 1 + Math.min(Balance.STREAK_MAX, Math.max(0, hits - Balance.STREAK_FREE) * Balance.STREAK_STEP);
+		return 1 + Math.min(Balance.STREAK_MAX, hits * Balance.STREAK_STEP);
 	}
 
 	public int hits() {

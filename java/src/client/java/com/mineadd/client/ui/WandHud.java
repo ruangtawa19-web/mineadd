@@ -88,7 +88,7 @@ public final class WandHud {
 		if (streak.hits() < 2) {
 			return;
 		}
-		int color = streak.percent() >= 20 ? 0xFFFF9A3C : streak.percent() > 0 ? 0xFFF2D27A : 0xFFE8E6F0;
+		int color = streak.percent() >= 50 ? 0xFFFF9A3C : streak.percent() > 0 ? 0xFFF2D27A : 0xFFE8E6F0;
 		float x = g.guiWidth() / 2f + 34, y = g.guiHeight() / 2f - 4, big = 1 + 0.35f * pop / POP;
 		g.pose().pushMatrix();
 		g.pose().translate(x, y);

@@ -118,6 +118,14 @@ public final class Vitals {
 		return attacking > 0;
 	}
 
+	/** Gerakan yang sedang berjalan jadi lebih panjang. */
+	public void busy(ServerPlayer player, int ticks) {
+		if (ticks > attacking) {
+			attacking = ticks;
+			sync(player);
+		}
+	}
+
 	/** Mulai jeda makan cepat. @return false kalau jeda sebelumnya belum habis */
 	public boolean eat(ServerPlayer player) {
 		if (meal > 0) {

@@ -3,6 +3,7 @@ package com.mineadd.magic.fuse;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.Later;
 import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.magic.Wands;
@@ -31,10 +32,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** Memakai temuan: sihir dibayar mana lalu beristirahat sebentar, skill dibayar energi tanpa jeda, combo keduanya. */
 public final class CastBook {
-	/** Dari client: pakai sihir ini. */
-	public record Use(String cast) implements CustomPacketPayload {
+	/** Dari client: pakai sihir ini, atau lepas yang sedang disiapkan. */
+	public record Use(String cast, Difficulty.Ease ease) implements CustomPacketPayload {
 		public static final Type<Use> TYPE = new Type<>(Mineadd.id("fuse_use"));
-		static final StreamCodec<RegistryFriendlyByteBuf, Use> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(64), Use::cast, Use::new);
+		static final StreamCodec<RegistryFriendlyByteBuf, Use> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(64), Use::cast,
+				ByteBufCodecs.idMapper(i -> Difficulty.Ease.values()[Math.floorMod(i, Difficulty.Ease.values().length)], Difficulty.Ease::ordinal), Use::ease, Use::new);
 
 		@Override
 		public Type<Use> type() {
@@ -75,11 +77,56 @@ public final class CastBook {
 		}
 	}
 
+	/** Ke client: penanda waktunya mulai berjalan selama ticks, tepat di at. ticks 0 = selesai atau batal. */
+	public record Aim(String cast, int ticks, int at, int window) implements CustomPacketPayload {
+		public static final Type<Aim> TYPE = new Type<>(Mineadd.id("fuse_aim"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Aim> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Aim::cast, ByteBufCodecs.VAR_INT, Aim::ticks,
+				ByteBufCodecs.VAR_INT, Aim::at, ByteBufCodecs.VAR_INT, Aim::window, Aim::new);
+		private static final Aim NONE = new Aim("", 0, 0, 0);
+
+		@Override
+		public Type<Aim> type() {
+			return TYPE;
+		}
+	}
+
+	/** Seberapa bagus jurusnya dimainkan; ditulis sebentar di bawah bidikan. */
+	public enum Verdict {
+		EXACT, CLOSE, OFF, TURNED, DRIFTED, CHAINED, BROKEN, LINKED;
+
+		public boolean good() {
+			return this == EXACT || this == TURNED || this == CHAINED || this == LINKED;
+		}
+	}
+
+	public record Judged(Verdict verdict) implements CustomPacketPayload {
+		public static final Type<Judged> TYPE = new Type<>(Mineadd.id("fuse_judged"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Judged> CODEC = ByteBufCodecs.idMapper(i -> new Judged(Verdict.values()[Math.floorMod(i, Verdict.values().length)]), (Judged j) -> j.verdict.ordinal()).cast();
+
+		@Override
+		public Type<Judged> type() {
+			return TYPE;
+		}
+	}
+
 	/** Biaya sekali pakai dan jedanya sesudah level dan tongkatnya dihitung. */
 	public record Bill(int mana, int energy, int rest) {}
 
-	/** used = sudah berapa lesatan di rantai ini, until = tick dunia terakhir untuk menyambungnya. */
-	private record Link(String cast, int used, long until) {}
+	/** used = sudah berapa lesatan di rantai ini, until = tick dunia terakhir untuk menyambungnya, last = lesatan sebelumnya. */
+	private record Link(String cast, int used, long until, FuseCast last) {}
+
+	/** Sihir yang menunggu dilepas. */
+	private record Ready(Cast cast, long since, Difficulty.Rule rule, int window) {}
+
+	/** Yang terakhir dipakai: sihir atau skill, dan sampai kapan pasangannya masih menyambung. */
+	private record Recent(boolean spell, long until) {}
+
+	/** Paket client tiba satu tick sesudah penandanya terlihat. */
+	private static final int LAG = 1;
+	private static final int LONG_STREAK = 10;
+	private static final float WIDER = 2, LONG_WORTH = 1.25f, BEST_WORTH = 1.5f;
+	private static final Map<UUID, Ready> READY = new HashMap<>();
+	private static final Map<UUID, Recent> RECENT = new HashMap<>();
 
 	/** Energi satu lesatan sambungan; yang pertama membayar penuh. */
 	private static final int LINK = 4;
@@ -100,10 +147,12 @@ public final class CastBook {
 		PayloadTypeRegistry.clientboundPlay().register(Rest.TYPE, Rest.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Glide.TYPE, Glide.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Chain.TYPE, Chain.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Aim.TYPE, Aim.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Judged.TYPE, Judged.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Use.TYPE, (payload, context) -> {
 			Cast cast = Cast.byId(payload.cast());
 			if (cast != null) {
-				use(context.player(), cast);
+				press(context.player(), cast, payload.ease());
 			}
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -117,6 +166,8 @@ public final class CastBook {
 	public static void clearAll() {
 		RESTING.clear();
 		CHAINS.clear();
+		READY.clear();
+		RECENT.clear();
 		FuseCast.clearAll();
 	}
 
@@ -145,9 +196,7 @@ public final class CastBook {
 	}
 
 	private static void tell(ServerPlayer player, String lock, int ticks) {
-		if (ServerPlayNetworking.canSend(player, Rest.TYPE)) {
-			ServerPlayNetworking.send(player, new Rest(lock, ticks));
-		}
+		send(player, new Rest(lock, ticks));
 	}
 
 	private static void rest(ServerPlayer player, Cast cast, int ticks) {
@@ -161,8 +210,57 @@ public final class CastBook {
 		cast.locks().forEach(lock -> tell(player, lock, ticks));
 	}
 
-	/** @return false kalau tidak jadi, tanpa biaya */
-	public static boolean use(ServerPlayer player, Cast cast) {
+	private static void send(ServerPlayer player, CustomPacketPayload payload) {
+		if (ServerPlayNetworking.canSend(player, payload.type())) {
+			ServerPlayNetworking.send(player, payload);
+		}
+	}
+
+	static void judge(ServerPlayer player, Verdict verdict) {
+		send(player, new Judged(verdict));
+	}
+
+	/** Tombolnya ditekan. Yang diuji waktunya baru keluar saat ditekan lagi, atau sendiri kalau penandanya habis; menekan jurus lain membatalkannya tanpa biaya. */
+	static void press(ServerPlayer player, Cast cast, Difficulty.Ease ease) {
+		Ready ready = READY.remove(player.getUUID());
+		if (ready != null) {
+			send(player, Aim.NONE);
+			if (ready.cast.equals(cast)) {
+				release(player, ready, (int) (now(player) - ready.since) - LAG);
+				return;
+			}
+		}
+		if (ease == Difficulty.Ease.OFF || Difficulty.test(cast) != Difficulty.Test.TIMING) {
+			use(player, cast, 1, 1, ease);
+		} else if (able(player, cast)) {
+			Difficulty.Rule rule = Difficulty.of(cast).rule();
+			Ready next = new Ready(cast, now(player), rule, ease == Difficulty.Ease.WIDE ? Math.round(rule.window() * WIDER) : rule.window());
+			READY.put(player.getUUID(), next);
+			send(player, new Aim(cast.id(), rule.ticks(), rule.at(), next.window));
+			Later.run(player.level(), rule.ticks() + LAG + 1, () -> {
+				if (READY.remove(player.getUUID(), next)) {
+					send(player, Aim.NONE);
+					release(player, next, rule.ticks());
+				}
+			});
+		}
+	}
+
+	/** Verdict dari selisihnya dengan titik tepat. */
+	static Verdict timing(int off, int window) {
+		return off <= window ? Verdict.EXACT : off <= window * 2 + 1 ? Verdict.CLOSE : Verdict.OFF;
+	}
+
+	private static void release(ServerPlayer player, Ready ready, int tick) {
+		Verdict verdict = timing(Math.abs(tick - ready.rule.at()), ready.window);
+		float quality = verdict == Verdict.EXACT ? ready.rule.best() : verdict == Verdict.CLOSE ? 1 : ready.rule.worst();
+		if (use(player, ready.cast, quality, verdict == Verdict.EXACT ? BEST_WORTH : 1, Difficulty.Ease.NORMAL)) {
+			judge(player, verdict);
+		}
+	}
+
+	/** Bisa dipakai sekarang, selain biayanya. Yang kurang dijelaskan ke pemainnya. */
+	private static boolean able(ServerPlayer player, Cast cast) {
 		if (!player.isAlive() || player.isSpectator() || Vitals.of(player).busy() || Showcase.isRunning(player.level()) || resting(player, cast) > 0) {
 			return false;
 		}
@@ -174,25 +272,50 @@ public final class CastBook {
 			player.sendOverlayMessage(Component.translatable(cast.thing().isSpell() ? "mineadd.craft.need_wand" : "mineadd.fuse.need_weapon"));
 			return false;
 		}
-		boolean spell = cast.thing().isSpell();
-		if (!spell && player.isPassenger()) {
+		return cast.thing().isSpell() || !player.isPassenger();
+	}
+
+	/** Langsung keluar, tanpa uji waktu. @return false kalau tidak jadi, tanpa biaya */
+	public static boolean use(ServerPlayer player, Cast cast) {
+		return use(player, cast, 1, 1, Difficulty.Ease.NORMAL);
+	}
+
+	private static boolean use(ServerPlayer player, Cast cast, float quality, float worth, Difficulty.Ease ease) {
+		if (!able(player, cast)) {
 			return false;
 		}
-		int level = Practice.level(player, cast), longest = (int) Growth.CHAIN.at(cast, Practice.rank(level)), window = Math.round(Growth.WINDOW.at(cast, Practice.rank(level)) * 20);
+		boolean spell = cast.thing().isSpell();
+		Difficulty.Rule rule = Difficulty.of(cast).rule();
+		Difficulty.Follow follow = Difficulty.follow();
+		int level = Practice.level(player, cast), longest = (int) Growth.CHAIN.at(cast, Practice.rank(level)), window = Math.round(Growth.WINDOW.at(cast, Practice.rank(level)) * 20 * (ease == Difficulty.Ease.WIDE ? WIDER : 1));
 		Link link = CHAINS.get(player.getUUID());
 		boolean linked = link != null && link.cast.equals(cast.id()) && link.used < longest && now(player) <= link.until;
 		int used = linked ? link.used + 1 : 1;
 		Bill bill = bill(player, cast, level, linked);
-		FuseCast ready = FuseCast.of(player, cast, cast.thing().isSkill() ? 1 : Wands.power(player, cast.first(), cast.second()), used == longest && longest > 1 ? Practice.FULL_CHAIN : 1);
+		if (linked) {
+			quality = link.last.struck ? rule.best() : rule.worst();
+		}
+		Recent recent = RECENT.get(player.getUUID());
+		boolean follows = !cast.thing().isCombo() && recent != null && recent.spell != spell && now(player) <= recent.until;
+		worth *= rule.points() * (used == longest && longest > 1 ? Practice.FULL_CHAIN : 1) * (Streak.of(player).hits() >= LONG_STREAK ? LONG_WORTH : 1);
+		FuseCast ready = FuseCast.of(player, cast, new FuseCast.Charge((cast.thing().isSkill() ? 1 : Wands.power(player, cast.first(), cast.second())) * quality * (follows ? follow.damage() : 1), follows ? follow.size() : 1, worth));
 		if (!Vitals.of(player).pay(player, bill.mana, bill.energy, used < longest ? ready.length() : Math.max(Balance.TEMPO, ready.length()))) {
 			return false;
 		}
 		CHAINS.remove(player.getUUID());
 		if (used < longest) {
-			CHAINS.put(player.getUUID(), new Link(cast.id(), used, now(player) + ready.length() + window));
-			if (ServerPlayNetworking.canSend(player, Chain.TYPE)) {
-				ServerPlayNetworking.send(player, new Chain(cast.id(), longest - used, ready.length() + window));
-			}
+			CHAINS.put(player.getUUID(), new Link(cast.id(), used, now(player) + ready.length() + window, ready));
+			send(player, new Chain(cast.id(), longest - used, ready.length() + window));
+		}
+		if (cast.thing().isCombo()) {
+			RECENT.remove(player.getUUID());
+		} else {
+			RECENT.put(player.getUUID(), new Recent(spell, now(player) + ready.length() + follow.ticks()));
+		}
+		if (linked) {
+			judge(player, link.last.struck ? Verdict.CHAINED : Verdict.BROKEN);
+		} else if (follows) {
+			judge(player, Verdict.LINKED);
 		}
 		if (bill.mana > 0 && FuseCast.inDomain(player, cast.thing())) {
 			Vitals.of(player).gainMana(bill.mana * DOMAIN_REFUND);
@@ -205,6 +328,7 @@ public final class CastBook {
 			MovePayload.send(player, cast.kind().move);
 		}
 		ready.run();
+		ready.watch();
 		Streak.of(player).link(player, cast.id());
 		HitPayload.send(player, HitPayload.SKILL);
 		return true;

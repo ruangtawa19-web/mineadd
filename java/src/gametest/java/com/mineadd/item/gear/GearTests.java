@@ -126,12 +126,14 @@ public class GearTests {
 			player.doTick();
 		}
 		player.snapTo(at.x - 2, at.y, at.z + 20, -90, 0);
+		Streak.of(player).lose();
 		player.attack(front);
 		float plain = lost(front);
 		player.snapTo(at.x, at.y, at.z, -90, 0);
 
 		// Pedang besar: pukulan pertama membakar, pukulan berikutnya meledak ke tetangga dan memadamkan
 		Husk next = husk(level, at.add(3.5, 0, 0), 90);
+		Streak.of(player).lose();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.EMBER_GREATSWORD));
 		Gear.EMBER_GREATSWORD.hurtEnemy(player.getMainHandItem(), back, player);
 		boolean lit = back.isOnFire() && lost(next) == 0;
@@ -143,6 +145,7 @@ public class GearTests {
 		next.damageCooldownTime = 0;
 		player.setHealth(10);
 		Vitals.of(player).refill();
+		Streak.of(player).lose();
 		Gear.UMBRA_SCYTHE.hurtEnemy(new ItemStack(Gear.UMBRA_SCYTHE), back, player);
 		float swept = lost(next) - burst, healed = player.getHealth() - 10;
 
@@ -177,6 +180,7 @@ public class GearTests {
 			foe.setHealth(200);
 			foe.damageCooldownTime = 0;
 			foe.removeAllEffects();
+			Streak.of(player).lose();
 			boolean enough = vitals.energy() >= cost;
 			player.attack(foe);
 			if (enough) {
@@ -212,6 +216,7 @@ public class GearTests {
 				player.snapTo(at.x, at.y, at.z, -90, 0);
 				beside.setHealth(200);
 				foe.damageCooldownTime = 0;
+				Streak.of(player).lose();
 				player.attack(foe);
 				player.attack(foe); // klik kedua di tick yang sama
 				steps.append(Math.round(lost(beside))).append(' ');
@@ -221,7 +226,7 @@ public class GearTests {
 			foe.discard();
 			beside.discard();
 			player.discard();
-			int small = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_SMALL), big = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_BIG);
+			int small = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_SMALL * (1 + Balance.STREAK_STEP)), big = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_BIG * (1 + Balance.STREAK_STEP));
 			helper.assertTrue(steps.toString().equals("0 0 " + small + " 0 0 " + big + " "), "damage penutup ke musuh sebelah: " + steps);
 		}).thenSucceed();
 	}
@@ -246,11 +251,9 @@ public class GearTests {
 			beside.setHealth(200);
 			near.damageCooldownTime = beside.damageCooldownTime = 0;
 			vitals.refill();
-			for (int n = 0; n < 4; n++) {
-				Streak.of(player).hurt(); // tanpa tambahan damage dari kombo tongkat sebelumnya
-			}
+			Streak.of(player).lose(); // tanpa tambahan damage dari kombo tongkat sebelumnya
 			boolean cast = staffs[i].cast(player), again = staffs[i].cast(player);
-			if (!cast || again || !near(lost(near), first[i]) || !near(lost(beside), second[i]) || !near(100 - vitals.mana(), cost[i])) {
+			if (!cast || again || !near(lost(near), first[i]) || !near(lost(beside), second[i] * (1 + Balance.STREAK_STEP)) || !near(100 - vitals.mana(), cost[i])) {
 				wrong.append(staffs[i]).append(' ').append(cast).append(again).append(' ').append(lost(near)).append('/').append(lost(beside)).append(" mana ").append(vitals.mana()).append("; ");
 			}
 		}

@@ -474,11 +474,13 @@ public class DungeonTests {
 		int steps = 0;
 		for (int i = 0; i < Streak.LENGTH; i++) {
 			husks[0].damageCooldownTime = 0;
+			Streak.of(player).lose();
 			steps = steps * 10 + BeginnerWandItem.strike(level, player);
 		}
 		float combo = 200 - husks[0].getHealth(), splash = 200 - husks[1].getHealth();
 		husks[0].damageCooldownTime = husks[1].damageCooldownTime = 0;
 		float mana = Vitals.of(player).mana();
+		Streak.of(player).lose();
 		int pierced = BeginnerWandItem.lance(level, player), again = BeginnerWandItem.lance(level, player);
 		float lance = 200 - husks[1].getHealth() - splash, paid = mana - Vitals.of(player).mana();
 		for (Husk husk : husks) {
@@ -489,10 +491,10 @@ public class DungeonTests {
 		for (float damage : Balance.COMBO_DAMAGE) {
 			want += damage;
 		}
-		helper.assertTrue(steps == 123456 && Math.abs(combo - want) < 0.1f && Math.abs(splash - Balance.WAND_FINISH * (Balance.FINISH_SMALL + Balance.FINISH_BIG)) < 0.1f,
+		helper.assertTrue(steps == 123456 && Math.abs(combo - want) < 0.1f && Math.abs(splash - Balance.WAND_FINISH * (Balance.FINISH_SMALL + Balance.FINISH_BIG) * (1 + Balance.STREAK_STEP)) < 0.1f,
 				"urutan " + steps + ", damage " + combo + ", ledakan " + splash);
 		helper.assertTrue(paid == Balance.LANCE_MANA, "Tombak Bintang memotong mana " + paid);
-		helper.assertTrue(pierced == 2 && again == -1 && Math.abs(lance - Balance.LANCE_DAMAGE) < 0.1f, "tombak kena " + pierced + ", ulang " + again + ", damage " + lance);
+		helper.assertTrue(pierced == 2 && again == -1 && Math.abs(lance - Balance.LANCE_DAMAGE * (1 + Balance.STREAK_STEP)) < 0.1f, "tombak kena " + pierced + ", ulang " + again + ", damage " + lance);
 		helper.succeed();
 	}
 
@@ -523,6 +525,7 @@ public class DungeonTests {
 			for (Husk husk : husks) {
 				husk.setHealth(200);
 			}
+			Streak.of(player).lose();
 			finisher.land(level, player, husks[0], husks[0].getBoundingBox().getCenter(), 20, 10, ModParticles.Element.ARCANE, Streak.LENGTH);
 			for (Husk husk : husks) {
 				found.append(Math.round(200 - husk.getHealth())).append(' ');
@@ -534,11 +537,11 @@ public class DungeonTests {
 		}
 		player.discard();
 		helper.assertTrue(chosen, "cabang dari arah jalan salah");
-		helper.assertTrue(found.toString().equals("0 10 0 0 0 | 6 0 10 0 0 | 0 10 0 10 0 | "), "yang kena tiap penutup: " + found);
+		helper.assertTrue(found.toString().equals("0 10 0 0 0 | 6 0 11 0 0 | 0 10 0 11 0 | "), "yang kena tiap penutup: " + found);
 		helper.succeed();
 	}
 
-	/** Damage naik sesudah lima kena, skill berbeda menambah hitungan sekali saja, terluka memotong separuh, dan diam terlalu lama menghapusnya. */
+	/** Damage naik tiap kena, skill berbeda menambah hitungan sekali saja, dan terluka atau diam terlalu lama menghapusnya. */
 	@GameTest(environment = Cases.BATCH + "streak", maxTicks = 400)
 	public void streakGrowsAndBreaks(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -578,13 +581,13 @@ public class DungeonTests {
 			player.getAbilities().invulnerable = false;
 			player.getAbilities().instabuild = false;
 			player.damageCooldownTime = 0;
-			streak.hurt();
+			streak.lose();
 			seen[2] = streak.hits();
 		}).thenExecuteAfter(Balance.STREAK_WINDOW + 5, () -> {
 			seen[3] = streak.hits();
 			husk.discard();
 			player.discard();
-			helper.assertTrue(counted && seen[0] == 41 && seen[1] == 44 && seen[2] == 22 && seen[3] == 0, "hitungan " + java.util.Arrays.toString(seen));
+			helper.assertTrue(counted && seen[0] == 41 && seen[1] == 42 && seen[2] == 0 && seen[3] == 0, "hitungan " + java.util.Arrays.toString(seen));
 			helper.assertTrue(Math.abs(last[0] - 10 * (1 + Balance.STREAK_MAX)) < 0.1f, "damage di puncak kombo " + last[0]);
 		}).thenSucceed();
 	}
@@ -614,6 +617,7 @@ public class DungeonTests {
 		boolean chained = Skills.use(player, Skill.CHAIN, Vec3.ZERO), again = Skills.use(player, Skill.CHAIN, Vec3.ZERO);
 		float[] chain = {200 - husks[0].getHealth(), 200 - husks[1].getHealth(), 200 - husks[2].getHealth()};
 		Vitals.of(player).rest();
+		Streak.of(player).lose();
 		boolean burst = Skills.use(player, Skill.NOVA, Vec3.ZERO);
 		float near = 200 - husks[0].getHealth() - chain[0], far = 200 - husks[2].getHealth() - chain[2];
 		float mana = Vitals.of(player).mana();
@@ -623,7 +627,7 @@ public class DungeonTests {
 		player.discard();
 		float[] want = Balance.CHAIN_DAMAGE;
 		helper.assertFalse(bare, "sihir tanpa tongkat harus ditolak");
-		helper.assertTrue(chained && !again && Math.abs(chain[0] - want[0]) < 0.1f && Math.abs(chain[1] - want[1]) < 0.1f && Math.abs(chain[2] - want[2]) < 0.1f,
+		helper.assertTrue(chained && !again && Math.abs(chain[0] - want[0]) < 0.1f && Math.abs(chain[1] - want[1] * (1 + Balance.STREAK_STEP)) < 0.1f && Math.abs(chain[2] - want[2] * (1 + Balance.STREAK_STEP)) < 0.1f,
 				"rantai " + chained + again + " " + chain[0] + ", " + chain[1] + ", " + chain[2]);
 		helper.assertTrue(burst && Math.abs(near - Balance.NOVA_DAMAGE) < 0.1f && far == 0, "ledakan dekat " + near + ", jauh " + far);
 		helper.assertTrue(mana == 100 - Balance.CHAIN_MANA - Balance.NOVA_MANA, "sisa mana " + mana);
@@ -697,7 +701,7 @@ public class DungeonTests {
 
 	@GameTest(environment = Cases.BATCH + "skill_gale", maxTicks = 120)
 	public void galeHurtsThreeTimes(GameTestHelper helper) {
-		comboSkill(helper, Skill.GALE, 80, Balance.GALE_WAVES * Balance.GALE_DAMAGE);
+		comboSkill(helper, Skill.GALE, 80, Balance.GALE_WAVES * Balance.GALE_DAMAGE * (1 + Balance.STREAK_STEP * (Balance.GALE_WAVES - 1) / 2)) /* tiap gelombang satu kena */;
 	}
 
 	@GameTest(environment = Cases.BATCH + "skill_quake", maxTicks = 120)

@@ -6,6 +6,7 @@ import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Later;
 import com.mineadd.magic.Spells;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.craft.Blow;
 import com.mineadd.magic.craft.ElementFx;
@@ -47,6 +48,7 @@ class FuseCast extends Blow {
 	private static final float LEECH_MOST = 6;
 	private static final Map<Atom, Holder<MobEffect>> GOOD = Map.of(Atom.FIRE, MobEffects.STRENGTH, Atom.WATER, MobEffects.REGENERATION, Atom.EARTH, MobEffects.RESISTANCE,
 			Atom.WIND, MobEffects.SPEED, Atom.LIGHT, MobEffects.ABSORPTION, Atom.DARK, MobEffects.NIGHT_VISION);
+	private static final Set<Atom> MOVES = Set.of(Atom.DASH, Atom.LEAP, Atom.DODGE);
 	/** Sihir yang bertahan, dari yang paling lama. Yang kelebihan dihentikan. */
 	private static final Deque<FuseCast> LASTING = new ArrayDeque<>();
 
@@ -59,6 +61,8 @@ class FuseCast extends Blow {
 	private float leeched;
 	private boolean rewarded, chaining;
 	protected boolean over;
+	/** Sudah melukai seseorang. */
+	protected boolean struck;
 	/** Sisa blok bekas yang boleh ditinggalkan pemakaian ini. */
 	private int marks;
 	/** Sudah pernah kena sifat penuhnya: yang diulang terus-menerus tidak boleh mengunci musuhnya. */
@@ -66,10 +70,12 @@ class FuseCast extends Blow {
 	/** Gambar yang ikut hilang kalau sihirnya dihentikan. */
 	protected final List<Entity> props = new ArrayList<>();
 
-	/** worth = pengali poin latihannya. */
-	protected FuseCast(ServerPlayer player, Cast cast, float wand, float worth, Vec3 target) {
+	/** Pengali satu pemakaian di luar isinya: tongkat dan ketepatan pemakainya. worth = pengali poin latihannya. */
+	record Charge(float damage, float size, float worth) {}
+
+	protected FuseCast(ServerPlayer player, Cast cast, Charge charge, Vec3 target) {
 		super(player, cast.thing().isSpell(), cast.first(), List.of(), cast.damage() * (1 + traits(cast).getOrDefault(Trait.DAMAGE, 0f)), cast.kind().size, 0,
-				new Power(wand * Practice.damage(cast, Practice.level(player, cast)), Growth.SIZE.at(cast, Practice.rank(Practice.level(player, cast))), 1, cast.second(), Practice.counter(player, cast, worth)), target);
+				new Power(charge.damage * Practice.damage(cast, Practice.level(player, cast)), charge.size * Growth.SIZE.at(cast, Practice.rank(Practice.level(player, cast))), 1, cast.second(), Practice.counter(player, cast, charge.worth)), target);
 		this.cast = cast;
 		rank = Practice.rank(Practice.level(player, cast));
 		traits = traits(cast);
@@ -81,12 +87,12 @@ class FuseCast extends Blow {
 	}
 
 	/** Disiapkan tapi belum berjalan. */
-	static FuseCast of(ServerPlayer player, Cast cast, float wand, float worth) {
-		return cast.thing().isSpell() ? new FuseCast(player, cast, wand, worth, Spells.aim(player.level(), player)) : new FuseMove(player, cast, wand, worth, Course.plan(player, cast));
+	static FuseCast of(ServerPlayer player, Cast cast, Charge charge) {
+		return cast.thing().isSpell() ? new FuseCast(player, cast, charge, Spells.aim(player.level(), player)) : new FuseMove(player, cast, charge, Course.plan(player, cast));
 	}
 
 	static void start(ServerPlayer player, Cast cast, float wand) {
-		of(player, cast, wand, 1).run();
+		of(player, cast, new Charge(wand, 1, 1)).run();
 	}
 
 	/** Selama ini pemakainya tidak bisa menyerang lagi, dalam tick. */
@@ -113,6 +119,28 @@ class FuseCast extends Blow {
 			case ULTIMATE -> ultimate();
 			default -> throw new IllegalStateException(cast.id()); // yang bergerak ada di FuseMove
 		}
+	}
+
+	/** Meleset memutus hitungan kombo. Yang hanya berpindah tempat dan yang tidak menyerang tidak bisa meleset. */
+	final void watch() {
+		boolean aims = switch (cast.kind()) {
+			case BASIC, DAMAGE, AOE, STUN -> true;
+			case JAB, STRIKE, CONTROL, TIP, TOUCH, CLOAK -> !MOVES.containsAll(cast.thing().atoms());
+			default -> false;
+		};
+		if (aims) {
+			watch(Math.max(length(), 20) + 6);
+		}
+	}
+
+	private void watch(int wait) {
+		later(wait, () -> {
+			if (length() > wait) { // jalurnya memanjang karena pantulannya diarahkan
+				watch(length() - wait + 6);
+			} else if (!struck) {
+				Streak.of(player).lose();
+			}
+		});
 	}
 
 	private float get(Trait trait) {
@@ -545,6 +573,7 @@ class FuseCast extends Blow {
 	@Override
 	protected void landed(LivingEntity e, float dealt, Vec3 from) {
 		if (dealt > 0) {
+			struck = true;
 			float heal = Math.min(LEECH_MOST - leeched, dealt * get(Trait.LEECH));
 			if (heal > 0) {
 				leeched += heal;

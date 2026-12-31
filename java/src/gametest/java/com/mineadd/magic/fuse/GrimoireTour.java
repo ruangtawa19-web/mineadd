@@ -229,6 +229,7 @@ public class GrimoireTour implements ClientModInitializer {
 		}
 		moves(mc);
 		chain(mc);
+		skillful(mc);
 		marks(mc);
 	}
 
@@ -281,6 +282,39 @@ public class GrimoireTour implements ClientModInitializer {
 			Mineadd.LOG.info("[grimoire] sepuluh lesatan memakai {} energi", spent);
 			if (spent > 75 || spent < 40) {
 				fail("rantai lesat putus atau tidak keluar, energi terpakai " + spent);
+			}
+		}));
+	}
+
+	/** Bidikan: tekan kombonya, foto penandanya, lalu klik kiri di bagian hijau. */
+	private void skillful(Minecraft mc) {
+		Cast cast = Cast.byId("water+earth+wind/damage");
+		add(5, () -> mc.gui.setScreen(new CastScreen(null, cast.thing())));
+		add(2, () -> shot(mc, "e-0-ahli"));
+		add(2, () -> {
+			castClick(mc, 8 + 71 + 20, 34 + 10); // proyektil
+			castClick(mc, 10 + 4 * 40 + 10, 170 + 30 + 10);
+		});
+		add(2, () -> mc.gui.setScreen(new com.mineadd.client.ui.ComboScreen()));
+		add(2, () -> shot(mc, "e-1-kombo"));
+		add(20, () -> {
+			mc.gui.setScreen(null);
+			server(mc, p -> {
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
+				p.teleportTo(p.level(), 60.5, -60, 0.5, java.util.Set.of(), 0, 8, true);
+				com.mineadd.magic.Vitals.of(p).refill();
+				CastBook.clearAll();
+			});
+		});
+		add(1, () -> key(mc, InputConstants.KEY_Z, true));
+		add(9, () -> key(mc, InputConstants.KEY_Z, false));
+		add(5, () -> shot(mc, "e-2-penanda"));
+		add(2, () -> net.minecraft.client.KeyMapping.click(InputConstants.getKey(mc.options.keyAttack.saveString())));
+		add(4, () -> {});
+		add(1, () -> shot(mc, "e-3-tepat"));
+		add(1, () -> server(mc, p -> {
+			if (CastBook.resting(p, cast) == 0) {
+				fail("klik kiri tidak melepas sihirnya");
 			}
 		}));
 	}

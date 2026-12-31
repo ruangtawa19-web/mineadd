@@ -94,6 +94,7 @@ public final class Grimoire {
 	public static void register() {
 		Trait.register();
 		Residue.register();
+		Difficulty.register();
 		CastBook.register();
 		Practice.register();
 		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);

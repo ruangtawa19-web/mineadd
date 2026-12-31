@@ -5,6 +5,8 @@ import com.mineadd.client.render.DamageNumbers;
 import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.magic.Weapon;
+import com.mineadd.magic.fuse.Difficulty;
+import java.util.Locale;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -71,6 +73,10 @@ public final class ComboScreen extends Screen {
 			GradeTag.enabled ^= true;
 			rebuildWidgets();
 		}).bounds(left() + 4, Math.max(1, top() - 32), 104, 16).build()).setTooltip(Tooltip.create(Component.translatable("mineadd.combo.grades.desc")));
+		addRenderableWidget(Button.builder(Component.translatable("mineadd.fuse.ease", Component.translatable("mineadd.fuse.ease." + Casts.ease.name().toLowerCase(Locale.ROOT))), b -> {
+			Casts.ease = Difficulty.Ease.values()[(Casts.ease.ordinal() + 1) % Difficulty.Ease.values().length];
+			rebuildWidgets();
+		}).bounds(left() + WIDTH - 180, Math.max(1, top() - 32), 88, 16).build()).setTooltip(Tooltip.create(Component.translatable("mineadd.fuse.ease.desc")));
 		addRenderableWidget(Button.builder(Component.translatable("mineadd.art.open"), b -> minecraft.gui.setScreen(new ArtScreen(this))).bounds(left() + WIDTH - 88, Math.max(1, top() - 32), 84, 16).build());
 	}
 

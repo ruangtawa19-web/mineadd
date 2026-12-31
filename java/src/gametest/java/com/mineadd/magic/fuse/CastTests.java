@@ -138,7 +138,7 @@ public class CastTests {
 				}).thenExecuteAfter(kind == Kind.DOMAIN ? 215 : kind == Kind.ULTIMATE ? 180 : 115, () -> {
 					float dealt = LIFE - foe.getHealth(), least = cast.damage() * (kind == Kind.AREA ? FuseCast.AREA_PULSES : kind == Kind.DOMAIN ? FuseCast.DOMAIN_TIME / 20 : kind == Kind.ULTIMATE ? 4 : 1);
 					Mineadd.LOG.info("[sihir] {} damage {} dari {}", cast.id(), dealt, least);
-					if (dealt < least * 0.8f || dealt > least * 2.5f + 15) {
+					if (dealt < least * 0.8f || dealt > least * 4 + 15) { // yang berkali-kali kena dikuatkan kombonya sendiri
 						wrong.append(cast.id()).append(" damage ").append(dealt).append(" untuk ").append(least).append("; ");
 					}
 					if (hidden.getHealth() < LIFE || villager.getHealth() < LIFE) {

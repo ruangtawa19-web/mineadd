@@ -162,6 +162,7 @@ public final class MineaddClient implements ClientModInitializer {
 			float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
 			DungeonMap.render(graphics, partial);
 			WandHud.render(graphics);
+			Casts.render(graphics, partial);
 			VitalsHud.render(graphics);
 			LevelHud.render(graphics);
 			DamageNumbers.renderSelf(graphics, partial);

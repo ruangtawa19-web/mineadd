@@ -18,6 +18,7 @@ import java.util.stream.DoubleStream;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -34,6 +35,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRuleCategory;
 
 /** Level 1 sampai 100 tiap jurus temuan, naik dari mengenai monster sungguhan. Rank D sampai SSS dihitung dari levelnya. */
 public final class Practice {
@@ -77,6 +80,8 @@ public final class Practice {
 	/** Di monsternya: pemain dan jurus -> berapa kali sudah dihitung. Tidak disimpan. */
 	private static final AttachmentType<Map<String, Integer>> TAUGHT = AttachmentRegistry.create(Mineadd.id("fuse_taught"));
 	private static final int BATCH = 2000;
+	/** Nyala: level jurus berhenti di level pemainnya. */
+	static final GameRule<Boolean> CAP = GameRuleBuilder.forBoolean(false).category(GameRuleCategory.PLAYER).buildAndRegister(Mineadd.id("cap_skill_level"));
 
 	private Practice() {}
 
@@ -194,8 +199,12 @@ public final class Practice {
 		return (float) Levels.freshness(player, e) * (Levels.isBoss(e) || taught <= FRESH_HITS ? 1 : 0.2f);
 	}
 
-	private static void add(ServerPlayer player, Cast cast, int points) {
-		int before = points(player, cast), after = Math.min(NEED[MOST], before + points), level = level(after);
+	static void add(ServerPlayer player, Cast cast, int points) {
+		int before = points(player, cast), most = NEED[MOST];
+		if (player.level().getGameRules().get(CAP) && Levels.of(player).level() < MOST) {
+			most = Math.max(before, NEED[Levels.of(player).level() + 1] - 1);
+		}
+		int after = Math.min(most, before + points), level = level(after);
 		set(player, cast, after);
 		if (level == level(before)) {
 			return;

@@ -25,6 +25,16 @@ final class Course {
 	final List<Stage> stages = new ArrayList<>();
 	/** Titik tempat arahnya berbalik karena menabrak. */
 	final List<Vec3> bounces = new ArrayList<>();
+	/** Pantulan yang bisa diarahkan: tick keputusannya, sisa tick lesatannya, di udara atau tidak sebelum melesat, dan gerakan keberapa. */
+	record Turn(int tick, int left, boolean before, int motion) {}
+
+	/** Menempel sebentar di tiap pantulan yang bisa diarahkan, supaya sempat membidik. */
+	private static final int CLING = 4;
+	final List<Turn> turns = new ArrayList<>();
+	private final boolean steers;
+	private final List<Atom> motions;
+	private final Vec3 look;
+	private final double far;
 	private final ServerPlayer player;
 	private final ServerLevel level;
 	private final AABB body;
@@ -32,8 +42,12 @@ final class Course {
 	private Vec3 at;
 	private boolean air;
 
-	private Course(ServerPlayer player, int most) {
-		this.most = most;
+	private Course(ServerPlayer player, Cast cast) {
+		most = (int) Growth.BOUNCES.at(cast, Practice.rank(Practice.level(player, cast)));
+		steers = Difficulty.steers(cast);
+		motions = order(cast.thing().part(false));
+		look = player.getLookAngle();
+		far = cast.kind() == Kind.ESCAPE ? 1.4 : cast.kind() == Kind.JAB ? 0.6 : 1;
 		this.player = player;
 		level = player.level();
 		at = player.position();
@@ -46,18 +60,42 @@ final class Course {
 	}
 
 	static Course plan(ServerPlayer player, Cast cast) {
-		Course course = new Course(player, (int) Growth.BOUNCES.at(cast, Practice.rank(Practice.level(player, cast))));
-		List<Atom> motions = order(cast.thing().part(false));
-		Kind kind = cast.kind();
-		double far = kind == Kind.ESCAPE ? 1.4 : kind == Kind.JAB ? 0.6 : 1;
-		for (int round = 0; round < (kind.isUltimate() ? ROUNDS : 1); round++) {
+		Course course = new Course(player, cast);
+		for (int round = 0; round < (cast.isUltimate() ? ROUNDS : 1); round++) {
 			// Tiap putaran ultimate berbelok 120 derajat, jadi berakhir di dekat tempat mulainya
-			Vec3 look = player.getLookAngle().yRot((float) Math.toRadians(120 * round));
-			for (int i = 0; i < motions.size() && course.points.size() < LONGEST - 40; i++) {
-				course.add(motions.get(i), i, look, far, motions.contains(Atom.LEAP));
-			}
+			course.follow(0, course.look.yRot((float) Math.toRadians(120 * round)));
 		}
 		return course;
+	}
+
+	private void follow(int from, Vec3 look) {
+		for (int i = from; i < motions.size() && points.size() < LONGEST - 40; i++) {
+			add(motions.get(i), i, look, far, motions.contains(Atom.LEAP));
+		}
+	}
+
+	boolean steers() {
+		return steers;
+	}
+
+	/** Mengganti jalur sesudah pantulan ini ke arah look. @return false kalau arah itu tertutup; jalurnya tetap */
+	boolean steer(int turn, Vec3 look) {
+		Turn t = turns.get(turn);
+		Vec3 from = points.get(t.tick), way = look.normalize();
+		if (t.left <= 0 || !free(from.add(way.scale(STEP * 2)))) {
+			return false;
+		}
+		int stage = t.motion;
+		Stage old = stages.get(stage);
+		points.subList(t.tick + 1, points.size()).clear();
+		stages.subList(stage, stages.size()).clear();
+		turns.subList(turn + 1, turns.size()).clear();
+		bounces.subList(turn + 1, bounces.size()).clear();
+		at = from;
+		way = dash(way, t.left, most, t.before, stage);
+		stages.add(new Stage(old.motion, old.start, points.size(), way, old.turn, old.air));
+		follow(stage + 1, way);
+		return true;
 	}
 
 	Vec3 end() {
@@ -82,7 +120,7 @@ final class Course {
 					go(front.scale(0.25 * far).add(0, up, 0));
 				}
 			}
-			case DASH -> way = dash(air || bouncy || look.y > 0.25 ? look : front, (int) Math.round((bouncy ? 8 + most : 6) * far), bouncy ? most : 0);
+			case DASH -> way = dash(air || bouncy || look.y > 0.25 ? look : front, (int) Math.round((bouncy ? 8 + most : 6) * far), bouncy ? most : 0, air, turn);
 			case SPIN -> hold(7);
 			case SLASH -> hold(5);
 			case THRUST -> {
@@ -140,8 +178,7 @@ final class Course {
 	}
 
 	/** Melesat ke arah pandang. Memantul: dari tembok ke bawah, dari lantai ke atas, jadi jalurnya zig-zag. @return arah terakhirnya */
-	private Vec3 dash(Vec3 way, int ticks, int bounces) {
-		boolean before = air;
+	private Vec3 dash(Vec3 way, int ticks, int bounces, boolean before, int motion) {
 		air |= way.y > 0.1 || bounces > 0;
 		for (int i = 0; i < ticks; i++) {
 			if (go(way.scale(DASH))) {
@@ -151,6 +188,10 @@ final class Course {
 				break;
 			}
 			this.bounces.add(at);
+			if (steers) {
+				hold(CLING);
+				turns.add(new Turn(points.size() - 1, ticks - i - 1, before, motion));
+			}
 			boolean x = !free(at.add(Math.signum(way.x) * STEP, 0, 0)), y = !free(at.add(0, Math.signum(way.y) * STEP, 0)), z = !free(at.add(0, 0, Math.signum(way.z) * STEP));
 			if (x || z || !y) { // tembok, atau sudut yang hanya tertutup miring
 				boolean corner = !x && !y && !z;

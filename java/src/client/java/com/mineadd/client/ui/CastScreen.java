@@ -5,6 +5,7 @@ import com.mineadd.magic.Weapon;
 import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.fuse.Cast;
 import com.mineadd.magic.fuse.CastBook;
+import com.mineadd.magic.fuse.Difficulty;
 import com.mineadd.magic.fuse.Kind;
 import com.mineadd.magic.fuse.Practice;
 import com.mineadd.magic.fuse.Thing;
@@ -30,7 +31,7 @@ public final class CastScreen extends Screen {
 	private final Thing thing;
 	private final List<Kind> kinds;
 
-	CastScreen(Screen parent, Thing thing) {
+	public CastScreen(Screen parent, Thing thing) {
 		super(thing.name());
 		this.parent = parent;
 		this.thing = thing;
@@ -122,6 +123,8 @@ public final class CastScreen extends Screen {
 		Rank rank = Practice.rank(level);
 		Component reached = Component.translatable("mineadd.fuse.use.level", level, rank.name());
 		g.text(font, reached, right - font.width(reached), top() + 19, 0xFF000000 | rank.color);
+		Component hard = Difficulty.of(cast).title();
+		g.text(font, hard, right - font.width(hard), top() + 8, 0xFFFFFFFF);
 		g.fill(right - BAR, top() + 29, right, top() + 31, LINE);
 		g.fill(right - BAR, top() + 29, right - BAR + Math.round(BAR * Practice.progress(points)), top() + 31, 0xFF000000 | rank.color);
 		for (int i = 0; i < kinds.size(); i++) {
@@ -131,7 +134,8 @@ public final class CastScreen extends Screen {
 			Casts.icon(g, new Cast(thing, each), x + 2, y + 3);
 			g.text(font, font.plainSubstrByWidth(each.title().getString(), CELL - 23), x + 20, y + 7, each == now ? GOLD : TEXT);
 		}
-		g.textWithWordWrap(font, now.description(), left() + 10, top() + KINDS + 3 * CELL_TALL + 4, WIDE - 20, TEXT);
+		Component hint = Difficulty.hint(cast), told = hint == null ? now.description() : Component.empty().append(now.description()).append(". ").append(hint.copy().withColor(Difficulty.of(cast).color));
+		g.textWithWordWrap(font, told, left() + 10, top() + KINDS + 3 * CELL_TALL + 2, WIDE - 20, TEXT);
 		g.textWithWordWrap(font, Component.translatable("mineadd.fuse.use.help"), left() + 10, top() + PLACES - 22, WIDE - 20, DIM);
 		for (int i = 0; i < Combo.PLACES.length; i++) {
 			int x = placeX(i), y = placeY(i);

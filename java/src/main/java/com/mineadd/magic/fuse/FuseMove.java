@@ -27,14 +27,21 @@ final class FuseMove extends FuseCast {
 	private static final double ASTRAY = 10;
 	private static final float RALLY_MOST = 6, CLOSE = 3.5f;
 
+	/** Lama tambahan untuk yang jalurnya masih bisa berubah. */
+	private static final int SLACK = 40;
+
 	private final Course course;
+	/** Nomor jalur yang sedang berlaku dan tick mulainya: mengarahkan pantulan menggantinya di tengah jalan. */
+	private int plan, since;
+	private final Set<LivingEntity> passed = new HashSet<>();
+	private final List<Vec3> patches = new ArrayList<>();
 	/** Pukulan ini membawa sifat sihirnya. */
 	private boolean infused;
 	private final Set<LivingEntity> gripped = new HashSet<>();
 	private float rallied;
 
-	FuseMove(ServerPlayer player, Cast cast, float wand, float worth, Course course) {
-		super(player, cast, wand, worth, Spells.floor(player.level(), player, course.end()));
+	FuseMove(ServerPlayer player, Cast cast, Charge charge, Course course) {
+		super(player, cast, charge, Spells.floor(player.level(), player, course.end()));
 		this.course = course;
 	}
 
@@ -50,10 +57,12 @@ final class FuseMove extends FuseCast {
 
 	@Override
 	void run() {
-		glide();
-		for (Course.Stage stage : course.stages) {
-			play(stage);
+		if (cast.kind() == Kind.TRAIL) {
+			last(length() + longer(PATCH_PULSES) * SECOND + SLACK, 3);
+		} else if (cast.kind() == Kind.CLOAK) {
+			bless(List.of(player), 100, 1);
 		}
+		begin();
 		switch (cast.kind()) {
 			case ESCAPE -> {
 				Vitals.of(player).protect(length());
@@ -69,13 +78,6 @@ final class FuseMove extends FuseCast {
 				give(e, MobEffects.RESISTANCE, 160, 0);
 			});
 			case MASTER -> later(length(), () -> burst(target, size, 2, 1.2f));
-			case TRAIL -> trail();
-			case TIP -> later(length(), () -> infuse(() -> {
-				fx().circle(level, target, size, 16);
-				burst(target, size, 1.3f, 0.7f);
-				scar(cast.essence(), target, size, 1);
-			}));
-			case CLOAK -> cloak();
 			case CALAMITY -> {
 				fx().circle(level, target, size, length() + cast.essence().atoms().size() * ACT + FINALE);
 				later(length(), () -> infused = true);
@@ -83,9 +85,57 @@ final class FuseMove extends FuseCast {
 			}
 			default -> {}
 		}
-		if (grown(Growth.CLOSE) > 0) {
-			on(length(), () -> burst(target, CLOSE, grown(Growth.CLOSE), 0.6f));
+	}
+
+	/** Semua yang mengikuti jalurnya, mulai dari tick since. */
+	private void begin() {
+		glide();
+		for (Course.Stage stage : course.stages) {
+			if (stage.end() > since) {
+				play(stage);
+			}
 		}
+		switch (cast.kind()) {
+			case TRAIL -> trail();
+			case TIP -> on(length(), () -> infuse(() -> {
+				Vec3 at = floor(course.end());
+				fx().circle(level, at, size, 16);
+				burst(at, size, 1.3f, 0.7f);
+				scar(cast.essence(), at, size, 1);
+			}));
+			case CLOAK -> cloak();
+			default -> {}
+		}
+		if (grown(Growth.CLOSE) > 0) {
+			on(length(), () -> burst(floor(course.end()), CLOSE, grown(Growth.CLOSE), 0.6f));
+		}
+		if (course.steers()) { // paling akhir, supaya yang lain di tick itu sudah berjalan
+			for (int i = 0; i < course.turns.size(); i++) {
+				int turn = i;
+				on(course.turns.get(i).tick(), () -> steer(turn));
+			}
+		}
+	}
+
+	/** Pemainnya menempel di tembok: pandangan ke arah yang terbuka jadi arah berikutnya, dan pukulan sesudahnya sekuat arahannya. */
+	private void steer(int turn) {
+		int tick = course.turns.get(turn).tick();
+		Difficulty.Rule rule = Difficulty.of(cast).rule();
+		boolean aimed = course.steer(turn, player.getLookAngle());
+		strength = aimed ? rule.best() : rule.worst();
+		CastBook.judge(player, aimed ? CastBook.Verdict.TURNED : CastBook.Verdict.DRIFTED);
+		if (aimed) {
+			plan++;
+			since = tick;
+			passed.clear();
+			patches.removeIf(p -> !walked(p, tick));
+			Vitals.of(player).busy(player, length() - tick);
+			begin();
+		}
+	}
+
+	private boolean walked(Vec3 patch, int tick) {
+		return course.points.subList(0, tick + 1).contains(patch);
 	}
 
 	private void infuse(Runnable strike) {
@@ -100,14 +150,11 @@ final class FuseMove extends FuseCast {
 		List<Vec3> points = course.points;
 		boolean told = ServerPlayNetworking.canSend(player, CastBook.Glide.TYPE);
 		if (told) {
-			ServerPlayNetworking.send(player, new CastBook.Glide(List.copyOf(points)));
+			ServerPlayNetworking.send(player, new CastBook.Glide(List.copyOf(points.subList(plan == 0 ? 0 : since + 1, points.size()))));
 		}
 		for (int i = 0; i < points.size(); i++) {
 			Vec3 at = points.get(i);
-			later(i, () -> {
-				if (over) {
-					return;
-				}
+			on(i, () -> {
 				if (!told) {
 					player.setPos(at);
 				} else if (player.position().distanceTo(at) > ASTRAY) {
@@ -118,10 +165,14 @@ final class FuseMove extends FuseCast {
 		}
 	}
 
-	/** Seperti later, tapi berhenti juga kalau pemainnya sudah tidak di jalurnya. */
+	/** Pada tick itu di jalurnya; batal kalau pemainnya sudah tidak di sana atau jalurnya sudah berganti. Yang sudah lewat tidak diulang. */
 	private void on(int tick, Runnable action) {
-		later(tick, () -> {
-			if (!over) {
+		int mine = plan;
+		if (plan > 0 && tick <= since) {
+			return;
+		}
+		later(tick - since, () -> {
+			if (!over && mine == plan) {
 				action.run();
 			}
 		});
@@ -218,14 +269,14 @@ final class FuseMove extends FuseCast {
 
 	/** Semua yang dilewati, sekali tiap lesatan. */
 	private void dash(Course.Stage stage, double reach) {
-		Set<LivingEntity> passed = new HashSet<>();
+		on(stage.start(), passed::clear);
 		on(stage.start(), () -> Fx.sound(level, point(stage.start()), ModSounds.DODGE, 0.9f, 0.7f));
 		for (int i = stage.start(); i < stage.end(); i++) {
 			int tick = i;
 			on(i, () -> {
 				Vec3 a = chest(point(tick - 1)), b = chest(point(tick));
 				fx().trail(level, a, b, 0.4);
-				if (course.bounces.contains(point(tick))) {
+				if (tick > 0 && course.bounces.contains(point(tick)) && !point(tick).equals(point(tick - 1))) {
 					Fx.hit(level, b, element, 1.1);
 					Fx.debris(level, b, 6, 0.3);
 					Fx.sound(level, b, ModSounds.BOOM, 0.4f, 1.6f);
@@ -276,6 +327,7 @@ final class FuseMove extends FuseCast {
 
 	@Override
 	protected void landed(LivingEntity e, float dealt, Vec3 from) {
+		struck |= dealt > 0;
 		if (infused) {
 			super.landed(e, dealt, from);
 		} else if (cast.kind() == Kind.CONTROL && gripped.add(e)) {
@@ -294,8 +346,6 @@ final class FuseMove extends FuseCast {
 	/** Sihirnya tertinggal di sepanjang jalur dan melukai yang menginjaknya selama empat detik. */
 	private void trail() {
 		int pulses = longer(PATCH_PULSES), life = length() + pulses * SECOND;
-		last(life, 3);
-		List<Vec3> patches = new ArrayList<>();
 		for (int i = 0; i < length(); i++) {
 			Vec3 at = point(i);
 			if (patches.stream().noneMatch(p -> p.distanceToSqr(at) < 1.4 * 1.4)) {
@@ -323,7 +373,6 @@ final class FuseMove extends FuseCast {
 
 	/** Sihirnya mengelilingi pemakainya sepanjang gerakan. */
 	private void cloak() {
-		bless(List.of(player), 100, 1);
 		for (int i = 0; i < Math.max(12, length()); i += 4) {
 			int tick = i;
 			on(i, () -> {
