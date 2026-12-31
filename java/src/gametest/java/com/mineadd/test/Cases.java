@@ -110,10 +110,15 @@ public class Cases implements ModInitializer {
 	public static void active(GameTestHelper helper, Stream<ChunkPos> chunks) {
 		ServerLevel level = helper.getLevel();
 		List<ChunkPos> idle = chunks.filter(c -> !level.isPositionEntityTicking(c.getWorldPosition())).toList();
-		if (!idle.isEmpty()) {
+		await(helper, idle.isEmpty(), idle.size() + " chunk belum aktif: " + idle.stream().limit(3).toList());
+	}
+
+	/** Untuk yang dikerjakan thread lain (chunk, cahaya): tick tes berlari jauh lebih cepat dari itu, jadi beri waktu sungguhan sebelum mencoba lagi. */
+	public static void await(GameTestHelper helper, boolean ready, String why) {
+		if (!ready) {
 			LockSupport.parkNanos(5_000_000);
 		}
-		helper.assertTrue(idle.isEmpty(), idle.size() + " chunk belum aktif: " + idle.stream().limit(3).toList());
+		helper.assertTrue(ready, why);
 	}
 
 	public static void time(ServerLevel level, long ticks) {

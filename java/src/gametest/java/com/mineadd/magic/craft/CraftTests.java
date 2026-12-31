@@ -205,7 +205,7 @@ public class CraftTests {
 		float[] promised = {0};
 		GameTestSequence steps = helper.startSequence()
 				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
-				.thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(foe.blockPosition()) > 7, "cahaya lantai belum menyebar")); // cahayanya dihitung di thread lain
+				.thenWaitUntil(() -> Cases.await(helper, level.getMaxLocalRawBrightness(foe.blockPosition()) > 7, "cahaya lantai belum menyebar")); // cahayanya dihitung di thread lain
 		for (Shape shape : Shape.values()) {
 			steps.thenExecute(() -> ready.accept(() -> {
 				promised[0] = 0;

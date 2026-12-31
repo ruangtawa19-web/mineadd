@@ -30,6 +30,7 @@ import com.mineadd.showcase.Showcase;
 import com.mineadd.showcase.TorenSecondSun;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 /** Tiap tes memakai dungeon sendiri, jauh di atas area tes lain. */
@@ -60,6 +62,7 @@ public class DungeonTests {
 					run.tick(helper.getLevel(), List.of());
 					helper.assertTrue(run.phase() == DungeonRun.Phase.EXPLORE, "dungeon belum siap");
 				})
+				.thenWaitUntil(() -> Cases.active(helper, Stream.of(new Vec3(6.5, 0, 0.5), DungeonLayout.ARENA_FRONT).map(at -> ChunkPos.containing(BlockPos.containing(DungeonLayout.at(run.origin(), at))))))
 				.thenExecute(() -> body.accept(run));
 	}
 

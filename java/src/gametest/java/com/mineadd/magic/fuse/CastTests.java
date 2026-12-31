@@ -67,7 +67,7 @@ public class CastTests {
 
 	/** Lantai batu bercahaya di udara, dengan dinding di x + 6. */
 	static void arena(ServerLevel level, BlockPos feet, boolean build) {
-		if (build) { // tidak dilepas lagi sesudahnya: chunk yang sama bisa sedang dipakai tes tetangganya
+		if (build) { // dilepas sendiri oleh penjalan tesnya
 			ChunkPos.rangeClosed(ChunkPos.containing(feet.offset(-7, 0, -7)), ChunkPos.containing(feet.offset(14, 0, 7))).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		}
 		fill(level, feet.offset(-6, -1, -6), feet.offset(13, -1, 6), build ? Blocks.GLOWSTONE : Blocks.AIR);
@@ -157,7 +157,7 @@ public class CastTests {
 	}
 
 	/** Roh hanya menembak musuh yang terlihat, paling banyak dua, dan hilang sesudah waktunya. */
-	@GameTest(environment = Cases.BATCH + "fuse_summon", maxTicks = 900)
+	@GameTest(environment = Cases.BATCH + "fuse_summon", maxTicks = 4000)
 	public void spiritsFightAndLeave(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 230);
