@@ -6,6 +6,7 @@ import com.mineadd.magic.fuse.Cast;
 import com.mineadd.magic.fuse.Kind;
 import com.mineadd.magic.fuse.Thing;
 import com.mineadd.registry.ModSounds;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -13,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 
 /** Memasang satu sihir temuan: pilih kategorinya di atas, lalu tempatnya di bawah. */
 public final class CastScreen extends Screen {
@@ -112,7 +114,7 @@ public final class CastScreen extends Screen {
 		Cast cast = new Cast(thing, now);
 		Finds.icon(g, thing, left() + 9, top() + 9, true);
 		g.text(font, cast.name(), left() + 30, top() + 8, GOLD);
-		g.text(font, Component.translatable("mineadd.fuse.use.stats", cast.price(), cast.rest() / 20), left() + 30, top() + 19, DIM);
+		g.text(font, stats(cast), left() + 30, top() + 19, DIM);
 		for (int i = 0; i < kinds.size(); i++) {
 			Kind each = kinds.get(i);
 			int x = kindX(i), y = kindY(i);
@@ -134,6 +136,21 @@ public final class CastScreen extends Screen {
 			}
 			g.centeredText(font, i < Combo.CHORDS ? Combo.letters(Combo.PLACES[i]) : VitalsHud.quickName(i - Combo.CHORDS), x + PLACE / 2 - 1, y + 19, GOLD);
 		}
+	}
+
+	/** Hanya yang benar-benar dibayar. */
+	private static Component stats(Cast cast) {
+		List<Component> parts = new ArrayList<>();
+		if (cast.price() > 0) {
+			parts.add(Component.translatable("mineadd.fuse.use.mana", cast.price()));
+		}
+		if (cast.energy() > 0) {
+			parts.add(Component.translatable("mineadd.fuse.use.energy", cast.energy()));
+		}
+		if (cast.rest() > 0) {
+			parts.add(Component.translatable("mineadd.fuse.use.rest", cast.rest() / 20));
+		}
+		return ComponentUtils.formatList(parts, Component.literal(", "));
 	}
 
 	@Override

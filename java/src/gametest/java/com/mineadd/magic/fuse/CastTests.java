@@ -37,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 public class CastTests {
 	private static final float LIFE = 100_000;
 
-	private static Cast cast(String id) {
+	static Cast cast(String id) {
 		Cast cast = Cast.byId(id);
 		if (cast == null) {
 			throw new IllegalArgumentException(id);
@@ -45,7 +45,7 @@ public class CastTests {
 		return cast;
 	}
 
-	private static ServerPlayer player(GameTestHelper helper, int high) {
+	static ServerPlayer player(GameTestHelper helper, int high) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0.5, high, 0.5));
 		player.snapTo(at.x, at.y, at.z, -90, 8); // menghadap +x
@@ -55,7 +55,7 @@ public class CastTests {
 		return player;
 	}
 
-	private static Mob mob(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, boolean still) {
+	static Mob mob(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, boolean still) {
 		Mob mob = type.create(level, EntitySpawnReason.EVENT);
 		mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(LIFE);
 		mob.setHealth(LIFE);
@@ -66,7 +66,7 @@ public class CastTests {
 	}
 
 	/** Lantai batu bercahaya di udara, dengan dinding di x + 6. */
-	private static void arena(ServerLevel level, BlockPos feet, boolean build) {
+	static void arena(ServerLevel level, BlockPos feet, boolean build) {
 		ChunkPos.rangeClosed(ChunkPos.containing(feet.offset(-7, 0, -7)), ChunkPos.containing(feet.offset(14, 0, 7))).forEach(c -> level.setChunkForced(c.x(), c.z(), build));
 		fill(level, feet.offset(-6, -1, -6), feet.offset(13, -1, 6), build ? Blocks.GLOWSTONE : Blocks.AIR);
 		fill(level, feet.offset(6, 0, -6), feet.offset(6, 5, 6), build ? Blocks.STONE : Blocks.AIR);
@@ -86,7 +86,7 @@ public class CastTests {
 			Map<Trait, Float> traits = Trait.of(thing);
 			helper.assertTrue(!traits.isEmpty() && traits.values().stream().allMatch(v -> v > 0 && v <= 12), thing.id() + ": " + traits);
 			helper.assertTrue(traits.getOrDefault(Trait.STUN, 0f) <= 1 && traits.getOrDefault(Trait.LEECH, 0f) <= 0.4f, thing.id() + " terlalu kuat: " + traits);
-			for (Kind kind : Kind.values()) {
+			for (Kind kind : Cast.kinds(thing)) {
 				Cast cast = new Cast(thing, kind);
 				helper.assertTrue(cast.equals(Cast.byId(cast.id())), cast.id() + " berubah sesudah disimpan");
 				helper.assertTrue(cast.price() > 0 && cast.price() <= Vitals.MAX && cast.first() != null && cast.first() != cast.second(), "angka " + cast.id());

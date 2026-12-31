@@ -51,7 +51,7 @@ public class GrimoireTour implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * 150) {
+		if (++total > 20 * 240) {
 			Mineadd.LOG.error("[grimoire] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
@@ -204,7 +204,7 @@ public class GrimoireTour implements ClientModInitializer {
 			}
 		}));
 		String[] things = {"fire+water", "fire+earth", "wind+light", "water+earth", "fire+earth", "water+earth+wind", "water+earth+earth", "wind+light", "fire+earth", "water+earth"};
-		for (Kind kind : Kind.values()) {
+		for (Kind kind : Kind.of(Kind.Of.SPELL)) {
 			if (kind == Kind.ULTIMATE) {
 				continue;
 			}
@@ -227,6 +227,51 @@ public class GrimoireTour implements ClientModInitializer {
 			}
 			add(40, () -> shot(mc, "a-" + acts + "-akhir"));
 		}
+		moves(mc);
+	}
+
+	/** Tiap gerakan dan tiap cara combo dari belakang pemainnya, dengan tembok di z = 12. Badannya harus berakhir di ujung jalurnya dan tidak ditarik balik. */
+	private void moves(Minecraft mc) {
+		add(5, () -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+			server(mc, p -> {
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+				net.minecraft.core.BlockPos.betweenClosed(-8, -60, 12, 8, -54, 12).forEach(b -> p.level().setBlock(b, net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(), 2));
+			});
+		});
+		String[] ids = {"pull/strike", "dodge/strike", "leap/strike", "dash/strike", "spin/strike", "slash/strike", "thrust/strike", "leap+slam/strike", "dash+leap/strike", "dash+spin+slash/control", "slash+thrust/support",
+				"dash+slash/master", "dash+fire/trail", "leap+slam+water+earth/tip", "spin+slash+wind+light/touch", "dash+spin+dark/cloak", "dash+slash+fire+wind/calamity"};
+		for (int i = 0; i < ids.length; i++) {
+			Cast cast = Cast.byId(Thing.byId(ids[i].split("/")[0]) == null ? "" : ids[i]);
+			String name = "b-" + (char) ('a' + i) + "-";
+			if (cast == null) {
+				fail("tidak dikenal: " + ids[i]);
+				continue;
+			}
+			int[] length = {0};
+			net.minecraft.world.phys.Vec3[] end = {null};
+			add(20, () -> server(mc, p -> p.teleportTo(p.level(), 0.5, -60, 0.5, java.util.Set.of(), 0, 4, true)));
+			add(2, () -> server(mc, p -> {
+				Course course = Course.plan(p, cast);
+				length[0] = course.points.size();
+				end[0] = course.end();
+				FuseCast.start(p, cast, 1);
+			}));
+			steps.add(() -> wait = Math.max(3, length[0] / 2));
+			add(1, () -> shot(mc, name + "tengah"));
+			steps.add(() -> wait = Math.max(1, length[0] - length[0] / 2 - 4));
+			add(1, () -> {
+				shot(mc, name + "ujung");
+				double off = mc.player.position().distanceTo(end[0]);
+				Mineadd.LOG.info("[grimoire] {} {} tick, meleset {}", cast.id(), length[0], off);
+				if (off > 3) {
+					fail(cast.id() + " meleset " + off + " dari ujung jalurnya");
+				}
+			});
+			steps.add(() -> wait = cast.kind() == Kind.CALAMITY ? 60 : 12);
+			add(1, () -> shot(mc, name + "sesudah"));
+		}
+		add(1, () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 	}
 
 	private static void castClick(Minecraft mc, int x, int y) {

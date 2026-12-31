@@ -358,12 +358,12 @@ public final class GrimoireScreen extends Screen {
 
 	/** Buka layar pemasangannya. null = belum ada yang dipilih. */
 	private void use(Thing thing) {
-		if (thing != null && Finds.has(thing) && !Cast.kinds(thing).isEmpty()) {
+		if (thing != null && Finds.has(thing)) {
 			click();
 			minecraft.gui.setScreen(new CastScreen(this, thing));
 			return;
 		}
-		message = Component.translatable(thing == null ? "mineadd.fuse.use.none" : !Finds.has(thing) ? "mineadd.fuse.hidden.tip" : "mineadd.fuse.use.later");
+		message = Component.translatable(thing == null ? "mineadd.fuse.use.none" : "mineadd.fuse.hidden.tip");
 		messageAge = 0;
 		minecraft.player.playSound(ModSounds.DENIED, 0.7f, 1);
 	}

@@ -40,6 +40,7 @@ import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
+import com.mineadd.client.anim.Glide;
 import com.mineadd.client.ui.Arts;
 import com.mineadd.client.ui.Casts;
 import com.mineadd.client.ui.Finds;
@@ -148,6 +149,7 @@ public final class MineaddClient implements ClientModInitializer {
 		Horizon.register();
 		Arts.register();
 		Finds.register();
+		Glide.register();
 		Casts.register();
 		VitalsHud.registerParry();
 		LevelRenderEvents.COLLECT_SUBMITS.register(DamageNumbers::renderWorld);
@@ -179,6 +181,7 @@ public final class MineaddClient implements ClientModInitializer {
 			CraftHud.clear();
 			Arts.clear();
 			Finds.clear();
+			Glide.clear();
 			Casts.clear();
 			LabScreen.clear();
 			DamageNumbers.clear();

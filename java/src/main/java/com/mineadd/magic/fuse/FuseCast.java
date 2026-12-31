@@ -32,8 +32,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 
-/** Satu sihir temuan yang sedang berjalan: tiap kategori satu metode, dan sifat isinya berlaku sama untuk semuanya lewat {@link #landed}. */
-final class FuseCast extends Blow {
+/** Satu temuan yang sedang berjalan: tiap kategori satu metode, dan sifat isinya berlaku sama untuk semuanya lewat {@link #landed}. */
+class FuseCast extends Blow {
 	static final int AOE_WAIT = 12, AREA_PULSES = 5, SECOND = 20;
 	private static final int BUFF_TIME = 400, GUARD_TIME = 160, STUN_TIME = 40, LASTING_PLAYER = 3, LASTING_ALL = 12;
 	static final int DOMAIN_TIME = 200, SUMMON_TIME = 600, SUMMON_SHOT = 30, SUMMON_MOST = 2;
@@ -48,33 +48,49 @@ final class FuseCast extends Blow {
 	/** Sihir yang bertahan, dari yang paling lama. Yang kelebihan dihentikan. */
 	private static final Deque<FuseCast> LASTING = new ArrayDeque<>();
 
-	private final Cast cast;
+	protected final Cast cast;
+	/** Sifat bagian sihirnya; kosong untuk skill murni. */
 	private final Map<Trait, Float> traits;
-	private final Set<LivingEntity> met = new HashSet<>();
+	protected final Set<LivingEntity> met = new HashSet<>();
 	private final Set<LivingEntity> blessed = new HashSet<>();
 	private float leeched;
-	private boolean rewarded, chaining, over;
+	private boolean rewarded, chaining;
+	protected boolean over;
 	/** Sudah pernah kena sifat penuhnya: yang diulang terus-menerus tidak boleh mengunci musuhnya. */
-	private boolean repeat;
+	protected boolean repeat;
 	/** Gambar yang ikut hilang kalau sihirnya dihentikan. */
-	private final List<Entity> props = new ArrayList<>();
+	protected final List<Entity> props = new ArrayList<>();
 
-	private FuseCast(ServerPlayer player, Cast cast, float wand) {
-		super(player, true, cast.first(), List.of(), cast.damage() * (1 + Trait.of(cast.thing()).getOrDefault(Trait.DAMAGE, 0f)), cast.kind().size, 0,
-				new Power(wand, 1, 1, cast.second(), e -> {}), Spells.aim(player.level(), player));
+	protected FuseCast(ServerPlayer player, Cast cast, float wand, Vec3 target) {
+		super(player, cast.thing().isSpell(), cast.first(), List.of(), cast.damage() * (1 + traits(cast).getOrDefault(Trait.DAMAGE, 0f)), cast.kind().size, 0,
+				new Power(wand, 1, 1, cast.second(), e -> {}), target);
 		this.cast = cast;
-		traits = Trait.of(cast.thing());
+		traits = traits(cast);
+	}
+
+	private static Map<Trait, Float> traits(Cast cast) {
+		return cast.essence() == null ? Map.of() : Trait.of(cast.essence());
+	}
+
+	/** Disiapkan tapi belum berjalan. */
+	static FuseCast of(ServerPlayer player, Cast cast, float wand) {
+		return cast.thing().isSpell() ? new FuseCast(player, cast, wand, Spells.aim(player.level(), player)) : new FuseMove(player, cast, wand, Course.plan(player, cast));
 	}
 
 	static void start(ServerPlayer player, Cast cast, float wand) {
-		new FuseCast(player, cast, wand).run();
+		of(player, cast, wand).run();
+	}
+
+	/** Selama ini pemakainya tidak bisa menyerang lagi, dalam tick. */
+	int length() {
+		return 0;
 	}
 
 	static void clearAll() {
 		LASTING.clear();
 	}
 
-	private void run() {
+	void run() {
 		switch (cast.kind()) {
 			case BASIC -> bolt(BASIC_REACH, false);
 			case DAMAGE -> bolt(DAMAGE_REACH, true);
@@ -87,6 +103,7 @@ final class FuseCast extends Blow {
 			case DOMAIN -> domain();
 			case SUMMON -> summon();
 			case ULTIMATE -> ultimate();
+			default -> throw new IllegalStateException(cast.id()); // yang bergerak ada di FuseMove
 		}
 	}
 
@@ -100,7 +117,10 @@ final class FuseCast extends Blow {
 
 	/** Porsi satu elemen, 0 sampai 1. */
 	private float part(Atom atom) {
-		List<Atom> atoms = cast.thing().atoms();
+		if (cast.essence() == null) {
+			return 0;
+		}
+		List<Atom> atoms = cast.essence().atoms();
 		return (float) Collections.frequency(atoms, atom) / atoms.size();
 	}
 
@@ -180,7 +200,7 @@ final class FuseCast extends Blow {
 	}
 
 	/** Catat sebagai sihir yang bertahan. Yang sejenis lebih dari most, atau semuanya lebih dari batasnya: yang paling lama berhenti. */
-	private void last(int life, int most) {
+	protected final void last(int life, int most) {
 		LASTING.add(this);
 		List<FuseCast> mine = LASTING.stream().filter(c -> c.player.getUUID().equals(player.getUUID())).toList(), same = mine.stream().filter(c -> c.cast.kind() == cast.kind()).toList();
 		if (same.size() > most) {
@@ -194,7 +214,7 @@ final class FuseCast extends Blow {
 		Later.run(level, life, this::stop);
 	}
 
-	private void stop() {
+	protected final void stop() {
 		over = true;
 		LASTING.remove(this);
 		props.forEach(Entity::discard);
@@ -275,8 +295,7 @@ final class FuseCast extends Blow {
 
 	/** Tanda di langit, lalu tiap isinya menyerang bergiliran menurut elemennya, lalu satu ledakan besar. */
 	private void ultimate() {
-		List<Atom> acts = cast.thing().atoms();
-		int end = OMEN + acts.size() * ACT + FINALE;
+		int end = OMEN + cast.essence().atoms().size() * ACT + FINALE;
 		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_SKY, element, target.add(0, 11, 0), size, end);
 		fx().circle(level, target, size, end);
 		Fx.sound(level, target, ModSounds.WARD, 1.6f, 0.5f);
@@ -285,13 +304,19 @@ final class FuseCast extends Blow {
 			int turn = t;
 			later(t, () -> Fx.ring(level, target.add(0, 0.3 + turn * 0.08, 0), size * (1 - turn / (double) OMEN * 0.8), 14, fx().main));
 		}
+		acts(OMEN);
+	}
+
+	/** Giliran tiap elemen mulai dari tick itu, lalu ledakan akhirnya. */
+	protected final void acts(int from) {
+		List<Atom> acts = cast.essence().atoms();
 		float part = ACTS_PART / acts.size();
 		for (int i = 0; i < acts.size(); i++) {
 			Atom atom = acts.get(i);
 			int turn = i;
-			later(OMEN + i * ACT, () -> act(atom, turn, part));
+			later(from + i * ACT, () -> act(atom, turn, part));
 		}
-		later(end, () -> {
+		later(from + acts.size() * ACT + FINALE, () -> {
 			met.clear();
 			for (int i = 0; i < 10; i++) {
 				double a = Math.PI * 2 * i / 10;
@@ -302,7 +327,7 @@ final class FuseCast extends Blow {
 		});
 	}
 
-	private void act(Atom atom, int turn, float part) {
+	protected final void act(Atom atom, int turn, float part) {
 		ElementFx fx = ElementFx.of(Cast.look(atom));
 		double spin = turn * 1.3;
 		switch (atom) {
@@ -395,11 +420,11 @@ final class FuseCast extends Blow {
 		}
 	}
 
-	private List<LivingEntity> friends() {
+	protected final List<LivingEntity> friends() {
 		return Spells.friends(level, origin, size);
 	}
 
-	private void give(LivingEntity e, Holder<MobEffect> effect, float ticks, int power) {
+	protected final void give(LivingEntity e, Holder<MobEffect> effect, float ticks, int power) {
 		if (ticks >= 1) {
 			e.addEffect(new MobEffectInstance(effect, Math.round(ticks), power, false, false, true), player);
 		}
@@ -414,7 +439,7 @@ final class FuseCast extends Blow {
 	}
 
 	/** healing = bagian waktu regenerasinya, yang terlalu kuat kalau selama yang lain. */
-	private void bless(List<LivingEntity> friends, int time, float healing) {
+	protected final void bless(List<LivingEntity> friends, int time, float healing) {
 		for (LivingEntity friend : friends) {
 			GOOD.forEach((atom, effect) -> {
 				float part = part(atom);
@@ -566,7 +591,7 @@ final class FuseCast extends Blow {
 	}
 
 	/** Diam di tempat; stunned = tidak menyerang juga. Bos kebal, supaya tidak bisa dikunci terus. */
-	private void freeze(LivingEntity e, int ticks, boolean stunned) {
+	protected final void freeze(LivingEntity e, int ticks, boolean stunned) {
 		if (ticks < 1 || Levels.isBoss(e)) {
 			return;
 		}

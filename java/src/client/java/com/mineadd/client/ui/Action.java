@@ -99,7 +99,7 @@ record Action(Skill skill, Art art, Cast cast, int craft) {
 			return ArtBook.holds(player, art);
 		}
 		if (cast != null) {
-			return Wands.holds(player);
+			return cast.holds(player);
 		}
 		if (skill == null) {
 			Formula formula = CraftHud.get(craft);
