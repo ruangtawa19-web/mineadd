@@ -67,7 +67,9 @@ public class CastTests {
 
 	/** Lantai batu bercahaya di udara, dengan dinding di x + 6. */
 	static void arena(ServerLevel level, BlockPos feet, boolean build) {
-		ChunkPos.rangeClosed(ChunkPos.containing(feet.offset(-7, 0, -7)), ChunkPos.containing(feet.offset(14, 0, 7))).forEach(c -> level.setChunkForced(c.x(), c.z(), build));
+		if (build) { // tidak dilepas lagi sesudahnya: chunk yang sama bisa sedang dipakai tes tetangganya
+			ChunkPos.rangeClosed(ChunkPos.containing(feet.offset(-7, 0, -7)), ChunkPos.containing(feet.offset(14, 0, 7))).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
+		}
 		fill(level, feet.offset(-6, -1, -6), feet.offset(13, -1, 6), build ? Blocks.GLOWSTONE : Blocks.AIR);
 		fill(level, feet.offset(6, 0, -6), feet.offset(6, 5, 6), build ? Blocks.STONE : Blocks.AIR);
 	}
