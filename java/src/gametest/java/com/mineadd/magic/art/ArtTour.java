@@ -1,5 +1,8 @@
 package com.mineadd.magic.art;
 
+import com.mineadd.test.Cases;
+import com.mineadd.test.Rig;
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.render.GradeTag;
@@ -32,7 +35,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Husk;
@@ -48,7 +50,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Memotret Buku Jurus, tongkat, dan semua bentuk jurus baru di game asli: models/alat/jurus.sh. Aktif hanya dengan -Dmineadd.autopilot=jurus. */
 public class ArtTour implements ClientModInitializer {
@@ -70,19 +72,17 @@ public class ArtTour implements ClientModInitializer {
 			Mineadd.LOG.error("[jurus] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(4);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("jurus", new LevelSettings("jurus", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
+				mc.createWorldOpenFlows().createFreshLevel("jurus", new LevelSettings("jurus", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
 			return;
@@ -121,8 +121,8 @@ public class ArtTour implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		add(15, () -> server(mc, p -> {
-			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
-			p.level().setDayTime(12500);
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 0, true);
+			Cases.time(p.level(), 12500);
 			for (int i = 0; i < 4; i++) {
 				p.setItemSlot(new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}[i], new ItemStack(Gear.UMBRA_SET.get(i)));
 			}
@@ -138,12 +138,12 @@ public class ArtTour implements ClientModInitializer {
 		}));
 		// Layar: dibuka dengan tombol U sungguhan, lalu diklik
 		add(10, () -> hold(mc, ModItems.WAND_BEGINNER));
-		add(3, () -> key(mc, GLFW.GLFW_KEY_U, true));
-		add(5, () -> key(mc, GLFW.GLFW_KEY_U, false));
+		add(3, () -> key(mc, InputConstants.KEY_U, true));
+		add(5, () -> key(mc, InputConstants.KEY_U, false));
 		add(1, () -> {
-			if (!(mc.screen instanceof ArtScreen)) {
+			if (!(mc.gui.screen() instanceof ArtScreen)) {
 				Mineadd.LOG.error("[jurus] GAGAL: tombol U tidak membuka Buku Jurus");
-				mc.setScreen(new ArtScreen(null));
+				mc.gui.setScreen(new ArtScreen(null));
 			}
 		});
 		add(3, () -> shot(mc, "layar-0-spell"));
@@ -160,24 +160,24 @@ public class ArtTour implements ClientModInitializer {
 		add(3, () -> press(mc, 8 + 10 * 19 + 9, 15));
 		add(3, () -> shot(mc, "layar-4-jurusku"));
 		add(20, () -> {
-			mc.setScreen(null);
-			mc.setScreen(new ComboScreen());
+			mc.gui.setScreen(null);
+			mc.gui.setScreen(new ComboScreen());
 		});
 		add(3, () -> shot(mc, "layar-5-kombo"));
 		add(3, () -> {
-			mc.setScreen(null);
-			mc.setScreen(new InventoryScreen(mc.player));
+			mc.gui.setScreen(null);
+			mc.gui.setScreen(new InventoryScreen(mc.player));
 		});
 		add(3, () -> shot(mc, "layar-6-tongkat"));
 		// Bawaan pedang: W dan A diketuk bersamaan, tanpa Alt
 		add(10, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			hold(mc, Items.DIAMOND_SWORD);
 		});
-		add(12, () -> key(mc, GLFW.GLFW_KEY_LEFT_ALT, true));
+		add(12, () -> key(mc, InputConstants.KEY_LALT, true));
 		add(1, () -> shot(mc, "layar-7-daftar-pedang"));
 		add(10, () -> {
-			key(mc, GLFW.GLFW_KEY_LEFT_ALT, false);
+			key(mc, InputConstants.KEY_LALT, false);
 			server(mc, p -> Vitals.of(p).refill());
 		});
 		tap(mc, "pedang", true);
@@ -207,7 +207,7 @@ public class ArtTour implements ClientModInitializer {
 					p.level().getEntitiesOfClass(Husk.class, p.getBoundingBox().inflate(60)).forEach(Entity::discard);
 					husks(p, 1);
 					p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon(form.weapon)));
-					p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 12);
+					p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 12, true);
 					p.setDeltaMovement(Vec3.ZERO);
 					Vitals.of(p).refill();
 				});
@@ -243,14 +243,14 @@ public class ArtTour implements ClientModInitializer {
 			look(STAND.add(-3.2, 2.2, -1.6), STAND.add(0, 1.2, 1.6));
 			hold(mc, Items.DIAMOND_SWORD);
 			server(mc, p -> {
-				p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
+				p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 0, true);
 				p.setHealth(p.getMaxHealth());
 				Vitals.of(p).refill();
-				Skeleton archer = EntityType.SKELETON.create(p.level());
+				Skeleton archer = EntityTypes.SKELETON.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 				archer.setNoAi(true);
 				archer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
 				archer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Gear.GRAVE_BLADE)); // rank A, di atas pedang berlian
-				archer.moveTo(STAND.x, STAND.y, STAND.z + 7, 180, 0);
+				archer.snapTo(STAND.x, STAND.y, STAND.z + 7, 180, 0);
 				p.level().addFreshEntity(archer);
 			});
 		});
@@ -264,7 +264,7 @@ public class ArtTour implements ClientModInitializer {
 		add(4, () -> look(STAND.add(-3.2, 2.2, -1.6), STAND.add(0, 1.2, 1.6)));
 		add(2, () -> KeyMapping.click(InputConstants.getKey(mc.options.keyUse.saveString())));
 		add(4, () -> server(mc, p -> {
-			Arrow arrow = EntityType.ARROW.create(p.level());
+			Arrow arrow = EntityTypes.ARROW.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			arrow.setOwner(p.level().getEntitiesOfClass(Skeleton.class, p.getBoundingBox().inflate(20)).getFirst());
 			arrow.setPos(STAND.add(0, 1.4, 2.6));
 			arrow.shoot(0, 0, -1, 1.4f, 0);
@@ -287,12 +287,12 @@ public class ArtTour implements ClientModInitializer {
 	private void tap(Minecraft mc, String what, boolean expected) {
 		add(5, () -> server(mc, p -> Vitals.of(p).refill()));
 		add(2, () -> {
-			key(mc, GLFW.GLFW_KEY_W, true);
-			key(mc, GLFW.GLFW_KEY_A, true);
+			key(mc, InputConstants.KEY_W, true);
+			key(mc, InputConstants.KEY_A, true);
 		});
 		add(5, () -> {
-			key(mc, GLFW.GLFW_KEY_W, false);
-			key(mc, GLFW.GLFW_KEY_A, false);
+			key(mc, InputConstants.KEY_W, false);
+			key(mc, InputConstants.KEY_A, false);
 		});
 		add(15, () -> server(mc, p -> {
 			if (Vitals.of(p).energy() < Vitals.MAX - 5 != expected) {
@@ -303,7 +303,7 @@ public class ArtTour implements ClientModInitializer {
 
 	/** Klik di x, y dari pojok kiri atas panelnya. */
 	private static void press(Minecraft mc, int x, int y) {
-		if (!mc.screen.mouseClicked((mc.screen.width - 416) / 2 + x, Math.max(2, (mc.screen.height - 232) / 2) + y, 0)) {
+		if (!mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 416) / 2 + x, Math.max(2, (mc.gui.screen().height - 232) / 2) + y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false)) {
 			Mineadd.LOG.error("[jurus] GAGAL: klik {} {} tidak mengenai apa pun", x, y);
 		}
 	}
@@ -311,9 +311,9 @@ public class ArtTour implements ClientModInitializer {
 	/** Tiga husk diam, yang terdekat away + 2 blok di depan. */
 	private static void husks(ServerPlayer p, double away) {
 		for (int i = 0; i < 3; i++) {
-			Husk husk = EntityType.HUSK.create(p.level());
+			Husk husk = EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			husk.setNoAi(true);
-			husk.moveTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i] + away - 1, 180, 0);
+			husk.snapTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i] + away - 1, 180, 0);
 			husk.setYHeadRot(180);
 			husk.setYBodyRot(180);
 			husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(9000);
@@ -323,7 +323,7 @@ public class ArtTour implements ClientModInitializer {
 	}
 
 	private static void key(Minecraft mc, int key, boolean down) {
-		mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, down ? 1 : 0, 0);
+		mc.keyboardHandler.keyPress(mc.getWindow().handle(), down ? 1 : 0, new net.minecraft.client.input.KeyEvent(key, key, 0, false));
 	}
 
 	private static void look(Vec3 from, Vec3 to) {
@@ -344,7 +344,7 @@ public class ArtTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[jurus] {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[jurus] {}", name));
 	}
 }

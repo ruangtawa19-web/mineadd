@@ -41,7 +41,7 @@ final class MoveCatalog {
 				TODO.removeIf(n -> !n.matches(only));
 			}
 		}
-		mc.getToasts().clear();
+		mc.gui.toastManager().clear();
 		if (index >= TODO.size()) {
 			CutsceneCamera.stop();
 			mc.options.keyUp.setDown(false);
@@ -57,7 +57,7 @@ final class MoveCatalog {
 			server(mc, p -> {
 				p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(60)).forEach(Entity::discard);
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ITEMS.getOrDefault(family, ModItems.WAND_BEGINNER)));
-				p.teleportTo(p.level(), AT.x, AT.y, AT.z, -90, 0);
+				p.teleportTo(p.level(), AT.x, AT.y, AT.z, java.util.Set.of(), -90, 0, true);
 			});
 			if (stance) {
 				CutsceneCamera.stop();
@@ -109,6 +109,6 @@ final class MoveCatalog {
 	}
 
 	private static void shot(Minecraft mc, String name, int n) {
-		Screenshot.grab(mc.gameDirectory, "gerak-%03d-%s-%02d.png".formatted(index, name, n), mc.getMainRenderTarget(), m -> {});
+		Screenshot.grab(mc.gameDirectory, "gerak-%03d-%s-%02d.png".formatted(index, name, n), mc.gameRenderer.mainRenderTarget(), 1, m -> {});
 	}
 }

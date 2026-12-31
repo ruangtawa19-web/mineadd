@@ -1,5 +1,6 @@
 package com.mineadd.combat;
 
+import com.mineadd.test.Cases;
 import com.mineadd.Balance;
 import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.item.gear.Gear;
@@ -9,28 +10,27 @@ import com.mineadd.magic.art.Rank;
 import com.mineadd.registry.ModMonsters;
 import com.mineadd.registry.ModParticles.Element;
 import java.util.List;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** Nyawa bos mengikuti pemainnya: yang baru tidak dirugikan, yang kuat tidak kegampangan, dan naik kekuatan tetap terasa. */
-public class MightTests implements FabricGameTest {
+public class MightTests {
 	private static final double CLOSE = 0.001;
 
 	private static ServerPlayer player(GameTestHelper helper, int level) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0.5, 220, 0.5));
-		player.moveTo(at.x, at.y, at.z, 0, 0);
+		player.snapTo(at.x, at.y, at.z, 0, 0);
 		player.getInventory().clearContent();
 		command(player, "level atur " + level);
 		return player;
 	}
 
 	private static void command(ServerPlayer player, String text) {
-		player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2), text);
+		player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.GAMEMASTER), text);
 	}
 
 	private static ItemStack legend(Element element) {
@@ -39,10 +39,10 @@ public class MightTests implements FabricGameTest {
 
 	/** Pemain tiruan yang tertinggal membuat mob tes lain hilang sendiri. */
 	private static void leave(ServerPlayer player) {
-		player.server.getPlayerList().remove(player);
+		player.level().getServer().getPlayerList().remove(player);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "might")
+	@GameTest(environment = Cases.BATCH + "might", maxTicks = 100)
 	public void mightCountsWhatIsCarried(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 100);
 		double level = Might.of(player);
@@ -63,7 +63,7 @@ public class MightTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "might_boss")
+	@GameTest(environment = Cases.BATCH + "might_boss", maxTicks = 100)
 	public void bossesKeepUpButNeverCatchUp(GameTestHelper helper) {
 		double before = 1, time = 1;
 		for (double might = 1.05; might < 7; might += 0.05) {
@@ -73,7 +73,7 @@ public class MightTests implements FabricGameTest {
 			time = health / might;
 		}
 		ServerPlayer fresh = player(helper, 1), veteran = player(helper, 100);
-		HydraBoss alone = ModMonsters.ROOT_WARDEN.create(helper.getLevel()), hard = ModMonsters.ROOT_WARDEN.create(helper.getLevel()), both = ModMonsters.ROOT_WARDEN.create(helper.getLevel());
+		HydraBoss alone = ModMonsters.ROOT_WARDEN.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT), hard = ModMonsters.ROOT_WARDEN.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT), both = ModMonsters.ROOT_WARDEN.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		float usual = alone.getMaxHealth();
 		Might.toughen(alone, List.of(fresh));
 		Might.toughen(hard, List.of(veteran));

@@ -11,9 +11,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -22,7 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Jurus-jurus Gravewarden: urutannya, dan bahwa keluar dari tandanya di lantai benar-benar menyelamatkan. */
-public class GravewardenTests implements FabricGameTest {
+public class GravewardenTests {
 	private static final int CHUNK_WAIT = 20000;
 	/** Tempat menghindar tiap jurus: blok ke depan bos, lalu blok ke kirinya. */
 	private static final Map<Special, double[]> DODGE = Map.of(
@@ -51,12 +50,12 @@ public class GravewardenTests implements FabricGameTest {
 				.thenExecute(() -> {
 					Vec3 at = middle(run);
 					level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(at, 140, 40, 60)).forEach(Entity::discard);
-					GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
-					boss.moveTo(at.x, at.y, at.z, 90, 0);
+					GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+					boss.snapTo(at.x, at.y, at.z, 90, 0);
 					level.addFreshEntity(boss);
-					CompanionEntity victim = ModEntities.GARRAN.create(level);
+					CompanionEntity victim = ModEntities.GARRAN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 					victim.setNoAi(true);
-					victim.moveTo(at.add(-4, 0, 0));
+					victim.snapTo(at.add(-4, 0, 0));
 					level.addFreshEntity(victim);
 					body.run(run, boss, victim);
 				});
@@ -75,7 +74,7 @@ public class GravewardenTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "warden_order", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "warden_order", maxTicks = CHUNK_WAIT)
 	public void neverRepeatsAndUnlocksByPhase(GameTestHelper helper) {
 		fight(helper, 40, (run, boss, victim) -> {
 			victim.discard();
@@ -102,7 +101,7 @@ public class GravewardenTests implements FabricGameTest {
 	}
 
 	/** Yang diam di tempat bertanda kena; yang keluar sesudah tandanya muncul selamat. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "warden_dodge", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "warden_dodge", maxTicks = CHUNK_WAIT)
 	public void marksTellTheTruth(GameTestHelper helper) {
 		fight(helper, 42, (run, boss, victim) -> next(helper, run, boss, victim, List.copyOf(DODGE.keySet()), 0, ""));
 	}
@@ -116,15 +115,15 @@ public class GravewardenTests implements FabricGameTest {
 		boolean dodge = index % 2 == 1;
 		Vec3 at = middle(run);
 		boss.setDeltaMovement(Vec3.ZERO);
-		boss.moveTo(at.x, at.y, at.z, 90, 0);
+		boss.snapTo(at.x, at.y, at.z, 90, 0);
 		victim.setHealth(victim.getMaxHealth());
 		victim.damageCooldownTime = 0;
-		victim.moveTo(at.add(kind == Special.LEAP || kind == Special.CHARGE ? -8 : -4, 0, 0));
+		victim.snapTo(at.add(kind == Special.LEAP || kind == Special.CHARGE ? -8 : -4, 0, 0));
 		boss.setTarget(victim);
 		boss.startSpecial(kind);
 		if (dodge) {
 			double[] to = DODGE.get(kind);
-			helper.runAfterDelay(11, () -> victim.moveTo(at.add(-to[0], 0, to[1])));
+			helper.runAfterDelay(11, () -> victim.snapTo(at.add(-to[0], 0, to[1])));
 		}
 		double[] moved = {0};
 		// Hanya jurusnya yang dinilai: sesudah selesai, bos langsung mengejar dan memukul biasa
@@ -150,7 +149,7 @@ public class GravewardenTests implements FabricGameTest {
 	}
 
 	/** Nisan yang jatuh melukai, lalu hancur: arenanya harus persis seperti semula. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "warden_rain", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "warden_rain", maxTicks = CHUNK_WAIT)
 	public void tombstonesLeaveArenaIntact(GameTestHelper helper) {
 		fight(helper, 44, (run, boss, victim) -> {
 			ServerLevel level = helper.getLevel();
@@ -179,7 +178,7 @@ public class GravewardenTests implements FabricGameTest {
 	}
 
 	/** Tiang menahan seruduknya, dan melindungi dari napas jiwa. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "warden_wall", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "warden_wall", maxTicks = CHUNK_WAIT)
 	public void pillarsStopChargeAndBreath(GameTestHelper helper) {
 		fight(helper, 46, (run, boss, victim) -> {
 			ServerLevel level = helper.getLevel();
@@ -187,7 +186,7 @@ public class GravewardenTests implements FabricGameTest {
 			for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at.add(-4, 0, -2)), BlockPos.containing(at.add(-4, 4, 2)))) {
 				level.setBlockAndUpdate(p, ModBlocks.WARDEN_BRICKS.defaultBlockState());
 			}
-			victim.moveTo(at.add(-6, 0, 0));
+			victim.snapTo(at.add(-6, 0, 0));
 			boss.setTarget(victim);
 			boss.startSpecial(Special.BREATH);
 			helper.runAfterDelay(60, () -> {

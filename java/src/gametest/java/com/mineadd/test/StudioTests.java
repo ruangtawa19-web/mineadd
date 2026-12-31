@@ -1,5 +1,8 @@
 package com.mineadd.test;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.StudioInstaller;
 import com.mineadd.studio.StudioMob;
@@ -7,12 +10,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
@@ -26,9 +28,9 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biomes;
 
 /** Memakai paket di src/gametest/studio: satu ekspor asli dari Mineadd Studio, satu paket yang sengaja dirusak. */
-public class StudioTests implements FabricGameTest {
+public class StudioTests {
 	private static Item item(String id) {
-		return BuiltInRegistries.ITEM.get(Identifier.parse(id));
+		return BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
 	}
 
 	private static EntityType<?> type(String id) {
@@ -36,25 +38,25 @@ public class StudioTests implements FabricGameTest {
 	}
 
 	private static StudioMob spawn(GameTestHelper helper, String id) {
-		StudioMob mob = (StudioMob) type(id).create(helper.getLevel());
-		mob.moveTo(helper.absoluteVec(new BlockPos(3, 2, 3).getCenter()));
+		StudioMob mob = (StudioMob) type(id).create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		mob.snapTo(helper.absoluteVec(Vec3.atCenterOf(new BlockPos(3, 2, 3))));
 		helper.getLevel().addFreshEntity(mob);
 		return mob;
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void itemsAndRecipesLoad(GameTestHelper helper) {
 		var food = item("tesstudio:sup_naga").components().get(DataComponents.FOOD);
-		helper.assertTrue(food != null && food.nutrition() == 8 && food.canAlwaysEat() && food.eatSeconds() == 1, "makanan salah: " + food);
+		helper.assertTrue(food != null && food.nutrition() == 8 && food.canAlwaysEat() && item("tesstudio:sup_naga").components().get(DataComponents.CONSUMABLE).consumeSeconds() == 1, "makanan salah: " + food);
 		helper.assertTrue(item("tesstudio:kristal_es").getDefaultInstance().hasFoil(), "kristal harus berkilau");
 		helper.assertTrue(item("tesstudio:tongkat_es").getDefaultMaxStackSize() == 1, "tongkat harus tidak bertumpuk");
 		helper.assertTrue(item("tesstudio:naga_es_spawn_egg") instanceof SpawnEggItem, "telur spawn tidak ada");
-		var recipe = helper.getLevel().getRecipeManager().byKey(Identifier.parse("tesstudio:kristal_es"));
+		var recipe = helper.getLevel().recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, Identifier.parse("tesstudio:kristal_es")));
 		helper.assertTrue(recipe.isPresent(), "resep dari paket tidak terbaca");
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void mobUsesStudioStats(GameTestHelper helper) {
 		StudioMob dragon = spawn(helper, "tesstudio:naga_es");
 		StudioMob golem = spawn(helper, "tesstudio:golem_batu");
@@ -67,7 +69,7 @@ public class StudioTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void mobDropsStudioLoot(GameTestHelper helper) {
 		StudioMob dragon = spawn(helper, "tesstudio:naga_es");
 		DamageSource source = helper.getLevel().damageSources().genericKill();
@@ -77,7 +79,7 @@ public class StudioTests implements FabricGameTest {
 				e -> e.getItem().is(item("tesstudio:kristal_es"))).size() > 0, "drop tidak keluar"));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void attackHitsAfterWindup(GameTestHelper helper) {
 		for (int x = 0; x < 8; x++) {
 			for (int z = 0; z < 8; z++) {
@@ -85,7 +87,7 @@ public class StudioTests implements FabricGameTest {
 			}
 		}
 		StudioMob wolf = spawn(helper, "tesstudio:serigala_gua");
-		LivingEntity victim = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(4, 2, 4));
+		LivingEntity victim = helper.spawn(EntityTypes.IRON_GOLEM, new BlockPos(4, 2, 4));
 		((IronGolem) victim).setNoAi(true);
 		wolf.setTarget(victim);
 		helper.succeedWhen(() -> {
@@ -94,18 +96,18 @@ public class StudioTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void naturalSpawnIsAddedToBiomes(GameTestHelper helper) {
 		var biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
 		EntityType<?> wolf = type("tesstudio:serigala_gua");
-		helper.assertTrue(biomes.getOrThrow(Biomes.PLAINS).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
-				.anyMatch(s -> s.type == wolf), "tidak muncul di plains");
-		helper.assertFalse(biomes.getOrThrow(Biomes.NETHER_WASTES).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
-				.anyMatch(s -> s.type == wolf), "tidak boleh muncul di nether");
+		helper.assertTrue(Cases.spawns(biomes.getOrThrow(Biomes.PLAINS).value(), MobCategory.MONSTER).unwrap().stream()
+				.anyMatch(s -> s.value().type() == wolf), "tidak muncul di plains");
+		helper.assertFalse(Cases.spawns(biomes.getOrThrow(Biomes.NETHER_WASTES).value(), MobCategory.MONSTER).unwrap().stream()
+				.anyMatch(s -> s.value().type() == wolf), "tidak boleh muncul di nether");
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void droppedPackReplacesOldOne(GameTestHelper helper) throws IOException {
 		Path source = StudioContent.folder().resolve("tes-studio.zip");
 		Path folder = Files.createTempDirectory("mineadd-studio");
@@ -121,7 +123,7 @@ public class StudioTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void brokenPackIsReportedNotFatal(GameTestHelper helper) {
 		helper.assertTrue(item("rusak:batu_baik").getDefaultMaxStackSize() == 16, "entri yang baik harus tetap masuk");
 		helper.assertTrue(StudioContent.mob(type("rusak:tanpa_model")).model() == null, "harus pakai model sementara");

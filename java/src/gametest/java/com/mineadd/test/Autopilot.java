@@ -1,5 +1,6 @@
 package com.mineadd.test;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.dungeon.DungeonRun;
@@ -40,7 +41,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.item.ItemStack;
@@ -74,7 +74,7 @@ public class Autopilot implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		if (Boolean.getBooleanOr("mineadd.autopilot", false)) {
+		if (Boolean.getBoolean("mineadd.autopilot")) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}
@@ -86,8 +86,8 @@ public class Autopilot implements ClientModInitializer {
 		}
 		if (total % 200 == 0) {
 			Mineadd.LOG.info("[autopilot] langkah {}: {} fps, layar {}, dimensi {}, posisi {}, nyawa {}", step, mc.getFps(),
-					mc.screen == null ? "-" : mc.screen.getTitle().getString() + " " + mc.screen.getClass().getName(),
-					mc.level == null ? "-" : mc.level.dimension().location(),
+					mc.gui.screen() == null ? "-" : mc.gui.screen().getTitle().getString() + " " + mc.gui.screen().getClass().getName(),
+					mc.level == null ? "-" : mc.level.dimension().identifier(),
 					mc.player == null ? "-" : mc.player.blockPosition().toShortString(), mc.player == null ? "-" : mc.player.getHealth());
 		}
 		if (failure != null) {
@@ -115,13 +115,13 @@ public class Autopilot implements ClientModInitializer {
 			}
 			if (now == 6) {
 				shot(mc, "023-layar-kombo");
-				if (!(mc.screen instanceof com.mineadd.client.ui.ComboScreen)) {
+				if (!(mc.gui.screen() instanceof com.mineadd.client.ui.ComboScreen)) {
 					failure = "layar kombo tidak terbuka";
 				}
 				// Pasang Rantai Bintang, kotak pertama di daftar kanan, ke WA; tempatnya bertukar dengan Meteor
-				if (mc.screen != null) {
-					mc.screen.mouseClicked((mc.screen.width - 428) / 2 + 289, Math.max(32, (mc.screen.height - 175) / 2) + 5, 0);
-					mc.screen.onClose();
+				if (mc.gui.screen() != null) {
+					mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 428) / 2 + 289, Math.max(32, (mc.gui.screen().height - 175) / 2) + 5, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+					mc.gui.screen().onClose();
 				}
 				try {
 					String saved = java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("mineadd-kombo.json"));
@@ -139,11 +139,11 @@ public class Autopilot implements ClientModInitializer {
 		if (now == 0) {
 			server(mc, p -> {
 				Vitals.of(p).refill();
-				p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), -90, 10);
+				p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), -90, 10, true);
 				p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, p.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
 				for (int n = 0; n < 4; n++) {
-					Mob husk = EntityType.HUSK.create(p.level());
-					husk.moveTo(p.position().add(5 + n * 1.5, 0, n % 2 * 3 - 1.5));
+					Mob husk = EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+					husk.snapTo(p.position().add(5 + n * 1.5, 0, n % 2 * 3 - 1.5));
 					husk.setNoAi(true);
 					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
 					husk.setHealth(200);
@@ -191,11 +191,11 @@ public class Autopilot implements ClientModInitializer {
 				Vitals.of(p).refill();
 				com.mineadd.magic.Streak.clearAll(); // di fps rendah hitungan dari senjata sebelumnya belum tentu sudah habis
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wand ? ModItems.WAND_BEGINNER : com.mineadd.item.gear.Gear.THORN_SPEAR));
-				p.teleportTo(p.level(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10);
+				p.teleportTo(p.level(), beforeSkills.x, beforeSkills.y, beforeSkills.z, java.util.Set.of(), -90, 10, true);
 				p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, p.getBoundingBox().inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
 				for (int n = 0; n < 3; n++) {
-					Mob husk = EntityType.HUSK.create(p.level());
-					husk.moveTo(p.position().add((wand ? 7 : 2.5) + n * 1.8, 0, n == 0 ? 0 : n * 3 - 4.5));
+					Mob husk = EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+					husk.snapTo(p.position().add((wand ? 7 : 2.5) + n * 1.8, 0, n == 0 ? 0 : n * 3 - 4.5));
 					husk.setNoAi(true);
 					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
 					husk.setHealth(500);
@@ -263,60 +263,60 @@ public class Autopilot implements ClientModInitializer {
 	private void run(Minecraft mc) {
 		switch (step) {
 			case 0 -> {
-				if (mc.getOverlay() != null) {
+				if (mc.gui.overlay() != null) {
 					return;
 				}
-				if (mc.screen instanceof TitleScreen && lastShot == -1 && mc.screen.children().size() > 0) {
+				if (mc.gui.screen() instanceof TitleScreen && lastShot == -1 && mc.gui.screen().children().size() > 0) {
 					// Tombolnya baru muncul penuh setelah pudar selesai
 					lastShot = -2;
 					wait = 60;
 					return;
 				}
-				if (mc.screen instanceof TitleScreen && lastShot == -2) {
+				if (mc.gui.screen() instanceof TitleScreen && lastShot == -2) {
 					lastShot = -3;
 					shot(mc, "00-menu-utama");
-					CreateWorldScreen.openFresh(mc, mc.screen);
+					var before = mc.gui.screen();
+					CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(before));
 					wait = 40;
 					return;
 				}
-				if (mc.screen instanceof CreateWorldScreen && lastShot == -3) {
+				if (mc.gui.screen() instanceof CreateWorldScreen && lastShot == -3) {
 					lastShot = -4;
 					shot(mc, "001-buat-dunia");
-					mc.setScreen(new OptionsScreen(new TitleScreen(), mc.options));
+					mc.gui.setScreen(new OptionsScreen(new TitleScreen(), mc.options));
 					wait = 20;
 					return;
 				}
 				if (lastShot == -4) {
 					lastShot = 0;
 					shot(mc, "002-pengaturan");
-					mc.setScreen(new TitleScreen());
+					mc.gui.setScreen(new TitleScreen());
 				}
-				if (mc.screen instanceof TitleScreen || mc.screen != null && mc.level == null && total > 200) {
+				if (mc.gui.screen() instanceof TitleScreen || mc.gui.screen() != null && mc.level == null && total > 200) {
 					mc.options.pauseOnLostFocus = false;
 					mc.options.renderDistance().set(6);
 					mc.createWorldOpenFlows().createFreshLevel("autopilot",
-							new LevelSettings("autopilot", GameType.SURVIVAL, false, Difficulty.NORMAL, true,
-									new GameRules(), WorldDataConfiguration.DEFAULT),
+							new LevelSettings("autopilot", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
 							new WorldOptions(1, false, false),
 							access -> access.lookupOrThrow(Registries.WORLD_PRESET)
-									.getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-							mc.screen);
+									.getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+							mc.gui.screen());
 					next(60);
 				}
 			}
 			case 1 -> {
-				if (mc.player != null && mc.screen == null) {
+				if (mc.player != null && mc.gui.screen() == null) {
 					server(mc, p -> {
 						// Komputer tes yang lambat bisa kalah sebelum sempat bergerak.
 						p.getAbilities().invulnerable = true;
 						p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
-						Prologue.get(p.server).enter(p, false); // langsung ke aula; guanya dikelilingi CaveTour
+						Prologue.get(p.level().getServer()).enter(p, false); // langsung ke aula; guanya dikelilingi CaveTour
 					});
 					next(100);
 				}
 			}
 			case 2 -> {
-				if (mc.level != null && mc.level.dimension() == Prologue.DIMENSION && mc.screen == null) {
+				if (mc.level != null && mc.level.dimension() == Prologue.DIMENSION && mc.gui.screen() == null) {
 					shot(mc, "01-pintu-masuk");
 					next(70);
 				}
@@ -345,12 +345,12 @@ public class Autopilot implements ClientModInitializer {
 				if (t == 0) {
 					server(mc, p -> {
 						for (int i = 0; i < 3; i++) {
-							Mob husk = EntityType.HUSK.create(p.level());
-							husk.moveTo(p.position().add(6 + i * 2, 0, i % 2 * 1.2 - 0.3));
+							Mob husk = EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+							husk.snapTo(p.position().add(6 + i * 2, 0, i % 2 * 1.2 - 0.3));
 							husk.setNoAi(true);
 							p.level().addFreshEntity(husk);
 						}
-						p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), -90, 4);
+						p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), -90, 4, true);
 					});
 				}
 				boolean charging = t >= 90 && t < 125;
@@ -363,8 +363,8 @@ public class Autopilot implements ClientModInitializer {
 				if (t == 148) {
 					server(mc, p -> {
 						for (int i = 0; i < 4; i++) {
-							Mob husk = EntityType.HUSK.create(p.level());
-							husk.moveTo(p.position().add(5 + i * 2.5, 0, i % 2 * 3 - 1.5));
+							Mob husk = EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+							husk.snapTo(p.position().add(5 + i * 2.5, 0, i % 2 * 3 - 1.5));
 							husk.setNoAi(true);
 							p.level().addFreshEntity(husk);
 						}
@@ -409,7 +409,7 @@ public class Autopilot implements ClientModInitializer {
 					server(mc, p -> beforeSkills = p.position());
 				}
 				if (t == 240) {
-					server(mc, p -> p.teleportTo(p.level(), beforeSkills.x, beforeSkills.y, beforeSkills.z, -90, 10));
+					server(mc, p -> p.teleportTo(p.level(), beforeSkills.x, beforeSkills.y, beforeSkills.z, java.util.Set.of(), -90, 10, true));
 				}
 				if (t < 250) {
 					return;
@@ -428,7 +428,7 @@ public class Autopilot implements ClientModInitializer {
 			case 4 -> {
 				shot(mc, "02-gelombang-dan-sihir");
 				server(mc, p -> {
-					p.teleportTo((ServerLevel) p.level(), 43.5, 64, 0.5, -90, 0);
+					p.teleportTo((ServerLevel) p.level(), 43.5, 64, 0.5, java.util.Set.of(), -90, 0, true);
 				});
 				lastShot = 0;
 				next(1);
@@ -451,13 +451,12 @@ public class Autopilot implements ClientModInitializer {
 				if (bossShots < 12) {
 					server(mc, p -> {
 						ServerLevel level = (ServerLevel) p.level();
-						DungeonRun run = Prologue.get(p.server).run();
+						DungeonRun run = Prologue.get(p.level().getServer()).run();
 						if (bossShots == 1) {
 							run.aria(level).teleportTo(49.5, 64, 2.5);
 						}
 						Vec3 boss = run.boss(level).position().add(0, 1.8, 0), look = boss.subtract(44.5, 65.6, -6.5);
-						p.teleportTo(level, 44.5, 64, -6.5, (float) Math.toDegrees(Math.atan2(-look.x, look.z)),
-								(float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
+						p.teleportTo(level, 44.5, 64, -6.5, java.util.Set.of(), (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())), true);
 						GravewardenEntity warden = run.boss(level);
 						switch (bossShots) {
 							case 2 -> warden.startSpecial(GravewardenEntity.Special.SPIKES);
@@ -471,7 +470,7 @@ public class Autopilot implements ClientModInitializer {
 					return;
 				}
 				server(mc, p -> {
-					GravewardenEntity boss = Prologue.get(p.server).run().boss((ServerLevel) p.level());
+					GravewardenEntity boss = Prologue.get(p.level().getServer()).run().boss((ServerLevel) p.level());
 					boss.setHealth(boss.getMaxHealth() * 0.19f);
 				});
 				next(0);
@@ -498,7 +497,7 @@ public class Autopilot implements ClientModInitializer {
 			case 7 -> {
 				shot(mc, "05-setelah-ultimate");
 				server(mc, p -> {
-					GravewardenEntity boss = Prologue.get(p.server).run().boss((ServerLevel) p.level());
+					GravewardenEntity boss = Prologue.get(p.level().getServer()).run().boss((ServerLevel) p.level());
 					if (boss != null) {
 						// Tumbang di dungeon: bangkit di pintu masuk dengan nyawa penuh dan barang utuh, bosnya memulihkan diri
 						float before = boss.getHealth();
@@ -509,7 +508,7 @@ public class Autopilot implements ClientModInitializer {
 						if (!p.isAlive() || p.getHealth() < p.getMaxHealth() || p.getX() > 10 || p.getMainHandItem().isEmpty() || boss.getHealth() <= before) {
 							failure = "tumbang di dungeon: nyawa " + p.getHealth() + ", x " + p.getX() + ", bos " + before + " ke " + boss.getHealth();
 						}
-						boss.kill();
+						boss.kill(p.level());
 					}
 				});
 				next(60);
@@ -520,7 +519,7 @@ public class Autopilot implements ClientModInitializer {
 					finish(mc, "fase harta tidak terbuka");
 					return;
 				}
-				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 69.5, 64, 0.5, -90, 0));
+				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 69.5, 64, 0.5, java.util.Set.of(), -90, 0, true));
 				next(100);
 			}
 			case 9 -> {
@@ -538,35 +537,35 @@ public class Autopilot implements ClientModInitializer {
 				}
 				if (System.getenv("MINEADD_PANORAMA") != null) {
 					// Latar menu utama: enam arah dari tengah arena. Hasilnya di build/autopilot/screenshots.
-					mc.player.moveTo(43.5, 65.2, 0.5, -90, 0);
+					mc.player.snapTo(43.5, 65.2, 0.5, -90, 0);
 					for (var entity : mc.level.entitiesForRendering()) {
 						if (entity instanceof Mob) {
 							entity.setPosRaw(entity.getX(), -40, entity.getZ());
 							entity.setOldPosAndRot();
 						}
 					}
-					mc.grabPanoramixScreenshot(mc.gameDirectory, 1024, 1024);
+					mc.grabPanoramixScreenshot(mc.gameDirectory);
 				}
-				server(mc, p -> Prologue.get(p.server).leave(p));
+				server(mc, p -> Prologue.get(p.level().getServer()).leave(p));
 				next(60);
 			}
 			case 10 -> {
 				if (mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
 					shot(mc, "07-kembali");
 					server(mc, p -> {
-						p.level().setDayTime(6000);
-						p.teleportTo(p.level(), 0.5, -60, 0.5, 0, 0);
+						Cases.time(p.level(), 6000);
+						p.teleportTo(p.level(), 0.5, -60, 0.5, java.util.Set.of(), 0, 0, true);
 						studioMob(p, "naga_es", -7, 22, false);
 						studioMob(p, "golem_batu", 5, 8, false);
 					});
-					mc.options.hideGui = true;
+					Rig.hide(true);
 					next(60);
 				}
 			}
 			case 11 -> {
 				shot(mc, "08-studio-siang");
 				server(mc, p -> {
-					p.level().setDayTime(18000);
+					Cases.time(p.level(), 18000);
 					studioMob(p, "serigala_gua", 0, 5, false);
 				});
 				next(60);
@@ -575,10 +574,10 @@ public class Autopilot implements ClientModInitializer {
 				shot(mc, "09-studio-malam");
 				server(mc, p -> {
 					clearStudioMobs(p);
-					p.level().setDayTime(6000);
+					Cases.time(p.level(), 6000);
 					// Naga berjalan dari kanan ke kiri lalu menyerang iron golem yang diam.
-					IronGolem victim = EntityType.IRON_GOLEM.create(p.level());
-					victim.moveTo(5, -60, 22);
+					IronGolem victim = EntityTypes.IRON_GOLEM.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+					victim.snapTo(5, -60, 22);
 					victim.setNoAi(true);
 					p.level().addFreshEntity(victim);
 					studioMob(p, "naga_es", -7, 22, true).setTarget(victim);
@@ -598,24 +597,24 @@ public class Autopilot implements ClientModInitializer {
 					clearStudioMobs(p);
 					for (String id : new String[] {"kristal_es", "sup_naga", "tongkat_es", "naga_es_spawn_egg",
 							"golem_batu_spawn_egg", "serigala_gua_spawn_egg"}) {
-						p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(
+						p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.getValue(
 								Identifier.fromNamespaceAndPath("tesstudio", id))));
 					}
 				});
-				mc.options.hideGui = false;
+				Rig.hide(false);
 				next(20);
 			}
 			case 15 -> {
-				mc.setScreen(new InventoryScreen(mc.player));
+				mc.gui.setScreen(new InventoryScreen(mc.player));
 				next(10);
 			}
 			case 16 -> {
 				shot(mc, "11-studio-item");
-				mc.setScreen(null);
+				mc.gui.setScreen(null);
 				next(5);
 			}
 			case 17 -> {
-				mc.setScreen(new StudioScreen(null));
+				mc.gui.setScreen(new StudioScreen(null));
 				next(10);
 			}
 			case 18 -> {
@@ -625,7 +624,7 @@ public class Autopilot implements ClientModInitializer {
 			}
 			case 19 -> {
 				shot(mc, "13-konfirmasi-pasang");
-				if (!(mc.screen instanceof ConfirmScreen)) {
+				if (!(mc.gui.screen() instanceof ConfirmScreen)) {
 					finish(mc, "konfirmasi pasang paket tidak muncul");
 					return;
 				}
@@ -646,26 +645,17 @@ public class Autopilot implements ClientModInitializer {
 
 	/** Meniru file yang diseret dari Explorer, lewat jalur yang sama dengan milik Minecraft. */
 	private static void drop(Minecraft mc, Path file) {
-		try {
-			// Dicari dari bentuknya, karena nama aslinya diacak di jar jadi.
-			Method onDrop = Arrays.stream(MouseHandler.class.getDeclaredMethods())
-					.filter(m -> !m.isSynthetic() && Arrays.equals(m.getParameterTypes(), new Class<?>[] {long.class, List.class, int.class}))
-					.findFirst().orElseThrow();
-			onDrop.setAccessible(true);
-			onDrop.invoke(mc.mouseHandler, mc.getWindow().getWindow(), List.of(file), 0);
-		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException(e);
-		}
+		mc.mouseHandler.onDrop(List.of(file.toString()));
 	}
 
 	private static void pressFirstButton(Minecraft mc) {
-		mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).findFirst().orElseThrow().onPress();
+		mc.gui.screen().children().stream().filter(Button.class::isInstance).map(Button.class::cast).findFirst().orElseThrow().onPress(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_RETURN, InputConstants.KEY_RETURN, 0, false));
 	}
 
 	private static Mob studioMob(ServerPlayer p, String id, double x, double z, boolean ai) {
-		Mob mob = (Mob) BuiltInRegistries.ENTITY_TYPE.get(Identifier.fromNamespaceAndPath("tesstudio", id))
-				.create(p.level());
-		mob.moveTo(x, -60, z, 180, 0);
+		Mob mob = (Mob) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath("tesstudio", id))
+				.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		mob.snapTo(x, -60, z, 180, 0);
 		mob.setYHeadRot(180);
 		mob.setYBodyRot(180);
 		mob.setNoAi(!ai);
@@ -683,7 +673,7 @@ public class Autopilot implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(),
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1,
 				text -> Mineadd.LOG.info("[autopilot] {} ({} fps)", text.getString(), mc.getFps()));
 	}
 

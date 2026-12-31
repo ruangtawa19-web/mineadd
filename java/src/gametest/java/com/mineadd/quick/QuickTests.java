@@ -4,8 +4,7 @@ import com.mineadd.Balance;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.item.gear.GearBalance;
 import com.mineadd.magic.Vitals;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -14,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** Tombol makan, minum, dan ganti senjata: yang dipilih benar, langsung selesai, dan jedanya tidak bisa dilewati. */
-public class QuickTests implements FabricGameTest {
+public class QuickTests {
 	private static ServerPlayer player(GameTestHelper helper, int food) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.getAbilities().instabuild = false;
@@ -34,7 +33,7 @@ public class QuickTests implements FabricGameTest {
 		player.getInventory().setItem(slot, new ItemStack(item, count));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void eatsAtOnceThenRests(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 6);
 		put(player, 0, Gear.AZURE_DAGGER, 1);
@@ -51,7 +50,7 @@ public class QuickTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void picksSensibleFood(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 14);
 		put(player, 1, Items.ROTTEN_FLESH, 9);
@@ -72,7 +71,7 @@ public class QuickTests implements FabricGameTest {
 		done(helper, player);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void bowlComesBack(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 5);
 		put(player, 0, Items.MUSHROOM_STEW, 1);
@@ -80,7 +79,7 @@ public class QuickTests implements FabricGameTest {
 		done(helper, player);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void potionsKeepTheirCooldown(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 20);
 		put(player, 0, Gear.AZURE_DAGGER, 1);
@@ -97,7 +96,7 @@ public class QuickTests implements FabricGameTest {
 		done(helper, player);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void deadPlayersCannotDrink(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 5);
 		put(player, 0, Gear.POTION_BLOOD, 1);
@@ -106,7 +105,7 @@ public class QuickTests implements FabricGameTest {
 		done(helper, player);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void weaponsTakeTurns(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 20);
 		Inventory bag = player.getInventory();
@@ -117,16 +116,16 @@ public class QuickTests implements FabricGameTest {
 		put(player, 2, Items.TORCH, 1);
 		put(player, 4, Gear.STAFF_FROST, 1);
 		put(player, 12, Gear.WARDEN_HAMMER, 1);
-		bag.selected = 0;
+		bag.setSelectedSlot(0);
 		helper.assertTrue(WeaponCycle.next(bag, 0, end) == 4, "kapak biasa dan obor dilewati, tas tidak disentuh");
-		bag.selected = 4;
+		bag.setSelectedSlot(4);
 		helper.assertTrue(WeaponCycle.next(bag, 4, end) == 0, "berputar kembali");
-		bag.selected = 2;
+		bag.setSelectedSlot(2);
 		helper.assertTrue(WeaponCycle.next(bag, 0, end) == 0, "dari obor kembali ke senjata terakhir");
 		// Hanya satu senjata di hotbar: semua yang di tas mendapat giliran
 		put(player, 4, Items.TORCH, 1);
 		put(player, 20, Gear.THORN_SPEAR, 1);
-		bag.selected = 0;
+		bag.setSelectedSlot(0);
 		helper.assertTrue(WeaponCycle.next(bag, 0, end) == 12, "ambil dari tas");
 		helper.assertTrue(WeaponCycle.next(bag, 0, 12) == 20, "lalu yang berikutnya");
 		helper.assertTrue(WeaponCycle.next(bag, 0, 20) == 12, "lalu berputar");

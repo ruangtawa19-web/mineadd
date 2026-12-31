@@ -47,7 +47,7 @@ public class ShaderTour implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
-		if (Boolean.getBooleanOr("mineadd.shadertour", false)) {
+		if (Boolean.getBoolean("mineadd.shadertour")) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}
@@ -62,7 +62,7 @@ public class ShaderTour implements ClientModInitializer {
 		if (wait-- > 0) {
 			return;
 		}
-		if (total < 6000 && mc.level == null && !(mc.screen instanceof TitleScreen) && steps.size() > 1) {
+		if (total < 6000 && mc.level == null && !(mc.gui.screen() instanceof TitleScreen) && steps.size() > 1) {
 			return; // masih memuat
 		}
 		try {
@@ -76,12 +76,12 @@ public class ShaderTour implements ClientModInitializer {
 	private void plan(Minecraft mc) {
 		add(80, () -> {
 			mc.options.pauseOnLostFocus = false;
-			mc.options.hideGui = true;
+			Rig.hide(true);
 			mc.options.renderDistance().set(8);
 			mc.createWorldOpenFlows().createFreshLevel("tur",
-					new LevelSettings("tur", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+					new LevelSettings("tur", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
 					new WorldOptions(1, false, false),
-					access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+					access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 		});
 		add(60, () -> commands(mc, SCENE));
 		List<String> packs;
@@ -105,9 +105,9 @@ public class ShaderTour implements ClientModInitializer {
 				add(300, () -> commands(mc, "execute in minecraft:the_end run tp @s 30 72 30 135 15"));
 				shot(mc, name + "-7-end");
 				add(20, () -> commands(mc, "execute in minecraft:overworld run tp @s -3 -56 0 0 0", "gamemode creative"));
-				add(120, () -> server(mc, p -> Prologue.get(p.server).enter(p, false)));
+				add(120, () -> server(mc, p -> Prologue.get(p.level().getServer()).enter(p, false)));
 				shot(mc, name + "-8-dungeon");
-				add(60, () -> server(mc, p -> Prologue.get(p.server).leave(p)));
+				add(60, () -> server(mc, p -> Prologue.get(p.level().getServer()).leave(p)));
 				add(20, () -> commands(mc, "gamemode spectator"));
 			}
 		}
@@ -132,14 +132,14 @@ public class ShaderTour implements ClientModInitializer {
 	private void shot(Minecraft mc, String name) {
 		add(2, () -> {
 			check(name);
-			Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[tur] {} ({} fps)", text.getString(), mc.getFps()));
+			Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[tur] {} ({} fps)", text.getString(), mc.getFps()));
 		});
 	}
 
 	private static void commands(Minecraft mc, String... commands) {
 		server(mc, p -> {
 			for (String command : commands) {
-				p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), command);
+				p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), command);
 			}
 		});
 	}

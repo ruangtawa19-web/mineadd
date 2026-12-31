@@ -1,5 +1,6 @@
 package com.mineadd.quick;
 
+import com.mineadd.test.Rig;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.Vitals;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Menekan tombol cepat sungguhan di game asli lalu memeriksa hasilnya di server: models/alat/cepat.sh. Aktif hanya dengan -Dmineadd.autopilot=cepat. */
 public class QuickTour implements ClientModInitializer {
@@ -42,20 +43,17 @@ public class QuickTour implements ClientModInitializer {
 			Mineadd.LOG.error("[cepat] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(4);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				rules.getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("cepat", new LevelSettings("cepat", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS, GameRules.NATURAL_HEALTH_REGENERATION);
+				mc.createWorldOpenFlows().createFreshLevel("cepat", new LevelSettings("cepat", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
 			return;
@@ -82,28 +80,28 @@ public class QuickTour implements ClientModInitializer {
 			Vitals.of(p).capMana(5);
 		}));
 		add(1, () -> shot(mc, "0-sebelum"));
-		press(mc, GLFW.GLFW_KEY_H);
+		press(mc, InputConstants.KEY_H);
 		check(mc, "H langsung makan", p -> p.getFoodData().getFoodLevel() == 15 && p.getInventory().getItem(20).getCount() == 6);
-		press(mc, GLFW.GLFW_KEY_H);
+		press(mc, InputConstants.KEY_H);
 		check(mc, "H lagi ditahan jeda", p -> p.getInventory().getItem(20).getCount() == 6);
-		press(mc, GLFW.GLFW_KEY_N);
+		press(mc, InputConstants.KEY_N);
 		check(mc, "N langsung minum", p -> p.getHealth() >= 15 && p.getInventory().getItem(21).getCount() == 2);
 		add(1, () -> shot(mc, "1-sesudah"));
-		press(mc, GLFW.GLFW_KEY_Y);
+		press(mc, InputConstants.KEY_Y);
 		check(mc, "Y ditahan jeda ramuan", p -> p.getInventory().getItem(22).getCount() == 3);
 		add(1, () -> shot(mc, "2-ditolak"));
-		press(mc, GLFW.GLFW_KEY_GRAVE_ACCENT);
+		press(mc, InputConstants.KEY_GRAVE);
 		check(mc, "ganti ke tongkat di hotbar", p -> p.getMainHandItem().is(Gear.STAFF_FROST));
-		press(mc, GLFW.GLFW_KEY_2);
+		press(mc, InputConstants.KEY_2);
 		check(mc, "pegang obor", p -> p.getMainHandItem().is(Items.TORCH));
-		press(mc, GLFW.GLFW_KEY_GRAVE_ACCENT);
+		press(mc, InputConstants.KEY_GRAVE);
 		check(mc, "kembali ke senjata terakhir", p -> p.getMainHandItem().is(Gear.STAFF_FROST));
 		add(5, () -> server(mc, p -> p.getInventory().setItem(0, ItemStack.EMPTY)));
-		press(mc, GLFW.GLFW_KEY_GRAVE_ACCENT);
+		press(mc, InputConstants.KEY_GRAVE);
 		check(mc, "tukar dengan senjata di tas", p -> p.getMainHandItem().is(Gear.WARDEN_HAMMER) && p.getInventory().getItem(12).is(Gear.STAFF_FROST));
 		add(1, () -> shot(mc, "3-dari-tas"));
 		add(150, () -> {}); // sisa jeda ramuan 10 detik
-		press(mc, GLFW.GLFW_KEY_Y);
+		press(mc, InputConstants.KEY_Y);
 		check(mc, "Y minum sesudah jeda", p -> p.getInventory().getItem(22).getCount() == 2);
 		add(20, () -> {
 			if (failed == 0) {
@@ -114,8 +112,8 @@ public class QuickTour implements ClientModInitializer {
 	}
 
 	private void press(Minecraft mc, int key) {
-		add(1, () -> mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, 1, 0));
-		add(8, () -> mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, 0, 0));
+		add(1, () -> mc.keyboardHandler.keyPress(mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(key, key, 0, false)));
+		add(8, () -> mc.keyboardHandler.keyPress(mc.getWindow().handle(), 0, new net.minecraft.client.input.KeyEvent(key, key, 0, false)));
 	}
 
 	private void check(Minecraft mc, String what, Predicate<ServerPlayer> test) {
@@ -142,7 +140,7 @@ public class QuickTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[cepat] {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[cepat] {}", name));
 	}
 }

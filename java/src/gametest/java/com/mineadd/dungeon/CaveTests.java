@@ -1,5 +1,6 @@
 package com.mineadd.dungeon;
 
+import com.mineadd.test.Cases;
 import com.mineadd.Balance;
 import com.mineadd.entity.AriaEntity;
 import com.mineadd.entity.CompanionEntity;
@@ -15,10 +16,9 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.ToIntFunction;
 import java.util.stream.IntStream;
 import java.util.stream.LongStream;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -29,12 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Bentuk gua dan monster yang lahir dari dinding. Server tes tidak punya dimensi dungeon, jadi dibangun dari dasar Overworld, jauh dari tes lain. */
-public class CaveTests implements FabricGameTest {
+public class CaveTests {
 	private static final BlockPos ORIGIN = new BlockPos(-800, -60, -800);
 	private static final int[] FIGHTS = {0, 1, 2, 3, 5, 6, 7};
 
 	/** Denahnya sendiri menolak bentuk yang tidak bisa dilewati, jadi yang diuji: selalu ketemu, cukup panjang, dan ujungnya bersambung. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_start", timeoutTicks = 4000)
+	@GameTest(environment = Cases.BATCH + "cave_start", maxTicks = 4000)
 	public void everyStartIsStandable(GameTestHelper helper) {
 		List<String> bad = LongStream.rangeClosed(1, 24).boxed().flatMap(seed -> {
 			DungeonFloors floors = new DungeonFloors(ORIGIN, seed * 7717, 0);
@@ -42,7 +42,7 @@ public class CaveTests implements FabricGameTest {
 			return IntStream.range(0, all.size()).filter(i -> {
 				BlockPos at = floors.local(i, BlockPos.containing(floors.start(i)));
 				FloorPlan plan = all.get(i);
-				return !plan.isFree(at.getX(), at.getY(), at.getZ()) || !plan.blockAt(at.getX(), at.getY() - 1, at.getZ()).isSolidRender(helper.getLevel(), BlockPos.ZERO);
+				return !plan.isFree(at.getX(), at.getY(), at.getZ()) || !plan.blockAt(at.getX(), at.getY() - 1, at.getZ()).isSolidRender();
 			}).mapToObj(i -> seed + ":" + (i + 1));
 		}).toList();
 		helper.assertTrue(bad.isEmpty(), bad.size() + " dari 192 titik mulai tidak bisa diinjak (angka acak:lantai): " + bad);
@@ -50,7 +50,7 @@ public class CaveTests implements FabricGameTest {
 	}
 
 	/** Penunjuk arah di peta gua selalu menemukan jalan dari tempat datang ke jalan turun atau pintu aula. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_map", timeoutTicks = 4000)
+	@GameTest(environment = Cases.BATCH + "cave_map", maxTicks = 4000)
 	public void caveMapsShowTheWay(GameTestHelper helper) {
 		List<String> bad = LongStream.rangeClosed(1, 24).boxed().flatMap(seed -> {
 			List<FloorPlan> all = new DungeonFloors(ORIGIN, seed * 5557, 0).await();
@@ -72,7 +72,7 @@ public class CaveTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_shape", timeoutTicks = 4000)
+	@GameTest(environment = Cases.BATCH + "cave_shape", maxTicks = 4000)
 	public void everyFloorIsConnected(GameTestHelper helper) {
 		long begin = System.currentTimeMillis();
 		for (long seed = 1; seed <= 12; seed++) {
@@ -89,7 +89,7 @@ public class CaveTests implements FabricGameTest {
 					for (Direction d : Direction.values()) {
 						BlockPos q = p.relative(d);
 						BlockState side = plan.blockAt(q.getX(), q.getY(), q.getZ());
-						helper.assertTrue(d == Direction.UP || side.is(Blocks.WATER) || side.isSolidRender(helper.getLevel(), BlockPos.ZERO), "air bocor di lantai " + (i + 1) + ", " + p.toShortString() + " ke " + d);
+						helper.assertTrue(d == Direction.UP || side.is(Blocks.WATER) || side.isSolidRender(), "air bocor di lantai " + (i + 1) + ", " + p.toShortString() + " ke " + d);
 					}
 				}
 				if (i > 0) {
@@ -103,7 +103,7 @@ public class CaveTests implements FabricGameTest {
 	}
 
 	/** Bangun semuanya, lahirkan monster dari dinding sampai dindingnya menutup lagi, lalu lewati batu pulang, simpan-buka, aula, dan arena. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "cave_births", timeoutTicks = 40000)
+	@GameTest(environment = Cases.BATCH + "cave_births", maxTicks = 40000)
 	public void wholeDescentWorks(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		DungeonRun run = new DungeonRun(ORIGIN);
@@ -153,7 +153,7 @@ public class CaveTests implements FabricGameTest {
 					ServerPlayer player = helper.makeMockServerPlayerInLevel();
 					for (int floor : FIGHTS) {
 						Vec3 at = floors.start(floor);
-						player.moveTo(at.x, at.y, at.z, 0, 0);
+						player.snapTo(at.x, at.y, at.z, 0, 0);
 						helper.assertTrue(floors.floorAt(at) == floor, "lantai " + floor + " terbaca " + floors.floorAt(at));
 						helper.assertTrue(floors.crack(level, player, floor, Balance.NEST_GROUP) == Balance.NEST_GROUP, "dinding untuk lahir tidak ketemu di lantai " + (floor + 1));
 						// Juga di keempat tepi peta: batu paling luar tidak pernah dilubangi, jadi monster tidak boleh lahir di sana
@@ -163,21 +163,21 @@ public class CaveTests implements FabricGameTest {
 						for (ToIntFunction<BlockPos> side : List.<ToIntFunction<BlockPos>>of(BlockPos::getX, BlockPos::getZ, p -> -p.getX(), p -> -p.getZ())) {
 							BlockPos outer = ground.stream().min(Comparator.comparingInt(side)).orElseThrow();
 							Vec3 edge = Vec3.atBottomCenterOf(floors.world(floor, outer));
-							player.moveTo(edge.x, edge.y, edge.z, 0, 0);
+							player.snapTo(edge.x, edge.y, edge.z, 0, 0);
 							expected[0] += floors.crack(level, player, floor, 12);
 						}
 						expected[0] += Balance.NEST_GROUP;
 					}
 					Vec3 deep = Vec3.atBottomCenterOf(floors.world(3, floors.await().get(3).chests.getFirst()));
-					player.moveTo(deep.x, deep.y, deep.z, 0, 0);
+					player.snapTo(deep.x, deep.y, deep.z, 0, 0);
 					run.fall(level, player);
 					helper.assertTrue(player.position().distanceTo(floors.start(3)) < 1, "yang tumbang di lantai 4 harus bangkit di awal lantai 4, bukan di " + player.position());
 					player.discard();
 					level.getEntitiesOfClass(CompanionEntity.class, net.minecraft.world.phys.AABB.ofSize(floors.start(0), 80, 60, 80)).forEach(CompanionEntity::discard);
 				})
 				.thenExecuteFor(Balance.BIRTH_CRACK + 2, () -> run.floors().tick(level, List.of(), 18, (type, at) -> {
-					var mob = type.create(level);
-					mob.moveTo(at);
+					var mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+					mob.snapTo(at);
 					born.add(mob);
 					mob.setPersistenceRequired(); // seperti di permainan; tanpa ini monster jauh dari pemain langsung hilang
 					level.addFreshEntity(mob);
@@ -241,6 +241,6 @@ public class CaveTests implements FabricGameTest {
 	}
 
 	private static void put(ServerPlayer player, Vec3 at) {
-		player.moveTo(at.x, at.y, at.z, 0, 0);
+		player.snapTo(at.x, at.y, at.z, 0, 0);
 	}
 }

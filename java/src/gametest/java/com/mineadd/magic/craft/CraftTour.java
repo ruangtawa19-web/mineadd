@@ -1,5 +1,8 @@
 package com.mineadd.magic.craft;
 
+import com.mineadd.test.Cases;
+import com.mineadd.test.Rig;
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.ui.ComboScreen;
@@ -30,7 +33,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Husk;
@@ -45,7 +47,7 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Memotret meja racik, layarnya, baris slotnya, dan semua bentuk di game asli: models/alat/racik.sh. Aktif hanya dengan -Dmineadd.autopilot=racik. */
 public class CraftTour implements ClientModInitializer {
@@ -68,19 +70,17 @@ public class CraftTour implements ClientModInitializer {
 			Mineadd.LOG.error("[racik] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(4);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("racik", new LevelSettings("racik", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
+				mc.createWorldOpenFlows().createFreshLevel("racik", new LevelSettings("racik", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
 			return;
@@ -94,8 +94,8 @@ public class CraftTour implements ClientModInitializer {
 	/** Lingkaran sihir semua skill tongkat: dari samping, dari belakang bahu, dan dari mata pemain. Hanya dengan SIHIR=1. */
 	private void planSigils(Minecraft mc) {
 		add(20, () -> server(mc, p -> {
-			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
-			p.level().setDayTime(12500);
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 0, true);
+			Cases.time(p.level(), 12500);
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 			husks(p, 3);
 		}));
@@ -113,7 +113,7 @@ public class CraftTour implements ClientModInitializer {
 					continue;
 				}
 				add(5, () -> server(mc, p -> {
-					p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 8);
+					p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 8, true);
 					Vitals.of(p).refill();
 					if (!Skills.use(p, skill, Vec3.ZERO)) {
 						Mineadd.LOG.error("[racik] GAGAL: {} tidak keluar", skill);
@@ -146,8 +146,8 @@ public class CraftTour implements ClientModInitializer {
 			return;
 		}
 		add(15, () -> server(mc, p -> {
-			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 0);
-			p.level().setDayTime(12500);
+			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 0, true);
+			Cases.time(p.level(), 12500);
 			p.level().setBlockAndUpdate(BENCH, CraftContent.BENCH.defaultBlockState());
 			for (int i = 0; i < 4; i++) {
 				p.setItemSlot(new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}[i], new ItemStack(Gear.UMBRA_SET.get(i)));
@@ -164,11 +164,11 @@ public class CraftTour implements ClientModInitializer {
 		add(1, () -> shot(mc, "meja-blok"));
 		add(5, () -> {
 			CutsceneCamera.stop();
-			server(mc, p -> p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 180, 20));
+			server(mc, p -> p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 180, 20, true));
 		});
 		add(10, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(BENCH), Direction.UP, BENCH, false)));
 		add(1, () -> {
-			if (!(mc.screen instanceof CraftScreen)) {
+			if (!(mc.gui.screen() instanceof CraftScreen)) {
 				Mineadd.LOG.error("[racik] GAGAL: layar meja tidak terbuka");
 			}
 			shot(mc, "layar-0");
@@ -184,27 +184,27 @@ public class CraftTour implements ClientModInitializer {
 		add(10, () -> press(mc, new int[] {8, 31}));
 		add(1, () -> shot(mc, "layar-2"));
 		add(5, () -> {
-			mc.setScreen(null);
-			mc.setScreen(new ComboScreen());
+			mc.gui.setScreen(null);
+			mc.gui.setScreen(new ComboScreen());
 		});
 		add(1, () -> shot(mc, "layar-kombo"));
 		// Daftar kombo saat Alt ditahan
 		add(20, () -> {
-			mc.setScreen(null);
+			mc.gui.setScreen(null);
 			server(mc, p -> {
 				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
-				p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 5);
+				p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 5, true);
 			});
 		});
-		add(12, () -> key(mc, GLFW.GLFW_KEY_LEFT_ALT, true));
+		add(12, () -> key(mc, InputConstants.KEY_LALT, true));
 		add(1, () -> shot(mc, "baris-kombo"));
 		// Ketukan sungguhan: W dua kali selama Alt ditahan
 		for (int i = 0; i < 4; i++) {
 			boolean down = i % 2 == 0;
-			add(2, () -> key(mc, GLFW.GLFW_KEY_W, down));
+			add(2, () -> key(mc, InputConstants.KEY_W, down));
 		}
 		add(1, () -> shot(mc, "baris-jeda"));
-		add(5, () -> key(mc, GLFW.GLFW_KEY_LEFT_ALT, false));
+		add(5, () -> key(mc, InputConstants.KEY_LALT, false));
 		add(1, () -> server(mc, p -> {
 			if (Vitals.of(p).mana() > Vitals.MAX - 5) {
 				Mineadd.LOG.error("[racik] GAGAL: WW tidak mengeluarkan racikan pertama");
@@ -222,7 +222,7 @@ public class CraftTour implements ClientModInitializer {
 						Item held = shape.spell ? Gear.STAFF_FROST : shape.move.startsWith("dagger") ? Gear.AZURE_DAGGER : shape.move.startsWith("spear") ? Gear.THORN_SPEAR
 								: shape.move.startsWith("hammer") ? Gear.WARDEN_HAMMER : shape.move.startsWith("axe") ? Gear.ORC_CLEAVER : shape.move.startsWith("sword") ? Gear.GRAVE_BLADE : Gear.EMBER_GREATSWORD;
 						p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
-						p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, 0, 12);
+						p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 12, true);
 						p.setDeltaMovement(Vec3.ZERO);
 						Vitals.of(p).refill();
 						CraftBook.set(p, 3, new Formula(shape, element, List.of(), List.of()));
@@ -248,9 +248,9 @@ public class CraftTour implements ClientModInitializer {
 	/** Tiga husk diam, yang terdekat away + 2 blok di depan. */
 	private static void husks(ServerPlayer p, double away) {
 		for (int i = 0; i < 3; i++) {
-			Husk husk = EntityType.HUSK.create(p.level());
+			Husk husk = EntityTypes.HUSK.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			husk.setNoAi(true);
-			husk.moveTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i] + away - 1, 180, 0);
+			husk.snapTo(STAND.x + new double[] {0, 1.5, -1.5}[i], STAND.y, STAND.z + new double[] {3, 4, 4}[i] + away - 1, 180, 0);
 			husk.setYHeadRot(180);
 			husk.setYBodyRot(180);
 			husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(9000);
@@ -261,14 +261,14 @@ public class CraftTour implements ClientModInitializer {
 
 	/** Klik kolom ke-n di baris setinggi y dari tepi atas layar meja. */
 	private static void press(Minecraft mc, int[] at) {
-		double x = (mc.screen.width - 398) / 2.0 + 8 + at[0] * 19 + 9, y = Math.max(2, (mc.screen.height - 226) / 2) + at[1] + 9;
-		if (!mc.screen.mouseClicked(x, y, 0)) {
+		double x = (mc.gui.screen().width - 398) / 2.0 + 8 + at[0] * 19 + 9, y = Math.max(2, (mc.gui.screen().height - 226) / 2) + at[1] + 9;
+		if (!mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false)) {
 			Mineadd.LOG.error("[racik] GAGAL: klik {} {} tidak mengenai apa pun", at[0], at[1]);
 		}
 	}
 
 	private static void key(Minecraft mc, int key, boolean down) {
-		mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, down ? 1 : 0, 0);
+		mc.keyboardHandler.keyPress(mc.getWindow().handle(), down ? 1 : 0, new net.minecraft.client.input.KeyEvent(key, key, 0, false));
 	}
 
 	private static void look(Vec3 from, Vec3 to) {
@@ -289,7 +289,7 @@ public class CraftTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[racik] {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[racik] {}", name));
 	}
 }

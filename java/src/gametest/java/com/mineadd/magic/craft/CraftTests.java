@@ -1,5 +1,8 @@
 package com.mineadd.magic.craft;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityTypes;
+import com.mineadd.test.Cases;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mineadd.Balance;
@@ -16,10 +19,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
@@ -43,13 +45,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Racikan: semua gabungan seimbang dan bisa disimpan, tiap bentuk benar-benar kena sebanyak yang dijanjikan, dan mejanya tidak bisa diakali. */
-public class CraftTests implements FabricGameTest {
+public class CraftTests {
 	private static final float LIFE = 100_000;
 
 	private static ServerPlayer player(GameTestHelper helper, int high, Item held) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0.5, high, 0.5));
-		player.moveTo(at.x, at.y, at.z, -90, 0); // menghadap +x
+		player.snapTo(at.x, at.y, at.z, -90, 0); // menghadap +x
 		player.setYHeadRot(-90);
 		player.getAbilities().instabuild = false;
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
@@ -57,7 +59,7 @@ public class CraftTests implements FabricGameTest {
 	}
 
 	private static <T extends Mob> T dummy(ServerLevel level, EntityType<T> type, Vec3 at) {
-		T mob = type.create(level);
+		T mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(LIFE);
 		if (mob.getAttribute(Attributes.ARMOR) != null) {
 			mob.getAttribute(Attributes.ARMOR).setBaseValue(0);
@@ -66,7 +68,7 @@ public class CraftTests implements FabricGameTest {
 		mob.setNoAi(true);
 		mob.setNoGravity(true);
 		mob.setOnGround(true);
-		mob.moveTo(at.x, at.y, at.z, 90, 0);
+		mob.snapTo(at.x, at.y, at.z, 90, 0);
 		level.addFreshEntity(mob);
 		return mob;
 	}
@@ -91,7 +93,7 @@ public class CraftTests implements FabricGameTest {
 		}
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everyCombinationIsFair(GameTestHelper helper) {
 		int valid = 0;
 		for (Shape shape : Shape.values()) {
@@ -117,7 +119,7 @@ public class CraftTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void formulasSaveAndRefuseNonsense(GameTestHelper helper) {
 		for (Shape shape : Shape.values()) {
 			for (Element element : Formula.ELEMENTS) {
@@ -137,7 +139,7 @@ public class CraftTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void textAndMaterialsExist(GameTestHelper helper) throws IOException {
 		List<String> keys = new ArrayList<>(List.of("block.mineadd.spell_bench", "item.mineadd.spell_scroll"));
 		Set<String> icons = new HashSet<>();
@@ -167,9 +169,9 @@ public class CraftTests implements FabricGameTest {
 				cost.items().forEach(item -> helper.assertTrue(seen.add(item), item + " dipakai dua bahan sekaligus untuk " + e));
 			}
 		}
-		helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Mineadd.id("spell_bench")).isPresent(), "meja racik tidak punya resep");
+		helper.assertTrue(helper.getLevel().recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, Mineadd.id("spell_bench"))).isPresent(), "meja racik tidak punya resep");
 		for (String weak : List.of("lemah/api", "lemah/suci")) {
-			helper.assertTrue(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENTITY_TYPE).getTag(TagKey.create(Registries.ENTITY_TYPE, Mineadd.id(weak))).isPresent(), "tag " + weak);
+			helper.assertTrue(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENTITY_TYPE).get(TagKey.create(Registries.ENTITY_TYPE, Mineadd.id(weak))).isPresent(), "tag " + weak);
 		}
 		helper.succeed();
 	}
@@ -179,25 +181,25 @@ public class CraftTests implements FabricGameTest {
 	}
 
 	/** Tiap bentuk dirapal dengan kesebelas elemen sekaligus: jumlah damagenya harus sama dengan yang tertulis di meja. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "craft_shapes", timeoutTicks = 4000)
+	@GameTest(environment = Cases.BATCH + "craft_shapes", maxTicks = 4000)
 	public void everyShapeHitsAsPromised(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 180, Gear.STAFF_FROST);
 		BlockPos feet = player.blockPosition(), low = feet.offset(-6, -1, -6), high = feet.offset(14, 4, 6);
-		ChunkPos from = new ChunkPos(low), to = new ChunkPos(high);
-		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
+		ChunkPos from = ChunkPos.containing(low), to = ChunkPos.containing(high);
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		fill(level, low, new BlockPos(high.getX(), low.getY(), high.getZ()), Blocks.GLOWSTONE); // terang tetap: elemen Bayangan lebih kuat di tempat gelap, jadi fajar di tengah tes mengubah angkanya
 		fill(level, feet.offset(4, 0, -6), feet.offset(4, 4, 6), Blocks.STONE);
 		Vec3 at = player.position();
-		Mob foe = dummy(level, EntityType.HUSK, at.add(2.6, 0, 0)), hidden = dummy(level, EntityType.HUSK, at.add(5.3, 0, 0)), villager = dummy(level, EntityType.VILLAGER, at.add(2.4, 0, 1));
+		Mob foe = dummy(level, EntityTypes.HUSK, at.add(2.6, 0, 0)), hidden = dummy(level, EntityTypes.HUSK, at.add(5.3, 0, 0)), villager = dummy(level, EntityTypes.VILLAGER, at.add(2.4, 0, 1));
 		ServerPlayer friend = helper.makeMockServerPlayerInLevel();
-		friend.moveTo(at.x + 2.2, at.y, at.z - 1, 0, 0);
+		friend.snapTo(at.x + 2.2, at.y, at.z - 1, 0, 0);
 		StringBuilder wrong = new StringBuilder();
 		Consumer<Runnable> ready = then -> {
 			foe.setHealth(LIFE);
 			foe.removeAllEffects();
 			foe.setDeltaMovement(Vec3.ZERO);
-			player.moveTo(at.x, at.y, at.z, -90, 8);
+			player.snapTo(at.x, at.y, at.z, -90, 8);
 			then.run();
 		};
 		float[] promised = {0};
@@ -238,7 +240,7 @@ public class CraftTests implements FabricGameTest {
 			boolean slowed = foe.hasEffect(MobEffects.SLOWNESS), innocent = villager.getHealth() == LIFE && friend.getHealth() == friend.getMaxHealth();
 			List.of(foe, hidden, villager, friend, player).forEach(LivingEntity::discard);
 			fill(level, low, high, Blocks.AIR);
-			ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
+			ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), false));
 			helper.assertTrue(wrong.isEmpty(), wrong.toString());
 			helper.assertTrue(Math.abs(dealt - promised[0]) < 0.2f, "gema: " + dealt + " bukan " + promised[0]);
 			helper.assertTrue(healed > 1 && healed <= Extra.LEECH_MOST, "serapan " + healed);
@@ -246,7 +248,7 @@ public class CraftTests implements FabricGameTest {
 		}).thenSucceed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "craft_bench")
+	@GameTest(environment = Cases.BATCH + "craft_bench", maxTicks = 100)
 	public void benchTakesPayment(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 200, Items.STICK);
 		Formula fire = new Formula(Shape.NOVA, Element.FIRE, List.of(Extra.BURN), List.of(Boost.POWER)), wind = new Formula(Shape.SLASH, Element.WIND, List.of(), List.of());
@@ -265,16 +267,16 @@ public class CraftTests implements FabricGameTest {
 			player.getInventory().add(new ItemStack(cost.items().getFirst(), cost.count()));
 		}
 		boolean replaced = CraftBook.brew(player, 0, wind) && wind.equals(CraftBook.get(player, 0));
-		ItemStack scroll = player.getInventory().items.stream().filter(s -> s.is(CraftContent.SCROLL)).findFirst().orElse(ItemStack.EMPTY);
+		ItemStack scroll = player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(CraftContent.SCROLL)).findFirst().orElse(ItemStack.EMPTY);
 		boolean learned = CraftBook.learn(player, scroll) && scroll.isEmpty() && fire.equals(CraftBook.get(player, 1));
 		CraftBook.set(player, 2, fire);
 		CraftBook.set(player, 3, fire);
 		ItemStack fifth = CraftContent.scroll(wind);
 		boolean full = !CraftBook.learn(player, fifth) && fifth.getCount() == 1;
 		// Tersimpan bersama pemainnya
-		CompoundTag saved = player.saveWithoutId(new CompoundTag());
+		CompoundTag saved = Cases.save(player);
 		ServerPlayer again = helper.makeMockServerPlayerInLevel();
-		again.load(saved);
+		Cases.load(again, saved);
 		boolean kept = wind.equals(CraftBook.get(again, 0)) && fire.equals(CraftBook.get(again, 3));
 		again.discard();
 		player.discard();
@@ -286,7 +288,7 @@ public class CraftTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "craft_use")
+	@GameTest(environment = Cases.BATCH + "craft_use", maxTicks = 100)
 	public void usingCostsAndRests(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 220, Items.STICK);
 		Vitals vitals = Vitals.of(player);

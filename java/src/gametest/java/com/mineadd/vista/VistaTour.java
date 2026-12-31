@@ -1,5 +1,7 @@
 package com.mineadd.vista;
 
+import com.mineadd.test.Rig;
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.vista.Horizon;
@@ -11,11 +13,11 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
-import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,7 +54,7 @@ public class VistaTour implements ClientModInitializer {
 	public void onInitializeClient() {
 		if ("desa".equals(System.getProperty("mineadd.autopilot"))) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-			WorldRenderEvents.END.register(c -> frames++);
+			LevelRenderEvents.END_MAIN.register(c -> frames++);
 		}
 	}
 
@@ -61,12 +63,12 @@ public class VistaTour implements ClientModInitializer {
 			Mineadd.LOG.error("[desa] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				if (reopened) {
 					mc.createWorldOpenFlows().openWorld("desa", () -> check("world terbuka lagi", false));
 					wait = 60;
@@ -74,13 +76,13 @@ public class VistaTour implements ClientModInitializer {
 				}
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(CHUNKS);
-				mc.createWorldOpenFlows().createFreshLevel("desa", new LevelSettings("desa", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				mc.createWorldOpenFlows().createFreshLevel("desa", new LevelSettings("desa", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
 			return;
 		}
-		if (mc.player == null || mc.screen instanceof ReceivingLevelScreen) {
+		if (mc.player == null || mc.gui.screen() instanceof LevelLoadingScreen) {
 			return;
 		}
 		if (steps.isEmpty()) {
@@ -119,9 +121,9 @@ public class VistaTour implements ClientModInitializer {
 			add(40, () -> server(mc, p -> {
 				Ending.leave(p);
 				p.setGameMode(GameType.SURVIVAL);
-				p.teleportTo(p.server.overworld(), startX, -60, 0.5, 0, 0);
+				p.teleportTo(p.level().getServer().overworld(), startX, -60, 0.5, java.util.Set.of(), 0, 0, true);
 			}));
-			add(1, () -> server(mc, p -> check("penutup dimulai", Ending.play(p.server, List.of(p), () -> {
+			add(1, () -> server(mc, p -> check("penutup dimulai", Ending.play(p.level().getServer(), List.of(p), () -> {
 				finished = true;
 				check("sudah pulang saat selesai", p.level().dimension() == Level.OVERWORLD && p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && Math.abs(p.getX() - startX) < 1);
 			}))));
@@ -160,17 +162,17 @@ public class VistaTour implements ClientModInitializer {
 			add(40, () -> server(mc, p -> {
 				Ending.leave(p);
 				p.setGameMode(GameType.SURVIVAL);
-				p.teleportTo(p.server.overworld(), startX, -60, 0.5, 70, 0);
+				p.teleportTo(p.level().getServer().overworld(), startX, -60, 0.5, java.util.Set.of(), 70, 0, true);
 			}));
-			add(400, () -> server(mc, p -> Ending.play(p.server, List.of(p), () -> {})));
+			add(400, () -> server(mc, p -> Ending.play(p.level().getServer(), List.of(p), () -> {})));
 			add(20, () -> {
 				check("keluar saat adegan berjalan", Vista.isInside(mc.level));
 				reopened = true;
-				mc.level.disconnect();
-				mc.disconnect(new GenericMessageScreen(Component.empty()));
-				mc.setScreen(new TitleScreen());
+				mc.level.disconnect(Component.empty());
+				mc.disconnect(new GenericMessageScreen(Component.empty()), false);
+				mc.gui.setScreen(new TitleScreen());
 			});
-			add(5, () -> server(mc, p -> Mineadd.LOG.info("[desa] masuk lagi di {} {}, arah {}, mode {}, asal x {}", p.level().dimension().location(), p.position(), p.getYRot(), p.gameMode.getGameModeForPlayer(), startX)));
+			add(5, () -> server(mc, p -> Mineadd.LOG.info("[desa] masuk lagi di {} {}, arah {}, mode {}, asal x {}", p.level().dimension().identifier(), p.position(), p.getYRot(), p.gameMode.getGameModeForPlayer(), startX)));
 			add(40, () -> server(mc, p -> check("masuk lagi: pulang ke tempat semula", p.level().dimension() == Level.OVERWORLD && p.gameMode.getGameModeForPlayer() == GameType.SURVIVAL
 					&& Math.abs(p.getX() - startX) < 1 && Math.abs(p.getYRot() - 70) < 1 && !Ending.isPlaying())));
 			add(5, () -> check("layar tidak tertinggal hitam", !CutsceneCamera.isActive()));
@@ -186,14 +188,14 @@ public class VistaTour implements ClientModInitializer {
 
 	/** Dunia sungguhan cocok dengan rumus yang dipakai cakrawala dan dengan titik-titik untuk alur prolog. */
 	private static void inspect(ServerPlayer player) {
-		ServerLevel level = Vista.level(player.server);
+		ServerLevel level = Vista.level(player.level().getServer());
 		List<Vista.Spot> spots = new ArrayList<>(Vista.companions());
 		spots.add(Vista.arrival());
 		spots.add(Vista.exit());
 		check("dua belas titik bisa diinjak", spots.stream().allMatch(s -> {
 			BlockPos feet = BlockPos.containing(s.pos());
 			level.getChunk(feet);
-			return level.noCollision(EntityType.PLAYER.getDimensions().makeBoundingBox(s.pos())) && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP);
+			return level.noCollision(EntityTypes.PLAYER.getDimensions().makeBoundingBox(s.pos())) && level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP);
 		}));
 		boolean same = true;
 		// Padang, laut, pegunungan, dan halaman istana
@@ -203,7 +205,7 @@ public class VistaTour implements ClientModInitializer {
 				BlockPos top = new BlockPos((at[0] & ~15) + i, 0, (at[1] & ~15) + i);
 				top = top.atY(Relief.height(top.getX(), top.getZ()));
 				BlockState above = level.getBlockState(top.above());
-				same &= !level.getBlockState(top).isAir() && (above.isAir() || !above.isSolidRender(level, top.above()) || above.is(BlockTags.LOGS) || top.getX() > -60 && top.getX() < 60);
+				same &= !level.getBlockState(top).isAir() && (above.isAir() || !above.isSolidRender() || above.is(BlockTags.LOGS) || top.getX() > -60 && top.getX() < 60);
 			}
 		}
 		check("tanah sama dengan cakrawala", same);
@@ -213,9 +215,9 @@ public class VistaTour implements ClientModInitializer {
 		List<EntityType<? extends Mob>> all = List.of(ModEntities.ARIA, ModEntities.GARRAN, ModEntities.KAEL, ModEntities.TOREN, ModEntities.SELIN, ModEntities.MIRA, ModEntities.NESHA, ModEntities.RHODAN, ModEntities.LIO, ModEntities.ELDWYN);
 		for (int i = 0; i < 10; i++) {
 			Vista.Spot spot = Vista.companions().get(i);
-			Mob mob = all.get(i).create(player.level());
+			Mob mob = all.get(i).create(player.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			mob.setNoAi(true);
-			mob.moveTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
+			mob.snapTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
 			mob.setYHeadRot(spot.yaw());
 			mob.setYBodyRot(spot.yaw());
 			player.level().addFreshEntity(mob);
@@ -229,7 +231,7 @@ public class VistaTour implements ClientModInitializer {
 	private void view(Minecraft mc, String name, Vista.Spot spot, double up, float pitch, boolean ground) {
 		add(10, () -> server(mc, p -> {
 			p.setGameMode(ground ? GameType.CREATIVE : GameType.SPECTATOR);
-			p.teleportTo(Vista.level(p.server), spot.pos().x, spot.pos().y + (ground ? 0 : up), spot.pos().z, spot.yaw(), pitch);
+			p.teleportTo(Vista.level(p.level().getServer()), spot.pos().x, spot.pos().y + (ground ? 0 : up), spot.pos().z, java.util.Set.of(), spot.yaw(), pitch, true);
 		}));
 		settle(mc, name);
 	}
@@ -240,13 +242,13 @@ public class VistaTour implements ClientModInitializer {
 		steps.add(new Runnable() {
 			@Override
 			public void run() {
-				boolean still = Horizon.isBuilt() && mc.screen == null && mc.levelRenderer.hasRenderedAllSections() && Horizon.drawnChunks >= CHUNKS * CHUNKS / 2;
+				boolean still = Horizon.isBuilt() && mc.gui.screen() == null && mc.levelRenderer.hasRenderedAllSections() && Horizon.drawnChunks >= CHUNKS * CHUNKS / 2;
 				calm[0] = still ? calm[0] + 1 : 0;
 				if (calm[0] < 30 && ++calm[1] < 900) {
 					steps.addFirst(this);
 					return;
 				}
-				mc.options.hideGui = true;
+				Rig.hide(true);
 				frames = 0;
 				frameTicks = (int) (System.nanoTime() / 1_000_000);
 				wait = 10;
@@ -256,7 +258,7 @@ public class VistaTour implements ClientModInitializer {
 			int ms = (int) (System.nanoTime() / 1_000_000) - frameTicks;
 			Mineadd.LOG.info("[desa] {}: {} ms per frame, cakrawala {} segi empat, {} potongan terlihat", name, ms / Math.max(1, frames), Horizon.quads, Horizon.drawn);
 			shot(mc, name);
-			mc.options.hideGui = false;
+			Rig.hide(false);
 		});
 	}
 
@@ -282,7 +284,7 @@ public class VistaTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[desa] {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[desa] {}", name));
 	}
 }

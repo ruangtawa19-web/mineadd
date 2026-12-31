@@ -1,5 +1,7 @@
 package com.mineadd.lab;
 
+import com.mineadd.test.Cases;
+import com.mineadd.test.Rig;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import java.util.ArrayDeque;
@@ -47,7 +49,7 @@ public class LabTour implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		mc.getToasts().clear();
+		mc.gui.toastManager().clear();
 		if (busy) {
 			return;
 		}
@@ -55,19 +57,17 @@ public class LabTour implements ClientModInitializer {
 			Mineadd.LOG.error("[matriks] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(4);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("matriks", new LevelSettings("matriks", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(20261225, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
+				mc.createWorldOpenFlows().createFreshLevel("matriks", new LevelSettings("matriks", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(20261225, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 40;
 			}
 			return;
@@ -81,11 +81,11 @@ public class LabTour implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		add(60, () -> server(mc, LabTour::room));
-		add(1, () -> mc.options.hideGui = true);
+		add(1, () -> Rig.hide(true));
 		add(1, () -> shot(mc, "ruang"));
-		add(30, () -> server(mc, p -> p.teleportTo(p.level(), MASTER.getX() + 0.5, MASTER.getY() + 1, MASTER.getZ() - 1.6, 0, 48)));
+		add(30, () -> server(mc, p -> p.teleportTo(p.level(), MASTER.getX() + 0.5, MASTER.getY() + 1, MASTER.getZ() - 1.6, java.util.Set.of(), 0, 48, true)));
 		add(1, () -> shot(mc, "ruang-dekat"));
-		add(1, () -> mc.options.hideGui = false);
+		add(1, () -> Rig.hide(false));
 
 		// 5x5: klik resep di daftar, lalu Eksperimen
 		open(mc, MEGA, List.of(new ItemStack(Lab.RUNE_STEEL, 24), new ItemStack(Lab.SUN_BRONZE, 12), new ItemStack(Items.LAPIS_LAZULI, 24), new ItemStack(Items.STICK, 8)));
@@ -139,13 +139,13 @@ public class LabTour implements ClientModInitializer {
 				p.getInventory().setItem(i, new ItemStack(Lab.items().get(i)));
 			}
 		}));
-		add(1, () -> org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 5, 5));
-		add(20, () -> mc.setScreen(new InventoryScreen(mc.player)));
+		add(1, () -> org.lwjgl.sdl.SDLMouse.SDL_WarpMouseInWindow(mc.getWindow().handle(), 5, 5));
+		add(20, () -> mc.gui.setScreen(new InventoryScreen(mc.player)));
 		add(5, () -> shot(mc, "tas"));
 		add(5, () -> mc.player.closeContainer());
 		add(10, () -> server(mc, p -> {
 			p.getInventory().clearContent();
-			p.teleportTo(p.level(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 0.5, 0, 5);
+			p.teleportTo(p.level(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 0.5, java.util.Set.of(), 0, 5, true);
 		}));
 		for (Item item : List.of(Lab.RUNEBLADE, Lab.SUN_SPEAR, Lab.STORM_SABER, Lab.MAGMA_CLEAVER, Lab.VOID_GLAIVE, Lab.PRISM_BLADE, Lab.STARFALL, Lab.HAMMER)) {
 			add(22, () -> server(mc, p -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item))));
@@ -177,13 +177,13 @@ public class LabTour implements ClientModInitializer {
 	}
 
 	/** Klik sungguhan di ikon resepnya, seperti pemain. */
-	private <R extends LabRecipe<?>> void fill(Minecraft mc, net.minecraft.world.item.crafting.RecipeType<R> type, String id) {
+	private <I extends net.minecraft.world.item.crafting.RecipeInput, R extends LabRecipe<I>> void fill(Minecraft mc, net.minecraft.world.item.crafting.RecipeType<R> type, String id) {
 		add(10, () -> {
 			var all = LabRecipe.sorted(mc.level, type);
 			int side = mc.player.containerMenu instanceof MatrixMenu menu ? menu.side : 7;
 			var listed = all.stream().filter(r -> !(r.value() instanceof MatrixRecipe m) || m.size() <= side).toList();
 			for (int i = 0; i < listed.size(); i++) {
-				if (listed.get(i).id().equals(Mineadd.id(id))) {
+				if (listed.get(i).id().identifier().equals(Mineadd.id(id))) {
 					click(mc, 16 + i % 5 * 20, 48 + i / 5 * 20);
 				}
 			}
@@ -192,9 +192,9 @@ public class LabTour implements ClientModInitializer {
 
 	/** x dan y dihitung dari pojok kiri atas panel buku. */
 	private static void click(Minecraft mc, int x, int y) {
-		int left = (mc.screen.width - 398) / 2, top = (mc.screen.height - 236) / 2;
-		mc.screen.mouseClicked(left + x, top + y, 0);
-		mc.screen.mouseReleased(left + x, top + y, 0);
+		int left = (mc.gui.screen().width - 398) / 2, top = (mc.gui.screen().height - 236) / 2;
+		mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left + x, top + y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+		mc.gui.screen().mouseReleased(new net.minecraft.client.input.MouseButtonEvent(left + x, top + y, new net.minecraft.client.input.MouseButtonInfo(0, 0)));
 	}
 
 	private static void room(ServerPlayer p) {
@@ -206,9 +206,9 @@ public class LabTour implements ClientModInitializer {
 			level.setBlockAndUpdate(block == Lab.MEGA_MATRIX ? MEGA : MASTER, block.defaultBlockState());
 		}
 		level.setBlockAndUpdate(SMELTER, Lab.ALLOY_SMELTER.defaultBlockState().setValue(AlloyBlock.FACING, Direction.NORTH));
-		level.setDayTime(6000);
+		Cases.time(level, 6000);
 		p.getAbilities().flying = false;
-		p.teleportTo(level, ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 1.2, 0, 22);
+		p.teleportTo(level, ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 1.2, java.util.Set.of(), 0, 22, true);
 	}
 
 	private void add(int after, Runnable step) {
@@ -233,6 +233,6 @@ public class LabTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[matriks] foto {}", name));
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[matriks] foto {}", name));
 	}
 }

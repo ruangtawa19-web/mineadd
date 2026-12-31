@@ -7,8 +7,7 @@ import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import java.util.List;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -16,8 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** Lingkaran sihir: gambarnya lengkap, muncul saat merapal, dan tidak tertinggal di dunia. */
-public class SigilTests implements FabricGameTest {
-	@GameTest(template = EMPTY_STRUCTURE)
+public class SigilTests {
+	@GameTest(maxTicks = 100)
 	public void everyElementHasASigil(GameTestHelper helper) {
 		for (Element element : Element.values()) {
 			String file = "sigil_" + element.name().toLowerCase(java.util.Locale.ROOT) + ".png";
@@ -26,7 +25,7 @@ public class SigilTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+	@GameTest(maxTicks = 100)
 	public void castingShowsHandAndFloorThenBothFade(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
 		Fx.cast(helper.getLevel(), player, player.getEyePosition(), Element.FROST);
@@ -40,7 +39,7 @@ public class SigilTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 100)
+	@GameTest(maxTicks = 100)
 	public void chargingSigilFollowsTheButton(GameTestHelper helper) {
 		ServerPlayer player = player(helper);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
@@ -60,13 +59,13 @@ public class SigilTests implements FabricGameTest {
 	private static ServerPlayer player(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(4, 2, 4));
-		player.moveTo(at.x, at.y, at.z, 0, 0);
+		player.snapTo(at.x, at.y, at.z, 0, 0);
 		return player;
 	}
 
 	/** Pemain yang tertinggal membuat mob tes lain hilang sendiri: Minecraft membuang mob yang jauh dari pemain. */
 	private static void leave(ServerPlayer player) {
-		player.server.getPlayerList().remove(player);
+		player.level().getServer().getPlayerList().remove(player);
 	}
 
 	private static List<ArcaneFxEntity> near(ServerPlayer player, Kind kind) {

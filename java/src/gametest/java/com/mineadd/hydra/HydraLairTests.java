@@ -1,5 +1,7 @@
 package com.mineadd.hydra;
 
+import net.minecraft.world.entity.EntityTypes;
+import com.mineadd.test.Cases;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.Hydra;
@@ -10,36 +12,32 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 /** Pertarungan Hydra di lantai seratus: tiap jurusnya, kepala yang putus dan tumbuh lagi, dan kapan rajanya bisa dilukai. */
-public class HydraLairTests implements FabricGameTest {
+public class HydraLairTests {
 	private static final int REACH = 80;
 	private static final String[] SKILLS = {"bite_c", "bite_r1", "bite_l1", "bite_r2", "bite_l2", "bite_r3", "bite_l3", "spit_r1", "spit_l1", "spit_r2", "spit_l2", "spit_r3", "spit_l3", "sweep", "tail", "chorus", "doom"};
 
 	private static GameTestSequence arena(GameTestHelper helper, Vec3 at) {
 		ServerLevel level = helper.getLevel();
 		BlockPos c = BlockPos.containing(at);
-		ChunkPos from = new ChunkPos(c.offset(-REACH, 0, -REACH)), to = new ChunkPos(c.offset(REACH, 0, REACH));
-		ChunkPos.rangeClosed(from, to).forEach(p -> level.setChunkForced(p.x, p.z, true));
+		ChunkPos from = ChunkPos.containing(c.offset(-REACH, 0, -REACH)), to = ChunkPos.containing(c.offset(REACH, 0, REACH));
+		ChunkPos.rangeClosed(from, to).forEach(p -> level.setChunkForced(p.x(), p.z(), true));
 		return helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(p -> level.isPositionEntityTicking(p.getWorldPosition())), "chunk belum aktif"));
 	}
 
 	private static void leave(GameTestHelper helper, Vec3 at) {
 		BlockPos c = BlockPos.containing(at);
-		ChunkPos.rangeClosed(new ChunkPos(c.offset(-REACH, 0, -REACH)), new ChunkPos(c.offset(REACH, 0, REACH))).forEach(p -> helper.getLevel().setChunkForced(p.x, p.z, false));
+		ChunkPos.rangeClosed(ChunkPos.containing(c.offset(-REACH, 0, -REACH)), ChunkPos.containing(c.offset(REACH, 0, REACH))).forEach(p -> helper.getLevel().setChunkForced(p.x(), p.z(), false));
 	}
 
 	private static Vec3 center(GameTestHelper helper) {
@@ -47,13 +45,13 @@ public class HydraLairTests implements FabricGameTest {
 	}
 
 	private static Hydra hydra(GameTestHelper helper, Vec3 at) {
-		Hydra hydra = ModMonsters.HYDRA.create(helper.getLevel());
-		hydra.moveTo(at.x, at.y, at.z, 0, 0);
+		Hydra hydra = ModMonsters.HYDRA.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		hydra.snapTo(at.x, at.y, at.z, 0, 0);
 		return hydra;
 	}
 
 	private static Mob pig(GameTestHelper helper) {
-		Mob pig = EntityType.PIG.create(helper.getLevel());
+		Mob pig = EntityTypes.PIG.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		pig.setNoAi(true);
 		pig.setNoGravity(true);
 		pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -62,11 +60,10 @@ public class HydraLairTests implements FabricGameTest {
 	}
 
 	/** Tiap jurus kena yang diam. Terkamannya juga harus meleset dari yang lari begitu tandanya muncul, dan kepalanya ada di lantai sesudahnya. */
-	@GameTestGenerator
-	public Collection<TestFunction> everySkill() {
-		List<TestFunction> tests = new ArrayList<>();
+	public static Collection<Cases.Case> everySkill() {
+		List<Cases.Case> tests = new ArrayList<>();
 		for (String name : SKILLS) {
-			tests.add(new TestFunction("hydra_lair_" + name, "hydra_lair_" + name, EMPTY_STRUCTURE, 6000, 0, true, helper -> skill(helper, name)));
+			tests.add(new Cases.Case("hydra_lair_" + name, "hydra_lair_" + name, 6000, helper -> skill(helper, name)));
 		}
 		return tests;
 	}
@@ -76,12 +73,12 @@ public class HydraLairTests implements FabricGameTest {
 		Vec3 at = center(helper), spot = at.add(0, 0, name.equals("tail") ? -36 : name.equals("bite_c") ? 54 : name.startsWith("bite") ? 50 : 38);
 		Hydra hydra = hydra(helper, at);
 		Mob pig = pig(helper);
-		pig.moveTo(spot.x, spot.y, spot.z, 180, 0);
+		pig.snapTo(spot.x, spot.y, spot.z, 180, 0);
 		HydraBoss.Skill skill = hydra.skills().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow();
 		int neck = name.startsWith("bite") ? List.of(Hydra.NECKS).indexOf(name.substring(5)) : -1;
 		Consumer<Vec3> begin = v -> {
 			hydra.setNoAi(false);
-			hydra.moveTo(at.x, at.y, at.z, 0, 0);
+			hydra.snapTo(at.x, at.y, at.z, 0, 0);
 			if (neck > 0) {
 				// Ia memilih kepala yang sudah hampir menghadap sasarannya
 				hydra.setYRot(new float[] {0, -18, 18, -41, 41, -70, 70}[neck] + 12);
@@ -136,7 +133,7 @@ public class HydraLairTests implements FabricGameTest {
 	}
 
 	/** Dari kemunculan sampai mati: raja kebal, kepala putus, tumbuh lagi, dibakar, lalu raja tumbang. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_lair_fight", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_lair_fight", maxTicks = 6000)
 	public void wholeFight(GameTestHelper helper) {
 		Vec3 at = center(helper);
 		Hydra hydra = hydra(helper, at);
@@ -183,7 +180,7 @@ public class HydraLairTests implements FabricGameTest {
 	}
 
 	/** Titik bangkit di luar mangkuk, dan lantai sarangnya cukup rata untuk Hydra. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_lair_shape", timeoutTicks = 1200)
+	@GameTest(environment = Cases.BATCH + "hydra_lair_shape", maxTicks = 1200)
 	public void nestIsReady(GameTestHelper helper) {
 		for (long seed = 1; seed <= 5; seed++) {
 			HydraShape shape = HydraShape.of(seed, HydraFloors.LAIR);

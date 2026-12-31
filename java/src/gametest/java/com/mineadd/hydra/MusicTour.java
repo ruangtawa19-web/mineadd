@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.test.Cases;
 import com.mineadd.Mineadd;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.sound.Backsound.Place;
@@ -54,12 +55,12 @@ public class MusicTour implements ClientModInitializer {
 
 	private void tick(Minecraft mc) {
 		total++;
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (!started) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				started = true;
 				plan(mc);
 			}
@@ -74,8 +75,8 @@ public class MusicTour implements ClientModInitializer {
 		mc.options.pauseOnLostFocus = false;
 		mc.options.renderDistance().set(6);
 		expect(mc, "menu utama", Place.TITLE, "menu", 160);
-		steps.add(() -> mc.createWorldOpenFlows().createFreshLevel("musik", new LevelSettings("musik", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-				new WorldOptions(7, true, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen));
+		steps.add(() -> mc.createWorldOpenFlows().createFreshLevel("musik", new LevelSettings("musik", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+				new WorldOptions(7, true, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.gui.screen()));
 		until(() -> mc.player != null);
 		wait(40);
 		biome(mc, "plains");
@@ -98,12 +99,12 @@ public class MusicTour implements ClientModInitializer {
 			while (CaveMood.floorAt(new Vec3(-100, y, 0)) != CaveMood.SAFE && y < 2000) {
 				y++;
 			}
-			p.teleportTo(p.server.getLevel(Prologue.DIMENSION), -100, y + 20, 0, 0, 0);
+			p.teleportTo(p.level().getServer().getLevel(Prologue.DIMENSION), -100, y + 20, 0, java.util.Set.of(), 0, 0, true);
 		});
 		expect(mc, "padang kristal", Place.CALM, "aman", 60);
 		for (var stop : new Object[][] {{2, Place.ROOTS, "dalam_1|gua_1"}, {5, Place.CALM, "aman"}, {12, Place.MOSS, "lumut|gua_4"}, {22, Place.TERRA, "tanah|gua_2"}, {32, Place.TIDE, "pasang|gua_3"},
 				{42, Place.VENOM, "racun|lumut"}, {52, Place.FROST, "dalam_2|pasang"}, {62, Place.STORM, "badai|dalam_1"}, {72, Place.EMBER, "bara|tanah"}, {82, Place.UMBRA, "gelap|gua_2"}, {92, Place.SCALES, "dalam_3|bara"}, {60, Place.DEEP_BOSS, "bos_2|bos_5"}}) {
-			server(mc, p -> HydraRun.get(p.server).enter(p, (int) stop[0] - 1));
+			server(mc, p -> HydraRun.get(p.level().getServer()).enter(p, (int) stop[0] - 1));
 			if (stop[1] == Place.DEEP_BOSS) {
 				wait(60);
 				server(mc, p -> {
@@ -113,23 +114,23 @@ public class MusicTour implements ClientModInitializer {
 			}
 			expect(mc, "lantai " + stop[0], (Place) stop[1], (String) stop[2], 60);
 		}
-		server(mc, p -> HydraRun.get(p.server).enter(p, HydraFloors.LAIR));
+		server(mc, p -> HydraRun.get(p.level().getServer()).enter(p, HydraFloors.LAIR));
 		wait(60);
 		server(mc, p -> p.teleportTo(HydraFloors.centerX(HydraFloors.LAIR) - 62, 78, 0));
 		expect(mc, "lantai 100", Place.LAST, "bos_3|bos_6", 160);
 		command(mc, "gamerule mineaddNetherEnd true");
-		server(mc, p -> p.teleportTo(p.server.getLevel(Level.NETHER), 0, 100, 0, 0, 0));
+		server(mc, p -> p.teleportTo(p.level().getServer().getLevel(Level.NETHER), 0, 100, 0, java.util.Set.of(), 0, 0, true));
 		expect(mc, "Nether memakai musik bawaan", null, "-", 60);
 		server(mc, p -> {
-			p.server.overworld().setDayTime(6000);
-			p.teleportTo(p.server.overworld(), 0, 200, 0, 0, 0);
+			Cases.time(p.level().getServer().overworld(), 6000);
+			p.teleportTo(p.level().getServer().overworld(), 0, 200, 0, java.util.Set.of(), 0, 0, true);
 		});
 		wait(60);
 		biome(mc, "plains");
 		expect(mc, "kembali", Place.DAY, "alam_|" + PLAIN, 60);
 		steps.add(() -> {
 			Backsound.enabled = false;
-			mc.setScreen(new ComboScreen());
+			mc.gui.setScreen(new ComboScreen());
 		});
 		expect(mc, "saklar dimatikan", null, "-", 20);
 		steps.add(() -> shot(mc, "musik-layar"));
@@ -180,7 +181,7 @@ public class MusicTour implements ClientModInitializer {
 	private void overworld(Minecraft mc) {
 		server(mc, p -> {
 			ServerLevel level = p.level();
-			level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, p.server);
+			level.getGameRules().set(GameRules.SPAWN_MOBS, false, p.level().getServer());
 			BlockPos at = level.findNearestMapStructure(StructureTags.VILLAGE, p.blockPosition(), 100, false);
 			level.getChunk(at);
 			p.teleportTo(at.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) + 1, at.getZ());
@@ -255,7 +256,7 @@ public class MusicTour implements ClientModInitializer {
 	}
 
 	private void command(Minecraft mc, String text) {
-		server(mc, p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), text));
+		server(mc, p -> p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), text));
 	}
 
 	/** Mengganti bioma di sekitar pemain, jadi tidak perlu mencarinya. */
@@ -275,6 +276,6 @@ public class MusicTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> {});
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> {});
 	}
 }

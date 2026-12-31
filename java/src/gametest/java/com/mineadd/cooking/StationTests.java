@@ -1,5 +1,7 @@
 package com.mineadd.cooking;
 
+import com.mineadd.item.gear.Meal;
+import com.mineadd.test.Cases;
 import static com.mineadd.cooking.CookingStationBlockEntity.FUEL;
 import static com.mineadd.cooking.CookingStationBlockEntity.OUT;
 import static com.mineadd.cooking.CookingStationBlockEntity.STEP;
@@ -12,13 +14,12 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -34,12 +35,12 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /** Stasiun masak: resep, alat, panas, mutu, dan barang yang tidak boleh hilang. */
-public class StationTests implements FabricGameTest {
+public class StationTests {
 	private static final BlockPos AT = new BlockPos(1, 2, 1);
 
 	private static CookingStationBlockEntity place(GameTestHelper helper, Item fuel) {
 		helper.setBlock(AT, Kitchen.STATION);
-		CookingStationBlockEntity station = helper.getBlockEntity(AT);
+		CookingStationBlockEntity station = helper.getBlockEntity(AT, CookingStationBlockEntity.class);
 		station.furnish();
 		station.setItem(FUEL, new ItemStack(fuel, 4));
 		return station;
@@ -59,7 +60,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Semua resep cocok dengan bahannya sendiri dan tidak direbut resep lain; semua masakan, alat, dan bahan bisa didapat. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everyDishHasItsRecipe(GameTestHelper helper) {
 		var level = helper.getLevel();
 		List<StationRecipe> recipes = StationRecipe.all(level);
@@ -69,7 +70,8 @@ public class StationTests implements FabricGameTest {
 			for (int pick = 0; pick < 2; pick++) {
 				List<ItemStack> grid = new ArrayList<>();
 				for (var part : recipe.parts()) {
-					grid.add(part.getItems()[Math.min(pick, part.getItems().length - 1)].copy());
+					var choices = part.items().toList();
+					grid.add(new ItemStack(choices.get(Math.min(pick, choices.size() - 1))));
 				}
 				Plan plan = Plan.of(level, grid, 4, t -> true);
 				helper.assertTrue(plan != null && plan.dish().is(recipe.result().getItem()) && plan.ready(), recipe.result() + " tertukar dengan " + plan);
@@ -81,7 +83,7 @@ public class StationTests implements FabricGameTest {
 		helper.assertTrue(recipes.size() == 39 && made.size() == 39 && made.containsAll(Kitchen.dishes()), "resep " + recipes.size() + ", masakan " + made.size());
 		Set<Item> found = Set.of(Kitchen.CHILI, Kitchen.GARLIC, Kitchen.RICE, Kitchen.CRAB_MEAT, Kitchen.TOAD_LEG, Kitchen.HOME_DISH, Kitchen.BURNT_DISH);
 		for (Item item : Kitchen.all()) {
-			boolean craft = level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.value().getResultItem(level.registryAccess()).is(item));
+			boolean craft = level.recipeAccess().getRecipes().stream().anyMatch(r -> Cases.result(r.value(), helper.getLevel()).is(item));
 			helper.assertTrue(craft != found.contains(item), item + " tidak bisa didapat");
 		}
 		for (Tool tool : Tool.values()) {
@@ -91,7 +93,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Setiap nama dan penjelasan ada di dua bahasa, setiap item punya gambar. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everythingHasNameAndPicture(GameTestHelper helper) throws java.io.IOException {
 		for (String lang : List.of("id_id", "en_us")) {
 			try (var in = Mineadd.class.getResourceAsStream("/assets/mineadd/lang/" + lang + ".json")) {
@@ -112,7 +114,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Api sihir di tingkat yang tepat: jarumnya diam di zona, hasilnya Sempurna, tiga porsi sekaligus, dan bahannya terpakai pas. */
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 500)
+	@GameTest(maxTicks = 500)
 	public void magicFireIsPerfect(GameTestHelper helper) {
 		CookingStationBlockEntity station = place(helper, Gear.EMBER_CORE);
 		fill(station, 3, Kitchen.RICE, Items.EGG, Kitchen.CHILI, Kitchen.GARLIC);
@@ -126,12 +128,12 @@ public class StationTests implements FabricGameTest {
 			helper.assertTrue(out.is(Kitchen.FRIED_RICE) && out.getCount() == 3 && Quality.of(out) == Quality.PERFECT, "jadi " + out + " mutu " + Quality.of(out));
 			helper.assertTrue(station.getItem(0).isEmpty() && station.getItem(1).getCount() == 2 && !station.getItem(TOOLS + Tool.WOK.ordinal()).isEmpty(), "sisa bahan " + station.grid());
 			FoodProperties plain = new ItemStack(Kitchen.FRIED_RICE).get(DataComponents.FOOD), best = out.get(DataComponents.FOOD);
-			helper.assertTrue(best.nutrition() == plain.nutrition() + 2 && best.effects().getFirst().effect().getDuration() == 2 * plain.effects().getFirst().effect().getDuration(), "efek " + best);
+			helper.assertTrue(best.nutrition() == plain.nutrition() + 2 && Meal.effects(out).getFirst().effect().getDuration() == 2 * Meal.effects(new ItemStack(Kitchen.FRIED_RICE)).getFirst().effect().getDuration(), "efek " + best);
 			helper.assertTrue(helper.getBlockState(AT).getValue(CookingStationBlock.LIT) && helper.getBlockState(AT).getValue(Tool.WOK.placed), "blok tidak menyala");
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 600)
+	@GameTest(maxTicks = 600)
 	public void tooHotBurns(GameTestHelper helper) {
 		CookingStationBlockEntity station = place(helper, Gear.EMBER_CORE);
 		fill(station, 1, Kitchen.RICE, Items.DRIED_KELP, Kitchen.SALT);
@@ -141,7 +143,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Mutu dengan arang: dibiarkan saja jarang Sempurna, dijaga hampir selalu Sempurna. Diuji 40 kali masing-masing. Di level 10 lebih mudah tanpa dijaga. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void attentionPaysOff(GameTestHelper helper) {
 		int[][] first = cookMany(helper, 1), last = cookMany(helper, Upgrade.MAX);
 		String now = "level 1 " + java.util.Arrays.deepToString(first) + ", level 10 " + java.util.Arrays.deepToString(last);
@@ -180,7 +182,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Dari level 1 sampai 10: biayanya diambil pas, kurang satu ditolak, dan levelnya selamat saat blok dibongkar lalu dipasang lagi. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void upgradesCostAndStay(GameTestHelper helper) {
 		CookingStationBlockEntity station = place(helper, Items.COAL);
 		ServerPlayer player = cook(helper);
@@ -196,13 +198,13 @@ public class StationTests implements FabricGameTest {
 				bag.setItem(i * 2, part.copyWithCount(Math.min(1, count)));
 				bag.setItem(20 + i, part.copyWithCount(Math.max(0, count - 1)));
 			}
-			int before = bag.items.stream().mapToInt(ItemStack::getCount).sum();
-			if (menu.clickMenuButton(player, CookingStationMenu.UPGRADE) || station.level() != level - 1 || bag.items.stream().mapToInt(ItemStack::getCount).sum() != before) {
+			int before = bag.getNonEquipmentItems().stream().mapToInt(ItemStack::getCount).sum();
+			if (menu.clickMenuButton(player, CookingStationMenu.UPGRADE) || station.level() != level - 1 || bag.getNonEquipmentItems().stream().mapToInt(ItemStack::getCount).sum() != before) {
 				wrong.add("level " + level + " bisa dibeli dengan bahan kurang");
 			}
 			bag.add(cost.getLast().copyWithCount(1));
-			if (!menu.clickMenuButton(player, CookingStationMenu.UPGRADE) || station.level() != level || bag.items.stream().mapToInt(ItemStack::getCount).sum() != 3) {
-				wrong.add("level " + level + " sisa " + bag.items.stream().filter(s -> !s.isEmpty()).toList());
+			if (!menu.clickMenuButton(player, CookingStationMenu.UPGRADE) || station.level() != level || bag.getNonEquipmentItems().stream().mapToInt(ItemStack::getCount).sum() != 3) {
+				wrong.add("level " + level + " sisa " + bag.getNonEquipmentItems().stream().filter(s -> !s.isEmpty()).toList());
 			}
 			if (Upgrade.gust(level) <= Upgrade.zone(level) || Upgrade.batch(level) < Upgrade.batch(level - 1)) {
 				wrong.add("angka level " + level);
@@ -214,16 +216,16 @@ public class StationTests implements FabricGameTest {
 		station.tick();
 		helper.assertTrue(helper.getBlockState(AT).getValue(CookingStationBlock.LOOK) == 2, "hiasan tidak berubah");
 		var pos = helper.absolutePos(AT);
-		ItemStack item = Block.getDrops(station.getBlockState(), helper.getLevel(), pos, station).getFirst();
+		ItemStack item = Block.getDrops(station.getBlockState(), helper.getLevel(), pos, station, null, ItemStack.EMPTY).getFirst();
 		CookingStationBlockEntity again = new CookingStationBlockEntity(pos, Kitchen.STATION.defaultBlockState()), old = new CookingStationBlockEntity(pos, Kitchen.STATION.defaultBlockState());
 		again.applyComponentsFromItemStack(item);
-		old.loadWithComponents(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+		Cases.load(helper.getLevel(), old, new net.minecraft.nbt.CompoundTag());
 		helper.assertTrue(item.getOrDefault(Upgrade.COMPONENT, 0) == 10 && again.level() == 10 && old.level() == 1, item + " level " + again.level() + ", stasiun lama " + old.level());
 		helper.succeed();
 	}
 
 	/** Level 10: 16 porsi dalam separuh waktu, efeknya lebih lama, dan api terlalu besar tidak menghanguskan. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void topLevelCooksBetter(GameTestHelper helper) {
 		CookingStationBlockEntity station = place(helper, Gear.EMBER_CORE);
 		station.setRank(Upgrade.MAX);
@@ -234,8 +236,8 @@ public class StationTests implements FabricGameTest {
 			station.tick();
 		}
 		ItemStack out = station.removeItemNoUpdate(OUT);
-		int plain = new ItemStack(Kitchen.FRIED_RICE).get(DataComponents.FOOD).effects().getFirst().effect().getDuration();
-		helper.assertTrue(out.is(Kitchen.FRIED_RICE) && out.getCount() == 16 && Quality.of(out) == Quality.PERFECT && out.get(DataComponents.FOOD).effects().getFirst().effect().getDuration() == plain * 5 / 2, "jadi " + out);
+		int plain = Meal.effects(new ItemStack(Kitchen.FRIED_RICE)).getFirst().effect().getDuration();
+		helper.assertTrue(out.is(Kitchen.FRIED_RICE) && out.getCount() == 16 && Quality.of(out) == Quality.PERFECT && Meal.effects(out).getFirst().effect().getDuration() == plain * 5 / 2, "jadi " + out);
 		station.setItem(FUEL, new ItemStack(Gear.EMBER_CORE, 4));
 		fill(station, 1, Kitchen.RICE, Items.DRIED_KELP, Kitchen.SALT);
 		station.setKnob(8);
@@ -248,7 +250,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Tanpa alat tidak mulai, alat yang dicabut menghentikan masakan, dan tidak ada bahan yang hilang. */
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void toolsAreNeeded(GameTestHelper helper) {
 		CookingStationBlockEntity station = place(helper, Gear.EMBER_CORE);
 		fill(station, 2, Kitchen.RICE, Items.SALMON, Items.DRIED_KELP, Items.SUGAR);
@@ -267,10 +269,10 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Alat langsung terlihat di blok, dan bahan yang ditukar menghentikan masakan, walau rencananya sudah dihitung lebih dulu. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void changesAreNeverMissed(GameTestHelper helper) {
 		helper.setBlock(AT, Kitchen.STATION);
-		CookingStationBlockEntity station = helper.getBlockEntity(AT);
+		CookingStationBlockEntity station = helper.getBlockEntity(AT, CookingStationBlockEntity.class);
 		station.furnish();
 		fill(station, 1, Kitchen.RICE, Items.EGG, Kitchen.CHILI, Kitchen.GARLIC);
 		station.toggle();
@@ -289,12 +291,12 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Campuran tanpa resep jadi Masakan Rumahan menurut sifatnya; batu dan bahan tunggal tidak bisa dimasak. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void mixturesFollowTags(GameTestHelper helper) {
 		var level = helper.getLevel();
 		Plan meat = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.CHICKEN), new ItemStack(Items.POTATO)), 4, t -> t == Tool.WOK);
-		helper.assertTrue(meat != null && meat.ready() && meat.dish().is(Kitchen.HOME_DISH) && meat.dish().get(DataComponents.CUSTOM_MODEL_DATA).value() == FoodTag.PROTEIN.ordinal()
-				&& meat.dish().get(DataComponents.FOOD).effects().stream().map(e -> e.effect().getEffect()).toList().equals(List.of(MobEffects.STRENGTH)), "daging: " + meat);
+		helper.assertTrue(meat != null && meat.ready() && meat.dish().is(Kitchen.HOME_DISH) && meat.dish().get(DataComponents.CUSTOM_MODEL_DATA).getFloat(0) == FoodTag.PROTEIN.ordinal()
+				&& Meal.effects(meat.dish()).stream().map(e -> e.effect().getEffect()).toList().equals(List.of(MobEffects.STRENGTH)), "daging: " + meat);
 		Plan bare = Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.POTATO)), 4, t -> false);
 		helper.assertTrue(!bare.ready(), "tanpa wadah: " + bare);
 		helper.assertTrue(Plan.of(level, List.of(new ItemStack(Items.BEEF)), 4, t -> true) == null && Plan.of(level, List.of(new ItemStack(Items.BEEF), new ItemStack(Items.STONE)), 4, t -> true) == null, "batu ikut dimasak");
@@ -302,10 +304,10 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Tombol resep mengambil bahan dan alat dari tas, klik shift memindah semua ke tempatnya, dan jumlah barang tetap. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void menuMovesItemsSafely(GameTestHelper helper) {
 		helper.setBlock(AT, Kitchen.STATION);
-		CookingStationBlockEntity station = helper.getBlockEntity(AT);
+		CookingStationBlockEntity station = helper.getBlockEntity(AT, CookingStationBlockEntity.class);
 		ServerPlayer player = cook(helper);
 		var bag = player.getInventory();
 		Item[] parts = {Kitchen.RICE, Items.EGG, Kitchen.CHILI, Kitchen.GARLIC};
@@ -345,7 +347,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Botol madu kembali kosong, isi selamat sesudah dunia ditutup, corong hanya menyentuh bahan bakar dan hasil, dan isi jatuh saat dibongkar. */
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 500)
+	@GameTest(maxTicks = 500)
 	public void nothingIsLost(GameTestHelper helper) {
 		CookingStationBlockEntity station = place(helper, Gear.EMBER_CORE);
 		fill(station, 1, Items.HONEY_BOTTLE, Items.SWEET_BERRIES, Kitchen.GARLIC);
@@ -356,7 +358,7 @@ public class StationTests implements FabricGameTest {
 		helper.runAfterDelay(60, () -> {
 			var registries = helper.getLevel().registryAccess();
 			CookingStationBlockEntity copy = new CookingStationBlockEntity(station.getBlockPos(), station.getBlockState());
-			copy.loadWithComponents(station.saveWithoutMetadata(registries), registries);
+			Cases.load(helper.getLevel(), copy, station.saveWithoutMetadata(registries));
 			copy.setLevel(helper.getLevel());
 			copy.tick();
 			helper.assertTrue(copy.cooking() && copy.getItem(0).is(Items.HONEY_BOTTLE) && copy.getItem(TOOLS).is(Kitchen.KNIFE), "masakan berhenti sesudah dimuat lagi");
@@ -374,7 +376,7 @@ public class StationTests implements FabricGameTest {
 	}
 
 	/** Mana dan efek ikut mutu saat dimakan. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void qualityCountsWhenEaten(GameTestHelper helper) {
 		ServerPlayer player = cook(helper);
 		Vitals vitals = Vitals.of(player);
@@ -391,7 +393,7 @@ public class StationTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void ingredientsGrowAndDrop(GameTestHelper helper) {
 		var level = helper.getLevel();
 		for (Block crop : List.of(Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP)) {
@@ -401,14 +403,14 @@ public class StationTests implements FabricGameTest {
 			var ripe = ((CropBlock) crop).getStateForAge(7);
 			int young = 0, old = 0;
 			for (int i = 0; i < 50; i++) {
-				young += Block.getDrops(crop.defaultBlockState(), level, helper.absolutePos(AT), null).stream().filter(s -> s.is(crop.asItem())).mapToInt(ItemStack::getCount).sum();
-				old += Block.getDrops(ripe, level, helper.absolutePos(AT), null).stream().filter(s -> s.is(crop.asItem())).mapToInt(ItemStack::getCount).sum();
+				young += Block.getDrops(crop.defaultBlockState(), level, helper.absolutePos(AT), null, null, ItemStack.EMPTY).stream().filter(s -> s.is(crop.asItem())).mapToInt(ItemStack::getCount).sum();
+				old += Block.getDrops(ripe, level, helper.absolutePos(AT), null, null, ItemStack.EMPTY).stream().filter(s -> s.is(crop.asItem())).mapToInt(ItemStack::getCount).sum();
 			}
 			helper.assertTrue(young == 50 && old > 110, crop + " muda " + young + ", matang " + old);
 		}
 		int seeds = 0;
 		for (int i = 0; i < 1000; i++) {
-			seeds += (int) Block.getDrops(Blocks.SHORT_GRASS.defaultBlockState(), level, helper.absolutePos(AT), null).stream().filter(s -> s.is(Kitchen.CHILI) || s.is(Kitchen.GARLIC) || s.is(Kitchen.RICE)).count();
+			seeds += (int) Block.getDrops(Blocks.SHORT_GRASS.defaultBlockState(), level, helper.absolutePos(AT), null, null, ItemStack.EMPTY).stream().filter(s -> s.is(Kitchen.CHILI) || s.is(Kitchen.GARLIC) || s.is(Kitchen.RICE)).count();
 		}
 		helper.assertTrue(seeds > 50 && seeds < 140, "bahan dari 1000 rumput: " + seeds);
 		helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id("chests/pantry"))) != LootTable.EMPTY, "peti latihan kosong");

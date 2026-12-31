@@ -1,5 +1,6 @@
 package com.mineadd.test;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mineadd.Mineadd;
@@ -14,12 +15,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,20 +31,20 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Monster gua: tiap serangan harus kena yang diam, meleset dari yang menghindar, dan tidak merusak bloknya. Sasarannya babi yang tidak bergerak. */
-public class MonsterTests implements FabricGameTest {
+public class MonsterTests {
 	private static final Vec3 MOB = new Vec3(3.5, 1, 1.5), PREY = new Vec3(3.5, 1, 5.5);
 
 	private static CaveMob mob(GameTestHelper helper, String name, Vec3 at) {
-		CaveMob mob = ModMonsters.ALL.get(name).create(helper.getLevel());
+		CaveMob mob = ModMonsters.ALL.get(name).create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		Vec3 world = helper.absoluteVec(at);
-		mob.moveTo(world.x, world.y, world.z, 0, 0);
+		mob.snapTo(world.x, world.y, world.z, 0, 0);
 		mob.setPersistenceRequired();
 		helper.getLevel().addFreshEntity(mob);
 		return mob;
 	}
 
 	private static Mob prey(GameTestHelper helper, Vec3 at) {
-		Mob pig = helper.spawn(EntityType.PIG, at);
+		Mob pig = helper.spawn(EntityTypes.PIG, at);
 		pig.setNoAi(true);
 		pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
 		pig.setHealth(400);
@@ -78,9 +76,8 @@ public class MonsterTests implements FabricGameTest {
 		return new Vec3(MOB.x, 1, MOB.z + mob.getBbWidth() / 2 + 1);
 	}
 
-	@GameTestGenerator
-	public Collection<TestFunction> everyMob() {
-		List<TestFunction> tests = new ArrayList<>();
+	public static Collection<Cases.Case> everyMob() {
+		List<Cases.Case> tests = new ArrayList<>();
 		for (String name : ModMonsters.ALL.keySet()) {
 			tests.add(test(name, "attack_hits", 200, helper -> attackHits(helper, name)));
 			tests.add(test(name, "fights_alone", 700, helper -> fightsAlone(helper, name)));
@@ -97,8 +94,8 @@ public class MonsterTests implements FabricGameTest {
 		return tests;
 	}
 
-	private static TestFunction test(String mob, String what, int timeout, java.util.function.Consumer<GameTestHelper> body) {
-		return new TestFunction("cave_mobs", "monstertests." + mob + "_" + what, EMPTY_STRUCTURE, timeout, 0, true, body);
+	private static Cases.Case test(String mob, String what, int timeout, java.util.function.Consumer<GameTestHelper> body) {
+		return new Cases.Case("cave_mobs", "monstertests." + mob + "_" + what, timeout, body);
 	}
 
 	private static void attackHits(GameTestHelper helper, String name) {
@@ -158,7 +155,7 @@ public class MonsterTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void rollingPangolinIsArmoured(GameTestHelper helper) {
 		arena(helper);
 		HydraMobs.StonePangolin roller = (HydraMobs.StonePangolin) mob(helper, "stone_pangolin", MOB);
@@ -174,11 +171,11 @@ public class MonsterTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void tonguePullsItsPrey(GameTestHelper helper) {
 		arena(helper);
 		CaveMob toad = mob(helper, "plague_toad", MOB);
-		LivingEntity pig = helper.spawn(EntityType.PIG, new Vec3(3.5, 1, 4.6));
+		LivingEntity pig = helper.spawn(EntityTypes.PIG, new Vec3(3.5, 1, 4.6));
 		pig.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
 		toad.setTarget(pig);
 		toad.startSpecial();
@@ -198,7 +195,7 @@ public class MonsterTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everyMobIsComplete(GameTestHelper helper) throws Exception {
 		helper.assertTrue(ModMonsters.ALL.size() == 23, "jumlah monster " + ModMonsters.ALL.size());
 		for (Map.Entry<String, EntityType<? extends CaveMob>> e : ModMonsters.ALL.entrySet()) {
@@ -225,7 +222,7 @@ public class MonsterTests implements FabricGameTest {
 		}
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void sporesLinger(GameTestHelper helper) {
 		arena(helper);
 		CaveMob creeper = mob(helper, "spore_creeper", MOB);
@@ -242,7 +239,7 @@ public class MonsterTests implements FabricGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(late[0] != null && late[0].hasEffect(MobEffects.POISON), "awan racun tidak bekerja"));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void shieldOnlyCoversTheFront(GameTestHelper helper) {
 		arena(helper);
 		UmbraMobs.GraveKnight knight = (UmbraMobs.GraveKnight) mob(helper, "grave_knight", new Vec3(3.5, 1, 3.5));
@@ -256,7 +253,7 @@ public class MonsterTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void gargoyleTurnsToStoneOnce(GameTestHelper helper) {
 		arena(helper);
 		CaveMob gargoyle = mob(helper, "gargoyle", new Vec3(3.5, 1, 3.5));
@@ -274,7 +271,7 @@ public class MonsterTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void slagLosesItsPlates(GameTestHelper helper) {
 		arena(helper);
 		CaveMob slag = mob(helper, "slag_zombie", MOB);
@@ -286,7 +283,7 @@ public class MonsterTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 300)
+	@GameTest(maxTicks = 300)
 	public void dyingAntRalliesOthers(GameTestHelper helper) {
 		arena(helper);
 		CaveMob ant = mob(helper, "killer_ant", MOB), friend = mob(helper, "root_zombie", new Vec3(5.5, 1, 1.8));
@@ -295,7 +292,7 @@ public class MonsterTests implements FabricGameTest {
 		helper.succeedWhen(() -> helper.assertTrue(friend.hasEffect(MobEffects.STRENGTH), "kawannya tidak disemangati"));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void stalkerComesOutBehind(GameTestHelper helper) {
 		arena(helper);
 		CaveMob stalker = mob(helper, "shade_stalker", MOB);
@@ -309,7 +306,7 @@ public class MonsterTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 200)
+	@GameTest(maxTicks = 200)
 	public void rabbitIsDizzyAfterHittingAWall(GameTestHelper helper) {
 		arena(helper);
 		CaveMob rabbit = mob(helper, "horn_rabbit", MOB);
@@ -321,7 +318,7 @@ public class MonsterTests implements FabricGameTest {
 	}
 
 	/** Tiap monster dan bos harus punya kelemahan elemen dan keadaan yang membuka critical. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everyMonsterHasAWeakness(GameTestHelper helper) {
 		List<String> bare = new ArrayList<>();
 		ModMonsters.ALL.forEach((name, type) -> {
@@ -344,7 +341,7 @@ public class MonsterTests implements FabricGameTest {
 	}
 
 	/** Pukulan yang sama: dari depan biasa, dari belakang satu setengah kali. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void backstabIsCritical(GameTestHelper helper) {
 		arena(helper);
 		CaveMob ant = mob(helper, "killer_ant", new Vec3(3.5, 1, 3.5));
@@ -355,7 +352,7 @@ public class MonsterTests implements FabricGameTest {
 		float[] lost = new float[2];
 		for (int i = 0; i < 2; i++) {
 			Vec3 at = helper.absoluteVec(new Vec3(3.5, 1, i == 0 ? 5.5 : 1.5));
-			player.moveTo(at.x, at.y, at.z);
+			player.snapTo(at.x, at.y, at.z);
 			ant.setYBodyRot(0); // menghadap z positif
 			ant.setHealth(400);
 			ant.damageCooldownTime = 0;
@@ -368,7 +365,7 @@ public class MonsterTests implements FabricGameTest {
 	}
 
 	/** Item tanpa berkas model tampil sebagai kotak ungu hitam, dan itu hanya jadi peringatan di log. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everyItemHasModel(GameTestHelper helper) {
 		List<String> missing = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(Mineadd.ID)).map(Identifier::getPath)
 				.filter(name -> Mineadd.class.getResource("/assets/mineadd/models/item/" + name + ".json") == null).toList();

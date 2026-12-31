@@ -1,5 +1,8 @@
 package com.mineadd.level;
 
+import com.mineadd.test.Cases;
+import com.mineadd.test.Rig;
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import java.util.ArrayDeque;
@@ -48,19 +51,17 @@ public class LevelTour implements ClientModInitializer {
 			Mineadd.LOG.error("[level] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(4);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("level", new LevelSettings("level", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
+				mc.createWorldOpenFlows().createFreshLevel("level", new LevelSettings("level", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
 			return;
@@ -73,41 +74,41 @@ public class LevelTour implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		add(30, () -> server(mc, p -> {
-			p.teleportTo(p.level(), X, Y, Z, 0, 10);
-			p.level().setDayTime(14000);
+			p.teleportTo(p.level(), X, Y, Z, java.util.Set.of(), 0, 10, true);
+			Cases.time(p.level(), 14000);
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.GRAVE_BLADE));
 		}));
-		add(12, () -> server(mc, p -> slay(p, EntityType.HUSK, 3)));
+		add(12, () -> server(mc, p -> slay(p, EntityTypes.HUSK, 3)));
 		add(60, () -> {
-			view = mc.player.getFieldOfViewModifier();
+			view = mc.player.getFieldOfViewModifier(true, 1);
 			shot(mc, "1-dapat-xp");
 		});
-		add(8, () -> server(mc, p -> slay(p, EntityType.RAVAGER, 3)));
+		add(8, () -> server(mc, p -> slay(p, EntityTypes.RAVAGER, 3)));
 		add(60, () -> shot(mc, "2-naik-level"));
 		add(20, () -> server(mc, p -> {
-			p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level atur 9");
-			slay(p, EntityType.RAVAGER, 4);
+			p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level atur 9");
+			slay(p, EntityTypes.RAVAGER, 4);
 		}));
 		add(80, () -> shot(mc, "3-kelipatan-sepuluh"));
 		add(8, () -> server(mc, p -> {
-			p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level atur 60");
+			p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level atur 60");
 			p.setHealth(p.getMaxHealth());
-			slay(p, EntityType.HUSK, 1);
-			p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level");
+			slay(p, EntityTypes.HUSK, 1);
+			p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level");
 		}));
 		add(20, () -> {
 			shot(mc, "4-terlalu-lemah");
-			if (Math.abs(mc.player.getFieldOfViewModifier() - view) > 0.001f) {
-				Mineadd.LOG.error("[level] GAGAL: pandangan melebar karena level, {} jadi {}", view, mc.player.getFieldOfViewModifier());
+			if (Math.abs(mc.player.getFieldOfViewModifier(true, 1) - view) > 0.001f) {
+				Mineadd.LOG.error("[level] GAGAL: pandangan melebar karena level, {} jadi {}", view, mc.player.getFieldOfViewModifier(true, 1));
 			}
 		});
 		// Spawner sungguhan
 		add(160, () -> server(mc, p -> {
-			p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level atur 1");
+			p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), "level atur 1");
 			BlockPos at = p.blockPosition().offset(0, 0, 5);
 			p.level().setBlockAndUpdate(at, Blocks.SPAWNER.defaultBlockState());
 			SpawnerBlockEntity cage = (SpawnerBlockEntity) p.level().getBlockEntity(at);
-			cage.setEntityId(EntityType.HUSK, p.getRandom());
+			cage.setEntityId(EntityTypes.HUSK, p.getRandom());
 		}));
 		add(20, () -> server(mc, p -> {
 			var born = p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(16));
@@ -146,7 +147,7 @@ public class LevelTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[level] {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[level] {}", name));
 	}
 }

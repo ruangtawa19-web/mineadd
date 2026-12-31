@@ -48,22 +48,21 @@ public class HeightAutopilot implements ClientModInitializer {
 		wait = 0;
 		switch (step) {
 			case 0 -> {
-				if (mc.getOverlay() != null || !(mc.screen instanceof TitleScreen)) {
+				if (mc.gui.overlay() != null || !(mc.gui.screen() instanceof TitleScreen)) {
 					return;
 				}
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(8);
 				if (create) {
-					mc.createWorldOpenFlows().createFreshLevel(WORLD, new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.PEACEFUL, true,
-									new GameRules(), WorldDataConfiguration.DEFAULT), new WorldOptions(7, true, false),
-							access -> access.lookupOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
+					mc.createWorldOpenFlows().createFreshLevel(WORLD, new LevelSettings(WORLD, GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT), new WorldOptions(7, true, false),
+							access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.gui.screen());
 				} else {
 					mc.createWorldOpenFlows().openWorld(WORLD, () -> finish(mc, "dunia lama tidak bisa dibuka"));
 				}
 				next(100);
 			}
 			case 1 -> {
-				if (mc.player != null && mc.screen == null) {
+				if (mc.player != null && mc.gui.screen() == null) {
 					var server = mc.getSingleplayerServer();
 					server.execute(() -> result = check(server.getPlayerList().getPlayer(mc.player.getUUID())));
 					next(100);
@@ -80,8 +79,8 @@ public class HeightAutopilot implements ClientModInitializer {
 				}
 				Mineadd.LOG.info("[tinggi] pemain di {}, berdiri di atas {}", mc.player.blockPosition().toShortString(), mc.level.getBlockState(mc.player.blockPosition().below()));
 				long used = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
-				Mineadd.LOG.info("[tinggi] batas atas {}, {} fps, memori {} MB", mc.level.getMaxBuildHeight(), mc.getFps(), used >> 20);
-				Screenshot.grab(mc.gameDirectory, (create ? "lama" : "baru") + ".png", mc.getMainRenderTarget(), text -> {});
+				Mineadd.LOG.info("[tinggi] batas atas {}, {} fps, memori {} MB", (mc.level.getMaxY() + 1), mc.getFps(), used >> 20);
+				Screenshot.grab(mc.gameDirectory, (create ? "lama" : "baru") + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> {});
 				next(20);
 			}
 			default -> finish(mc, result.isEmpty() ? null : result);
@@ -107,7 +106,7 @@ public class HeightAutopilot implements ClientModInitializer {
 			return "isi dunia lama berubah: " + level.getBlockState(OLD_TOP) + ", " + level.getBlockState(DEEP);
 		}
 		Mineadd.LOG.info("[tinggi] isi dunia lama utuh, tanah di {}", ground);
-		int top = level.getMaxBuildHeight() - 1;
+		int top = level.getMaxY();
 		for (int x = -3; x <= 3; x++) {
 			for (int z = -3; z <= 3; z++) {
 				level.setBlockAndUpdate(new BlockPos(x, top - 8, z), Blocks.QUARTZ_BLOCK.defaultBlockState());
@@ -116,7 +115,7 @@ public class HeightAutopilot implements ClientModInitializer {
 		level.setBlockAndUpdate(new BlockPos(2, top - 7, 3), Blocks.SEA_LANTERN.defaultBlockState());
 		BlockPos highest = new BlockPos(-2, top, 3);
 		boolean placed = level.setBlockAndUpdate(highest, Blocks.GOLD_BLOCK.defaultBlockState()), over = level.setBlockAndUpdate(highest.above(), Blocks.GOLD_BLOCK.defaultBlockState());
-		player.teleportTo(level, 0.5, top - 7, -3, 0, 12);
+		player.teleportTo(level, 0.5, top - 7, -3, java.util.Set.of(), 0, 12, true);
 		return top < 1000 ? "batas atas hanya " + top : placed && !over ? "" : "blok teratas " + placed + ", di atasnya " + over;
 	}
 

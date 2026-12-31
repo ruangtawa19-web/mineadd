@@ -1,5 +1,6 @@
 package com.mineadd.test;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Balance;
 import com.mineadd.dungeon.DungeonLayout;
 import com.mineadd.dungeon.DungeonRun;
@@ -29,9 +30,8 @@ import com.mineadd.showcase.Showcase;
 import com.mineadd.showcase.TorenSecondSun;
 import java.util.List;
 import java.util.function.Consumer;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,7 +47,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Tiap tes memakai dungeon sendiri, jauh di atas area tes lain. */
-public class DungeonTests implements FabricGameTest {
+public class DungeonTests {
 	/** Server tes berjalan secepat mungkin, sedangkan chunk dimuat di latar, jadi batas tick-nya longgar. */
 	private static final int CHUNK_WAIT = 20000;
 
@@ -63,7 +63,7 @@ public class DungeonTests implements FabricGameTest {
 				.thenExecute(() -> body.accept(run));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "waves", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "waves", maxTicks = CHUNK_WAIT)
 	public void wavesNeverExceedCap(GameTestHelper helper) {
 		withRun(helper, 1, run -> {
 			ServerLevel level = helper.getLevel();
@@ -78,37 +78,37 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate", maxTicks = CHUNK_WAIT)
 	public void starfallHurtsBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 2, ModEntities.ARIA, AriaStarfall.LENGTH, Balance.STAR_COUNT * Balance.STAR_DAMAGE + Balance.FINAL_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_garran", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_garran", maxTicks = CHUNK_WAIT)
 	public void fortressHurtsBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 5, ModEntities.GARRAN, GarranFortress.LENGTH, Balance.FORTRESS_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_kael", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_kael", maxTicks = CHUNK_WAIT)
 	public void thousandCutsHurtBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 6, ModEntities.KAEL, KaelThousandCuts.LENGTH, Balance.CUT_COUNT * Balance.CUT_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_toren", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_toren", maxTicks = CHUNK_WAIT)
 	public void secondSunHurtsBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 7, ModEntities.TOREN, TorenSecondSun.LENGTH, Balance.SUN_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_selin", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_selin", maxTicks = CHUNK_WAIT)
 	public void sacredBloomHurtsBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 8, ModEntities.SELIN, SelinSacredBloom.LENGTH, Balance.BLOOM_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_mira", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_mira", maxTicks = CHUNK_WAIT)
 	public void stormRainHurtsBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 9, ModEntities.MIRA, MiraStormRain.LENGTH, Balance.RAIN_WAVES * Balance.RAIN_DAMAGE + Balance.THUNDER_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_nesha", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_nesha", maxTicks = CHUNK_WAIT)
 	public void eternalWinterHurtsBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 10, ModEntities.NESHA, NeshaEternalWinter.LENGTH, Balance.WINTER_DAMAGE);
 	}
@@ -119,13 +119,13 @@ public class DungeonTests implements FabricGameTest {
 			ServerLevel level = helper.getLevel();
 			Vec3 at = DungeonLayout.at(run.origin(), new Vec3(6.5, 0, 0.5));
 			level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(at, 40, 20, 40)).forEach(Entity::discard);
-			CompanionEntity hero = type.create(level);
-			hero.moveTo(at);
+			CompanionEntity hero = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			hero.snapTo(at);
 			level.addFreshEntity(hero);
 			Husk[] husks = new Husk[2];
 			for (int i = 0; i < 2; i++) {
-				husks[i] = EntityType.HUSK.create(level);
-				husks[i].moveTo(at.add(4 + i * 3, 0, 0));
+				husks[i] = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+				husks[i].snapTo(at.add(4 + i * 3, 0, 0));
 				husks[i].setNoAi(true);
 				husks[i].setSilent(true);
 				level.addFreshEntity(husks[i]);
@@ -147,14 +147,14 @@ public class DungeonTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_mira", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "skill_mira", maxTicks = CHUNK_WAIT)
 	public void miraArrowPiercesTheWholeLine(GameTestHelper helper) {
 		alone(helper, 11, ModEntities.MIRA, (run, mira, near, far) -> helper.runAfterDelay(Balance.MIRA_SKILL_INTERVAL, () ->
 				finish(helper, run, near.getHealth() < near.getMaxHealth() && far.getHealth() < far.getMaxHealth(),
 						"panah harus menembus: " + near.getHealth() + " dan " + far.getHealth(), mira, near, far)));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_nesha", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "skill_nesha", maxTicks = CHUNK_WAIT)
 	public void neshaShardsAllHitAndSlow(GameTestHelper helper) {
 		alone(helper, 12, ModEntities.NESHA, (run, nesha, near, far) -> {
 			near.setHealth(20);
@@ -167,32 +167,32 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_rhodan", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_rhodan", maxTicks = CHUNK_WAIT)
 	public void rampageHurtsBossThreeTimes(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 16, ModEntities.RHODAN, RhodanRampage.LENGTH, 2 * Balance.RAMPAGE_DAMAGE + Balance.RAMPAGE_FINAL_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_lio", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_lio", maxTicks = CHUNK_WAIT)
 	public void shadowDanceHurtsBoss(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 17, ModEntities.LIO, LioShadowDance.LENGTH, Balance.DANCE_SHADOWS * Balance.DANCE_DAMAGE + Balance.DANCE_FINAL_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_eldwyn", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_eldwyn", maxTicks = CHUNK_WAIT)
 	public void guardianGateHurtsBossOnce(GameTestHelper helper) {
 		ultimateHurtsBoss(helper, 18, ModEntities.ELDWYN, EldwynGuardianGate.LENGTH, Balance.GATE_DAMAGE);
 	}
 
 	/** Golem harus tetap bertarung setelah adegannya, lalu pergi sendiri. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "guardian", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "guardian", maxTicks = CHUNK_WAIT)
 	public void guardianFightsThenLeaves(GameTestHelper helper) {
 		withRun(helper, 19, run -> {
 			ServerLevel level = helper.getLevel();
 			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(CompanionEntity::discard);
-			GuardianEntity guardian = ModEntities.GUARDIAN.create(level);
-			guardian.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
+			GuardianEntity guardian = ModEntities.GUARDIAN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			guardian.snapTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
 			level.addFreshEntity(guardian);
-			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
-			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
+			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			boss.snapTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
 			boss.setNoAi(true);
 			level.addFreshEntity(boss);
 			helper.runAfterDelay(Balance.GUARDIAN_LIFE + 10, () -> {
@@ -206,11 +206,11 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_selin", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "skill_selin", maxTicks = CHUNK_WAIT)
 	public void selinHealsFriendsBeforeAttacking(GameTestHelper helper) {
 		alone(helper, 13, ModEntities.SELIN, (run, selin, near, far) -> {
-			CompanionEntity friend = ModEntities.KAEL.create(helper.getLevel());
-			friend.moveTo(selin.position().add(0, 0, 2));
+			CompanionEntity friend = ModEntities.KAEL.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			friend.snapTo(selin.position().add(0, 0, 2));
 			friend.setNoAi(true); // tidak memulihkan diri sendiri
 			friend.setHealth(20);
 			helper.getLevel().addFreshEntity(friend);
@@ -220,7 +220,7 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_selin_attack", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "skill_selin_attack", maxTicks = CHUNK_WAIT)
 	public void selinBurnsUndeadWhenNobodyIsHurt(GameTestHelper helper) {
 		alone(helper, 15, ModEntities.SELIN, (run, selin, near, far) -> helper.runAfterDelay(Balance.SELIN_SKILL_INTERVAL, () -> {
 			float lost = near.getMaxHealth() - near.getHealth();
@@ -228,11 +228,11 @@ public class DungeonTests implements FabricGameTest {
 		}));
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "ultimate_selin_heal", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "ultimate_selin_heal", maxTicks = CHUNK_WAIT)
 	public void sacredBloomHealsEveryone(GameTestHelper helper) {
 		alone(helper, 14, ModEntities.SELIN, (run, selin, near, far) -> {
-			CompanionEntity friend = ModEntities.KAEL.create(helper.getLevel());
-			friend.moveTo(selin.position().add(-2, 0, 2));
+			CompanionEntity friend = ModEntities.KAEL.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			friend.snapTo(selin.position().add(-2, 0, 2));
 			friend.setNoAi(true);
 			friend.setHealth(5);
 			helper.getLevel().addFreshEntity(friend);
@@ -242,17 +242,17 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_rhodan", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "skill_rhodan", maxTicks = CHUNK_WAIT)
 	public void rhodanSkillHurts(GameTestHelper helper) {
 		skillHurts(helper, 20, ModEntities.RHODAN);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_lio", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "skill_lio", maxTicks = CHUNK_WAIT)
 	public void lioSkillHurts(GameTestHelper helper) {
 		skillHurts(helper, 21, ModEntities.LIO);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_eldwyn", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "skill_eldwyn", maxTicks = CHUNK_WAIT)
 	public void eldwynSkillHurts(GameTestHelper helper) {
 		skillHurts(helper, 22, ModEntities.ELDWYN);
 	}
@@ -263,8 +263,8 @@ public class DungeonTests implements FabricGameTest {
 			ServerLevel level = helper.getLevel();
 			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(CompanionEntity::discard);
 			CompanionEntity fighter = companion(run, level, type);
-			Husk husk = EntityType.HUSK.create(level);
-			husk.moveTo(fighter.position().add(4, 0, 0));
+			Husk husk = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			husk.snapTo(fighter.position().add(4, 0, 0));
 			husk.setNoAi(true);
 			level.addFreshEntity(husk);
 			helper.runAfterDelay(120, () -> {
@@ -282,9 +282,9 @@ public class DungeonTests implements FabricGameTest {
 	private static CompanionEntity companion(DungeonRun run, ServerLevel level, EntityType<? extends CompanionEntity> type) {
 		CompanionEntity member = run.companion(level, type);
 		if (member == null) {
-			member = type.create(level);
+			member = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			member.addTag(DungeonRun.TAG);
-			member.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
+			member.snapTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
 			level.addFreshEntity(member);
 		}
 		return member;
@@ -297,14 +297,14 @@ public class DungeonTests implements FabricGameTest {
 	private static void ultimateHurtsBoss(GameTestHelper helper, int slot, EntityType<? extends CompanionEntity> type, int length, float full) {
 		withRun(helper, slot, run -> {
 			ServerLevel level = helper.getLevel();
-			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
-			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
+			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			boss.snapTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
 			boss.setNoAi(true);
 			level.addFreshEntity(boss);
 			CompanionEntity caster = companion(run, level, type);
 			// Supaya hanya ultimate yang memberi damage.
 			level.getEntitiesOfClass(CompanionEntity.class, caster.getBoundingBox().inflate(20)).forEach(c -> c.setNoAi(true));
-			caster.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
+			caster.snapTo(DungeonLayout.at(run.origin(), DungeonLayout.ARENA_FRONT));
 
 			helper.assertTrue(caster.castUltimate(level, boss), "ultimate harus mulai");
 			helper.assertFalse(caster.castUltimate(level, boss), "tidak boleh ada dua ultimate bersamaan");
@@ -324,7 +324,7 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "door", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "door", maxTicks = CHUNK_WAIT)
 	public void doorOpensOnlyAfterBossDies(GameTestHelper helper) {
 		withRun(helper, 3, run -> {
 			ServerLevel level = helper.getLevel();
@@ -332,7 +332,7 @@ public class DungeonTests implements FabricGameTest {
 			run.tick(level, List.of());
 			helper.assertTrue(run.phase() == DungeonRun.Phase.BOSS, "harus masuk fase bos");
 			helper.assertFalse(DungeonLayout.isTreasureOpen(level, run.origin()), "pintu harus tertutup selama bos hidup");
-			run.boss(level).kill();
+			run.boss(level).kill(helper.getLevel());
 			run.tick(level, List.of());
 			helper.assertTrue(DungeonLayout.isTreasureOpen(level, run.origin()), "pintu harus terbuka setelah bos mati");
 			run.stop(level);
@@ -340,12 +340,12 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "companions", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "companions", maxTicks = CHUNK_WAIT)
 	public void companionsAttackMonsters(GameTestHelper helper) {
 		withRun(helper, 4, run -> {
 			ServerLevel level = helper.getLevel();
-			Husk husk = EntityType.HUSK.create(level);
-			husk.moveTo(DungeonLayout.at(run.origin(), new Vec3(8.5, 0, 0.5)));
+			Husk husk = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			husk.snapTo(DungeonLayout.at(run.origin(), new Vec3(8.5, 0, 0.5)));
 			husk.setNoAi(true);
 			level.addFreshEntity(husk);
 			helper.runAfterDelay(150, () -> {
@@ -359,7 +359,7 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Tiap ganti fase bos meraung: kebal selama itu, memanggil anak buah, dan jumlahnya tetap di bawah batas. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "boss_phases", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "boss_phases", maxTicks = CHUNK_WAIT)
 	public void bossRoarsAndSummonsPerPhase(GameTestHelper helper) {
 		withRun(helper, 20, run -> {
 			ServerLevel level = helper.getLevel();
@@ -394,17 +394,17 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Ketiga jurus benar-benar melukai pendamping yang diam di depannya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "boss_specials", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "boss_specials", maxTicks = CHUNK_WAIT)
 	public void bossSpecialsHurt(GameTestHelper helper) {
 		withRun(helper, 21, run -> {
 			ServerLevel level = helper.getLevel();
 			level.getEntitiesOfClass(CompanionEntity.class, arena(run)).forEach(CompanionEntity::discard);
-			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level);
-			boss.moveTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
+			GravewardenEntity boss = ModEntities.GRAVEWARDEN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			boss.snapTo(DungeonLayout.at(run.origin(), DungeonLayout.BOSS_SPAWN));
 			boss.setYRot(90);
 			level.addFreshEntity(boss);
-			CompanionEntity victim = ModEntities.GARRAN.create(level);
-			victim.moveTo(boss.position().add(-3.5, 0, 0));
+			CompanionEntity victim = ModEntities.GARRAN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			victim.snapTo(boss.position().add(-3.5, 0, 0));
 			victim.setNoAi(true);
 			level.addFreshEntity(victim);
 			boss.setTarget(victim);
@@ -419,7 +419,7 @@ public class DungeonTests implements FabricGameTest {
 			return;
 		}
 		victim.setHealth(victim.getMaxHealth());
-		victim.moveTo(boss.position().add(-3.5, 0, 0));
+		victim.snapTo(boss.position().add(-3.5, 0, 0));
 		boss.startSpecial(all[index]);
 		helper.runAfterDelay(Balance.SLAM_WINDUP + 16, () -> specials(helper, run, boss, victim, index + 1,
 				victim.getHealth() < victim.getMaxHealth() ? missed : missed + " " + all[index]));
@@ -427,7 +427,7 @@ public class DungeonTests implements FabricGameTest {
 
 	/** Pukulan ketiga lebih sakit dan ikut melukai tetangganya; Tombak Bintang menembus keduanya lalu menunggu jedanya. */
 	/** Pemain yang menentukan pertarungan: serangan biasa pendamping ke bos hanya sebagian, serangan pemain utuh. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "boss_share")
+	@GameTest(environment = Cases.BATCH + "boss_share", maxTicks = 100)
 	public void companionsHitBossSofter(GameTestHelper helper) {
 		GravewardenEntity boss = helper.spawn(ModEntities.GRAVEWARDEN, 1, 2, 1);
 		CompanionEntity kael = helper.spawn(ModEntities.KAEL, 1, 2, 3);
@@ -450,22 +450,22 @@ public class DungeonTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "wand")
+	@GameTest(environment = Cases.BATCH + "wand", maxTicks = 100)
 	public void wandComboAndLance(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, 40, 0));
-		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.snapTo(at.x, at.y, at.z, -90, 0);
 		player.getAbilities().instabuild = false;
 		Husk[] husks = new Husk[2];
 		for (int i = 0; i < 2; i++) {
-			husks[i] = EntityType.HUSK.create(level);
+			husks[i] = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			husks[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
 			husks[i].setHealth(200);
 			husks[i].getAttribute(Attributes.ARMOR).setBaseValue(0);
 			husks[i].setNoAi(true);
 			husks[i].setNoGravity(true);
-			husks[i].moveTo(at.add(5 + i * 2, 0, 0));
+			husks[i].snapTo(at.add(5 + i * 2, 0, 0));
 			level.addFreshEntity(husks[i]);
 		}
 		int steps = 0;
@@ -494,12 +494,12 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Arah jalan memilih penutup, dan tiap penutup mengenai musuh yang berbeda. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "finishers")
+	@GameTest(environment = Cases.BATCH + "finishers", maxTicks = 100)
 	public void finishersBranch(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, 80, 0));
-		player.moveTo(at.x, at.y, at.z, -90, 0); // menghadap +x
+		player.snapTo(at.x, at.y, at.z, -90, 0); // menghadap +x
 		Vec3 ahead = new Vec3(0.2, 0, 0), side = new Vec3(0.05, 0, -0.2);
 		boolean chosen = Finisher.choose(Vec3.ZERO, -90) == Finisher.BLAST && Finisher.choose(ahead.scale(-1), -90) == Finisher.BLAST
 				&& Finisher.choose(ahead, -90) == Finisher.THRUST && Finisher.choose(side, -90) == Finisher.SWEEP;
@@ -507,12 +507,12 @@ public class DungeonTests implements FabricGameTest {
 		Vec3[] where = {new Vec3(4, 0, 0), new Vec3(4, 0, 2), new Vec3(12, 0, 0), new Vec3(1.5, 0, -4), new Vec3(-3, 0, 0)};
 		Husk[] husks = new Husk[where.length];
 		for (int i = 0; i < where.length; i++) {
-			husks[i] = EntityType.HUSK.create(level);
+			husks[i] = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			husks[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
 			husks[i].getAttribute(Attributes.ARMOR).setBaseValue(0);
 			husks[i].setNoAi(true);
 			husks[i].setNoGravity(true);
-			husks[i].moveTo(at.add(where[i]));
+			husks[i].snapTo(at.add(where[i]));
 			level.addFreshEntity(husks[i]);
 		}
 		StringBuilder found = new StringBuilder();
@@ -536,19 +536,19 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Damage naik sesudah lima kena, skill berbeda menambah hitungan sekali saja, terluka memotong separuh, dan diam terlalu lama menghapusnya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "streak", timeoutTicks = 400)
+	@GameTest(environment = Cases.BATCH + "streak", maxTicks = 400)
 	public void streakGrowsAndBreaks(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, 100, 0));
-		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.snapTo(at.x, at.y, at.z, -90, 0);
 		player.setNoGravity(true);
-		Husk husk = EntityType.HUSK.create(level);
+		Husk husk = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 		husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
 		husk.setNoAi(true);
 		husk.setNoGravity(true);
-		husk.moveTo(at.add(3, 0, 0));
+		husk.snapTo(at.add(3, 0, 0));
 		level.addFreshEntity(husk);
 		husk.setHealth(1000);
 		// Pukulan pendamping tepat sebelumnya tidak menelan pukulan pemain yang lebih lemah
@@ -575,7 +575,7 @@ public class DungeonTests implements FabricGameTest {
 			player.getAbilities().invulnerable = false;
 			player.getAbilities().instabuild = false;
 			player.damageCooldownTime = 0;
-			streak.hurtOrSimulate();
+			streak.hurt();
 			seen[2] = streak.hits();
 		}).thenExecuteAfter(Balance.STREAK_WINDOW + 5, () -> {
 			seen[3] = streak.hits();
@@ -587,25 +587,25 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Rantai melompat ke semua sasaran dengan damage menurun; ledakan mengenai yang dekat saja; keduanya memotong mana dan menunggu jeda. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skills")
+	@GameTest(environment = Cases.BATCH + "skills", maxTicks = 100)
 	public void chainAndNova(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, 60, 0));
-		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.snapTo(at.x, at.y, at.z, -90, 0);
 		player.getAbilities().instabuild = false;
 		boolean bare = Skills.use(player, Skill.NOVA, Vec3.ZERO);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 		Husk[] husks = new Husk[3];
 		for (int i = 0; i < husks.length; i++) {
-			husks[i] = EntityType.HUSK.create(level);
+			husks[i] = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			husks[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
 			husks[i].getAttribute(Attributes.ARMOR).setBaseValue(0);
 			husks[i].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
 			husks[i].setHealth(200);
 			husks[i].setNoAi(true);
 			husks[i].setNoGravity(true);
-			husks[i].moveTo(at.add(4 + i * 5, 0, 0));
+			husks[i].snapTo(at.add(4 + i * 5, 0, 0));
 			level.addFreshEntity(husks[i]);
 		}
 		boolean chained = Skills.use(player, Skill.CHAIN, Vec3.ZERO), again = Skills.use(player, Skill.CHAIN, Vec3.ZERO);
@@ -635,17 +635,17 @@ public class DungeonTests implements FabricGameTest {
 		for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at.add(-12, -1, -12)), BlockPos.containing(at.add(16, -1, 12)))) {
 			level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
 		}
-		player.moveTo(at.x, at.y, at.z, -90, 12);
+		player.snapTo(at.x, at.y, at.z, -90, 12);
 		player.getAbilities().instabuild = false;
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 		player.setHealth(6);
-		Husk husk = EntityType.HUSK.create(level);
+		Husk husk = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
 		husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
 		husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
 		husk.setHealth(500);
 		husk.setNoAi(true);
-		husk.moveTo(at.add(4, 0, 0));
+		husk.snapTo(at.add(4, 0, 0));
 		level.addFreshEntity(husk);
 		boolean cast = Skills.use(player, skill, Vec3.ZERO), again = Skills.use(player, skill, Vec3.ZERO);
 		float mana = Vitals.of(player).mana(), health = player.getHealth();
@@ -662,48 +662,48 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_meteor", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_meteor", maxTicks = 120)
 	public void meteorHurts(GameTestHelper helper) {
 		comboSkill(helper, Skill.METEOR, 80, Balance.METEOR_DAMAGE); // ditambah terbakar, paling banyak satu per detik
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_ice", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_ice", maxTicks = 120)
 	public void iceHurtsOnce(GameTestHelper helper) {
 		comboSkill(helper, Skill.ICE, 80, Balance.ICE_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_ward", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_ward", maxTicks = 120)
 	public void wardShields(GameTestHelper helper) {
 		comboSkill(helper, Skill.WARD, 80, 0);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_mend", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_mend", maxTicks = 120)
 	public void mendHeals(GameTestHelper helper) {
 		comboSkill(helper, Skill.MEND, 80, 0);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_storm", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_storm", maxTicks = 120)
 	public void stormHurts(GameTestHelper helper) {
 		comboSkill(helper, Skill.STORM, 80, Balance.STORM_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_void", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_void", maxTicks = 120)
 	public void voidHurts(GameTestHelper helper) {
 		comboSkill(helper, Skill.VOID, 80, Balance.VOID_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_gale", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_gale", maxTicks = 120)
 	public void galeHurtsThreeTimes(GameTestHelper helper) {
 		comboSkill(helper, Skill.GALE, 80, Balance.GALE_WAVES * Balance.GALE_DAMAGE);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "skill_quake", timeoutTicks = 120)
+	@GameTest(environment = Cases.BATCH + "skill_quake", maxTicks = 120)
 	public void quakeHurtsOnce(GameTestHelper helper) {
 		comboSkill(helper, Skill.QUAKE, 80, Balance.QUAKE_DAMAGE);
 	}
 
 	/** Menghindar mendorong ke arah yang diminta, memakai energi, dan membuat kebal sebentar. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "dodge")
+	@GameTest(environment = Cases.BATCH + "dodge", maxTicks = 100)
 	public void dodgeGivesShortImmunity(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.getAbilities().instabuild = false;
@@ -720,17 +720,17 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Kedip pindah ke arah yang diminta, berhenti di depan tembok, dan memakai energi. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "blink")
+	@GameTest(environment = Cases.BATCH + "blink", maxTicks = 100)
 	public void blinkStopsAtWalls(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.getAbilities().instabuild = false;
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 		Vec3 from = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 40, 1)));
-		player.moveTo(from);
+		player.snapTo(from);
 		boolean free = Skills.use(player, Skill.BLINK, new Vec3(0, 0, 1));
 		double far = player.getZ() - from.z;
 		float energy = Vitals.of(player).energy();
-		player.moveTo(from);
+		player.snapTo(from);
 		BlockPos wall = BlockPos.containing(from).south(4);
 		BlockPos.betweenClosed(wall.offset(-1, 0, 0), wall.offset(1, 3, 0)).forEach(b -> helper.getLevel().setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
 		Vitals.of(player).refill();
@@ -744,7 +744,7 @@ public class DungeonTests implements FabricGameTest {
 	}
 
 	/** Pendamping membayar skill dan melambat saat tenaganya habis, bukan berhenti selamanya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "companion_mana", timeoutTicks = CHUNK_WAIT)
+	@GameTest(environment = Cases.BATCH + "companion_mana", maxTicks = CHUNK_WAIT)
 	public void companionsSpendMana(GameTestHelper helper) {
 		alone(helper, 22, ModEntities.NESHA, (run, nesha, near, far) -> {
 			near.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
@@ -756,13 +756,13 @@ public class DungeonTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "height")
+	@GameTest(environment = Cases.BATCH + "height", maxTicks = 100)
 	public void overworldBuildsToThousand(GameTestHelper helper) {
 		ServerLevel overworld = helper.getLevel().getServer().overworld();
 		BlockPos top = new BlockPos(helper.absolutePos(BlockPos.ZERO).getX(), 1000, helper.absolutePos(BlockPos.ZERO).getZ());
 		boolean placed = overworld.setBlockAndUpdate(top, Blocks.STONE.defaultBlockState()) && overworld.getBlockState(top).is(Blocks.STONE);
 		overworld.removeBlock(top, false);
-		helper.assertTrue(placed && overworld.getMinY() == -64, "batas " + overworld.getMinY() + " sampai " + overworld.getMaxBuildHeight());
+		helper.assertTrue(placed && overworld.getMinY() == -64, "batas " + overworld.getMinY() + " sampai " + (overworld.getMaxY() + 1));
 		helper.succeed();
 	}
 }

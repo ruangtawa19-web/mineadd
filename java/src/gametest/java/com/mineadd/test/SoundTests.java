@@ -7,29 +7,28 @@ import com.mineadd.Mineadd;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundEvent;
 
 /** Suara yang berkasnya hilang tidak membuat game gagal, hanya diam. Jadi harus diperiksa di sini. */
-public class SoundTests implements FabricGameTest {
+public class SoundTests {
 	private static JsonObject json(String path) throws IOException {
 		try (InputStreamReader in = new InputStreamReader(Mineadd.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
 			return JsonParser.parseReader(in).getAsJsonObject();
 		}
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everySoundHasFilesSubtitleAndReach(GameTestHelper helper) throws IOException {
 		JsonObject table = json("/assets/mineadd/sounds.json"), id = json("/assets/mineadd/lang/id_id.json"), en = json("/assets/mineadd/lang/en_us.json");
 		int count = 0;
 		for (SoundEvent event : BuiltInRegistries.SOUND_EVENT) {
-			if (!event.getLocation().getNamespace().equals(Mineadd.ID)) {
+			if (!event.location().getNamespace().equals(Mineadd.ID)) {
 				continue;
 			}
-			String name = event.getLocation().getPath();
+			String name = event.location().getPath();
 			count++;
 			helper.assertTrue(table.has(name), name + " tidak ada di sounds.json");
 			JsonObject def = table.getAsJsonObject(name);
