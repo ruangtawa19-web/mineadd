@@ -1,6 +1,7 @@
 package com.mineadd.magic.fuse;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -130,6 +131,12 @@ public record Thing(List<Atom> atoms) {
 			}
 		}
 		return false;
+	}
+
+	/** Seberapa besar bagian dari isinya yang bisa disusun jadi benda lain itu, 0 sampai 1. */
+	float share(Thing small) {
+		int times = small.atoms.stream().distinct().mapToInt(a -> Collections.frequency(atoms, a) / Collections.frequency(small.atoms, a)).min().orElse(0);
+		return (float) times * small.atoms.size() / atoms.size();
 	}
 
 	/** Bagian combo yang elemen atau gerakannya saja. */

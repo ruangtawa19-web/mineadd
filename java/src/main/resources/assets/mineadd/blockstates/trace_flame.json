@@ -1,0 +1,27 @@
+{
+	"variants": {
+		"stage=0": {
+			"model": "mineadd:block/trace_flame_0"
+		},
+		"stage=1": {
+			"model": "mineadd:block/trace_flame_1"
+		},
+		"stage=2": [
+			{
+				"model": "mineadd:block/trace_flame_2"
+			},
+			{
+				"model": "mineadd:block/trace_flame_2",
+				"y": 90
+			},
+			{
+				"model": "mineadd:block/trace_flame_2",
+				"y": 180
+			},
+			{
+				"model": "mineadd:block/trace_flame_2",
+				"y": 270
+			}
+		]
+	}
+}

@@ -59,6 +59,8 @@ class FuseCast extends Blow {
 	private float leeched;
 	private boolean rewarded, chaining;
 	protected boolean over;
+	/** Sisa blok bekas yang boleh ditinggalkan pemakaian ini. */
+	private int marks;
 	/** Sudah pernah kena sifat penuhnya: yang diulang terus-menerus tidak boleh mengunci musuhnya. */
 	protected boolean repeat;
 	/** Gambar yang ikut hilang kalau sihirnya dihentikan. */
@@ -71,6 +73,7 @@ class FuseCast extends Blow {
 		this.cast = cast;
 		rank = Practice.rank(Practice.level(player, cast));
 		traits = traits(cast);
+		marks = Residue.most(cast);
 	}
 
 	private static Map<Trait, Float> traits(Cast cast) {
@@ -129,6 +132,11 @@ class FuseCast extends Blow {
 		return (float) Collections.frequency(atoms, atom) / atoms.size();
 	}
 
+	/** Bekasnya di dunia; depth = dalamnya kawah kalau isinya tanah. */
+	protected final void scar(Thing thing, Vec3 at, double radius, int depth) {
+		marks -= Residue.leave(player, cast, thing, at, radius, depth, marks);
+	}
+
 	// Kategori
 
 	/** Yang bertambah di rank ini. */
@@ -178,6 +186,7 @@ class FuseCast extends Blow {
 				if (big) {
 					bloom(at.subtract(0, 0.5, 0), size, 0.4f);
 					foes(at.subtract(0, 0.5, 0), size).stream().filter(e -> e != struck).forEach(e -> hit(e, 0.5f * part, at));
+					scar(cast.essence(), at, size * 0.8, 0);
 				}
 			});
 		}
@@ -191,6 +200,7 @@ class FuseCast extends Blow {
 				fx().spike(level, floor(target.add(Math.cos(a) * size * 0.6, 0, Math.sin(a) * size * 0.6)), 1.4, 14);
 			}
 			burst(target, size, 1, 0.9f);
+			scar(cast.essence(), target, size, 1);
 		});
 		if (grown(Growth.CLOSE) > 0) {
 			later(AOE_WAIT + 12, () -> burst(target, size * 1.2, grown(Growth.CLOSE), 0.6f));
@@ -201,6 +211,7 @@ class FuseCast extends Blow {
 		int pulses = longer(AREA_PULSES), life = pulses * SECOND;
 		last(life, LASTING_PLAYER);
 		props.add(fx().circle(level, target, size, life));
+		scar(cast.essence(), target, size, 0);
 		for (int t = 0; t < life; t += 4) {
 			int turn = t;
 			later(t, () -> {
@@ -261,6 +272,7 @@ class FuseCast extends Blow {
 			props.add(SkillFxEntity.spawn(level, SkillFxEntity.Kind.PILLAR, at, cast.thing().color(), 0.16f, i % 3 == 0 ? 4.5f : 2.5f, life));
 		}
 		shock(origin, size);
+		scar(cast.essence(), origin, size, 0);
 		Fx.sound(level, origin, ModSounds.WARD, 1.3f, 0.6f);
 		for (int i = 0; i * SECOND < life; i++) {
 			later(i * SECOND + 4, () -> {
@@ -348,6 +360,7 @@ class FuseCast extends Blow {
 				fx().spike(level, floor(target.add(Math.cos(a) * size * 0.7, 0, Math.sin(a) * size * 0.7)), 3, 24);
 			}
 			burst(target, size, FINALE_PART, 1.6f);
+			scar(cast.essence(), target, size, 3);
 			Fx.shake(level, target, 32, 1.2f, 14);
 		});
 	}
@@ -517,6 +530,7 @@ class FuseCast extends Blow {
 		fx().circle(level, target, size, 26);
 		later(6, () -> {
 			burst(target, size, 1, 0.5f);
+			scar(cast.essence(), target, size * 0.8, 0);
 			foes(target, size).forEach(e -> freeze(e, STUN_TIME, true));
 		});
 	}

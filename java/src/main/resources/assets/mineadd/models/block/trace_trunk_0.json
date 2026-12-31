@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_column",
+	"textures": {
+		"end": "mineadd:block/trace_trunk_0_top",
+		"side": "mineadd:block/trace_trunk_0"
+	}
+}

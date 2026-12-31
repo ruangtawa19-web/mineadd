@@ -229,6 +229,7 @@ public class GrimoireTour implements ClientModInitializer {
 		}
 		moves(mc);
 		chain(mc);
+		marks(mc);
 	}
 
 	/** Lesat di rank SSS, dipasang dari layarnya dan disambung sepuluh kali lewat tombolnya sendiri, memutar arah pandang tiap kali. */
@@ -282,6 +283,23 @@ public class GrimoireTour implements ClientModInitializer {
 				fail("rantai lesat putus atau tidak keluar, energi terpakai " + spent);
 			}
 		}));
+	}
+
+	/** Bekas jurus di padang rumput: baru, layu, lalu tanahnya kembali. */
+	private void marks(Minecraft mc) {
+		String[] ids = {"fire/aoe", "water/aoe", "wind+light/aoe", "dark/aoe", "earth/aoe", "water+water+earth/aoe", "water+earth+wind/aoe", "water+earth+earth/aoe", "earth+earth+earth+earth+earth/ultimate", "water+water+earth+earth+earth/ultimate"};
+		for (int i = 0; i < ids.length; i++) {
+			Cast cast = Cast.byId(ids[i]);
+			int z = 60 + i * 30;
+			add(30, () -> server(mc, p -> p.teleportTo(p.level(), 0.5, -57, z, java.util.Set.of(), 0, 30, true)));
+			add(12, () -> server(mc, p -> Residue.leave(p, cast, cast.essence(), new net.minecraft.world.phys.Vec3(0.5, -60, z + 7), cast.kind().size, cast.isUltimate() ? 3 : 1, Residue.most(cast))));
+			String name = "d-" + i;
+			add(1, () -> shot(mc, name));
+		}
+		add(260, () -> server(mc, p -> p.teleportTo(p.level(), 0.5, -57, 60, java.util.Set.of(), 0, 30, true)));
+		add(1, () -> shot(mc, "d-api-tua"));
+		add(260, () -> {});
+		add(1, () -> shot(mc, "d-api-hilang"));
 	}
 
 	/** Tiap gerakan dan tiap cara combo dari belakang pemainnya, dengan tembok di z = 12. Badannya harus berakhir di ujung jalurnya dan tidak ditarik balik. */

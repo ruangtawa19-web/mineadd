@@ -142,7 +142,7 @@ public final class Skills {
 		return true;
 	}
 
-	private static boolean inDungeon(ServerLevel level) {
+	public static boolean inDungeon(ServerLevel level) {
 		return level.dimension() == Prologue.DIMENSION || HydraRun.isInside(level);
 	}
 

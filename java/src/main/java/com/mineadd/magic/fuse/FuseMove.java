@@ -73,6 +73,7 @@ final class FuseMove extends FuseCast {
 			case TIP -> later(length(), () -> infuse(() -> {
 				fx().circle(level, target, size, 16);
 				burst(target, size, 1.3f, 0.7f);
+				scar(cast.essence(), target, size, 1);
 			}));
 			case CLOAK -> cloak();
 			case CALAMITY -> {
@@ -208,6 +209,7 @@ final class FuseMove extends FuseCast {
 					fx().spike(level, floor(at.add(Math.cos(a) * wide * 0.7, 0, Math.sin(a) * wide * 0.7)), 1.2, 12);
 				}
 				bloom(at, wide, 0.7f);
+				scar(Thing.of(Atom.SLAM), at, wide * 0.7, 0);
 				foes(at, wide).forEach(e -> strike(e, 1.2f + (float) high * 0.08f, at));
 			});
 			default -> throw new IllegalStateException(stage.motion().name());
@@ -299,7 +301,10 @@ final class FuseMove extends FuseCast {
 			if (patches.stream().noneMatch(p -> p.distanceToSqr(at) < 1.4 * 1.4)) {
 				Vec3 floor = floor(at);
 				patches.add(at);
-				on(i, () -> props.add(fx().circle(level, at.y - floor.y < 5 ? floor : at, size, life - 4)));
+				on(i, () -> {
+					props.add(fx().circle(level, at.y - floor.y < 5 ? floor : at, size, life - 4));
+					scar(cast.essence(), at, 1, 0);
+				});
 			}
 		}
 		for (int pulse = 0; pulse < pulses; pulse++) {

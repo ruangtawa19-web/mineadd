@@ -1583,5 +1583,16 @@
 	"mineadd.fuse.use.rest": "%s s cooldown",
 	"mineadd.fuse.need_weapon": "Hold a weapon or a wand first",
 	"mineadd.fuse.unknown": "Unknown ingredient. Example: fire+water",
-	"mineadd.fuse.not_owned": "You have not discovered %s yet"
+	"mineadd.fuse.not_owned": "You have not discovered %s yet",
+	"block.mineadd.trace_flame": "Conjured Flame",
+	"block.mineadd.trace_frost": "Conjured Frost",
+	"block.mineadd.trace_scorch": "Scorch Mark",
+	"block.mineadd.trace_shade": "Shadow Stain",
+	"block.mineadd.trace_litter": "Leaf Litter",
+	"block.mineadd.trace_crack": "Cracked Ground",
+	"block.mineadd.trace_mud": "Mud Trail",
+	"block.mineadd.trace_trunk": "Conjured Trunk",
+	"block.mineadd.trace_crown": "Conjured Leaves",
+	"gamerule.mineadd.permanent_marks": "Permanent craters from skills",
+	"gamerule.mineadd.permanent_marks.description": "When off, craters that would be permanent heal like any other."
 }

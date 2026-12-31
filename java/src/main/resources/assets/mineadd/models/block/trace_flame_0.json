@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cross",
+	"textures": {
+		"cross": "mineadd:block/trace_flame_0",
+		"particle": "mineadd:block/trace_flame_0"
+	}
+}

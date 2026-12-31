@@ -55,6 +55,9 @@ public class PracticeTests {
 				.thenExecute(() -> {
 					foe[0] = CastTests.mob(level, EntityTypes.HUSK, at.add(2, 0, 0), true);
 					foe[0].finalizeSpawn(level, level.getCurrentDifficultyAt(feet), net.minecraft.world.entity.EntitySpawnReason.NATURAL, null); // yang ditaruh perintah tidak bernilai
+					// Husk alami kadang datang menunggang makhluk lain, yang ikut terpukul dan memberi poin
+					foe[0].stopRiding();
+					level.getEntitiesOfClass(Mob.class, foe[0].getBoundingBox().inflate(12), e -> e != foe[0]).forEach(Mob::discard);
 					FuseCast.start(player, spin, 1);
 				}).thenExecuteAfter(12, () -> {
 					points[0] = Practice.points(player, spin);

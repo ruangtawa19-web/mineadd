@@ -4,7 +4,6 @@ import com.mineadd.Mineadd;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import java.io.Reader;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Locale;
@@ -62,15 +61,10 @@ enum Trait {
 		return rows.containsKey(thing);
 	}
 
-	/** Isi small ada berapa kali di dalam big. */
-	private static int times(Thing small, Thing big) {
-		return small.atoms().stream().distinct().mapToInt(a -> Collections.frequency(big.atoms(), a) / Collections.frequency(small.atoms(), a)).min().orElse(0);
-	}
-
 	static Map<Trait, Float> of(Thing thing) {
 		Map<Trait, Float> out = new EnumMap<>(Trait.class);
 		rows.forEach((row, traits) -> {
-			float share = (float) times(row, thing) * row.atoms().size() / thing.atoms().size();
+			float share = thing.share(row);
 			if (share > 0) {
 				traits.forEach((trait, amount) -> out.merge(trait, amount * share, Float::sum));
 			}

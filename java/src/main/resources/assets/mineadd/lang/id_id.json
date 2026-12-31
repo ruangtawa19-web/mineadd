@@ -1583,5 +1583,16 @@
 	"mineadd.fuse.use.rest": "jeda %s dtk",
 	"mineadd.fuse.need_weapon": "Pegang senjata atau tongkat dulu",
 	"mineadd.fuse.unknown": "Nama bahannya tidak dikenal. Contoh: api+air",
-	"mineadd.fuse.not_owned": "Kamu belum menemukan %s"
+	"mineadd.fuse.not_owned": "Kamu belum menemukan %s",
+	"block.mineadd.trace_flame": "Api Sihir",
+	"block.mineadd.trace_frost": "Es Sihir",
+	"block.mineadd.trace_scorch": "Bekas Gosong",
+	"block.mineadd.trace_shade": "Noda Bayangan",
+	"block.mineadd.trace_litter": "Daun Berserakan",
+	"block.mineadd.trace_crack": "Tanah Retak",
+	"block.mineadd.trace_mud": "Jejak Lumpur",
+	"block.mineadd.trace_trunk": "Batang Sihir",
+	"block.mineadd.trace_crown": "Daun Sihir",
+	"gamerule.mineadd.permanent_marks": "Kawah permanen dari jurus",
+	"gamerule.mineadd.permanent_marks.description": "Kalau mati, kawah yang seharusnya permanen ikut pulih seperti kawah biasa."
 }
