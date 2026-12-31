@@ -6,6 +6,7 @@ import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Later;
 import com.mineadd.magic.Spells;
+import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.craft.Blow;
 import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.magic.craft.Power;
@@ -40,7 +41,8 @@ class FuseCast extends Blow {
 	/** Tanda peringatan ultimate, lama satu gilirannya, dan jeda sebelum ledakan akhirnya. */
 	static final int OMEN = 30, ACT = 18, FINALE = 12;
 	private static final float ACTS_PART = 2, FINALE_PART = 2;
-	private static final double SUMMON_REACH = 12;
+	private static final double SUMMON_REACH = 12, SPREAD = 9;
+	private static final float BOLT_PART = 0.4f;
 	private static final double BASIC_REACH = 18, DAMAGE_REACH = 28, PACE = 1.6;
 	private static final float LEECH_MOST = 6;
 	private static final Map<Atom, Holder<MobEffect>> GOOD = Map.of(Atom.FIRE, MobEffects.STRENGTH, Atom.WATER, MobEffects.REGENERATION, Atom.EARTH, MobEffects.RESISTANCE,
@@ -49,6 +51,7 @@ class FuseCast extends Blow {
 	private static final Deque<FuseCast> LASTING = new ArrayDeque<>();
 
 	protected final Cast cast;
+	protected final Rank rank;
 	/** Sifat bagian sihirnya; kosong untuk skill murni. */
 	private final Map<Trait, Float> traits;
 	protected final Set<LivingEntity> met = new HashSet<>();
@@ -61,10 +64,12 @@ class FuseCast extends Blow {
 	/** Gambar yang ikut hilang kalau sihirnya dihentikan. */
 	protected final List<Entity> props = new ArrayList<>();
 
-	protected FuseCast(ServerPlayer player, Cast cast, float wand, Vec3 target) {
+	/** worth = pengali poin latihannya. */
+	protected FuseCast(ServerPlayer player, Cast cast, float wand, float worth, Vec3 target) {
 		super(player, cast.thing().isSpell(), cast.first(), List.of(), cast.damage() * (1 + traits(cast).getOrDefault(Trait.DAMAGE, 0f)), cast.kind().size, 0,
-				new Power(wand, 1, 1, cast.second(), e -> {}), target);
+				new Power(wand * Practice.damage(cast, Practice.level(player, cast)), Growth.SIZE.at(cast, Practice.rank(Practice.level(player, cast))), 1, cast.second(), Practice.counter(player, cast, worth)), target);
 		this.cast = cast;
+		rank = Practice.rank(Practice.level(player, cast));
 		traits = traits(cast);
 	}
 
@@ -73,12 +78,12 @@ class FuseCast extends Blow {
 	}
 
 	/** Disiapkan tapi belum berjalan. */
-	static FuseCast of(ServerPlayer player, Cast cast, float wand) {
-		return cast.thing().isSpell() ? new FuseCast(player, cast, wand, Spells.aim(player.level(), player)) : new FuseMove(player, cast, wand, Course.plan(player, cast));
+	static FuseCast of(ServerPlayer player, Cast cast, float wand, float worth) {
+		return cast.thing().isSpell() ? new FuseCast(player, cast, wand, worth, Spells.aim(player.level(), player)) : new FuseMove(player, cast, wand, worth, Course.plan(player, cast));
 	}
 
 	static void start(ServerPlayer player, Cast cast, float wand) {
-		of(player, cast, wand).run();
+		of(player, cast, wand, 1).run();
 	}
 
 	/** Selama ini pemakainya tidak bisa menyerang lagi, dalam tick. */
@@ -92,8 +97,8 @@ class FuseCast extends Blow {
 
 	void run() {
 		switch (cast.kind()) {
-			case BASIC -> bolt(BASIC_REACH, false);
-			case DAMAGE -> bolt(DAMAGE_REACH, true);
+			case BASIC -> bolts(BASIC_REACH, false);
+			case DAMAGE -> bolts(DAMAGE_REACH, true);
 			case AOE -> blast();
 			case AREA -> area();
 			case BUFF -> buff();
@@ -126,13 +131,29 @@ class FuseCast extends Blow {
 
 	// Kategori
 
-	/** Terbang lurus dan berhenti di musuh atau dinding pertama; yang besar meledak di sana. */
-	private void bolt(double reach, boolean big) {
+	/** Yang bertambah di rank ini. */
+	protected final float grown(Growth growth) {
+		return growth.at(cast, rank);
+	}
+
+	protected final int longer(int ticks) {
+		return Math.round(ticks * grown(Growth.TIME));
+	}
+
+	/** Yang pertama ke tengah dengan damage penuh, tambahan dari rank menyebar ke kedua sisinya. */
+	private void bolts(double reach, boolean big) {
+		Fx.sound(level, tip, big ? ModSounds.LANCE : ModSounds.cast(element), big ? 0.8f : 0.5f, big ? 1 : 1.3f);
+		for (int i = 0; i < grown(Growth.BOLTS); i++) {
+			bolt(reach, big, (i + 1) / 2 * (i % 2 == 0 ? SPREAD : -SPREAD), i == 0 ? 1 : BOLT_PART);
+		}
+	}
+
+	/** Terbang lurus dan berhenti di musuh atau dinding pertama; yang besar meledak di sana. turn = belokannya dalam derajat. */
+	private void bolt(double reach, boolean big, double turn, float part) {
 		LivingEntity aimed = BeginnerWandItem.aimed(level, player);
-		Vec3 way = (aimed == null ? eye.add(look.scale(reach)) : aimed.getBoundingBox().getCenter()).subtract(tip).normalize(), end = wall(tip, way, reach);
+		Vec3 way = (aimed == null ? eye.add(look.scale(reach)) : aimed.getBoundingBox().getCenter()).subtract(tip).normalize().yRot((float) Math.toRadians(turn)), end = wall(tip, way, reach);
 		double full = tip.distanceTo(end);
 		boolean[] landed = {false};
-		Fx.sound(level, tip, big ? ModSounds.LANCE : ModSounds.cast(element), big ? 0.8f : 0.5f, big ? 1 : 1.3f);
 		for (int i = 0; i == 0 || i * PACE < full; i++) {
 			int step = i;
 			later(i, () -> {
@@ -150,13 +171,13 @@ class FuseCast extends Blow {
 				landed[0] = true;
 				Vec3 at = struck == null ? b : struck.getBoundingBox().getCenter();
 				if (struck != null) {
-					hit(struck, 1, tip);
+					hit(struck, part, tip);
 				} else {
 					Fx.hit(level, at, element, 0.9);
 				}
 				if (big) {
 					bloom(at.subtract(0, 0.5, 0), size, 0.4f);
-					foes(at.subtract(0, 0.5, 0), size).stream().filter(e -> e != struck).forEach(e -> hit(e, 0.5f, at));
+					foes(at.subtract(0, 0.5, 0), size).stream().filter(e -> e != struck).forEach(e -> hit(e, 0.5f * part, at));
 				}
 			});
 		}
@@ -171,10 +192,13 @@ class FuseCast extends Blow {
 			}
 			burst(target, size, 1, 0.9f);
 		});
+		if (grown(Growth.CLOSE) > 0) {
+			later(AOE_WAIT + 12, () -> burst(target, size * 1.2, grown(Growth.CLOSE), 0.6f));
+		}
 	}
 
 	private void area() {
-		int life = AREA_PULSES * SECOND;
+		int pulses = longer(AREA_PULSES), life = pulses * SECOND;
 		last(life, LASTING_PLAYER);
 		props.add(fx().circle(level, target, size, life));
 		for (int t = 0; t < life; t += 4) {
@@ -189,7 +213,7 @@ class FuseCast extends Blow {
 				}
 			});
 		}
-		for (int i = 0; i < AREA_PULSES; i++) {
+		for (int i = 0; i < pulses; i++) {
 			later(i * SECOND + 6, () -> {
 				if (!over) {
 					shock(target, size);
@@ -228,16 +252,17 @@ class FuseCast extends Blow {
 
 	/** Lingkaran besar di tempat pemakainya berdiri. Aturannya: musuh terus terkena sifatnya, teman terus mendapat sisi baiknya, dan mananya sebagian kembali ({@link #inDomain}). */
 	private void domain() {
-		last(DOMAIN_TIME, 1);
-		props.add(fx().circle(level, origin, size, DOMAIN_TIME));
+		int life = longer(DOMAIN_TIME);
+		last(life, 1);
+		props.add(fx().circle(level, origin, size, life));
 		for (int i = 0; i < 12; i++) {
 			double a = Math.PI * i / 6;
 			Vec3 at = floor(origin.add(Math.cos(a) * size, 0, Math.sin(a) * size));
-			props.add(SkillFxEntity.spawn(level, SkillFxEntity.Kind.PILLAR, at, cast.thing().color(), 0.16f, i % 3 == 0 ? 4.5f : 2.5f, DOMAIN_TIME));
+			props.add(SkillFxEntity.spawn(level, SkillFxEntity.Kind.PILLAR, at, cast.thing().color(), 0.16f, i % 3 == 0 ? 4.5f : 2.5f, life));
 		}
 		shock(origin, size);
 		Fx.sound(level, origin, ModSounds.WARD, 1.3f, 0.6f);
-		for (int i = 0; i * SECOND < DOMAIN_TIME; i++) {
+		for (int i = 0; i * SECOND < life; i++) {
 			later(i * SECOND + 4, () -> {
 				if (over) {
 					return;
@@ -434,7 +459,7 @@ class FuseCast extends Blow {
 	private void buff() {
 		fx().circle(level, origin, 3, 30);
 		Fx.sound(level, origin, ModSounds.WARD, 0.9f, 1.3f);
-		bless(friends(), BUFF_TIME, 0.4f);
+		bless(friends(), longer(BUFF_TIME), 0.4f);
 		friends().forEach(e -> fx().trail(level, e.position().add(0, 0.2, 0), e.position().add(0, 2.2, 0), 0.3));
 	}
 
@@ -477,8 +502,8 @@ class FuseCast extends Blow {
 		shock(origin, size);
 		Fx.sound(level, origin, ModSounds.WARD, 1.2f, 0.9f);
 		for (LivingEntity friend : friends()) {
-			give(friend, MobEffects.ABSORPTION, GUARD_TIME, part(Atom.EARTH) >= 0.5f ? 2 : 1);
-			give(friend, MobEffects.RESISTANCE, GUARD_TIME, 0);
+			give(friend, MobEffects.ABSORPTION, longer(GUARD_TIME), part(Atom.EARTH) >= 0.5f ? 2 : 1);
+			give(friend, MobEffects.RESISTANCE, longer(GUARD_TIME), 0);
 		}
 		// Yang menempel terdorong dan terkena sifat isinya, tanpa damage
 		for (LivingEntity e : foes(origin, size)) {

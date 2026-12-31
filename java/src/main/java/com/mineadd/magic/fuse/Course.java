@@ -18,7 +18,7 @@ final class Course {
 
 	static final int LONGEST = 160;
 	private static final List<Atom> ORDER = List.of(Atom.PULL, Atom.DODGE, Atom.LEAP, Atom.DASH, Atom.SPIN, Atom.SLASH, Atom.THRUST, Atom.SLAM);
-	private static final int BOUNCES = 4, ROUNDS = 3;
+	private static final int ROUNDS = 3;
 	private static final double DASH = 1.5, STEP = 0.3, CLIMB = 1.05, DROP = 1.6, DEEPEST = 24;
 
 	final List<Vec3> points = new ArrayList<>();
@@ -28,10 +28,12 @@ final class Course {
 	private final ServerPlayer player;
 	private final ServerLevel level;
 	private final AABB body;
+	private final int most;
 	private Vec3 at;
 	private boolean air;
 
-	private Course(ServerPlayer player) {
+	private Course(ServerPlayer player, int most) {
+		this.most = most;
 		this.player = player;
 		level = player.level();
 		at = player.position();
@@ -44,7 +46,7 @@ final class Course {
 	}
 
 	static Course plan(ServerPlayer player, Cast cast) {
-		Course course = new Course(player);
+		Course course = new Course(player, (int) Growth.BOUNCES.at(cast, Practice.rank(Practice.level(player, cast))));
 		List<Atom> motions = order(cast.thing().part(false));
 		Kind kind = cast.kind();
 		double far = kind == Kind.ESCAPE ? 1.4 : kind == Kind.JAB ? 0.6 : 1;
@@ -80,7 +82,7 @@ final class Course {
 					go(front.scale(0.25 * far).add(0, up, 0));
 				}
 			}
-			case DASH -> way = dash(air || bouncy || look.y > 0.25 ? look : front, (int) Math.round((bouncy ? 12 : 6) * far), bouncy ? BOUNCES : 0);
+			case DASH -> way = dash(air || bouncy || look.y > 0.25 ? look : front, (int) Math.round((bouncy ? 8 + most : 6) * far), bouncy ? most : 0);
 			case SPIN -> hold(7);
 			case SLASH -> hold(5);
 			case THRUST -> {

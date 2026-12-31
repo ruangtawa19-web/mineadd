@@ -2,8 +2,11 @@ package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Weapon;
+import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.fuse.Cast;
+import com.mineadd.magic.fuse.CastBook;
 import com.mineadd.magic.fuse.Kind;
+import com.mineadd.magic.fuse.Practice;
 import com.mineadd.magic.fuse.Thing;
 import com.mineadd.registry.ModSounds;
 import java.util.ArrayList;
@@ -18,7 +21,7 @@ import net.minecraft.network.chat.ComponentUtils;
 
 /** Memasang satu sihir temuan: pilih kategorinya di atas, lalu tempatnya di bawah. */
 public final class CastScreen extends Screen {
-	private static final int WIDE = 300, TALL = 236, PER_ROW = 4, CELL = 71, CELL_TALL = 24, KINDS = 34, PLACE = 40, PLACE_TALL = 30, PLACES_ROW = 7, PLACES = 170;
+	private static final int WIDE = 300, TALL = 236, PER_ROW = 4, CELL = 71, CELL_TALL = 24, KINDS = 34, PLACE = 40, PLACE_TALL = 30, PLACES_ROW = 7, PLACES = 170, BAR = 60;
 	private static final int GOLD = 0xFFF7DC84, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, LINE = 0xFF262A39;
 	/** Terakhir dipilih, supaya beberapa sihir bisa dipasang berturut-turut. */
 	private static Kind kind = Kind.DAMAGE;
@@ -115,6 +118,12 @@ public final class CastScreen extends Screen {
 		Finds.icon(g, thing, left() + 9, top() + 9, true);
 		g.text(font, cast.name(), left() + 30, top() + 8, GOLD);
 		g.text(font, stats(cast), left() + 30, top() + 19, DIM);
+		int points = Casts.points(cast), level = Practice.level(points), right = left() + WIDE - 12;
+		Rank rank = Practice.rank(level);
+		Component reached = Component.translatable("mineadd.fuse.use.level", level, rank.name());
+		g.text(font, reached, right - font.width(reached), top() + 19, 0xFF000000 | rank.color);
+		g.fill(right - BAR, top() + 29, right, top() + 31, LINE);
+		g.fill(right - BAR, top() + 29, right - BAR + Math.round(BAR * Practice.progress(points)), top() + 31, 0xFF000000 | rank.color);
 		for (int i = 0; i < kinds.size(); i++) {
 			Kind each = kinds.get(i);
 			int x = kindX(i), y = kindY(i);
@@ -139,16 +148,17 @@ public final class CastScreen extends Screen {
 	}
 
 	/** Hanya yang benar-benar dibayar. */
-	private static Component stats(Cast cast) {
+	private Component stats(Cast cast) {
+		CastBook.Bill bill = Casts.bill(minecraft.player, cast);
 		List<Component> parts = new ArrayList<>();
-		if (cast.price() > 0) {
-			parts.add(Component.translatable("mineadd.fuse.use.mana", cast.price()));
+		if (bill.mana() > 0) {
+			parts.add(Component.translatable("mineadd.fuse.use.mana", bill.mana()));
 		}
-		if (cast.energy() > 0) {
-			parts.add(Component.translatable("mineadd.fuse.use.energy", cast.energy()));
+		if (bill.energy() > 0) {
+			parts.add(Component.translatable("mineadd.fuse.use.energy", bill.energy()));
 		}
-		if (cast.rest() > 0) {
-			parts.add(Component.translatable("mineadd.fuse.use.rest", cast.rest() / 20));
+		if (bill.rest() > 0) {
+			parts.add(Component.translatable("mineadd.fuse.use.rest", bill.rest() / 20));
 		}
 		return ComponentUtils.formatList(parts, Component.literal(", "));
 	}

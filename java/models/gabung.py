@@ -56,7 +56,7 @@ REST = {
 	"kind.cloak": "Selubung|Cloak", "kind.cloak.name": "Selubung %s|%s Cloak", "kind.cloak.desc": "Sihirnya mengelilingimu selama bergerak, dan kamu mendapat sisi baiknya|The spell surrounds you while you move, and you gain its good side",
 	"kind.calamity": "Ultimate|Ultimate", "kind.calamity.name": "Petaka %s|%s Calamity", "kind.calamity.desc": "Rangkaiannya tiga kali, lalu tiap elemennya menyerang di tempatmu berhenti. Jedanya dipakai bersama semua ultimate|The sequence three times, then each element strikes where you stop. Shares the ultimate cooldown",
 	"use": "Pasang|Equip", "use.none": "Klik satu benda di meja dulu|Click a thing on the table first", "use.tip": "Klik kanan di daftar: pasang ke kombo|Right-click in the list: equip to a combo",
-	"use.help": "Pilih bentuknya, lalu klik kombo untuk memasang. Klik kanan: kosongkan|Pick a form, then click a combo to equip it. Right-click: clear", "use.mana": "%s mana|%s mana", "use.energy": "%s energi|%s energy", "use.rest": "jeda %s dtk|%s s cooldown",
+	"use.help": "Pilih bentuknya, lalu klik kombo untuk memasang. Klik kanan: kosongkan|Pick a form, then click a combo to equip it. Right-click: clear", "use.level": "Lv %1$s · %2$s|Lv %1$s · %2$s", "level": "%1$s naik ke Lv %2$s · %3$s|%1$s reached Lv %2$s · %3$s", "use.mana": "%s mana|%s mana", "use.energy": "%s energi|%s energy", "use.rest": "jeda %s dtk|%s s cooldown",
 	"need_weapon": "Pegang senjata atau tongkat dulu|Hold a weapon or a wand first",
 	"unknown": "Nama bahannya tidak dikenal. Contoh: api+air|Unknown ingredient. Example: fire+water", "not_owned": "Kamu belum menemukan %s|You have not discovered %s yet",
 }

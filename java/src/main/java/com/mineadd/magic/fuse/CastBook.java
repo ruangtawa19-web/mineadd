@@ -64,6 +64,27 @@ public final class CastBook {
 		}
 	}
 
+	/** Ke client: jurus ini masih bisa disambung sekian kali lagi, dalam sekian tick. */
+	public record Chain(String cast, int left, int ticks) implements CustomPacketPayload {
+		public static final Type<Chain> TYPE = new Type<>(Mineadd.id("fuse_chain"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Chain> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Chain::cast, ByteBufCodecs.VAR_INT, Chain::left, ByteBufCodecs.VAR_INT, Chain::ticks, Chain::new);
+
+		@Override
+		public Type<Chain> type() {
+			return TYPE;
+		}
+	}
+
+	/** Biaya sekali pakai dan jedanya sesudah level dan tongkatnya dihitung. */
+	public record Bill(int mana, int energy, int rest) {}
+
+	/** used = sudah berapa lesatan di rantai ini, until = tick dunia terakhir untuk menyambungnya. */
+	private record Link(String cast, int used, long until) {}
+
+	/** Energi satu lesatan sambungan; yang pertama membayar penuh. */
+	private static final int LINK = 4;
+	private static final Map<UUID, Link> CHAINS = new HashMap<>();
+
 	/** Pemain -> nama jeda -> tick dunia saat siap lagi. Menurut UUID, supaya mati lalu hidup lagi tidak mengosongkannya. */
 	private static final Map<UUID, Map<String, Long>> RESTING = new HashMap<>();
 
@@ -78,6 +99,7 @@ public final class CastBook {
 		PayloadTypeRegistry.serverboundPlay().register(Use.TYPE, Use.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Rest.TYPE, Rest.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Glide.TYPE, Glide.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Chain.TYPE, Chain.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Use.TYPE, (payload, context) -> {
 			Cast cast = Cast.byId(payload.cast());
 			if (cast != null) {
@@ -94,11 +116,17 @@ public final class CastBook {
 
 	public static void clearAll() {
 		RESTING.clear();
+		CHAINS.clear();
 		FuseCast.clearAll();
 	}
 
-	/** Yang dibayar dengan tongkat di tangan sekarang. */
-	public static int price(Player player, Cast cast) {
+	/** linked = menyambung rantai yang sedang berjalan. */
+	public static Bill bill(Player player, Cast cast, int level, boolean linked) {
+		return new Bill(Practice.cost(price(player, cast), level), Practice.cost(linked ? LINK : cast.energy(), level), Practice.rest(cast.rest(), level));
+	}
+
+	/** Mana di level 1 dengan tongkat di tangan sekarang. */
+	static int price(Player player, Cast cast) {
 		return cast.price() == 0 ? 0 : Wands.mana(player, cast.price(), cast.first(), cast.second());
 	}
 
@@ -122,15 +150,15 @@ public final class CastBook {
 		}
 	}
 
-	private static void rest(ServerPlayer player, Cast cast) {
-		long ready = now(player) + cast.rest();
+	private static void rest(ServerPlayer player, Cast cast, int ticks) {
+		long ready = now(player) + ticks;
 		if (cast.isUltimate()) {
 			player.setAttached(ULTIMATE, ready);
 		} else {
 			Map<String, Long> resting = RESTING.computeIfAbsent(player.getUUID(), id -> new HashMap<>());
 			cast.locks().forEach(lock -> resting.put(lock, ready));
 		}
-		cast.locks().forEach(lock -> tell(player, lock, cast.rest()));
+		cast.locks().forEach(lock -> tell(player, lock, ticks));
 	}
 
 	/** @return false kalau tidak jadi, tanpa biaya */
@@ -150,16 +178,27 @@ public final class CastBook {
 		if (!spell && player.isPassenger()) {
 			return false;
 		}
-		FuseCast ready = FuseCast.of(player, cast, cast.thing().isSkill() ? 1 : Wands.power(player, cast.first(), cast.second()));
-		int price = price(player, cast);
-		if (!Vitals.of(player).pay(player, price, cast.energy(), Math.max(Balance.TEMPO, ready.length()))) {
+		int level = Practice.level(player, cast), longest = (int) Growth.CHAIN.at(cast, Practice.rank(level)), window = Math.round(Growth.WINDOW.at(cast, Practice.rank(level)) * 20);
+		Link link = CHAINS.get(player.getUUID());
+		boolean linked = link != null && link.cast.equals(cast.id()) && link.used < longest && now(player) <= link.until;
+		int used = linked ? link.used + 1 : 1;
+		Bill bill = bill(player, cast, level, linked);
+		FuseCast ready = FuseCast.of(player, cast, cast.thing().isSkill() ? 1 : Wands.power(player, cast.first(), cast.second()), used == longest && longest > 1 ? Practice.FULL_CHAIN : 1);
+		if (!Vitals.of(player).pay(player, bill.mana, bill.energy, used < longest ? ready.length() : Math.max(Balance.TEMPO, ready.length()))) {
 			return false;
 		}
-		if (price > 0 && FuseCast.inDomain(player, cast.thing())) {
-			Vitals.of(player).gainMana(price * DOMAIN_REFUND);
+		CHAINS.remove(player.getUUID());
+		if (used < longest) {
+			CHAINS.put(player.getUUID(), new Link(cast.id(), used, now(player) + ready.length() + window));
+			if (ServerPlayNetworking.canSend(player, Chain.TYPE)) {
+				ServerPlayNetworking.send(player, new Chain(cast.id(), longest - used, ready.length() + window));
+			}
 		}
-		if (cast.rest() > 0) {
-			rest(player, cast);
+		if (bill.mana > 0 && FuseCast.inDomain(player, cast.thing())) {
+			Vitals.of(player).gainMana(bill.mana * DOMAIN_REFUND);
+		}
+		if (bill.rest > 0) {
+			rest(player, cast, bill.rest);
 		}
 		if (spell) {
 			Fx.cast(player.level(), player, BeginnerWandItem.tip(player), cast.first());

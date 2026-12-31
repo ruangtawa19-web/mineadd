@@ -1576,6 +1576,8 @@
 	"mineadd.fuse.use.none": "Click a thing on the table first",
 	"mineadd.fuse.use.tip": "Right-click in the list: equip to a combo",
 	"mineadd.fuse.use.help": "Pick a form, then click a combo to equip it. Right-click: clear",
+	"mineadd.fuse.use.level": "Lv %1$s · %2$s",
+	"mineadd.fuse.level": "%1$s reached Lv %2$s · %3$s",
 	"mineadd.fuse.use.mana": "%s mana",
 	"mineadd.fuse.use.energy": "%s energy",
 	"mineadd.fuse.use.rest": "%s s cooldown",

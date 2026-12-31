@@ -8,6 +8,7 @@ import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
 import com.mineadd.magic.craft.Formula;
 import com.mineadd.magic.craft.Power;
+import com.mineadd.magic.fuse.Practice;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.DoubleStream;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -64,10 +66,10 @@ public final class Mastery {
 				weapons.add(weapon);
 			}
 		}
-		return Art.all().stream().mapToDouble(art -> {
+		return DoubleStream.concat(Practice.strengths(player).map(d -> Math.max(1, d)), Art.all().stream().mapToDouble(art -> {
 			float carried = art.form().spell() ? Wands.best(player, art.first(), art.second()) : weapons.contains(art.form().weapon) ? 1 : 0;
 			return Math.max(1, rank(player, art).damage * carried);
-		}).boxed().sorted(Comparator.reverseOrder()).limit(Balance.FOE_ARTS).mapToDouble(d -> d).average().orElse(1);
+		})).boxed().sorted(Comparator.reverseOrder()).limit(Balance.FOE_ARTS).mapToDouble(d -> d).average().orElse(1);
 	}
 
 	/** Racikan memakai rank jurus dengan bentuk dan elemen yang sama. Skill racikan belum punya pasangannya. */
@@ -109,14 +111,18 @@ public final class Mastery {
 		}
 		set(player, art, uses + 1);
 		Rank now = Rank.of(uses + 1);
-		if (now == Rank.of(uses)) {
-			return;
+		if (now != Rank.of(uses)) {
+			announce(player, art.name(), now);
 		}
+	}
+
+	/** Satu jurus naik rank. */
+	public static void announce(ServerPlayer player, Component name, Rank now) {
 		Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 0.7f + now.ordinal() * 0.1f);
-		Component text = Component.translatable("mineadd.art.up", art.name(), now.name()).withColor(now.color);
+		Component text = Component.translatable("mineadd.art.up", name, now.name()).withColor(now.color);
 		// Judul besar menutupi layar, jadi hanya untuk rank S ke atas
 		if (now.compareTo(Rank.S) >= 0 && ServerPlayNetworking.canSend(player, BannerPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.art.rank", now.name()), art.name(), now.color));
+			ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.art.rank", now.name()), name, now.color));
 		} else {
 			player.sendOverlayMessage(text);
 		}

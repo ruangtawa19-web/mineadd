@@ -1576,6 +1576,8 @@
 	"mineadd.fuse.use.none": "Klik satu benda di meja dulu",
 	"mineadd.fuse.use.tip": "Klik kanan di daftar: pasang ke kombo",
 	"mineadd.fuse.use.help": "Pilih bentuknya, lalu klik kombo untuk memasang. Klik kanan: kosongkan",
+	"mineadd.fuse.use.level": "Lv %1$s · %2$s",
+	"mineadd.fuse.level": "%1$s naik ke Lv %2$s · %3$s",
 	"mineadd.fuse.use.mana": "%s mana",
 	"mineadd.fuse.use.energy": "%s energi",
 	"mineadd.fuse.use.rest": "jeda %s dtk",

@@ -51,7 +51,7 @@ public class GrimoireTour implements ClientModInitializer {
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * 240) {
+		if (++total > 20 * 260) {
 			Mineadd.LOG.error("[grimoire] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
@@ -228,6 +228,60 @@ public class GrimoireTour implements ClientModInitializer {
 			add(40, () -> shot(mc, "a-" + acts + "-akhir"));
 		}
 		moves(mc);
+		chain(mc);
+	}
+
+	/** Lesat di rank SSS, dipasang dari layarnya dan disambung sepuluh kali lewat tombolnya sendiri, memutar arah pandang tiap kali. */
+	private void chain(Minecraft mc) {
+		Cast dash = Cast.byId("dash/strike");
+		add(5, () -> {
+			server(mc, p -> {
+				Practice.set(p, dash, Practice.need(97) + 200);
+				p.teleportTo(p.level(), 0.5, -60, -20.5, java.util.Set.of(), 180, 4, true);
+				com.mineadd.magic.Vitals.of(p).refill();
+			});
+			mc.gui.setScreen(new GrimoireScreen());
+		});
+		add(3, () -> click(mc, 260 + 30, 31));
+		find(mc, "lesat");
+		add(3, () -> {
+			Screen screen = mc.gui.screen();
+			for (int row = 0; row < 6 && mc.gui.screen() == screen; row++) { // yang bernama Lesat saja tidak selalu di baris pertama
+				screen.mouseClicked(at(screen, ROW_X, FIRST_ROW + row * ROW, 3), false);
+				if (mc.gui.screen() instanceof CastScreen opened && !opened.getTitle().getString().equals("Lesat")) {
+					mc.gui.setScreen(screen);
+				}
+			}
+			if (!(mc.gui.screen() instanceof CastScreen)) {
+				fail("layar pemasangan Lesat tidak terbuka");
+			}
+		});
+		add(2, () -> {
+			castClick(mc, 8 + 71 + 20, 34 + 10); // serang
+			castClick(mc, 10 + 4 * 40 + 10, 170 + 30 + 10);
+		});
+		add(2, () -> shot(mc, "c-0-level"));
+		add(10, () -> mc.gui.setScreen(null));
+		for (int i = 0; i < 10; i++) {
+			int turn = i;
+			add(2, () -> {
+				mc.player.setYRot(180 + turn * 36);
+				key(mc, InputConstants.KEY_Z, true);
+			});
+			add(6, () -> key(mc, InputConstants.KEY_Z, false));
+			add(0, () -> {
+				if (turn == 4) {
+					shot(mc, "c-1-rantai");
+				}
+			});
+		}
+		add(3, () -> server(mc, p -> {
+			float spent = com.mineadd.magic.Vitals.MAX - com.mineadd.magic.Vitals.of(p).energy();
+			Mineadd.LOG.info("[grimoire] sepuluh lesatan memakai {} energi", spent);
+			if (spent > 75 || spent < 40) {
+				fail("rantai lesat putus atau tidak keluar, energi terpakai " + spent);
+			}
+		}));
 	}
 
 	/** Tiap gerakan dan tiap cara combo dari belakang pemainnya, dengan tembok di z = 12. Badannya harus berakhir di ujung jalurnya dan tidak ditarik balik. */

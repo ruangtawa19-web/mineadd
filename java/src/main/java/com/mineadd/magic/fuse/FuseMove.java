@@ -25,7 +25,7 @@ final class FuseMove extends FuseCast {
 	private static final int PATCH_PULSES = 4, SECOND = 20, HOLD = 24;
 	/** Lebih jauh dari ini dari jalurnya berarti pemainnya dipindahkan sesuatu yang lain. */
 	private static final double ASTRAY = 10;
-	private static final float RALLY_MOST = 6;
+	private static final float RALLY_MOST = 6, CLOSE = 3.5f;
 
 	private final Course course;
 	/** Pukulan ini membawa sifat sihirnya. */
@@ -33,8 +33,8 @@ final class FuseMove extends FuseCast {
 	private final Set<LivingEntity> gripped = new HashSet<>();
 	private float rallied;
 
-	FuseMove(ServerPlayer player, Cast cast, float wand, Course course) {
-		super(player, cast, wand, Spells.floor(player.level(), player, course.end()));
+	FuseMove(ServerPlayer player, Cast cast, float wand, float worth, Course course) {
+		super(player, cast, wand, worth, Spells.floor(player.level(), player, course.end()));
 		this.course = course;
 	}
 
@@ -45,7 +45,7 @@ final class FuseMove extends FuseCast {
 
 	/** Jangkauan gerakannya. */
 	private double reach() {
-		return cast.kind() == Kind.CONTROL ? 1.3 : cast.isUltimate() ? 1.25 : cast.kind() == Kind.JAB ? 0.8 : 1;
+		return grown(Growth.SIZE) * (cast.kind() == Kind.CONTROL ? 1.3 : cast.isUltimate() ? 1.25 : cast.kind() == Kind.JAB ? 0.8 : 1);
 	}
 
 	@Override
@@ -81,6 +81,9 @@ final class FuseMove extends FuseCast {
 				acts(length() + 4);
 			}
 			default -> {}
+		}
+		if (grown(Growth.CLOSE) > 0) {
+			on(length(), () -> burst(target, CLOSE, grown(Growth.CLOSE), 0.6f));
 		}
 	}
 
@@ -288,7 +291,7 @@ final class FuseMove extends FuseCast {
 
 	/** Sihirnya tertinggal di sepanjang jalur dan melukai yang menginjaknya selama empat detik. */
 	private void trail() {
-		int life = length() + PATCH_PULSES * SECOND;
+		int pulses = longer(PATCH_PULSES), life = length() + pulses * SECOND;
 		last(life, 3);
 		List<Vec3> patches = new ArrayList<>();
 		for (int i = 0; i < length(); i++) {
@@ -299,7 +302,7 @@ final class FuseMove extends FuseCast {
 				on(i, () -> props.add(fx().circle(level, at.y - floor.y < 5 ? floor : at, size, life - 4)));
 			}
 		}
-		for (int pulse = 0; pulse < PATCH_PULSES; pulse++) {
+		for (int pulse = 0; pulse < pulses; pulse++) {
 			on(length() + pulse * SECOND + 2, () -> {
 				met.clear();
 				repeat = true;
