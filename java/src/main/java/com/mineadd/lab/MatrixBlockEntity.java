@@ -1,5 +1,7 @@
 package com.mineadd.lab;
 
+import com.mineadd.rune.Carved;
+import com.mineadd.rune.Runes;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.lab.LabBook.Outcome;
@@ -185,15 +187,11 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 		return outcome;
 	}
 
-	/** Slot Pengubah memberi satu sihir, kalau hasilnya bisa menerimanya. */
+	/** Slot Pengubah memasang satu rune, kalau hasilnya punya slot rune. */
 	private void enhance(ItemStack made) {
-		Support.Enchant enchant = Support.modifier(extra(MODIFIER));
-		if (enchant != null) {
-			var holder = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(enchant.key());
-			if (holder.value().canEnchant(made)) {
-				made.enchant(holder, enchant.level());
-				extra(MODIFIER).shrink(1);
-			}
+		Carved carved = Support.modifier(extra(MODIFIER));
+		if (carved != null && Runes.attach(made, carved)) {
+			extra(MODIFIER).shrink(1);
 		}
 	}
 

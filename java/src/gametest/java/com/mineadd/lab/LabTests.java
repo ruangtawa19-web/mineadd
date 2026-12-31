@@ -5,6 +5,9 @@ import com.mineadd.test.Cases;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.lab.LabBook.Outcome;
+import com.mineadd.rune.Carved;
+import com.mineadd.rune.Rune;
+import com.mineadd.rune.Runes;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -115,7 +118,7 @@ public class LabTests {
 			helper.assertTrue(matrix.energy() == 96 && matrix.getItem(matrix.cells + MatrixBlockEntity.ENERGY).getCount() == 8, "energi " + matrix.energy());
 			helper.assertTrue(matrix.experiment(player) == Outcome.SUCCESS, "pedang rune harus selalu berhasil");
 			ItemStack out = matrix.getItem(matrix.cells + MatrixBlockEntity.OUT);
-			helper.assertTrue(out.is(Lab.RUNEBLADE) && out.isEnchanted() && grid(matrix) == 0 && matrix.energy() == 86, "hasil " + out + ", sisa " + grid(matrix) + ", energi " + matrix.energy());
+			helper.assertTrue(out.is(Lab.RUNEBLADE) && Runes.of(out).equals(List.of(new Carved(Rune.byId("water/mineadd:crystal_heart"), 2))) && !out.isEnchanted() && grid(matrix) == 0 && matrix.energy() == 86, "hasil " + out + ", sisa " + grid(matrix) + ", energi " + matrix.energy());
 			helper.assertTrue(matrix.getItem(matrix.cells + MatrixBlockEntity.MODIFIER).getCount() == 1 && matrix.getItem(matrix.cells + MatrixBlockEntity.TOOL).getDamageValue() == 1, "pengubah dan palu");
 			helper.assertTrue(LabBook.made(player, blade.id().identifier()) && LabBook.of(player).log().getFirst().number() == 1, "tidak tercatat");
 			// Hasil belum diambil: bahan berikutnya aman

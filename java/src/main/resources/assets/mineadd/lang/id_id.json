@@ -1005,7 +1005,7 @@
 	"mineadd.lab.slot.tool": "Alat",
 	"mineadd.lab.slot.tool.tip": "Palu Arkana: kestabilan +10%%.",
 	"mineadd.lab.slot.modifier": "Pengubah",
-	"mineadd.lab.slot.modifier.tip": "Memberi satu enchant pada senjata yang jadi sempurna:\nInti Bara, Jantung Kristal, Taring Berbisa,\nEsensi Umbra, atau Serpihan Azura.",
+	"mineadd.lab.slot.modifier.tip": "Memasang satu rune tingkat II pada senjata\nyang jadi sempurna. Isi dengan bagian tubuh mob\nyang bisa jadi rune, misalnya Inti Bara\natau Taring Berbisa.",
 	"mineadd.lab.slot.energy": "Energi",
 	"mineadd.lab.slot.energy.tip": "Diserap jadi energi: lapis 2, debu glowstone 4,\nametis 8, Batang Arkana 20, Api Jiwa 30, Jantung Kristal 60.",
 	"mineadd.lab.slot.fuel": "Bahan bakar",
@@ -1726,5 +1726,6 @@
 	"item.mineadd.serbuk_lapis": "Serbuk Lapis",
 	"item.mineadd.serbuk_amethyst": "Serbuk Ametis",
 	"item.mineadd.serbuk_diamond": "Serbuk Intan",
-	"item.mineadd.serbuk_emerald": "Serbuk Zamrud"
+	"item.mineadd.serbuk_emerald": "Serbuk Zamrud",
+	"mineadd.no_enchant": "Tidak ada enchant di dunia ini. Pakai rune dari Meja Rune."
 }

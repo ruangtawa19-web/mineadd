@@ -1005,7 +1005,7 @@
 	"mineadd.lab.slot.tool": "Tool",
 	"mineadd.lab.slot.tool.tip": "Arcane Hammer: +10%% stability.",
 	"mineadd.lab.slot.modifier": "Modifier",
-	"mineadd.lab.slot.modifier.tip": "Adds one enchantment to a perfect weapon:\nEmber Core, Crystal Heart, Venom Fang,\nUmbra Essence, or Azure Shard.",
+	"mineadd.lab.slot.modifier.tip": "Sets one tier II rune on a perfect weapon.\nUse a mob part that works as a rune catalyst,\nsuch as an Ember Core or a Venom Fang.",
 	"mineadd.lab.slot.energy": "Energy",
 	"mineadd.lab.slot.energy.tip": "Absorbed as energy: lapis 2, glowstone dust 4,\namethyst 8, Arcane Ingot 20, Soul Flame 30, Crystal Heart 60.",
 	"mineadd.lab.slot.fuel": "Fuel",
@@ -1726,5 +1726,6 @@
 	"item.mineadd.serbuk_lapis": "Lapis Powder",
 	"item.mineadd.serbuk_amethyst": "Amethyst Powder",
 	"item.mineadd.serbuk_diamond": "Diamond Powder",
-	"item.mineadd.serbuk_emerald": "Emerald Powder"
+	"item.mineadd.serbuk_emerald": "Emerald Powder",
+	"mineadd.no_enchant": "There is no enchanting in this world. Use runes from the Rune Table."
 }

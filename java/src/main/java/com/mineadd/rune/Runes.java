@@ -109,7 +109,7 @@ public final class Runes {
 	}
 
 	/** @return false kalau tidak bisa; bendanya tidak berubah */
-	static boolean attach(ItemStack gear, Carved carved) {
+	public static boolean attach(ItemStack gear, Carved carved) {
 		if (refuses(gear, carved) != null) {
 			return false;
 		}

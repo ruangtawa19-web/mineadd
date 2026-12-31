@@ -138,6 +138,12 @@ public final class RuneRules {
 		return Sync.TYPE;
 	}
 
+	/** Rune dari satu katalis saja dengan elemennya sendiri. @return null kalau bukan katalis */
+	public static Rune alone(ItemStack stack) {
+		Identifier id = catalyst(stack);
+		return id == null ? null : Rune.of(List.of(rules().catalysts().get(id).element()), List.of(), List.of(id));
+	}
+
 	/** @return null kalau bukan katalis */
 	static Identifier catalyst(ItemStack stack) {
 		Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
