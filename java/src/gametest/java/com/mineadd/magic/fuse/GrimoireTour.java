@@ -42,6 +42,7 @@ public class GrimoireTour implements ClientModInitializer {
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
 	private boolean failed;
+	private volatile net.minecraft.world.entity.Mob caster;
 
 	@Override
 	public void onInitializeClient() {
@@ -230,6 +231,7 @@ public class GrimoireTour implements ClientModInitializer {
 		moves(mc);
 		chain(mc);
 		skillful(mc);
+		casters(mc);
 		marks(mc);
 	}
 
@@ -317,6 +319,55 @@ public class GrimoireTour implements ClientModInitializer {
 				fail("klik kiri tidak melepas sihirnya");
 			}
 		}));
+	}
+
+	/** Mob yang mengucapkan sihir, lalu anomali dengan ultimatenya. */
+	private void casters(Minecraft mc) {
+		String[] ids = {"husk", "stray"};
+		for (int i = 0; i < 2; i++) {
+			int x = 120 + i * 40;
+			boolean anomaly = i == 1;
+			String name = "f-" + i, id = ids[i];
+			add(30, () -> server(mc, p -> {
+				p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				p.teleportTo(p.level(), x + 0.5, -60, 0.5, java.util.Set.of(), 0, 2, true);
+			}));
+			add(1, () -> server(mc, p -> {
+				p.setHealth(p.getMaxHealth());
+				net.minecraft.world.entity.Mob mob = (net.minecraft.world.entity.Mob) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(id))
+						.spawn(p.level(), new net.minecraft.core.BlockPos(x, -60, 7), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+				mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+				mob.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET)); // supaya tidak terbakar matahari
+				if (anomaly) {
+					MobMagic.transform(mob);
+				} else {
+					MobMagic.role(mob, MobMagic.Role.CASTER);
+					MobMagic.equip(mob);
+				}
+				mob.setTarget(p);
+				caster = mob;
+			}));
+			int[] waited = {0};
+			add(1, new Runnable() {
+				@Override
+				public void run() { // tunggu ancang-ancangnya mulai
+					if ((caster == null || !MobCastGoal.casting(caster)) && waited[0]++ < 200) {
+						steps.addFirst(this);
+					} else if (waited[0] >= 200) {
+						fail(id + " tidak pernah memakai sihir");
+					}
+				}
+			});
+			add(anomaly ? 30 : 10, () -> {});
+			add(anomaly ? 26 : 12, () -> shot(mc, name + "-ancang"));
+			add(anomaly ? 50 : 6, () -> shot(mc, name + "-lepas"));
+			add(12, () -> shot(mc, name + "-akibat"));
+			add(5, () -> server(mc, p -> {
+				Mineadd.LOG.info("[grimoire] {} memakai sihir, nyawa pemain {} dari {}", id, p.getHealth(), p.getMaxHealth());
+				caster.discard();
+				caster = null;
+			}));
+		}
 	}
 
 	/** Bekas jurus di padang rumput: baru, layu, lalu tanahnya kembali. */

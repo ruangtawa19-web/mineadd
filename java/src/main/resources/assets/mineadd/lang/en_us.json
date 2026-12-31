@@ -1617,5 +1617,9 @@
 	"mineadd.fuse.ease.desc": "For Medium to Expert skills. Wide: twice the timing window. Off: no marker, always normal damage",
 	"mineadd.fuse.need_weapon": "Hold a weapon or a wand first",
 	"mineadd.fuse.unknown": "Unknown ingredient. Example: fire+water",
-	"mineadd.fuse.not_owned": "You have not discovered %s yet"
+	"mineadd.fuse.not_owned": "You have not discovered %s yet",
+	"mineadd.anomaly": "Anomalous %s",
+	"mineadd.anomaly.none": "No mob nearby can become an anomaly",
+	"gamerule.mineadd.mob_magic": "Mobs use magic",
+	"gamerule.mineadd.mob_magic.description": "Some mobs use spells and skills, and an anomaly appears once in a while."
 }

@@ -8,6 +8,7 @@ import com.mineadd.combat.Flaw;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.entity.monster.HydraMobs;
 import com.mineadd.entity.monster.UmbraMobs;
+import com.mineadd.magic.Streak;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModMonsters;
 import java.io.InputStreamReader;
@@ -356,6 +357,7 @@ public class MonsterTests {
 			ant.setYBodyRot(0); // menghadap z positif
 			ant.setHealth(400);
 			ant.damageCooldownTime = 0;
+			Streak.of(player).lose(); // kombo menambah damage
 			ant.hurtOrSimulate(player.damageSources().playerAttack(player), 10);
 			lost[i] = 400 - ant.getHealth();
 		}

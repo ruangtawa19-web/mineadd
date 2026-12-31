@@ -95,6 +95,7 @@ public final class Grimoire {
 		Trait.register();
 		Residue.register();
 		Difficulty.register();
+		MobMagic.register();
 		CastBook.register();
 		Practice.register();
 		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);

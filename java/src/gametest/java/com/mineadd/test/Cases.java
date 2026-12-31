@@ -7,6 +7,7 @@ import com.mineadd.hydra.HydraTests;
 import com.mineadd.lab.AlloyRecipe;
 import com.mineadd.lab.LabRecipe;
 import com.mineadd.lab.MatrixRecipe;
+import com.mineadd.magic.fuse.MobMagic;
 import com.mineadd.metal.SmelterRecipe;
 import com.mineadd.registry.Recipes;
 import java.lang.reflect.Method;
@@ -16,6 +17,7 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.loader.api.FabricLoader;
@@ -26,6 +28,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
@@ -65,6 +68,12 @@ public class Cases implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		// Tes lain mengukur mob apa adanya; MobMagicTests menyalakannya sendiri. Tur gambar tetap seperti permainan biasa
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			if (server instanceof GameTestServer) {
+				server.getGameRules().set(MobMagic.ON, false, server);
+			}
+		});
 		List<Case> cases = new ArrayList<>();
 		cases.addAll(MonsterTests.everyMob());
 		cases.addAll(HydraTests.everyBossSkill());

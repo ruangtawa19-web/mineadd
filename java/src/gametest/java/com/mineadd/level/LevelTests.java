@@ -4,6 +4,7 @@ import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.test.Cases;
 import com.mineadd.entity.boss.Hydra;
 import com.mineadd.entity.boss.HydraPart;
+import com.mineadd.magic.Streak;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModMonsters;
 import java.util.List;
@@ -168,6 +169,7 @@ public class LevelTests {
 		for (int i = 0; i < 2; i++) {
 			command(player, "level atur " + (i == 0 ? 1 : 100));
 			Mob mob = spawn(helper, EntityTypes.IRON_GOLEM, EntitySpawnReason.NATURAL);
+			Streak.of(player).lose(); // kombo menambah damage
 			hit(player, mob, 10);
 			lost[i] = 100 - mob.getHealth();
 			mob.discard();

@@ -230,14 +230,15 @@ public class ArtTests {
 				mobs[0].setDeltaMovement(Vec3.ZERO);
 				player.snapTo(at.x, at.y, at.z, -90, 8);
 			}).thenExecuteAfter(2, () -> {
+				Streak.clearAll();
 				Art art = new Art(form, form.spell() ? Element.ARCANE : Element.STEEL);
 				promised[0] = form.damage() * Affinity.of(art.first(), player, mobs[0]) * (form.spell() ? 1 : Blow.weapon(player));
 				if (!ArtCast.hasTarget(player, art)) {
 					wrong.append(form).append(" tidak menemukan sasaran; ");
 				}
-				Streak.clearAll(); // hitungan kombo menambah damage
 				ArtCast.start(player, art, Rank.SSS, Power.PLAIN);
-			}).thenExecuteAfter(last + 25, () -> {
+			}).thenExecuteFor(last + 25, Streak::clearAll) // hitungan kombo menambah damage, juga di tengah jurus yang kena berkali-kali
+			.thenExecute(() -> {
 				float dealt = LIFE - mobs[0].getHealth();
 				Mineadd.LOG.info("[jurus] {} {} dari {}", form, dealt, promised[0]);
 				if (Math.abs(dealt - promised[0]) > promised[0] * 0.03f + 0.05f) {

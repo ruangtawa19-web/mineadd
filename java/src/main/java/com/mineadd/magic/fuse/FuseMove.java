@@ -5,6 +5,7 @@ import com.mineadd.level.Levels;
 import com.mineadd.magic.Later;
 import com.mineadd.magic.Spells;
 import com.mineadd.magic.Vitals;
+import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModSounds;
@@ -14,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,6 +47,17 @@ final class FuseMove extends FuseCast {
 		this.course = course;
 	}
 
+	FuseMove(Mob mob, Cast cast, float damage, Rank rank, Course course) {
+		super(mob, cast, damage, rank, Spells.floor((ServerLevel) mob.level(), mob, course.end()));
+		this.course = course;
+	}
+
+	private void protect(int ticks) {
+		if (player != null) {
+			Vitals.of(player).protect(ticks);
+		}
+	}
+
 	@Override
 	int length() {
 		return course.points.size();
@@ -60,13 +73,13 @@ final class FuseMove extends FuseCast {
 		if (cast.kind() == Kind.TRAIL) {
 			last(length() + longer(PATCH_PULSES) * SECOND + SLACK, 3);
 		} else if (cast.kind() == Kind.CLOAK) {
-			bless(List.of(player), 100, 1);
+			bless(List.of(user), 100, 1);
 		}
 		begin();
 		switch (cast.kind()) {
 			case ESCAPE -> {
-				Vitals.of(player).protect(length());
-				give(player, MobEffects.SPEED, 60, 1);
+				protect(length());
+				give(user, MobEffects.SPEED, 60, 1);
 				foes(origin, 10).forEach(e -> {
 					if (e instanceof Mob mob && !Levels.isBoss(e)) {
 						mob.setTarget(null);
@@ -121,7 +134,7 @@ final class FuseMove extends FuseCast {
 	private void steer(int turn) {
 		int tick = course.turns.get(turn).tick();
 		Difficulty.Rule rule = Difficulty.of(cast).rule();
-		boolean aimed = course.steer(turn, player.getLookAngle());
+		boolean aimed = course.steer(turn, user.getLookAngle());
 		strength = aimed ? rule.best() : rule.worst();
 		CastBook.judge(player, aimed ? CastBook.Verdict.TURNED : CastBook.Verdict.DRIFTED);
 		if (aimed) {
@@ -148,7 +161,7 @@ final class FuseMove extends FuseCast {
 	/** Badannya digerakkan client pemakainya sendiri, supaya mulus; pemain tanpa client digerakkan di sini. */
 	private void glide() {
 		List<Vec3> points = course.points;
-		boolean told = ServerPlayNetworking.canSend(player, CastBook.Glide.TYPE);
+		boolean told = player != null && ServerPlayNetworking.canSend(player, CastBook.Glide.TYPE);
 		if (told) {
 			ServerPlayNetworking.send(player, new CastBook.Glide(List.copyOf(points.subList(plan == 0 ? 0 : since + 1, points.size()))));
 		}
@@ -156,11 +169,11 @@ final class FuseMove extends FuseCast {
 			Vec3 at = points.get(i);
 			on(i, () -> {
 				if (!told) {
-					player.setPos(at);
-				} else if (player.position().distanceTo(at) > ASTRAY) {
+					user.setPos(at);
+				} else if (user.position().distanceTo(at) > ASTRAY) {
 					over = true;
 				}
-				player.resetFallDistance();
+				user.resetFallDistance();
 			});
 		}
 	}
@@ -189,7 +202,9 @@ final class FuseMove extends FuseCast {
 	private void play(Course.Stage stage) {
 		int start = stage.start();
 		double reach = reach();
-		on(start, () -> MovePayload.send(player, clip(stage)));
+		if (player != null) {
+			on(start, () -> MovePayload.send(player, clip(stage)));
+		}
 		switch (stage.motion()) {
 			case PULL -> on(start + 2, () -> {
 				Vec3 at = point(start);
@@ -205,7 +220,7 @@ final class FuseMove extends FuseCast {
 				}
 			});
 			case DODGE -> on(start, () -> {
-				Vitals.of(player).protect(stage.end() - start + 4);
+				protect(stage.end() - start + 4);
 				Fx.burst(level, chest(point(start)), fx().second, 8, 0.3, 0.05);
 				Fx.sound(level, point(start), ModSounds.DODGE, 0.8f, 1);
 			});
@@ -300,13 +315,13 @@ final class FuseMove extends FuseCast {
 	}
 
 	private List<LivingEntity> around(Vec3 feet, double radius) {
-		return Spells.enemies(level, chest(feet), radius).stream().filter(e -> !Spells.blocked(level, player, chest(feet), e.getBoundingBox().getCenter())).toList();
+		return near(chest(feet), radius).stream().filter(e -> !Spells.blocked(level, user, chest(feet), e.getBoundingBox().getCenter())).toList();
 	}
 
 	private void along(Vec3 a, Vec3 b, double wide, Set<LivingEntity> passed, float part) {
-		for (LivingEntity e : Spells.enemies(level, a.add(b).scale(0.5), a.distanceTo(b) / 2 + wide)) {
+		for (LivingEntity e : near(a.add(b).scale(0.5), a.distanceTo(b) / 2 + wide)) {
 			var box = e.getBoundingBox().inflate(wide / 2);
-			if ((box.contains(a) || box.clip(a, b).isPresent()) && !Spells.blocked(level, player, a, e.getBoundingBox().getCenter()) && passed.add(e)) {
+			if ((box.contains(a) || box.clip(a, b).isPresent()) && !Spells.blocked(level, user, a, e.getBoundingBox().getCenter()) && passed.add(e)) {
 				strike(e, part, a);
 			}
 		}

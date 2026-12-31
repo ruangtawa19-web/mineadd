@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
+import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
 import com.mineadd.registry.ModParticles.Element;
 import java.io.IOException;
@@ -21,6 +22,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -195,14 +197,22 @@ public class CraftTests {
 		ServerPlayer friend = helper.makeMockServerPlayerInLevel();
 		friend.snapTo(at.x + 2.2, at.y, at.z - 1, 0, 0);
 		StringBuilder wrong = new StringBuilder();
+		float[] landed = {0};
 		Consumer<Runnable> ready = then -> {
 			foe.setHealth(LIFE);
+			landed[0] = 0;
 			foe.removeAllEffects();
 			foe.setDeltaMovement(Vec3.ZERO);
 			player.snapTo(at.x, at.y, at.z, -90, 8);
 			then.run();
 		};
 		float[] promised = {0};
+		// Banyak racikan kena di tick yang sama, jadi tambahan kombonya dibagi keluar satu per satu; di titik ini kena yang sekarang belum dihitung
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {
+			if (victim == foe && source.getEntity() == player) {
+				landed[0] += taken / Streak.of(player).bonus();
+			}
+		});
 		GameTestSequence steps = helper.startSequence()
 				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenWaitUntil(() -> Cases.await(helper, level.getMaxLocalRawBrightness(foe.blockPosition()) > 7, "cahaya lantai belum menyebar")); // cahayanya dihitung di thread lain
@@ -218,7 +228,7 @@ public class CraftTests {
 					CraftCast.start(player, f);
 				}
 			})).thenExecuteAfter(100, () -> {
-				float dealt = LIFE - foe.getHealth();
+				float dealt = landed[0];
 				Mineadd.LOG.info("[racik] {} {} dari {}", shape, dealt, promised[0]);
 				if (Math.abs(dealt - promised[0]) > promised[0] * 0.02f) {
 					wrong.append(shape).append(' ').append(dealt).append(" bukan ").append(promised[0]).append("; ");
@@ -236,7 +246,7 @@ public class CraftTests {
 			promised[0] = rich.total() * Affinity.STEADY * CraftCast.weapon(player);
 			CraftCast.start(player, rich);
 		})).thenExecuteAfter(60, () -> {
-			float dealt = LIFE - foe.getHealth(), healed = player.getHealth() - 2;
+			float dealt = landed[0], healed = player.getHealth() - 2;
 			boolean slowed = foe.hasEffect(MobEffects.SLOWNESS), innocent = villager.getHealth() == LIFE && friend.getHealth() == friend.getMaxHealth();
 			List.of(foe, hidden, villager, friend, player).forEach(LivingEntity::discard);
 			fill(level, low, high, Blocks.AIR);

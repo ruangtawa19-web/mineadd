@@ -1617,5 +1617,9 @@
 	"mineadd.fuse.ease.desc": "Untuk jurus Sedang sampai Ahli. Lebar: waktu tepatnya dua kali lebih longgar. Mati: tanpa penanda, damagenya selalu biasa",
 	"mineadd.fuse.need_weapon": "Pegang senjata atau tongkat dulu",
 	"mineadd.fuse.unknown": "Nama bahannya tidak dikenal. Contoh: api+air",
-	"mineadd.fuse.not_owned": "Kamu belum menemukan %s"
+	"mineadd.fuse.not_owned": "Kamu belum menemukan %s",
+	"mineadd.anomaly": "Anomali %s",
+	"mineadd.anomaly.none": "Tidak ada mob di sekitar yang bisa jadi anomali",
+	"gamerule.mineadd.mob_magic": "Mob memakai sihir",
+	"gamerule.mineadd.mob_magic.description": "Sebagian mob memakai sihir dan skill, dan sesekali muncul anomali."
 }

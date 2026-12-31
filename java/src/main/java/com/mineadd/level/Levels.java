@@ -1,6 +1,7 @@
 package com.mineadd.level;
 
 import com.mineadd.Mineadd;
+import com.mineadd.magic.fuse.MobMagic;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.boss.HydraPart;
 import com.mineadd.net.BannerPayload;
@@ -26,6 +27,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -101,8 +103,12 @@ public final class Levels {
 				? amount * LevelRules.damage(of(player).level()) : amount;
 	}
 
-	public static void born(Mob mob, EntitySpawnReason reason) {
-		mob.setAttached(BORN_WILD, WILD.contains(reason));
+	public static void born(Mob mob, ServerLevel level, EntitySpawnReason reason) {
+		boolean wild = WILD.contains(reason);
+		mob.setAttached(BORN_WILD, wild);
+		if (wild) {
+			MobMagic.born(mob, level);
+		}
 	}
 
 	/** Nyawa yang baru saja hilang. Kalau ini yang terakhir, XP langsung dibagi. */

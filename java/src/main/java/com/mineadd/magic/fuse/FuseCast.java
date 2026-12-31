@@ -82,6 +82,14 @@ class FuseCast extends Blow {
 		marks = Residue.most(cast);
 	}
 
+	/** Dipakai mob: damagenya sudah jadi, tanpa level dan tongkat. */
+	protected FuseCast(Mob mob, Cast cast, float damage, Rank rank, Vec3 target) {
+		super(mob, cast.thing().isSpell(), cast.first(), List.of(), damage, cast.kind().size, 0, new Power(1, Growth.SIZE.at(cast, rank), 1, cast.second(), e -> {}), target);
+		this.cast = cast;
+		this.rank = rank;
+		traits = traits(cast);
+	}
+
 	private static Map<Trait, Float> traits(Cast cast) {
 		return cast.essence() == null ? Map.of() : Trait.of(cast.essence());
 	}
@@ -93,6 +101,11 @@ class FuseCast extends Blow {
 
 	static void start(ServerPlayer player, Cast cast, float wand) {
 		of(player, cast, new Charge(wand, 1, 1)).run();
+	}
+
+	/** Dari mob ke titik yang sudah dikunci; arah pandangnya sudah diatur pemanggilnya. */
+	static FuseCast of(Mob mob, Cast cast, float damage, Rank rank, Vec3 target) {
+		return cast.thing().isSpell() ? new FuseCast(mob, cast, damage, rank, target) : new FuseMove(mob, cast, damage, rank, Course.plan(mob, cast, rank));
 	}
 
 	/** Selama ini pemakainya tidak bisa menyerang lagi, dalam tick. */
@@ -162,6 +175,9 @@ class FuseCast extends Blow {
 
 	/** Bekasnya di dunia; depth = dalamnya kawah kalau isinya tanah. */
 	protected final void scar(Thing thing, Vec3 at, double radius, int depth) {
+		if (player == null) {
+			return; // mob tidak mengubah tanah siapa pun
+		}
 		marks -= Residue.leave(player, cast, thing, at, radius, depth, marks);
 	}
 
@@ -186,7 +202,7 @@ class FuseCast extends Blow {
 
 	/** Terbang lurus dan berhenti di musuh atau dinding pertama; yang besar meledak di sana. turn = belokannya dalam derajat. */
 	private void bolt(double reach, boolean big, double turn, float part) {
-		LivingEntity aimed = BeginnerWandItem.aimed(level, player);
+		LivingEntity aimed = player == null ? null : BeginnerWandItem.aimed(level, player);
 		Vec3 way = (aimed == null ? eye.add(look.scale(reach)) : aimed.getBoundingBox().getCenter()).subtract(tip).normalize().yRot((float) Math.toRadians(turn)), end = wall(tip, way, reach);
 		double full = tip.distanceTo(end);
 		boolean[] landed = {false};
@@ -198,7 +214,7 @@ class FuseCast extends Blow {
 				}
 				Vec3 a = tip.add(way.scale(Math.min(full, step * PACE))), b = tip.add(way.scale(Math.min(full, (step + 1) * PACE)));
 				fx().beam(level, a, b, big ? 0.3f : 0.14f, big ? 5 : 3);
-				LivingEntity struck = Spells.enemies(level, a.add(b).scale(0.5), PACE).stream()
+				LivingEntity struck = near(a.add(b).scale(0.5), PACE).stream()
 						.filter(e -> e.getBoundingBox().inflate(size * 0.3).clip(a, b).isPresent() || e.getBoundingBox().inflate(size * 0.3).contains(a))
 						.min(Comparator.comparingDouble(e -> e.distanceToSqr(tip))).orElse(null);
 				if (struck == null && (step + 1) * PACE < full) {
@@ -264,8 +280,12 @@ class FuseCast extends Blow {
 
 	/** Catat sebagai sihir yang bertahan. Yang sejenis lebih dari most, atau semuanya lebih dari batasnya: yang paling lama berhenti. */
 	protected final void last(int life, int most) {
+		if (player == null) { // jangan sampai menghentikan sihir pemain
+			Later.run(level, life, this::stop);
+			return;
+		}
 		LASTING.add(this);
-		List<FuseCast> mine = LASTING.stream().filter(c -> c.player.getUUID().equals(player.getUUID())).toList(), same = mine.stream().filter(c -> c.cast.kind() == cast.kind()).toList();
+		List<FuseCast> mine = LASTING.stream().filter(c -> c.user.getUUID().equals(user.getUUID())).toList(), same = mine.stream().filter(c -> c.cast.kind() == cast.kind()).toList();
 		if (same.size() > most) {
 			same.getFirst().stop();
 		} else if (mine.size() > LASTING_PLAYER) {
@@ -285,7 +305,7 @@ class FuseCast extends Blow {
 
 	/** Pemain berdiri di wilayahnya sendiri yang memuat salah satu elemen sihir ini. */
 	static boolean inDomain(ServerPlayer player, Thing thing) {
-		return LASTING.stream().anyMatch(c -> c.cast.kind() == Kind.DOMAIN && c.player.getUUID().equals(player.getUUID()) && c.level == player.level()
+		return LASTING.stream().anyMatch(c -> c.cast.kind() == Kind.DOMAIN && c.user == player && c.level == player.level()
 				&& c.origin.distanceTo(player.position()) <= c.size && !Collections.disjoint(c.cast.thing().atoms(), thing.atoms()));
 	}
 
@@ -320,7 +340,7 @@ class FuseCast extends Blow {
 	/** Roh yang melayang di samping bahu pemakainya dan menembak musuh terdekat. */
 	private void summon() {
 		last(SUMMON_TIME, SUMMON_MOST);
-		boolean left = LASTING.stream().filter(c -> c != this && c.cast.kind() == Kind.SUMMON && c.player == player).anyMatch(c -> c.props.getFirst() instanceof SkillFxEntity e && e.length() < 0);
+		boolean left = LASTING.stream().filter(c -> c != this && c.cast.kind() == Kind.SUMMON && c.user == user).anyMatch(c -> c.props.getFirst() instanceof SkillFxEntity e && e.length() < 0);
 		SkillFxEntity spirit = SkillFxEntity.spawn(level, SkillFxEntity.Kind.SPIRIT, perch(left ? 1 : -1), cast.thing().color(), 0.8f, left ? 1 : -1, SUMMON_TIME);
 		props.add(spirit);
 		fx().circle(level, origin, 2, 24);
@@ -330,8 +350,8 @@ class FuseCast extends Blow {
 
 	/** Di depan samping, supaya terlihat dari mata pemakainya. */
 	private Vec3 perch(float side) {
-		Vec3 ahead = Vec3.directionFromRotation(0, player.getYRot());
-		return player.position().add(-ahead.z * side * 2.7, 2, ahead.x * side * 2.7).add(ahead.scale(3));
+		Vec3 ahead = Vec3.directionFromRotation(0, user.getYRot());
+		return user.position().add(-ahead.z * side * 2.7, 2, ahead.x * side * 2.7).add(ahead.scale(3));
 	}
 
 	private void follow(SkillFxEntity spirit, int age) {
@@ -344,10 +364,10 @@ class FuseCast extends Blow {
 		}
 		Vec3 home = perch(spirit.length()), at = spirit.position();
 		spirit.setPos(at.distanceTo(home) > 20 ? home : at.lerp(home, 0.2));
-		LivingEntity foe = Spells.enemies(level, spirit.position(), SUMMON_REACH).stream()
-				.filter(e -> !Spells.blocked(level, player, spirit.position(), e.getBoundingBox().getCenter()))
+		LivingEntity foe = near(spirit.position(), SUMMON_REACH).stream()
+				.filter(e -> !Spells.blocked(level, user, spirit.position(), e.getBoundingBox().getCenter()))
 				.min(Comparator.comparingDouble(e -> e.distanceToSqr(spirit))).orElse(null);
-		Vec3 to = foe == null ? player.getLookAngle() : foe.position().subtract(spirit.position());
+		Vec3 to = foe == null ? user.getLookAngle() : foe.position().subtract(spirit.position());
 		spirit.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
 		if (foe != null && age > 0 && age % SUMMON_SHOT == 0) {
 			met.clear();
@@ -487,12 +507,12 @@ class FuseCast extends Blow {
 	}
 
 	protected final List<LivingEntity> friends() {
-		return Spells.friends(level, origin, size);
+		return player == null ? List.of(user) : Spells.friends(level, origin, size);
 	}
 
 	protected final void give(LivingEntity e, Holder<MobEffect> effect, float ticks, int power) {
 		if (ticks >= 1) {
-			e.addEffect(new MobEffectInstance(effect, Math.round(ticks), power, false, false, true), player);
+			e.addEffect(new MobEffectInstance(effect, Math.round(ticks), power, false, false, true), user);
 		}
 	}
 
@@ -530,7 +550,7 @@ class FuseCast extends Blow {
 			if (part(Atom.LIGHT) > 0) {
 				List.of(MobEffects.POISON, MobEffects.WITHER, MobEffects.SLOWNESS, MobEffects.WEAKNESS, MobEffects.BLINDNESS).forEach(friend::removeEffect);
 			}
-			if (friend != player) { // di depan mata pemakainya sendiri hatinya menutupi layar
+			if (friend != user) { // di depan mata pemakainya sendiri hatinya menutupi layar
 				Fx.burst(level, friend.position().add(0, 1.4, 0), ModParticles.HEART, 3, 0.4, 0);
 			}
 			Fx.burst(level, friend.position().add(0, 0.8, 0), fx().main, 8, 0.5, 0.05);
@@ -577,8 +597,8 @@ class FuseCast extends Blow {
 			float heal = Math.min(LEECH_MOST - leeched, dealt * get(Trait.LEECH));
 			if (heal > 0) {
 				leeched += heal;
-				player.heal(heal);
-				fx().trail(level, e.getBoundingBox().getCenter(), player.position().add(0, 1, 0), 0.8);
+				user.heal(heal);
+				fx().trail(level, e.getBoundingBox().getCenter(), user.position().add(0, 1, 0), 0.8);
 			}
 			reward();
 		}
@@ -604,9 +624,9 @@ class FuseCast extends Blow {
 			return;
 		}
 		rewarded = true;
-		player.heal(get(Trait.MEND));
-		give(player, MobEffects.ABSORPTION, ticks(Trait.GUARD), 0);
-		give(player, MobEffects.SPEED, ticks(Trait.HASTE), 1);
+		user.heal(get(Trait.MEND));
+		give(user, MobEffects.ABSORPTION, ticks(Trait.GUARD), 0);
+		give(user, MobEffects.SPEED, ticks(Trait.HASTE), 1);
 	}
 
 	/** Yang kena berkali-kali: sifatnya separuh, dan tidak melumpuhkan. */
@@ -619,7 +639,7 @@ class FuseCast extends Blow {
 		if (!e.isAlive() || !met.add(e)) {
 			return;
 		}
-		float part = light() ? 0.5f : 1;
+		float part = light() || player == null ? 0.5f : 1;
 		burn(e, part);
 		give(e, MobEffects.SLOWNESS, ticks(Trait.SLOW) * part, 1);
 		give(e, MobEffects.GLOWING, ticks(Trait.GLOW) * part, 0);
@@ -634,7 +654,7 @@ class FuseCast extends Blow {
 			e.knockback(get(Trait.PUSH) * part, -away.x, -away.z, e.damageSources().generic(), 0);
 		}
 		if (get(Trait.SPREAD) > 0) {
-			Spells.enemies(level, e.position(), get(Trait.SPREAD)).forEach(near -> burn(near, part * 0.5f));
+			near(e.position(), get(Trait.SPREAD)).forEach(near -> burn(near, part * 0.5f));
 		}
 		if (light()) {
 			return;
@@ -642,7 +662,7 @@ class FuseCast extends Blow {
 		for (int i = 1; i <= Math.round(get(Trait.SCALD)); i++) {
 			later(i * SECOND, () -> {
 				if (e.isAlive()) {
-					e.hurtOrSimulate(level.damageSources().indirectMagic(player, player), 1.5f);
+					e.hurtOrSimulate(level.damageSources().indirectMagic(user, user), 1.5f);
 					Fx.burst(level, e.getBoundingBox().getCenter(), fx().main, 4, 0.3, 0.03);
 				}
 			});
@@ -663,8 +683,9 @@ class FuseCast extends Blow {
 		if (ticks < 1 || Levels.isBoss(e)) {
 			return;
 		}
-		give(e, MobEffects.SLOWNESS, ticks, 9);
-		for (int t = 0; t < ticks; t++) {
+		int most = player == null ? Math.min(ticks, SECOND) : ticks; // pemain tidak boleh terkunci lama
+		give(e, MobEffects.SLOWNESS, most, 9);
+		for (int t = 0; t < most; t++) {
 			int tick = t;
 			later(t, () -> {
 				if (!e.isAlive()) {

@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
+import com.mineadd.magic.art.Rank;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,24 +38,24 @@ final class Course {
 	private final List<Atom> motions;
 	private final Vec3 look;
 	private final double far;
-	private final ServerPlayer player;
+	private final LivingEntity user;
 	private final ServerLevel level;
 	private final AABB body;
 	private final int most;
 	private Vec3 at;
 	private boolean air;
 
-	private Course(ServerPlayer player, Cast cast) {
-		most = (int) Growth.BOUNCES.at(cast, Practice.rank(Practice.level(player, cast)));
-		steers = Difficulty.steers(cast);
+	private Course(LivingEntity user, Cast cast, Rank rank) {
+		most = (int) Growth.BOUNCES.at(cast, rank);
+		steers = user instanceof Player && Difficulty.steers(cast);
 		motions = order(cast.thing().part(false));
-		look = player.getLookAngle();
+		look = user.getLookAngle();
 		far = cast.kind() == Kind.ESCAPE ? 1.4 : cast.kind() == Kind.JAB ? 0.6 : 1;
-		this.player = player;
-		level = player.level();
-		at = player.position();
-		body = player.getBoundingBox().move(at.scale(-1)).deflate(1e-3);
-		air = !player.onGround() && free(at.subtract(0, 0.6, 0));
+		this.user = user;
+		level = (ServerLevel) user.level();
+		at = user.position();
+		body = user.getBoundingBox().move(at.scale(-1)).deflate(1e-3);
+		air = !user.onGround() && free(at.subtract(0, 0.6, 0));
 	}
 
 	static List<Atom> order(Thing skill) {
@@ -60,7 +63,11 @@ final class Course {
 	}
 
 	static Course plan(ServerPlayer player, Cast cast) {
-		Course course = new Course(player, cast);
+		return plan(player, cast, Practice.rank(Practice.level(player, cast)));
+	}
+
+	static Course plan(LivingEntity user, Cast cast, Rank rank) {
+		Course course = new Course(user, cast, rank);
 		for (int round = 0; round < (cast.isUltimate() ? ROUNDS : 1); round++) {
 			// Tiap putaran ultimate berbelok 120 derajat, jadi berakhir di dekat tempat mulainya
 			course.follow(0, course.look.yRot((float) Math.toRadians(120 * round)));
@@ -105,7 +112,7 @@ final class Course {
 	private void add(Atom motion, int turn, Vec3 look, double far, boolean bouncy) {
 		int start = points.size();
 		boolean from = air;
-		Vec3 front = look.multiply(1, 0, 1).lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, player.getYRot()) : look.multiply(1, 0, 1).normalize(), way = front;
+		Vec3 front = look.multiply(1, 0, 1).lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, user.getYRot()) : look.multiply(1, 0, 1).normalize(), way = front;
 		switch (motion) {
 			case PULL -> hold(5);
 			case DODGE -> {
@@ -145,7 +152,7 @@ final class Course {
 	}
 
 	private boolean free(Vec3 feet) {
-		return level.noCollision(player, body.move(feet));
+		return level.noCollision(user, body.move(feet));
 	}
 
 	/** Satu tick bergerak lurus. @return false kalau tertahan blok; badannya berhenti menempel di sana */

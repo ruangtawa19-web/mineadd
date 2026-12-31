@@ -16,6 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class MobMixin {
 	@Inject(method = "finalizeSpawn", at = @At("HEAD"))
 	private void mineadd$rememberBirth(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, SpawnGroupData group, CallbackInfoReturnable<SpawnGroupData> cir) {
-		Levels.born((Mob) (Object) this, reason);
+		Levels.born((Mob) (Object) this, level.getLevel(), reason);
 	}
 }

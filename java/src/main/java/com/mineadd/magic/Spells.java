@@ -371,12 +371,12 @@ public final class Spells {
 	}
 
 	/** Lantai di sekitar titik itu: naik satu setengah blok, turun sampai enam belas. */
-	public static Vec3 floor(ServerLevel level, ServerPlayer player, Vec3 at) {
-		BlockHitResult hit = level.clip(new ClipContext(at.add(0, 1.5, 0), at.add(0, -16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+	public static Vec3 floor(ServerLevel level, LivingEntity user, Vec3 at) {
+		BlockHitResult hit = level.clip(new ClipContext(at.add(0, 1.5, 0), at.add(0, -16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user));
 		return hit.getType() == HitResult.Type.MISS || hit.isInside() ? at : hit.getLocation();
 	}
 
-	public static boolean blocked(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 to) {
-		return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.BLOCK;
+	public static boolean blocked(ServerLevel level, LivingEntity user, Vec3 from, Vec3 to) {
+		return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, user)).getType() == HitResult.Type.BLOCK;
 	}
 }
