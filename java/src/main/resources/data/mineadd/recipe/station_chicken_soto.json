@@ -6,7 +6,6 @@
 			"minecraft:cooked_chicken"
 		],
 		"mineadd:garlic",
-		"mineadd:rice",
 		"minecraft:egg",
 		"minecraft:bowl"
 	],
@@ -18,6 +17,5 @@
 		"id": "mineadd:chicken_soto",
 		"count": 1
 	},
-	"heat": 5,
 	"time": 260
 }

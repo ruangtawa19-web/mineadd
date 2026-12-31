@@ -372,7 +372,7 @@
 					"texture": "#m"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -1099,7 +1099,7 @@
 					"texture": "#l"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [

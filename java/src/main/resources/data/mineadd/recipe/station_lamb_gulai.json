@@ -7,7 +7,6 @@
 		],
 		"mineadd:chili",
 		"mineadd:garlic",
-		"minecraft:carrot",
 		"minecraft:bowl"
 	],
 	"tools": [
@@ -19,6 +18,5 @@
 		"id": "mineadd:lamb_gulai",
 		"count": 1
 	},
-	"heat": 4,
 	"time": 300
 }

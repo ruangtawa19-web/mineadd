@@ -7,7 +7,6 @@
 		],
 		"minecraft:wheat",
 		"mineadd:garlic",
-		"mineadd:salt",
 		"minecraft:bowl"
 	],
 	"tools": [
@@ -18,6 +17,5 @@
 		"id": "mineadd:bakso",
 		"count": 1
 	},
-	"heat": 5,
 	"time": 260
 }

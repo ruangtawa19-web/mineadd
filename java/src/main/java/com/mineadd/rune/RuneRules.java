@@ -69,7 +69,7 @@ public final class RuneRules {
 		}
 	}
 
-	private static final Codec<Map<Stat, Float>> STATS = Codec.unboundedMap(named(id -> {
+	public static final Codec<Map<Stat, Float>> STATS = Codec.unboundedMap(named(id -> {
 		try {
 			return Stat.valueOf(id.toUpperCase(Locale.ROOT));
 		} catch (IllegalArgumentException e) {

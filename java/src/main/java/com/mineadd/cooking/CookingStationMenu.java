@@ -2,12 +2,17 @@ package com.mineadd.cooking;
 
 import static com.mineadd.cooking.CookingStationBlockEntity.FUEL;
 import static com.mineadd.cooking.CookingStationBlockEntity.GRID;
-import static com.mineadd.cooking.CookingStationBlockEntity.LEVELS;
 import static com.mineadd.cooking.CookingStationBlockEntity.OUT;
 import static com.mineadd.cooking.CookingStationBlockEntity.SIZE;
 import static com.mineadd.cooking.CookingStationBlockEntity.TOOLS;
 
+import com.mineadd.registry.Discovered;
 import java.util.List;
+import java.util.Locale;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import java.util.function.Predicate;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -21,8 +26,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class CookingStationMenu extends AbstractContainerMenu {
-	/** Nomor tombol: tingkat api 1 sampai LEVELS, MASAK, UPGRADE, lalu dua per resep (satu porsi, porsi penuh). */
-	public static final int COOK = 0, UPGRADE = LEVELS + 1, FILL = LEVELS + 2;
+	/** Nomor tombol: MASAK, satu per cara masak, UPGRADE, lalu dua per resep (satu porsi, porsi penuh). */
+	public static final int COOK = 0, METHOD = 1, UPGRADE = METHOD + Method.values().length, FILL = UPGRADE + 1;
+	/** Jenis temuannya di {@link Discovered}. */
+	public static final String KIND = "dish";
 	private final Container container;
 	private final ContainerData data;
 	private final Level level;
@@ -37,12 +44,12 @@ public class CookingStationMenu extends AbstractContainerMenu {
 		this.data = data;
 		level = inventory.player.level();
 		for (int i = 0; i < GRID; i++) {
-			addSlot(new Only(i, 10 + i % 3 * 18, 22 + i / 3 * 18));
+			addSlot(new Only(i, 36 + i % 2 * 18, 24 + i / 2 * 18));
 		}
 		for (int i = 0; i < Tool.values().length; i++) {
-			addSlot(new Only(TOOLS + i, 93 + i * 20, 92));
+			addSlot(new Only(TOOLS + i, 74 + i * 20, 92));
 		}
-		addSlot(new Only(FUEL, 78, 60));
+		addSlot(new Only(FUEL, 45, 67));
 		addSlot(new Only(OUT, 194, 116));
 		for (int i = 0; i < 27; i++) {
 			addSlot(new Slot(inventory, 9 + i, 10 + i % 9 * 18, 143 + i / 9 * 18, Slot.Section.INVENTORY));
@@ -68,10 +75,20 @@ public class CookingStationMenu extends AbstractContainerMenu {
 		public int getMaxStackSize() {
 			return index >= TOOLS && index < FUEL ? 1 : super.getMaxStackSize();
 		}
+
+		@Override
+		public void onTake(Player player, ItemStack stack) {
+			super.onTake(player, stack);
+			Dish dish = stack.get(Kitchen.DISH);
+			if (index == OUT && dish != null && player instanceof ServerPlayer p && Discovered.add(p, KIND, dish.id())) {
+				p.sendSystemMessage(Component.translatable("mineadd.station.new", dish.name(), Discovered.of(p, KIND).size(), String.format(Locale.GERMANY, "%,d", CookRules.count())));
+				p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.4f);
+			}
+		}
 	}
 
 	public Plan plan() {
-		return Plan.of(level, slots.subList(0, GRID).stream().map(Slot::getItem).toList(), Upgrade.batch(level()), tool -> slots.get(TOOLS + tool.ordinal()).hasItem());
+		return Plan.of(level, slots.subList(0, GRID).stream().map(Slot::getItem).toList(), method(), Upgrade.batch(level()), tool -> slots.get(TOOLS + tool.ordinal()).hasItem());
 	}
 
 	/** Sisa api, 0 sampai 1. */
@@ -84,26 +101,36 @@ public class CookingStationMenu extends AbstractContainerMenu {
 		return Math.max(1, data.get(CookingStationBlockEntity.LEVEL));
 	}
 
+	public Method method() {
+		return Method.values()[data.get(CookingStationBlockEntity.METHOD)];
+	}
+
 	public int heat() {
 		return data.get(CookingStationBlockEntity.HEAT);
 	}
 
-	public int knob() {
-		return data.get(CookingStationBlockEntity.KNOB);
+	/** Suhu yang bisa dicapai api sekarang; suhu ruang kalau padam. */
+	public int top() {
+		return data.get(CookingStationBlockEntity.TOP);
 	}
 
-	public int progress() {
-		return data.get(CookingStationBlockEntity.PROGRESS);
+	/** Kemajuan memasak, 0 sampai 1. */
+	public float progress() {
+		return data.get(CookingStationBlockEntity.PROGRESS) / (float) CookingStationBlockEntity.DONE;
+	}
+
+	/** Hitungan gosong, 0 sampai 1. */
+	public float burn() {
+		int limit = CookRules.way(method()).burn();
+		return limit == 0 ? 0 : Math.min(1, data.get(CookingStationBlockEntity.BURN) / (float) limit);
+	}
+
+	public CookingStationBlockEntity.State state() {
+		return CookingStationBlockEntity.State.values()[data.get(CookingStationBlockEntity.STATE)];
 	}
 
 	public boolean cooking() {
 		return data.get(CookingStationBlockEntity.COOKING) != 0;
-	}
-
-	/** Mutu kalau masakannya selesai sekarang, tanpa menghitung gosong. */
-	public int quality() {
-		int total = data.get(CookingStationBlockEntity.TOTAL);
-		return total == 0 ? Quality.PLAIN : CookingStationBlockEntity.quality(data.get(CookingStationBlockEntity.GOOD), 0, total);
 	}
 
 	@Override
@@ -114,8 +141,8 @@ public class CookingStationMenu extends AbstractContainerMenu {
 		List<StationRecipe> recipes = StationRecipe.all(level);
 		if (button == COOK) {
 			station.toggle();
-		} else if (button > 0 && button <= LEVELS) {
-			station.setKnob(button);
+		} else if (button >= METHOD && button < UPGRADE) {
+			station.setMethod(Method.values()[button - METHOD]);
 		} else if (button == UPGRADE) {
 			return station.upgrade(player);
 		} else if (button >= FILL && button < FILL + recipes.size() * 2 && !station.cooking()) {
@@ -149,6 +176,7 @@ public class CookingStationMenu extends AbstractContainerMenu {
 				container.setItem(TOOLS + tool.ordinal(), take(bag, s -> s.is(tool.tag), 1));
 			}
 		}
+		((CookingStationBlockEntity) container).setMethod(recipe.method());
 		container.setChanged();
 	}
 
@@ -189,7 +217,7 @@ public class CookingStationMenu extends AbstractContainerMenu {
 			return ItemStack.EMPTY;
 		}
 		slot.setByPlayer(stack.isEmpty() ? ItemStack.EMPTY : stack, before);
-		slot.onTake(player, stack);
+		slot.onTake(player, before);
 		return before;
 	}
 

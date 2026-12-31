@@ -6,15 +6,19 @@ import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.cooking.CookingStationBlockEntity;
 import com.mineadd.cooking.CookingStationMenu;
-import com.mineadd.cooking.FoodTag;
+import com.mineadd.cooking.CookRules;
 import com.mineadd.cooking.Kitchen;
+import com.mineadd.cooking.Method;
 import com.mineadd.cooking.Plan;
-import com.mineadd.cooking.Quality;
 import com.mineadd.cooking.StationRecipe;
 import com.mineadd.cooking.Tool;
 import com.mineadd.cooking.Upgrade;
+import com.mineadd.furnace.Heat;
+import com.mineadd.registry.Discovered;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -24,16 +28,18 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
-/** Layar stasiun masak: grid, api dengan Perfect Zone, sifat bahan, alat, hasil, dan semua resep di kanan. Klik resep mengisi bahannya dari tas. */
+/** Layar stasiun masak: termometer, empat bahan, cara masak di atas alatnya, hidangan yang akan jadi, dan semua resep di kanan. Klik resep mengisi bahannya dari tas. */
 public final class CookingStationScreen extends AbstractContainerScreen<CookingStationMenu> {
 	private static final int GOLD = 0xFFF7DC84, DIM = 0xFF9AA2B8, DARK = 0xFF0B0C12, HOLE = 0xFF1C1F2B, LINE = 0xFF343A4D, GOOD = 0xFF74D86A, BAD = 0xFFF4715C;
-	private static final int LIST = 222, LIST_TOP = 20, COLUMNS = 5, CELL = 18, FLAMES = 126, FLAME_TOP = 32, FLAME = 11, BAR = 126, BAR_TOP = 62, BAR_WIDE = 88;
-	private static final int LEVELS = CookingStationBlockEntity.LEVELS, HEAT_FULL = LEVELS * CookingStationBlockEntity.STEP + CookingStationBlockEntity.STEP;
+	private static final int LIST = 222, LIST_TOP = 20, COLUMNS = 5, CELL = 18, INFO = 80, INFO_WIDE = 136, BOX = 114, BOX_WIDE = 181, TAB_TOP = 81;
+	/** Ujung atas termometernya. */
+	private static final int HOTTEST = 1600, TUBE_TOP = 20, TUBE = 60;
 	private List<StationRecipe> recipes = List.of();
 	/** Resep yang diklik terakhir: bahan yang masih kurang digambar samar di grid. */
 	private StationRecipe picked;
@@ -61,10 +67,19 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	@Override
 	protected void containerTick() {
 		plan = menu.plan();
-		cook.active = menu.cooking() || plan != null && plan.ready() && !menu.slots.get(CookingStationBlockEntity.OUT).hasItem()
-				&& (menu.fire() > 0 || menu.slots.get(CookingStationBlockEntity.FUEL).hasItem());
-		cook.setMessage(Component.translatable(menu.cooking() ? "mineadd.station.stop" : "mineadd.station.cook"));
+		boolean can = plan != null && plan.ready() && !menu.slots.get(CookingStationBlockEntity.OUT).hasItem(), lit = menu.fire() > 0 && menu.top() > Heat.ROOM;
+		cook.active = menu.cooking() || lit || can && (!plan.method().hot() || menu.fire() > 0 || menu.slots.get(CookingStationBlockEntity.FUEL).hasItem());
+		cook.setMessage(Component.translatable(menu.cooking() ? "mineadd.station.stop" : lit && !can ? "mineadd.station.douse" : "mineadd.station.cook"));
 		level.setMessage(Component.translatable("mineadd.station.level.short", menu.level()));
+	}
+
+	/** Belum pernah dibuat = namanya tidak dibocorkan. Masakan beresep selalu terlihat di daftar kanan. */
+	private boolean known() {
+		return plan != null && plan.problem() == null && (plan.formula() == null || Discovered.of(minecraft.player, CookingStationMenu.KIND).containsKey(plan.formula().id()));
+	}
+
+	private static String number(int value) {
+		return String.format(Locale.GERMANY, "%,d", value);
 	}
 
 	private static void ghost(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
@@ -85,43 +100,55 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 			g.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, slot.index == CookingStationBlockEntity.OUT ? 0xFFE0B04E : DARK);
 			g.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, HOLE);
 		}
-		// Stasiunnya sendiri, di antara grid dan pengatur api
-		g.pose().pushMatrix();
-		g.pose().translate(x + 73, y + 18);
-		g.pose().scale(2.6f, 2.6f);
-		g.fakeItem(new ItemStack(Kitchen.STATION_ITEM), 0, 0);
-		g.pose().popMatrix();
 		int high = Math.round(16 * menu.fire());
-		g.fill(x + 98, y + 59, x + 103, y + 77, DARK);
-		g.fillGradient(x + 99, y + 76 - high, x + 102, y + 76, 0xFFFFC25A, 0xFFC2431B);
-		stove(g, x, y);
+		g.fill(x + 38, y + 66, x + 43, y + 84, DARK);
+		g.fillGradient(x + 39, y + 83 - high, x + 42, y + 83, 0xFFFFC25A, 0xFFC2431B);
+		thermometer(g, x, y);
+		tabs(g, x, y);
 		ghosts(g, x, y);
-		tags(g, x + 10, y + 82);
-		result(g, x, y);
+		about(g, x + INFO, y + 20);
+		status(g, x + 8, y + BOX);
 		list(g, x, y, mouseX, mouseY);
 	}
 
-	private int along(int heat) {
-		return Math.round(Math.clamp(heat, 0, HEAT_FULL) * (BAR_WIDE - 2f) / HEAT_FULL);
+	private static int mark(int degrees) {
+		return Math.round(Math.clamp(degrees / (float) HOTTEST, 0, 1) * TUBE);
 	}
 
-	/** Delapan api yang bisa diklik, lalu jarum panas di atas zona hijau. */
-	private void stove(GuiGraphicsExtractor g, int x, int y) {
-		for (int i = 0; i < LEVELS; i++) {
-			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(i < menu.knob() ? "kitchen/flame" : "kitchen/flame_off"), x + FLAMES + i * FLAME, y + FLAME_TOP, 9, 12);
+	/** Isinya suhu sekarang; garis kuning = yang dibutuhkan alatnya, garis merah = di atasnya gosong. */
+	private void thermometer(GuiGraphicsExtractor g, int x, int y) {
+		CookRules.Way way = CookRules.way(menu.method());
+		int top = y + TUBE_TOP, low = top + TUBE;
+		g.fill(x + 13, top - 1, x + 23, low + 1, DARK);
+		g.fill(x + 14, top, x + 22, low, HOLE);
+		g.fillGradient(x + 14, low - mark(menu.heat()), x + 22, low, 0xFFFFC25A, 0xFFC2431B);
+		if (menu.method().hot()) {
+			g.fill(x + 10, low - mark(way.min()) - 1, x + 26, low - mark(way.min()), GOLD);
+			if (!Upgrade.neverBurns(menu.level())) {
+				g.fill(x + 10, low - mark(way.max()) - 1, x + 26, low - mark(way.max()), BAD);
+			}
 		}
-		int left = x + BAR + 1, top = y + BAR_TOP;
-		g.fill(left - 1, top - 1, left + BAR_WIDE - 1, top + 8, DARK);
-		g.fill(left, top, left + BAR_WIDE - 2, top + 7, HOLE);
-		if (plan != null) {
-			int zone = plan.heat() * CookingStationBlockEntity.STEP, from = along(zone - Upgrade.zone(menu.level())), to = along(zone + Upgrade.zone(menu.level()));
-			g.fill(left, top, left + from, top + 7, 0xFF26405C);
-			g.fill(left + to, top, left + BAR_WIDE - 2, top + 7, 0xFF6A2018);
-			g.fillGradient(left + from, top, left + to, top + 7, 0xFF8FE87A, 0xFF3A9A3E);
+		Component now = Component.translatable("mineadd.alloy.heat", number(menu.heat()));
+		g.text(font, now, x + 9, y + 88, DIM);
+	}
+
+	/** Tombol cara masak di atas tiap alat yang bisa memasak: apinya menyala di yang terpilih. */
+	private void tabs(GuiGraphicsExtractor g, int x, int y) {
+		for (Method method : Method.values()) {
+			int left = x + menu.slots.get(CookingStationBlockEntity.TOOLS + method.tool.ordinal()).x - 1, top = y + TAB_TOP;
+			boolean chosen = menu.method() == method;
+			g.fill(left, top, left + 18, top + 10, chosen ? GOLD : DARK);
+			g.fill(left + 1, top + 1, left + 17, top + 10, chosen ? 0xFF8A6A2C : LINE);
+			g.fill(left + 5, top + 4, left + 13, top + 6, chosen ? 0xFFFFFFFF : DIM);
 		}
-		int needle = left + along(menu.heat());
-		g.fill(needle - 2, top - 2, needle + 2, top + 9, DARK);
-		g.fill(needle - 1, top - 1, needle + 1, top + 8, 0xFFFFFFFF);
+	}
+
+	private Method tabAt(double mouseX, double mouseY) {
+		int y = (int) mouseY - topPos - TAB_TOP;
+		return y < 0 || y >= 10 ? null : Arrays.stream(Method.values()).filter(m -> {
+			int x = (int) mouseX - leftPos - menu.slots.get(CookingStationBlockEntity.TOOLS + m.tool.ordinal()).x + 1;
+			return x >= 0 && x < 18;
+		}).findFirst().orElse(null);
 	}
 
 	private void ghosts(GuiGraphicsExtractor g, int x, int y) {
@@ -144,57 +171,71 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		}
 	}
 
-	private void tags(GuiGraphicsExtractor g, int x, int y) {
-		int[] count = FoodTag.count(menu.slots.subList(0, CookingStationBlockEntity.GRID).stream().map(Slot::getItem).toList());
-		for (FoodTag tag : FoodTag.values()) {
-			int row = y + tag.ordinal() * 10, n = Math.min(FoodTag.FULL, count[tag.ordinal()]);
-			g.text(font, tag.title(), x, row, n == 0 ? DIM : tag.color);
-			for (int i = 0; i < FoodTag.FULL; i++) {
-				g.fill(x + 48 + i * 8, row + 1, x + 55 + i * 8, row + 7, DARK);
-				g.fill(x + 49 + i * 8, row + 2, x + 54 + i * 8, row + 6, i < n ? tag.color : HOLE);
-			}
+	/** Cara masak, nama hidangannya, lalu efeknya sebanyak yang muat; lengkapnya saat slot hasil disorot. */
+	private void about(GuiGraphicsExtractor g, int x, int y) {
+		int bottom = y + 58;
+		g.text(font, Component.translatable("mineadd.station.method", menu.method().title()), x, y, DIM);
+		y += 12;
+		if (plan == null || plan.problem() != null) {
+			return;
+		}
+		if (!known()) {
+			wrap(g, Component.translatable("mineadd.station.unknown"), x, y, bottom, GOLD);
+			return;
+		}
+		List<Component> lines = Screen.getTooltipFromItem(minecraft, plan.dish());
+		y = wrap(g, plan.dish().getHoverName(), x, y, bottom, GOLD) + 1;
+		for (Component line : lines.subList(1, lines.size())) {
+			y = wrap(g, line, x, y, bottom, 0xFFE8E6F0);
 		}
 	}
 
-	private void result(GuiGraphicsExtractor g, int x, int y) {
-		int left = x + 92, top = y + 114;
-		g.fill(left, top, left + 97, top + 21, DARK);
+	private int wrap(GuiGraphicsExtractor g, Component text, int x, int y, int bottom, int color) {
+		List<FormattedCharSequence> lines = font.split(text, INFO_WIDE);
+		if (y + lines.size() * 10 - 2 > bottom) {
+			return bottom; // yang tidak muat utuh tidak ditulis sepotong
+		}
+		for (FormattedCharSequence line : lines) {
+			g.text(font, line, x, y, color);
+			y += 10;
+		}
+		return y;
+	}
+
+	/** Apa yang sedang terjadi atau yang masih kurang, dengan kemajuan (kuning) dan hitungan gosong (merah) di bawahnya. */
+	private void status(GuiGraphicsExtractor g, int left, int top) {
+		g.fill(left, top, left + BOX_WIDE, top + 23, DARK);
 		Slot out = menu.slots.get(CookingStationBlockEntity.OUT);
-		Component name = Component.translatable("mineadd.station.unknown"), note = Component.translatable("mineadd.station.no_plan");
-		int tint = DIM;
-		if (out.hasItem()) {
-			name = out.getItem().getHoverName();
-			note = out.getItem().is(Kitchen.BURNT_DISH) ? Quality.title(Quality.BURNT) : Quality.title(Quality.of(out.getItem()));
+		if (!out.hasItem() && known()) {
+			ghost(g, plan.dish(), leftPos + out.x, topPos + out.y);
+		}
+		CookRules.Way way = CookRules.way(menu.method());
+		Component text = Component.translatable("mineadd.station.no_plan");
+		int color = DIM;
+		CookingStationBlockEntity.State state = menu.state();
+		if (state != CookingStationBlockEntity.State.IDLE) {
+			boolean done = out.hasItem();
+			text = Component.translatable("mineadd.station.state." + (done ? "leave" : state.name().toLowerCase(Locale.ROOT)), number(way.min()), number(menu.heat()), number(way.max()));
+			color = state == CookingStationBlockEntity.State.WORKING ? GOOD : state == CookingStationBlockEntity.State.HEATING ? GOLD : BAD;
+		} else if (out.hasItem()) {
+			text = out.getItem().getHoverName();
+			color = GOLD;
+		} else if (plan != null && plan.problem() != null) {
+			text = plan.problem();
+			color = BAD;
+		} else if (plan != null && !plan.ready()) {
+			text = Component.translatable("mineadd.station.need", plan.missing().stream().map(t -> t.title().getString()).collect(Collectors.joining(", ")));
+			color = BAD;
 		} else if (plan != null) {
-			name = plan.dish().getHoverName();
-			if (!plan.ready()) {
-				note = Component.translatable("mineadd.station.need", plan.missing().stream().map(t -> t.title().getString()).collect(Collectors.joining(", ")));
-				tint = BAD;
-			} else if (menu.cooking()) {
-				int off = menu.heat() - plan.heat() * CookingStationBlockEntity.STEP;
-				boolean fine = Math.abs(off) <= Upgrade.zone(menu.level());
-				note = fine ? Quality.title(menu.quality()) : Component.translatable(off < 0 ? "mineadd.station.cold" : "mineadd.station.hot");
-				tint = off < 0 ? 0xFF58A9DC : BAD;
-			} else {
-				note = Component.translatable("mineadd.station.portions", plan.dish().getCount() * plan.portions());
-				tint = GOOD;
-			}
-			if (!out.hasItem()) {
-				ghost(g, plan.dish(), x + out.x, y + out.y);
-			}
-			g.fill(left, top + 20, left + Math.round(97f * Math.min(1f, (float) menu.progress() / Upgrade.time(menu.level(), plan.time()))), top + 21, GOLD);
+			text = Component.translatable("mineadd.station.ready", plan.dish().getCount() * plan.portions(), Math.max(1, Math.round(plan.time(menu.level()) / 20f)));
+			color = GOOD;
 		}
-		fit(g, name, left + 3, top + 2, GOLD);
-		fit(g, note, left + 3, top + 11, tint);
-	}
-
-	/** Tulisan yang kepanjangan dipotong dengan titik-titik. */
-	private void fit(GuiGraphicsExtractor g, Component text, int x, int y, int color) {
-		String all = text.getString();
-		if (font.width(text) > 92) {
-			text = Component.literal(font.plainSubstrByWidth(all, 86) + "...").withStyle(text.getStyle());
+		List<FormattedCharSequence> lines = font.split(text, BOX_WIDE - 6);
+		for (int i = 0; i < Math.min(2, lines.size()); i++) {
+			g.text(font, lines.get(i), left + 3, top + 2 + i * 9, color);
 		}
-		g.text(font, text, x, y, color);
+		g.fill(left, top + 21, left + Math.round(BOX_WIDE * Math.min(1, menu.progress())), top + 22, GOLD);
+		g.fill(left, top + 22, left + Math.round(BOX_WIDE * menu.burn()), top + 23, BAD);
 	}
 
 	private void list(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
@@ -215,17 +256,12 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		return i < recipes.size() ? i : -1;
 	}
 
-	private int flameAt(double mouseX, double mouseY) {
-		int fx = (int) mouseX - leftPos - FLAMES, fy = (int) mouseY - topPos - FLAME_TOP;
-		return fx >= 0 && fy >= -2 && fx < LEVELS * FLAME && fy < 14 ? fx / FLAME + 1 : 0;
-	}
-
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-		double mouseX = event.x(), mouseY = event.y();
-		int flame = flameAt(mouseX, mouseY), recipe = recipeAt(mouseX, mouseY);
-		if (flame > 0) {
-			press(flame);
+		int recipe = recipeAt(event.x(), event.y());
+		Method tab = tabAt(event.x(), event.y());
+		if (tab != null) {
+			press(CookingStationMenu.METHOD + tab.ordinal());
 			return true;
 		}
 		if (recipe >= 0) {
@@ -236,23 +272,15 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		return super.mouseClicked(event, twice);
 	}
 
-	/** Roda tetikus di atas pengatur api menggeser satu tingkat, supaya mata tetap di jarumnya. */
-	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double sideways, double up) {
-		if (up != 0 && mouseX >= leftPos + FLAMES && mouseX < leftPos + FLAMES + BAR_WIDE && mouseY >= topPos + 18 && mouseY < topPos + 78) {
-			press(Math.clamp(menu.knob() + (up > 0 ? 1 : -1), 1, LEVELS));
-			return true;
-		}
-		return super.mouseScrolled(mouseX, mouseY, sideways, up);
-	}
-
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g) {
 		g.text(font, Fonts.name(title), 8, 7, GOLD);
-		g.text(font, Component.translatable("mineadd.station.heat"), FLAMES, 21, DIM);
-		g.text(font, Component.translatable("mineadd.station.zone"), FLAMES, 50, plan == null ? DIM : GOOD);
-		g.text(font, Component.translatable("mineadd.station.tools"), 92, 80, DIM);
 		g.text(font, Component.translatable("mineadd.station.recipes"), LIST, 8, DIM);
+		int y = LIST_TOP + (recipes.size() + COLUMNS - 1) / COLUMNS * CELL + 4;
+		for (FormattedCharSequence line : font.split(Component.translatable("mineadd.station.found", number(Discovered.of(minecraft.player, CookingStationMenu.KIND).size()), number(CookRules.count())), COLUMNS * CELL)) {
+			g.text(font, line, LIST, y, DIM);
+			y += 10;
+		}
 	}
 
 	@Override
@@ -262,8 +290,13 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		int i = recipeAt(mouseX, mouseY);
 		if (i >= 0) {
 			g.setComponentTooltipForNextFrame(font, about(recipes.get(i)), mouseX, mouseY);
-		} else if (flameAt(mouseX, mouseY) > 0) {
-			g.setTooltipForNextFrame(font, font.split(Component.translatable("mineadd.station.heat.tip"), 170), mouseX, mouseY);
+		} else if (tabAt(mouseX, mouseY) != null) {
+			Method tab = tabAt(mouseX, mouseY);
+			CookRules.Way way = CookRules.way(tab);
+			g.setComponentTooltipForNextFrame(font, List.of(tab.title(), (tab.hot() ? Component.translatable("mineadd.station.method.heat", number(way.min()), number(way.max())) : Component.translatable("mineadd.station.method.cold")).withStyle(ChatFormatting.GRAY),
+					Component.translatable("mineadd.method." + tab.id() + ".tip").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+		} else if (Shown.slot(getHoveredSlot()) == menu.slots.get(CookingStationBlockEntity.OUT) && !menu.slots.get(CookingStationBlockEntity.OUT).hasItem() && known()) {
+			g.setTooltipForNextFrame(font, plan.dish(), mouseX, mouseY);
 		}
 		for (Tool tool : Tool.values()) {
 			Slot slot = menu.slots.get(CookingStationBlockEntity.TOOLS + tool.ordinal());
@@ -284,7 +317,7 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		for (Tool tool : recipe.tools()) {
 			tools.append(tools.getSiblings().isEmpty() ? "" : ", ").append(tool.title());
 		}
-		lines.add(Component.translatable("mineadd.station.uses", tools, recipe.heat()).withStyle(ChatFormatting.GRAY));
+		lines.add(Component.translatable("mineadd.station.uses", tools, recipe.method().title()).withStyle(ChatFormatting.GRAY));
 		lines.add(Component.translatable("mineadd.station.fill", Upgrade.batch(menu.level())).withStyle(ChatFormatting.DARK_GRAY));
 		return lines;
 	}

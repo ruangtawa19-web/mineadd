@@ -1,6 +1,7 @@
 package com.mineadd.rune;
 
 import com.mineadd.Mineadd;
+import com.mineadd.cooking.Supper;
 import com.mineadd.item.gear.WeaponItem;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.fuse.Atom;
@@ -38,7 +39,7 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
-/** Menjalankan efek rune dari senjata atau alat di tangan utama dan zirah yang dipakai. Hanya pemain, hanya di server. */
+/** Menjalankan efek rune dari senjata atau alat di tangan utama dan zirah yang dipakai, ditambah buff makanan. Hanya pemain, hanya di server. */
 public final class RuneEffects {
 	private static final List<EquipmentSlot> SLOTS = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 	private static final Map<ServerPlayer, Worn> ALL = new WeakHashMap<>();
@@ -56,6 +57,8 @@ public final class RuneEffects {
 	private static final class Worn {
 		private List<List<Carved>> from = List.of();
 		private RuneRules.Rules rules;
+		/** Buff dari makanan; batasnya sama dan dihitung bersama rune. */
+		private Map<Stat, Float> meal = Map.of();
 		private final Map<Stat, Float> total = new EnumMap<>(Stat.class);
 		private final List<Charm> charms = new ArrayList<>();
 		private float healed;
@@ -94,9 +97,11 @@ public final class RuneEffects {
 		for (EquipmentSlot slot : SLOTS) {
 			now.add(active(player, slot));
 		}
-		if (now.equals(worn.from) && worn.rules == RuneRules.rules()) {
+		Map<Stat, Float> meal = Supper.buff(player);
+		if (now.equals(worn.from) && worn.rules == RuneRules.rules() && meal.equals(worn.meal)) {
 			return;
 		}
+		worn.meal = meal;
 		worn.from = now;
 		worn.rules = RuneRules.rules();
 		worn.total.clear();
@@ -111,6 +116,7 @@ public final class RuneEffects {
 				}
 			}
 		}
+		meal.forEach((stat, value) -> worn.total.merge(stat, value, Float::sum));
 		worn.total.replaceAll((stat, value) -> Math.min(value, worn.rules.most().getOrDefault(stat, Float.MAX_VALUE)));
 		for (Stat stat : Stat.values()) {
 			AttributeInstance own = stat.attribute == null ? null : player.getAttribute(stat.attribute);
@@ -156,7 +162,7 @@ public final class RuneEffects {
 	/** Pukulan pemain mengurangi nyawa sebanyak lost. */
 	public static void landed(ServerPlayer player, LivingEntity victim, float lost) {
 		Worn worn = ALL.get(player);
-		if (bursting || worn == null || worn.from.stream().allMatch(List::isEmpty)) {
+		if (bursting || worn == null || worn.total.isEmpty() && worn.charms.isEmpty()) {
 			return;
 		}
 		float heal = Math.min(of(player, Stat.SIPHON) + lost * of(player, Stat.LEECH), MOST_HEAL - worn.healed);

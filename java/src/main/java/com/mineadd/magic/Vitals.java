@@ -186,6 +186,10 @@ public final class Vitals {
 		mana = Math.min(MAX, mana + amount);
 	}
 
+	public void gainEnergy(float amount) {
+		energy = Math.min(MAX, energy + amount);
+	}
+
 	/** Habiskan sebagian mana, misalnya saat tumbang. */
 	public void capMana(float most) {
 		mana = Math.min(mana, most);

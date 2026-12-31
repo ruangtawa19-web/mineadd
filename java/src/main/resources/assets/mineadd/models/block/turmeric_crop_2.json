@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:block/crop",
+	"textures": {
+		"crop": "mineadd:block/turmeric_crop_2"
+	}
+}

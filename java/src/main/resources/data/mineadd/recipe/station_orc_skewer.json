@@ -9,12 +9,12 @@
 		"minecraft:stick"
 	],
 	"tools": [
-		"knife"
+		"knife",
+		"grill"
 	],
 	"result": {
 		"id": "mineadd:orc_skewer",
 		"count": 2
 	},
-	"heat": 6,
 	"time": 180
 }

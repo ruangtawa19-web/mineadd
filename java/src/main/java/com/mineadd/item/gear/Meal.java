@@ -64,12 +64,4 @@ public final class Meal {
 		return eaten == null ? List.of() : eaten.onConsumeEffects().stream().filter(ApplyStatusEffectsConsumeEffect.class::isInstance).map(ApplyStatusEffectsConsumeEffect.class::cast)
 				.flatMap(all -> all.effects().stream().map(e -> new Effect(e, all.probability()))).toList();
 	}
-
-	/** Mengganti efeknya tanpa mengubah cara, lama, dan suara makannya. */
-	public static void setEffects(ItemStack stack, List<Effect> effects) {
-		Consumable old = stack.get(DataComponents.CONSUMABLE);
-		if (old != null) {
-			stack.set(DataComponents.CONSUMABLE, new Consumable(old.consumeSeconds(), old.animation(), old.sound(), old.hasConsumeParticles(), consumable(1, effects).onConsumeEffects()));
-		}
-	}
 }

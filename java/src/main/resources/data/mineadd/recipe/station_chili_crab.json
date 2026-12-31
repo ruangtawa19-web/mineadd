@@ -3,7 +3,6 @@
 	"ingredients": [
 		"mineadd:crab_meat",
 		"mineadd:chili",
-		"mineadd:chili",
 		"mineadd:garlic",
 		"minecraft:sugar"
 	],
@@ -15,6 +14,5 @@
 		"id": "mineadd:chili_crab",
 		"count": 1
 	},
-	"heat": 6,
 	"time": 260
 }

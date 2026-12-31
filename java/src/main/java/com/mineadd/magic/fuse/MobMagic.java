@@ -1,6 +1,9 @@
 package com.mineadd.magic.fuse;
 
 import com.mineadd.Mineadd;
+import com.mineadd.cooking.Body;
+import com.mineadd.cooking.CookRules;
+import com.mineadd.cooking.Part;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.furnace.Furnaces;
 import com.mineadd.level.Levels;
@@ -15,6 +18,7 @@ import java.io.Reader;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -87,9 +91,16 @@ public final class MobMagic {
 		}
 	}
 
-	record Kit(float chance, List<Move> moves, Move ultimate) {
+	/** parts = bagian tubuh yang bisa dimasak, toxic = beracun tanpa penawar, color = warna gambar bagiannya. Mob bawaan tidak punya bagian. */
+	record Kit(float chance, List<Move> moves, Move ultimate, List<Part.Kind> parts, boolean toxic, int color) {
 		static final Codec<Kit> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.floatRange(0, 1).optionalFieldOf("chance", 0.2f).forGetter(Kit::chance),
-				Move.CODEC.listOf(1, 8).fieldOf("moves").forGetter(Kit::moves), Move.CODEC.fieldOf("ultimate").forGetter(Kit::ultimate)).apply(i, Kit::new));
+				Move.CODEC.listOf(1, 8).fieldOf("moves").forGetter(Kit::moves), Move.CODEC.fieldOf("ultimate").forGetter(Kit::ultimate),
+				Part.Kind.CODEC.listOf().optionalFieldOf("parts", List.of()).forGetter(Kit::parts), Codec.BOOL.optionalFieldOf("toxic", false).forGetter(Kit::toxic),
+				Codec.STRING.xmap(s -> Integer.parseInt(s, 16), Integer::toHexString).optionalFieldOf("color", 0xB06A5A).forGetter(Kit::color)).apply(i, Kit::new));
+
+		Atom element() {
+			return ultimate.cast().thing().atoms().getFirst();
+		}
 	}
 
 	/** chance = peluang lahir, alone = jarak ke anomali lain, sisanya pengali atributnya. */
@@ -170,6 +181,8 @@ public final class MobMagic {
 				check(id, kit.ultimate, true);
 			});
 			rules = next;
+			CookRules.bodies(next.mobs.entrySet().stream().filter(e -> !e.getValue().parts.isEmpty())
+					.collect(Collectors.toMap(Map.Entry::getKey, e -> new Body(e.getValue().parts, e.getValue().toxic, e.getValue().color, e.getValue().element()))));
 		} catch (Exception e) {
 			Mineadd.LOG.error("{} tidak bisa dibaca", FILE, e);
 		}

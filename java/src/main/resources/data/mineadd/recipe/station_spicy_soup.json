@@ -6,7 +6,6 @@
 			"minecraft:cooked_beef"
 		],
 		"mineadd:chili",
-		"mineadd:chili",
 		"mineadd:garlic",
 		"minecraft:bowl"
 	],
@@ -17,6 +16,5 @@
 		"id": "mineadd:spicy_soup",
 		"count": 1
 	},
-	"heat": 6,
 	"time": 220
 }

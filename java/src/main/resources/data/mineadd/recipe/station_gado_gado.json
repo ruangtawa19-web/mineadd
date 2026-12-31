@@ -4,8 +4,7 @@
 		"minecraft:potato",
 		"minecraft:carrot",
 		"minecraft:egg",
-		"mineadd:chili",
-		"minecraft:beetroot"
+		"mineadd:chili"
 	],
 	"tools": [
 		"board",
@@ -16,6 +15,5 @@
 		"id": "mineadd:gado_gado",
 		"count": 1
 	},
-	"heat": 3,
 	"time": 220
 }

@@ -11,12 +11,11 @@
 	],
 	"tools": [
 		"knife",
-		"wok"
+		"grill"
 	],
 	"result": {
 		"id": "mineadd:horn_roast",
 		"count": 1
 	},
-	"heat": 6,
 	"time": 280
 }

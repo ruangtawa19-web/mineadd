@@ -1,0 +1,84 @@
+{
+	"model": {
+		"type": "minecraft:select",
+		"property": "mineadd:hidangan",
+		"part": "mob",
+		"cases": [
+			{
+				"when": "meat",
+				"model": {
+					"type": "minecraft:model",
+					"model": "mineadd:item/bagian_mob/meat",
+					"tints": [
+						{
+							"type": "mineadd:hidangan",
+							"part": "mob"
+						}
+					]
+				}
+			},
+			{
+				"when": "liver",
+				"model": {
+					"type": "minecraft:model",
+					"model": "mineadd:item/bagian_mob/liver",
+					"tints": [
+						{
+							"type": "mineadd:hidangan",
+							"part": "mob"
+						}
+					]
+				}
+			},
+			{
+				"when": "heart",
+				"model": {
+					"type": "minecraft:model",
+					"model": "mineadd:item/bagian_mob/heart",
+					"tints": [
+						{
+							"type": "mineadd:hidangan",
+							"part": "mob"
+						}
+					]
+				}
+			},
+			{
+				"when": "bone",
+				"model": {
+					"type": "minecraft:model",
+					"model": "mineadd:item/bagian_mob/bone",
+					"tints": [
+						{
+							"type": "mineadd:hidangan",
+							"part": "mob"
+						}
+					]
+				}
+			},
+			{
+				"when": "fat",
+				"model": {
+					"type": "minecraft:model",
+					"model": "mineadd:item/bagian_mob/fat",
+					"tints": [
+						{
+							"type": "mineadd:hidangan",
+							"part": "mob"
+						}
+					]
+				}
+			}
+		],
+		"fallback": {
+			"type": "minecraft:model",
+			"model": "mineadd:item/bagian_mob/meat",
+			"tints": [
+				{
+					"type": "mineadd:hidangan",
+					"part": "mob"
+				}
+			]
+		}
+	}
+}

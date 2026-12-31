@@ -6,7 +6,6 @@ import com.mineadd.entity.boss.HydraBoss;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.level.LevelRules;
 import com.mineadd.magic.Wands;
-import com.mineadd.magic.art.Rank;
 import com.mineadd.registry.ModMonsters;
 import com.mineadd.registry.ModParticles.Element;
 import java.util.List;
@@ -46,8 +45,8 @@ public class MightTests {
 	public void mightCountsWhatIsCarried(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 100);
 		double level = Might.of(player);
-		for (String art : List.of("meteor/fire", "nova/fire", "swarm/fire")) {
-			command(player, "jurus rank SSS " + art);
+		for (String art : List.of("fire/damage", "fire/aoe", "fire/area")) {
+			command(player, "mineadd level 100 " + art);
 		}
 		double untaught = Might.of(player);
 		// Di dalam tas, bukan di tangan: menyembunyikan tongkat sampai bosnya bangkit tidak boleh berguna
@@ -58,8 +57,8 @@ public class MightTests {
 		leave(player);
 		float grown = LevelRules.damage(100);
 		helper.assertTrue(Math.abs(level - grown) < CLOSE && Math.abs(untaught - grown) < CLOSE, "tanpa tongkat " + level + " lalu " + untaught);
-		helper.assertTrue(Math.abs(full - grown * Rank.SSS.damage * Balance.WAND_OWN[2]) < CLOSE, "tongkat legenda seelemen " + full);
-		helper.assertTrue(wrong > grown && wrong < full, "tongkat elemen lain " + wrong);
+		helper.assertTrue(full > grown * Balance.WAND_OWN[2] && Math.abs(full / wrong - Balance.WAND_OWN[2] / Balance.WAND_ANY[2]) < CLOSE, "tongkat legenda seelemen " + full);
+		helper.assertTrue(wrong > grown * Balance.WAND_ANY[2], "tongkat elemen lain " + wrong);
 		helper.succeed();
 	}
 

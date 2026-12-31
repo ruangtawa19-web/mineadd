@@ -10,10 +10,6 @@
 			"minecraft:cooked_rabbit"
 		],
 		"minecraft:golden_carrot",
-		[
-			"minecraft:potato",
-			"minecraft:baked_potato"
-		],
 		"minecraft:bowl"
 	],
 	"tools": [
@@ -25,6 +21,5 @@
 		"id": "mineadd:hero_feast",
 		"count": 1
 	},
-	"heat": 5,
 	"time": 360
 }

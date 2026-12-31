@@ -7,7 +7,6 @@
 		],
 		"mineadd:ember_core",
 		"mineadd:chili",
-		"mineadd:salt",
 		"minecraft:bowl"
 	],
 	"tools": [
@@ -17,6 +16,5 @@
 		"id": "mineadd:ember_soup",
 		"count": 1
 	},
-	"heat": 7,
 	"time": 260
 }

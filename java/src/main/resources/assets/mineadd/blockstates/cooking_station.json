@@ -66,6 +66,15 @@
 		{
 			"when": {
 				"facing": "north",
+				"grill": "true"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_grill"
+			}
+		},
+		{
+			"when": {
+				"facing": "north",
 				"mortar": "true"
 			},
 			"apply": {
@@ -163,6 +172,16 @@
 		{
 			"when": {
 				"facing": "east",
+				"grill": "true"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_grill",
+				"y": 90
+			}
+		},
+		{
+			"when": {
+				"facing": "east",
 				"mortar": "true"
 			},
 			"apply": {
@@ -263,6 +282,16 @@
 		{
 			"when": {
 				"facing": "south",
+				"grill": "true"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_grill",
+				"y": 180
+			}
+		},
+		{
+			"when": {
+				"facing": "south",
 				"mortar": "true"
 			},
 			"apply": {
@@ -357,6 +386,16 @@
 			},
 			"apply": {
 				"model": "mineadd:block/cooking_station_steamer",
+				"y": 270
+			}
+		},
+		{
+			"when": {
+				"facing": "west",
+				"grill": "true"
+			},
+			"apply": {
+				"model": "mineadd:block/cooking_station_grill",
 				"y": 270
 			}
 		},

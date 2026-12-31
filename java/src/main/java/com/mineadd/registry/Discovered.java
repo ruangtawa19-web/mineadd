@@ -13,7 +13,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
-/** Buatan yang pernah ditemukan tiap pemain, per jenis ("alloy", ...), dengan waktu pertamanya. Id yang tidak dikenal versi ini tetap disimpan. */
+/** Buatan yang pernah ditemukan tiap pemain, per jenis ("alloy", "rune", "dish"), dengan waktu pertamanya. Id yang tidak dikenal versi ini tetap disimpan. */
 public final class Discovered {
 	private static final Codec<Map<String, Map<String, Long>>> CODEC = Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.LONG));
 	private static final StreamCodec<ByteBuf, Map<String, Map<String, Long>>> STREAM_CODEC = ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8,

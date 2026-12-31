@@ -1,6 +1,9 @@
 package com.mineadd.cooking;
 
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
@@ -27,6 +30,18 @@ public final class Cooking {
 	public static final Block POT = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("cooking_pot"),
 			new CookingPotBlock(Ids.block("cooking_pot").mapColor(MapColor.METAL).strength(1.2f, 6).sound(BlockSoundSets.LANTERN).noOcclusion()));
 	public static final Item POT_ITEM = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("cooking_pot"), new BlockItem(POT, Ids.blockItem("cooking_pot")) {
+		/** Bloknya tidak menyimpan keausan, jadi menaruhnya akan memperbaiki panci gratis. */
+		@Override
+		public InteractionResult place(BlockPlaceContext context) {
+			if (!context.getItemInHand().isDamaged()) {
+				return super.place(context);
+			}
+			if (context.getPlayer() instanceof ServerPlayer player) {
+				player.sendOverlayMessage(Component.translatable("block.mineadd.cooking_pot.worn"));
+			}
+			return InteractionResult.FAIL;
+		}
+
 		@Override
 		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 			lines.accept(Component.translatable("block.mineadd.cooking_pot.tip").withStyle(ChatFormatting.LIGHT_PURPLE));

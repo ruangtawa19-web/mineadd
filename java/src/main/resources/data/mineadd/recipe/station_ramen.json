@@ -2,13 +2,11 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		"minecraft:wheat",
-		"minecraft:wheat",
 		[
 			"minecraft:porkchop",
 			"minecraft:cooked_porkchop"
 		],
 		"minecraft:egg",
-		"minecraft:dried_kelp",
 		"minecraft:bowl"
 	],
 	"tools": [
@@ -20,6 +18,5 @@
 		"id": "mineadd:ramen",
 		"count": 1
 	},
-	"heat": 6,
 	"time": 280
 }

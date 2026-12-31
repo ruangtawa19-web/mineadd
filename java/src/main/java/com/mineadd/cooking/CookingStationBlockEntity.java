@@ -7,7 +7,11 @@ import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.showcase.Fx;
+import com.mineadd.furnace.Heat;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -34,53 +38,67 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Stasiun masak: grid 3x3, satu slot per alat, bahan bakar, dan hasil.
- * Api bergoyang sendiri di sekitar tingkat yang dipilih. Makin lama jarumnya di Perfect Zone, makin bagus mutu masakannya.
+ * Stasiun masak: empat bahan, satu slot per alat, bahan bakar, dan hasil. Alat yang dipilih menentukan cara masaknya.
+ * Apinya memanas pelan sampai suhu bahan bakarnya. Kurang panas = menunggu; terlalu panas, atau hasilnya dibiarkan di atas api = gosong.
  */
 public class CookingStationBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
-	public static final int GRID = 9, TOOLS = GRID, FUEL = TOOLS + Tool.values().length, OUT = FUEL + 1, SIZE = OUT + 1;
-	public static final int LEVELS = 8;
-	/** Satu tingkat = STEP derajat. Zona sempurna selebar ZONE ke kiri dan kanan; goyangan api paling jauh Upgrade.gust, jadi selalu ada tingkat yang mengembalikan jarumnya. */
-	public static final int STEP = 100, ZONE = 55;
-	private static final int SPEED = 4, COLD = 150, HOT = 120, MAGIC_TIME = 2400;
-	/** Bagian waktu di Perfect Zone untuk tiap mutu. */
-	static final float PERFECT_AT = 0.75f, TASTY_AT = 0.4f;
-	/** Angka yang dikirim ke layar, menurut urutan di ContainerData. */
-	static final int FIRE = 0, FIRE_FULL = 1, HEAT = 2, KNOB = 3, PROGRESS = 4, COOKING = 5, GOOD = 6, TOTAL = 7, LEVEL = 8, DATA = 9;
-	/** Level disimpan sendiri, sisanya sebagai satu deret. */
-	private static final int SAVED = LEVEL;
+	public static final int GRID = Dish.MOST, TOOLS = GRID, FUEL = TOOLS + Tool.values().length, OUT = FUEL + 1, SIZE = OUT + 1;
+	/** Angka yang dikirim ke layar, menurut urutan di ContainerData. STATE = nomor urut State. */
+	static final int FIRE = 0, FIRE_FULL = 1, HEAT = 2, TOP = 3, PROGRESS = 4, COOKING = 5, METHOD = 6, LEVEL = 7, BURN = 8, STATE = 9, DATA = 10;
+	/** Kemajuan penuh, dalam persen. */
+	static final int DONE = 100;
+	private static final int MAGIC_TIME = 2400;
+	/** Susunan slot sebelum Uji Coba 7: grid 3x3, enam alat, bahan bakar, hasil. */
+	private static final int OLD_GRID = 9, OLD_TOOLS = 6, OLD_SIZE = OLD_GRID + OLD_TOOLS + 2;
+
+	/** Yang ditulis di layar. */
+	public enum State {
+		IDLE, NO_FUEL,
+		/** Bahan bakar ini tidak akan pernah cukup panas untuk alatnya, jadi tidak dibakar. */
+		WEAK_FUEL,
+		HEATING, WORKING,
+		/** Hitungan gosong berjalan. */
+		BURNING
+	}
 
 	private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 	private final ContainerData data = new SimpleContainerData(DATA);
-	private int hot, gust, gustLeft;
+	/** Isi stasiun lama yang tidak muat lagi, dijatuhkan begitu bloknya berjalan. */
+	private List<ItemStack> spill = List.of();
+	private float heat = Heat.ROOM, progress;
+	private int fuelHeat, burn;
+	/** on = apinya menyala; dimatikan pemain = sisa bahan bakarnya disimpan. fromFire = hasilnya masih bisa hangus. */
+	private boolean on, fromFire;
 	/** changed: rencana harus dihitung lagi. unseen: tick belum memeriksa perubahan isinya. */
-	private boolean magic, changed = true, unseen = true;
+	private boolean changed = true, unseen = true;
 	/** started: rencana yang sedang dimasak. */
 	private Plan plan, started;
+	/** Alat yang terpasang saat terakhir diperiksa; null = belum pernah. */
+	private Set<Tool> known;
 
 	public CookingStationBlockEntity(BlockPos pos, BlockState state) {
 		super(Kitchen.STATION_ENTITY, pos, state);
-		data.set(KNOB, 3);
 		data.set(LEVEL, 1);
+		data.set(HEAT, Heat.ROOM);
 	}
 
 	private int get(int i) {
 		return data.get(i);
 	}
 
-	private void add(int i, int amount) {
-		data.set(i, data.get(i) + amount);
-	}
-
 	static int fuel(ItemStack stack) {
 		return stack.is(Kitchen.MAGIC_FUEL) ? MAGIC_TIME : Math.min(Short.MAX_VALUE, Fuels.ticks(stack));
 	}
 
+	private boolean has(Tool tool) {
+		return !items.get(TOOLS + tool.ordinal()).isEmpty();
+	}
+
 	/** Memasang semua alat dan bahan bakar yang belum ada, untuk stasiun yang sudah tersedia di dunia (ruang harta, desa). */
 	public void furnish() {
-		for (int i = 0; i < Tool.values().length; i++) {
-			if (items.get(TOOLS + i).isEmpty()) {
-				setItem(TOOLS + i, new ItemStack(Kitchen.tools().get(i)));
+		for (Tool tool : Tool.values()) {
+			if (!has(tool)) {
+				setItem(TOOLS + tool.ordinal(), new ItemStack(Kitchen.tools().get(tool.ordinal())));
 			}
 		}
 		if (items.get(FUEL).isEmpty()) {
@@ -90,10 +108,21 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 
 	public Plan plan() {
 		if (changed) {
-			plan = Plan.of(level, items.subList(0, GRID), Upgrade.batch(level()), tool -> !items.get(TOOLS + tool.ordinal()).isEmpty());
+			plan = Plan.of(level, items.subList(0, GRID), method(), Upgrade.batch(level()), this::has);
 			changed = false;
 		}
 		return plan;
+	}
+
+	public Method method() {
+		return Method.values()[get(METHOD)];
+	}
+
+	void setMethod(Method method) {
+		if (method != method()) {
+			data.set(METHOD, method.ordinal());
+			setChanged();
+		}
 	}
 
 	public int level() {
@@ -111,104 +140,185 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 			return false;
 		}
 		setRank(level() + 1);
-		Vec3 at = Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
-		Fx.burst((ServerLevel) level, at, ParticleTypes.WAX_ON, 24, 0.5, 0.3);
+		Fx.burst((ServerLevel) level, top(), ParticleTypes.WAX_ON, 24, 0.5, 0.3);
 		sound(SoundEvents.SMITHING_TABLE_USE, 0.9f, 1);
 		sound(SoundEvents.PLAYER_LEVELUP, 0.6f, 0.8f + level() * 0.06f);
 		return true;
-	}
-
-	void setKnob(int knob) {
-		data.set(KNOB, Math.clamp(knob, 1, LEVELS));
-		super.setChanged();
 	}
 
 	public boolean cooking() {
 		return get(COOKING) != 0;
 	}
 
-	/** Tombol MASAK: mulai, atau berhenti tanpa kehilangan bahan. */
+	public int heat() {
+		return Math.round(heat);
+	}
+
+	private boolean lit() {
+		return on && get(FIRE) > 0;
+	}
+
+	/** Tombol utamanya: masak, berhenti tanpa kehilangan bahan, atau mematikan api yang masih menyala. */
 	void toggle() {
 		if (cooking()) {
 			stop();
-		} else if (plan() != null && plan.ready() && items.get(OUT).isEmpty() && (get(FIRE) > 0 || fuel(items.get(FUEL)) > 0)) {
+			on = false;
+		} else if (plan() != null && plan.ready() && items.get(OUT).isEmpty()) {
 			stop();
 			data.set(COOKING, 1);
 			started = plan;
-			sound(SoundEvents.FLINTANDSTEEL_USE, 0.7f, 1);
+			if (plan.method().hot()) {
+				on = true;
+				sound(SoundEvents.FLINTANDSTEEL_USE, 0.7f, 1);
+			}
+		} else {
+			if (lit()) {
+				sound(SoundEvents.FIRE_EXTINGUISH, 0.5f, 1.2f);
+			}
+			on = false;
 		}
 	}
 
 	private void stop() {
-		for (int i : new int[] {COOKING, PROGRESS, GOOD, TOTAL}) {
-			data.set(i, 0);
-		}
-		hot = 0;
+		data.set(COOKING, 0);
+		data.set(PROGRESS, 0);
+		progress = 0;
+		burn = 0;
 		super.setChanged();
 	}
 
 	void tick() {
+		spill.forEach(stack -> Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, stack));
+		spill = List.of();
 		if (unseen) {
-			unseen = false;
-			Plan now = plan();
-			// started kosong hanya sesudah dunia dimuat lagi: masakannya diteruskan
-			if (cooking() && (now == null || !now.ready() || started != null && !started.same(now))) {
-				stop(); // bahan atau alatnya diganti di tengah jalan
+			look();
+		}
+		boolean wasLit = lit(), busy = cooking() || on || heat > Heat.ROOM;
+		Plan now = cooking() ? plan() : null;
+		CookRules.Way way = now == null || !now.method().hot() ? null : CookRules.way(now.method());
+		State state = State.IDLE;
+		if (way != null && on && get(FIRE) == 0) {
+			state = fuel(items.get(FUEL)) == 0 ? State.NO_FUEL : Heat.of(items.get(FUEL)) < way.min() ? State.WEAK_FUEL : State.HEATING;
+			if (state == State.HEATING) {
+				light();
 			}
-			started = now;
-			showTools();
+		} else if (way == null && get(FIRE) == 0) {
+			on = false;
 		}
-		boolean burning = get(FIRE) > 0;
-		if (burning) {
-			add(FIRE, -1);
+		if (lit()) {
+			data.set(FIRE, get(FIRE) - 1);
 		}
-		if (cooking() && get(FIRE) == 0 && !light() && get(HEAT) == 0) {
-			stop();
+		int top = wasLit || lit() ? fuelHeat : Heat.ROOM;
+		heat = heat < top ? Math.min(top, heat + CookRules.rules().stove().rise() * Upgrade.rise(level())) : Math.max(top, heat - CookRules.rules().stove().fall());
+		if (now != null) {
+			state = cook(now, way, state);
+		} else {
+			state = linger(state);
 		}
-		boolean lit = get(FIRE) > 0;
-		if (lit && --gustLeft <= 0) {
-			gustLeft = 30 + level.getRandom().nextInt(30);
-			gust = magic ? 0 : level.getRandom().nextIntBetweenInclusive(-Upgrade.gust(level()), Upgrade.gust(level()));
+		data.set(HEAT, Math.round(heat));
+		data.set(TOP, top);
+		data.set(PROGRESS, Math.round(progress));
+		data.set(BURN, burn);
+		data.set(STATE, state.ordinal());
+		if (lit() != getBlockState().getValue(CookingStationBlock.LIT)) {
+			level.setBlockAndUpdate(worldPosition, getBlockState().setValue(CookingStationBlock.LIT, lit()));
 		}
-		int goal = lit ? get(KNOB) * STEP + gust : 0;
-		data.set(HEAT, get(HEAT) + Math.clamp(goal - get(HEAT), -SPEED, SPEED));
-		if (cooking()) {
-			cook();
-		}
-		if (lit != getBlockState().getValue(CookingStationBlock.LIT)) {
-			level.setBlockAndUpdate(worldPosition, getBlockState().setValue(CookingStationBlock.LIT, lit));
-		}
-		if (burning || lit || get(HEAT) > 0) {
+		if (busy) {
 			super.setChanged();
 		}
 	}
 
-	private void cook() {
+	/** Isinya berubah: bahan atau alat yang diganti di tengah jalan menghentikan masakan, dan alat yang baru dipasang langsung dipilih. */
+	private void look() {
+		Set<Tool> tools = Arrays.stream(Tool.values()).filter(this::has).collect(Collectors.toSet());
+		List<Method> can = Arrays.stream(Method.values()).filter(m -> tools.contains(m.tool)).toList();
+		List<Method> fresh = known == null ? List.of() : can.stream().filter(m -> !known.contains(m.tool)).toList();
+		if (!cooking() && fresh.size() == 1) {
+			setMethod(fresh.getFirst());
+		} else if (!cooking() && !can.isEmpty() && !can.contains(method())) {
+			setMethod(can.getFirst());
+		}
+		unseen = false; // sesudah setMethod, yang menandainya lagi
+		known = tools;
 		Plan now = plan();
-		int off = get(HEAT) - now.heat() * STEP;
-		if (off < -COLD) {
-			return; // belum cukup panas: menunggu, tidak mengurangi mutu
+		// started kosong hanya sesudah dunia dimuat lagi: masakannya diteruskan
+		if (cooking() && (now == null || !now.ready() || started != null && !started.same(now))) {
+			stop();
 		}
-		add(TOTAL, 1);
-		add(GOOD, Math.abs(off) <= Upgrade.zone(level()) ? 1 : 0);
-		hot += off > HOT ? 1 : 0;
-		add(PROGRESS, off >= -Upgrade.zone(level()) || get(TOTAL) % 2 == 0 ? 1 : 0); // api kecil: matang dua kali lebih lama
-		if (get(TOTAL) % 24 == 0) {
-			sound(SoundEvents.CAMPFIRE_CRACKLE, 0.8f, 1.1f);
+		started = now;
+		if (items.get(OUT).isEmpty()) {
+			fromFire = false;
+			burn = cooking() ? burn : 0;
 		}
-		if (get(PROGRESS) >= Upgrade.time(level(), now.time())) {
-			finish(now);
-		}
+		showTools();
 	}
 
-	static int quality(int good, int hot, int total) {
-		float share = (float) good / total;
-		return hot * 2 > total ? Quality.BURNT : share >= PERFECT_AT ? Quality.PERFECT : share >= TASTY_AT ? Quality.TASTY : Quality.PLAIN;
+	/** Satu tick memasak. way null = pisau, tanpa api. */
+	private State cook(Plan now, CookRules.Way way, State waiting) {
+		float speed = 1;
+		if (way != null) {
+			if (heat > way.max() && !Upgrade.neverBurns(level())) {
+				if (scorch(way.burn(), 1 + Math.round((heat - way.max()) / CookRules.rules().stove().scorch()))) {
+					finish(now, true);
+					return State.IDLE;
+				}
+			} else {
+				burn = Math.max(0, burn - 1);
+			}
+			if (heat < way.min()) {
+				return waiting == State.IDLE ? State.HEATING : waiting; // belum cukup panas: menunggu di tempat
+			}
+			speed += CookRules.rules().stove().hotter() * (heat - way.min()) / 1000;
+		}
+		progress += DONE * speed / Math.max(1, now.time(level()));
+		if (level.getGameTime() % 24 == 0) {
+			sound(way == null ? SoundEvents.PUMPKIN_CARVE : SoundEvents.CAMPFIRE_CRACKLE, 0.6f, 1.2f);
+		}
+		if (progress >= DONE) {
+			finish(now, false);
+			return State.IDLE;
+		}
+		return burn > 0 ? State.BURNING : State.WORKING;
 	}
 
-	private void finish(Plan done) {
-		int quality = quality(get(GOOD), Upgrade.neverBurns(level()) ? 0 : hot, get(TOTAL));
-		ItemStack dish = quality == Quality.BURNT ? new ItemStack(Kitchen.BURNT_DISH, done.portions()) : Quality.apply(done.dish().copyWithCount(done.dish().getCount() * done.portions()), quality, Upgrade.stretch(level()));
+	/** Hasil matang yang dibiarkan di atas api. */
+	private State linger(State state) {
+		ItemStack out = items.get(OUT);
+		if (!fromFire || out.isEmpty() || !lit() || Upgrade.neverBurns(level())) {
+			burn = Math.max(0, burn - 1);
+			return state;
+		}
+		if (scorch(CookRules.way(method()).burn(), 1)) {
+			setItem(OUT, new ItemStack(Kitchen.BURNT_DISH, out.getCount()));
+			charred();
+			return State.IDLE;
+		}
+		return State.BURNING;
+	}
+
+	/** Mendesis dan berasap makin tebal sampai hangus. @return true kalau hitungannya habis */
+	private boolean scorch(int limit, int step) {
+		if (level.getGameTime() % 20 == 0) {
+			sound(SoundEvents.FIRE_EXTINGUISH, 0.25f + 0.4f * burn / limit, 1.6f);
+			Fx.burst((ServerLevel) level, top(), ParticleTypes.LARGE_SMOKE, 2 + 8 * burn / limit, 0.2, 0.02);
+		}
+		burn += step;
+		return burn >= limit;
+	}
+
+	private void charred() {
+		fromFire = false;
+		burn = 0;
+		Fx.burst((ServerLevel) level, top(), ParticleTypes.LARGE_SMOKE, 16, 0.25, 0.04);
+		sound(SoundEvents.FIRE_EXTINGUISH, 0.8f, 0.8f);
+	}
+
+	private Vec3 top() {
+		return Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
+	}
+
+	private void finish(Plan done, boolean burnt) {
+		ItemStack dish = burnt ? new ItemStack(Kitchen.BURNT_DISH, done.portions()) : done.dish().copyWithCount(done.dish().getCount() * done.portions());
 		stop();
 		for (int i = 0; i < GRID; i++) {
 			ItemStack part = items.get(i);
@@ -226,24 +336,29 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 				}
 			}
 		}
+		wear(done.method().tool);
 		setItem(OUT, dish);
-		Vec3 at = Vec3.atCenterOf(worldPosition).add(0, 0.8, 0);
-		Fx.burst((ServerLevel) level, at, quality == Quality.BURNT ? ParticleTypes.LARGE_SMOKE : ParticleTypes.WHITE_SMOKE, 12, 0.25, 0.04);
-		if (quality == Quality.PERFECT) {
-			Fx.burst((ServerLevel) level, at, ParticleTypes.WAX_ON, 14, 0.4, 0.2);
-			sound(SoundEvents.PLAYER_LEVELUP, 0.5f, 1.6f);
+		if (burnt) {
+			charred();
+			return;
 		}
-		sound(quality == Quality.BURNT ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 0.9f + quality * 0.15f);
+		fromFire = done.method().hot();
+		Fx.burst((ServerLevel) level, top(), ParticleTypes.WHITE_SMOKE, 12, 0.25, 0.04);
+		sound(SoundEvents.NOTE_BLOCK_BELL.value(), 0.8f, 1.2f);
 	}
 
-	private boolean light() {
-		ItemStack stack = items.get(FUEL);
-		int time = fuel(stack);
-		if (time == 0) {
-			return false;
+	private void wear(Tool tool) {
+		ItemStack stack = items.get(TOOLS + tool.ordinal());
+		Kitchen.wear(stack);
+		if (!Upgrade.gentle(level()) || level.getRandom().nextBoolean()) {
+			stack.hurtAndBreak(1, (ServerLevel) level, null, broken -> sound(SoundEvents.ITEM_BREAK.value(), 0.8f, 0.9f));
 		}
-		magic = stack.is(Kitchen.MAGIC_FUEL);
-		gustLeft = 0;
+	}
+
+	private void light() {
+		ItemStack stack = items.get(FUEL);
+		int time = Math.min(Short.MAX_VALUE, Math.round(fuel(stack) * Upgrade.fuel(level())));
+		fuelHeat = Heat.of(stack);
 		data.set(FIRE, time);
 		data.set(FIRE_FULL, time);
 		ItemStackTemplate rest = stack.getItem().getCraftingRemainder();
@@ -251,7 +366,6 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		if (stack.isEmpty() && rest != null) {
 			items.set(FUEL, rest.create());
 		}
-		return true;
 	}
 
 	private void showTools() {
@@ -281,9 +395,10 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		return accepts(level, slot, stack);
 	}
 
+	/** Yang beracun boleh ditaruh, supaya layarnya bisa menjelaskan kenapa tidak bisa dimasak. */
 	static boolean accepts(Level level, int slot, ItemStack stack) {
 		if (slot < GRID) {
-			return FoodTag.any(stack) || Recipes.all(level, StationRecipe.TYPE).stream().anyMatch(r -> r.value().parts().stream().anyMatch(i -> i.test(stack)));
+			return Food.of(stack) != null || stack.has(Kitchen.PART) || stack.is(Food.TOXIC) || Recipes.all(level, StationRecipe.TYPE).stream().anyMatch(r -> r.value().parts().stream().anyMatch(i -> i.test(stack)));
 		}
 		return slot < FUEL ? stack.is(Tool.values()[slot - TOOLS].tag) : slot == FUEL && fuel(stack) > 0;
 	}
@@ -344,31 +459,60 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	protected void saveAdditional(ValueOutput tag) {
 		super.saveAdditional(tag);
 		ContainerHelper.saveAllItems(tag, items);
+		tag.putInt("layout", GRID);
 		tag.putInt("level", level());
-		int[] saved = new int[SAVED + 2];
-		for (int i = 0; i < SAVED; i++) {
-			saved[i] = get(i);
-		}
-		saved[SAVED] = hot;
-		saved[SAVED + 1] = magic ? 1 : 0;
-		tag.putIntArray("stove", saved);
+		tag.putString("method", method().id());
+		tag.putFloat("heat", heat);
+		tag.putFloat("progress", progress);
+		tag.putIntArray("fire", new int[] {get(FIRE), get(FIRE_FULL), fuelHeat, burn, on ? 1 : 0, fromFire ? 1 : 0, get(COOKING)});
+		tag.store("spill", ItemStack.CODEC.listOf(), spill);
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput tag) {
 		super.loadAdditional(tag);
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(tag, items);
-		data.set(LEVEL, Math.clamp(tag.getIntOr("level", 0), 1, Upgrade.MAX)); // stasiun lama tanpa level = 1
-		int[] saved = tag.getIntArray("stove").orElse(new int[0]);
-		if (saved.length == SAVED + 2) {
-			for (int i = 0; i < SAVED; i++) {
-				data.set(i, saved[i]);
-			}
-			hot = saved[SAVED];
-			magic = saved[SAVED + 1] != 0;
+		spill = tag.read("spill", ItemStack.CODEC.listOf()).orElse(List.of());
+		if (tag.getIntOr("layout", 0) == GRID) {
+			ContainerHelper.loadAllItems(tag, items);
+		} else {
+			loadOld(tag);
 		}
+		data.set(LEVEL, Math.clamp(tag.getIntOr("level", 0), 1, Upgrade.MAX)); // stasiun lama tanpa level = 1
+		Method method = Method.byId(tag.getStringOr("method", ""));
+		data.set(METHOD, method == null ? 0 : method.ordinal());
+		heat = tag.getFloatOr("heat", Heat.ROOM);
+		progress = tag.getFloatOr("progress", 0);
+		int[] saved = tag.getIntArray("fire").orElse(new int[0]);
+		if (saved.length >= 7) {
+			data.set(FIRE, saved[0]);
+			data.set(FIRE_FULL, saved[1]);
+			fuelHeat = saved[2];
+			burn = saved[3];
+			on = saved[4] != 0;
+			fromFire = saved[5] != 0;
+			data.set(COOKING, saved[6]);
+		}
+		data.set(HEAT, Math.round(heat));
+		data.set(PROGRESS, Math.round(progress));
+		started = null;
+		known = null;
 		changed = unseen = true;
+	}
+
+	/** Stasiun dari sebelum Uji Coba 7: empat bahan pertama, semua alat, bahan bakar, dan hasilnya pindah ke tempat barunya; sisanya dijatuhkan, tidak ada yang hilang. */
+	private void loadOld(ValueInput tag) {
+		NonNullList<ItemStack> old = NonNullList.withSize(OLD_SIZE, ItemStack.EMPTY);
+		ContainerHelper.loadAllItems(tag, old);
+		for (int i = 0; i < GRID; i++) {
+			items.set(i, old.get(i));
+		}
+		for (int i = 0; i < OLD_TOOLS; i++) {
+			items.set(TOOLS + i, old.get(OLD_GRID + i));
+		}
+		items.set(FUEL, old.get(OLD_GRID + OLD_TOOLS));
+		items.set(OUT, old.get(OLD_GRID + OLD_TOOLS + 1));
+		spill = old.subList(GRID, OLD_GRID).stream().filter(stack -> !stack.isEmpty()).toList();
 	}
 
 	/** Level pindah ke item saat bloknya dibongkar (loot_table/blocks/cooking_station) dan kembali saat dipasang. */

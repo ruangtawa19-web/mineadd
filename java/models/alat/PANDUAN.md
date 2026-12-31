@@ -31,10 +31,10 @@ Bentuk baru: satu baris di `Shape` (angka dan nama gerakan dari `client/anim/Mov
 Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. Foto: `alat/racik.sh`.
 
 ## Buku Jurus (skill per senjata, rank)
-Semua di `magic/art/`. Satu jurus = bentuk (`Form`) x elemen, id-nya `bentuk/elemen` atau `bentuk/elemen1+elemen2`, tersimpan di dunia dan setelan pemain: boleh menambah, jangan mengganti atau menghapus.
+Semua di `magic/art/`. Satu jurus = bentuk (`Form`) x elemen, id-nya `bentuk/elemen`, tersimpan di dunia dan setelan pemain: boleh menambah, jangan mengganti atau menghapus.
 Yang benar-benar berbeda adalah bentuknya; elemen mengganti warna, suara, efek, dan kelemahan. Menambah jurus sesungguhnya = menambah bentuk: satu baris ketukan di `Form.java`, lalu ikon dan teks di `FORMS` (`jurus.py`).
-Damage bentuk dihitung dari biaya dan jenis areanya (`Area`), dibagi ke ketukannya, jadi ketukan lebih banyak tidak lebih kuat. Elemen yang boleh untuk tiap senjata: `Form.allows`. Pasangan gabungan: `Art.FUSIONS` dan nama di `jurus.py`.
-Rank: `Rank` (angka) dan `Mastery` (aturan anti-farming). Tongkat: `Wands` (tingkat), gambar dan resepnya di `item.py` (`wand`, `wand_recipes`), nama legenda di `jurus.py`. Coba rank tanpa menunggu: `/jurus rank SSS meteor/fire`.
+Damage bentuk dihitung dari biaya dan jenis areanya (`Area`), dibagi ke ketukannya, jadi ketukan lebih banyak tidak lebih kuat. Elemen yang boleh untuk tiap senjata: `Form.allows`. Sihir ada di Grimoire (`magic/fuse/`), bukan di sini.
+Rank: `Rank` (angka) dan `Mastery` (aturan anti-farming). Tongkat: `Wands` (tingkat), gambar dan resepnya di `item.py` (`wand`, `wand_recipes`), nama legenda di `jurus.py`. Coba rank tanpa menunggu: `/jurus rank SSS twin_cut/holy`.
 Tangkis (`magic/Parry.java`) bukan jurus dan tidak naik rank, tapi mengadu rank senjata dengan rank musuh (`magic/Grade.java`; rank senjata di tag `mineadd:rank/...`, dibuat `item.py`): jendela 8 tick, angkanya `PARRY_*` di `Balance`. Klik kanannya didaftarkan di `VitalsHud.registerParry`; senjata yang punya klik kanan sendiri harus dikecualikan di sana.
 Tes `ArtTests`; foto semua layar dan bentuk: `alat/jurus.sh` (PENDEK=1 untuk layar dan tangkis saja).
 
@@ -45,8 +45,9 @@ Cerita dan dungeon memakai `LabBook.made(player, id)` dan `LabBook.teach(player,
 Tes `LabTests`. Foto: `alat/matriks.sh`.
 
 ## Masakan
-Masakan baru: satu baris di `Kitchen.java`, gambar di `DISHES` dan resep di `RECIPES` (`models/dapur.py`), nama di dua berkas lang, lalu jalankan `python3 models/dapur.py`. Ubah juga jumlah resep di `StationTests.everyDishHasItsRecipe`; tes itu menolak resep yang direbut resep lain.
+Masakan baru: satu baris di `Kitchen.java`, gambar di `DISHES` dan resep di `RECIPES` (`models/dapur.py`), nama di dua berkas lang, lalu jalankan `python3 models/dapur.py` dan `python3 port/data.py`. Paling banyak empat bahan dan satu alat api. Ubah juga jumlah resep di `StationTests.everyDishHasItsRecipe`; tes itu menolak resep yang direbut resep lain.
 Alat baru: tambah di AKHIR enum `Tool`. Nomor slot bahan bakar dan hasil bergeser kalau jumlah alat berubah, jadi stasiun yang sudah ada di dunia pemain harus dipindahkan isinya di `loadAdditional`.
+Bahan masak baru: tambahkan itemnya ke `FOOD` di `dapur.py` (satu golongan saja). Mob baru: `parts`, `color`, dan `toxic` di `data/mineadd/fuse/mob.json`; hidangannya langsung ada tanpa kode.
 Level stasiun: manfaat dan biaya di `Upgrade.java`, tulisannya `mineadd.station.level.<n>` di dua berkas lang, hiasannya `trim` di `dapur.py` (tinggi model paling jauh 32).
 Stasiun yang sudah lengkap alatnya untuk bangunan: `CookingStationBlockEntity.furnish()`. Peti dapur: `mineadd:chests/pantry`. Foto: `alat/dapur.sh`.
 

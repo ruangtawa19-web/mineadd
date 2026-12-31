@@ -372,7 +372,7 @@
 					"texture": "#g"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -781,7 +781,7 @@
 					"texture": "#k"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -850,7 +850,7 @@
 					"texture": "#k"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -919,7 +919,7 @@
 					"texture": "#k"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -988,7 +988,7 @@
 					"texture": "#k"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -1057,7 +1057,7 @@
 					"texture": "#k"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [

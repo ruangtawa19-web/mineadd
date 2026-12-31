@@ -5,7 +5,6 @@
 			"mineadd:orc_meat",
 			"mineadd:orc_steak"
 		],
-		"minecraft:carrot",
 		"minecraft:potato",
 		"minecraft:blaze_powder",
 		"minecraft:bowl"
@@ -19,6 +18,5 @@
 		"id": "mineadd:orc_curry",
 		"count": 1
 	},
-	"heat": 5,
 	"time": 280
 }

@@ -4,7 +4,6 @@
 		"minecraft:pumpkin",
 		"mineadd:chili",
 		"mineadd:garlic",
-		"mineadd:rice",
 		"minecraft:bowl"
 	],
 	"tools": [
@@ -15,6 +14,5 @@
 		"id": "mineadd:pumpkin_curry",
 		"count": 1
 	},
-	"heat": 4,
 	"time": 260
 }

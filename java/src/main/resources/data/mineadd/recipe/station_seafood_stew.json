@@ -10,7 +10,6 @@
 			"minecraft:cooked_salmon"
 		],
 		"minecraft:kelp",
-		"mineadd:chili",
 		"minecraft:bowl"
 	],
 	"tools": [
@@ -21,6 +20,5 @@
 		"id": "mineadd:seafood_stew",
 		"count": 1
 	},
-	"heat": 5,
 	"time": 280
 }

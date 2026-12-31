@@ -3,7 +3,6 @@
 	"ingredients": [
 		"minecraft:wheat",
 		"minecraft:egg",
-		"minecraft:egg",
 		[
 			"minecraft:beef",
 			"minecraft:cooked_beef"
@@ -19,6 +18,5 @@
 		"id": "mineadd:martabak",
 		"count": 1
 	},
-	"heat": 6,
 	"time": 220
 }

@@ -11,12 +11,11 @@
 	],
 	"tools": [
 		"knife",
-		"wok"
+		"grill"
 	],
 	"result": {
 		"id": "mineadd:honey_roast",
 		"count": 1
 	},
-	"heat": 4,
 	"time": 280
 }

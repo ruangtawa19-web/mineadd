@@ -1,0 +1,308 @@
+{
+	"model": {
+		"type": "minecraft:composite",
+		"models": [
+			{
+				"type": "minecraft:model",
+				"model": "mineadd:item/hidangan/isi",
+				"tints": [
+					{
+						"type": "mineadd:hidangan",
+						"part": "fill"
+					}
+				]
+			},
+			{
+				"type": "minecraft:select",
+				"property": "mineadd:hidangan",
+				"part": "second",
+				"cases": [
+					{
+						"when": "meat",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/meat_2"
+						}
+					},
+					{
+						"when": "fish",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/fish_2"
+						}
+					},
+					{
+						"when": "vegetable",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/vegetable_2"
+						}
+					},
+					{
+						"when": "fruit",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/fruit_2"
+						}
+					},
+					{
+						"when": "grain",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/grain_2"
+						}
+					},
+					{
+						"when": "mushroom",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/mushroom_2"
+						}
+					},
+					{
+						"when": "milk",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/milk_2"
+						}
+					},
+					{
+						"when": "egg",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/egg_2"
+						}
+					},
+					{
+						"when": "sweet",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/sweet_2"
+						}
+					}
+				],
+				"fallback": {
+					"type": "minecraft:empty"
+				}
+			},
+			{
+				"type": "minecraft:select",
+				"property": "mineadd:hidangan",
+				"part": "main",
+				"cases": [
+					{
+						"when": "meat",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/meat"
+						}
+					},
+					{
+						"when": "fish",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/fish"
+						}
+					},
+					{
+						"when": "vegetable",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/vegetable"
+						}
+					},
+					{
+						"when": "fruit",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/fruit"
+						}
+					},
+					{
+						"when": "grain",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/grain"
+						}
+					},
+					{
+						"when": "mushroom",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/mushroom"
+						}
+					},
+					{
+						"when": "milk",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/milk"
+						}
+					},
+					{
+						"when": "egg",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/egg"
+						}
+					},
+					{
+						"when": "sweet",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/sweet"
+						}
+					}
+				],
+				"fallback": {
+					"type": "minecraft:empty"
+				}
+			},
+			{
+				"type": "minecraft:select",
+				"property": "mineadd:hidangan",
+				"part": "mob",
+				"cases": [
+					{
+						"when": "meat",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/mob_meat",
+							"tints": [
+								{
+									"type": "mineadd:hidangan",
+									"part": "mob"
+								}
+							]
+						}
+					},
+					{
+						"when": "liver",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/mob_liver",
+							"tints": [
+								{
+									"type": "mineadd:hidangan",
+									"part": "mob"
+								}
+							]
+						}
+					},
+					{
+						"when": "heart",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/mob_heart",
+							"tints": [
+								{
+									"type": "mineadd:hidangan",
+									"part": "mob"
+								}
+							]
+						}
+					},
+					{
+						"when": "bone",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/mob_bone",
+							"tints": [
+								{
+									"type": "mineadd:hidangan",
+									"part": "mob"
+								}
+							]
+						}
+					},
+					{
+						"when": "fat",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/mob_fat",
+							"tints": [
+								{
+									"type": "mineadd:hidangan",
+									"part": "mob"
+								}
+							]
+						}
+					}
+				],
+				"fallback": {
+					"type": "minecraft:empty"
+				}
+			},
+			{
+				"type": "minecraft:model",
+				"model": "mineadd:item/hidangan/iris"
+			},
+			{
+				"type": "minecraft:select",
+				"property": "mineadd:hidangan",
+				"part": "spice",
+				"cases": [
+					{
+						"when": "salt",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_salt"
+						}
+					},
+					{
+						"when": "pepper",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_pepper"
+						}
+					},
+					{
+						"when": "chili",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_chili"
+						}
+					},
+					{
+						"when": "shallot",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_shallot"
+						}
+					},
+					{
+						"when": "garlic",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_garlic"
+						}
+					},
+					{
+						"when": "ginger",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_ginger"
+						}
+					},
+					{
+						"when": "turmeric",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_turmeric"
+						}
+					},
+					{
+						"when": "cinnamon",
+						"model": {
+							"type": "minecraft:model",
+							"model": "mineadd:item/hidangan/r_cinnamon"
+						}
+					}
+				],
+				"fallback": {
+					"type": "minecraft:empty"
+				}
+			}
+		]
+	}
+}

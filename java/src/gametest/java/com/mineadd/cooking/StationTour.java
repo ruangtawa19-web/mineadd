@@ -122,16 +122,43 @@ public class StationTour implements ClientModInitializer {
 			station(p).setItem(CookingStationBlockEntity.FUEL, new ItemStack(Items.COAL, 9));
 		}));
 		add(5, () -> press(mc, CookingStationMenu.FILL + index(mc, Kitchen.RAMEN) * 2 + 1));
-		add(5, () -> press(mc, 6));
-		add(230, () -> press(mc, CookingStationMenu.COOK));
-		add(5, () -> shot(mc, "layar-3-memasak"));
-		add(400, () -> { });
+		add(5, () -> press(mc, CookingStationMenu.COOK));
+		add(60, () -> { });
+		add(5, () -> shot(mc, "layar-3a-memanaskan"));
+		add(100, () -> { });
+		add(5, () -> shot(mc, "layar-3b-memasak"));
+		add(200, () -> { });
 		add(5, () -> shot(mc, "layar-4-jadi"));
 		add(5, () -> {
 			CookingStationMenu menu = (CookingStationMenu) mc.player.containerMenu;
 			ItemStack out = menu.slots.get(CookingStationBlockEntity.OUT).getItem();
-			Mineadd.LOG.info("[dapur] jadi {} mutu {}", out, Quality.of(out));
+			Mineadd.LOG.info("[dapur] jadi {}", out);
 			failed |= !out.is(Kitchen.RAMEN);
+			mc.player.closeContainer();
+		});
+		// Hidangan dari rumus: belum dikenal, ditinggal di api, diambil, lalu dikenal
+		add(10, () -> server(mc, p -> {
+			CookingStationBlockEntity station = station(p);
+			station.clearContent();
+			station.furnish();
+			station.setItem(0, new ItemStack(Items.BEEF, 8));
+			station.setItem(1, new ItemStack(Items.CARROT, 8));
+			station.setItem(2, new ItemStack(Kitchen.PEPPER, 8));
+			station.setItem(3, Kitchen.part(new Part(Mineadd.id("orc"), Part.Kind.LIVER, false), 8));
+			p.openMenu(station);
+		}));
+		add(5, () -> press(mc, CookingStationMenu.METHOD + Method.BOIL.ordinal()));
+		add(5, () -> shot(mc, "layar-4b-belum-dikenal"));
+		add(560, () -> press(mc, CookingStationMenu.COOK));
+		add(5, () -> shot(mc, "layar-4c-ditinggal"));
+		add(10, () -> mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, CookingStationBlockEntity.OUT, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player));
+		add(5, () -> {
+			failed |= mc.player.getInventory().getNonEquipmentItems().stream().noneMatch(s -> s.has(Kitchen.DISH) && s.get(Kitchen.DISH).id().equals("boil:meat+vegetable+pepper/mineadd:orc#liver"));
+			shot(mc, "layar-4d-dikenal");
+		});
+		add(5, () -> server(mc, p -> station(p).setItem(2, new ItemStack(Items.SPIDER_EYE))));
+		add(5, () -> {
+			shot(mc, "layar-4e-beracun");
 			mc.player.closeContainer();
 		});
 		// Layar upgrade: bahannya kurang, naik lewat tombol, lalu level tertinggi
@@ -167,9 +194,12 @@ public class StationTour implements ClientModInitializer {
 		add(20, () -> server(mc, p -> {
 			p.getInventory().clearContent();
 			for (int i = 0; i < 36; i++) {
-				p.getInventory().setItem(i, new ItemStack(Kitchen.all().get(Kitchen.all().size() - 1 - i)));
+				Food[] food = Food.values();
+				Method method = Method.values()[i % 5];
+				Part.Kind kind = Part.Kind.values()[i % 5];
+				p.getInventory().setItem(i, i >= 31 ? Kitchen.part(new Part(Mineadd.id("orc"), kind, i % 2 == 0), 1) : i == 30 ? new ItemStack(Kitchen.GRILL)
+						: Kitchen.dish(new Dish(method, List.of(food[i % 9], food[(i + 4) % 9], food[9 + i % 8]), i % 4 == 0 ? new Part(Mineadd.id("orc"), kind, false) : null), 1));
 			}
-			p.setItemInHand(InteractionHand.MAIN_HAND, Quality.apply(new ItemStack(Kitchen.RAMEN), Quality.PERFECT));
 		}));
 		add(5, () -> mc.gui.setScreen(new InventoryScreen(mc.player)));
 		add(5, () -> shot(mc, "layar-5-tas"));
@@ -224,8 +254,8 @@ public class StationTour implements ClientModInitializer {
 		station(p).toggle();
 		level.setBlockAndUpdate(STATION.offset(-3, 0, 0), state); // tanpa alat, padam
 		// Tanaman dari muda sampai matang
-		Block[] crops = {Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP};
-		for (int i = 0; i < 3; i++) {
+		Block[] crops = {Kitchen.PEPPER_CROP, Kitchen.SHALLOT_CROP, Kitchen.GINGER_CROP, Kitchen.TURMERIC_CROP, Kitchen.CINNAMON_CROP};
+		for (int i = 0; i < crops.length; i++) {
 			for (int k = 0; k < 4; k++) {
 				BlockPos at = ROOM.offset(5 + k, 0, 6 - i);
 				level.setBlock(at, Blocks.FARMLAND.defaultBlockState(), 2);
