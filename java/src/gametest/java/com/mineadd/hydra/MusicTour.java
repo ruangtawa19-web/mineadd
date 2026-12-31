@@ -118,7 +118,7 @@ public class MusicTour implements ClientModInitializer {
 		wait(60);
 		server(mc, p -> p.teleportTo(HydraFloors.centerX(HydraFloors.LAIR) - 62, 78, 0));
 		expect(mc, "lantai 100", Place.LAST, "bos_3|bos_6", 160);
-		command(mc, "gamerule mineaddNetherEnd true");
+		command(mc, "gamerule mineadd:nether_end true");
 		server(mc, p -> p.teleportTo(p.level().getServer().getLevel(Level.NETHER), 0, 100, 0, java.util.Set.of(), 0, 0, true));
 		expect(mc, "Nether memakai musik bawaan", null, "-", 60);
 		server(mc, p -> {
