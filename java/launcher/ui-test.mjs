@@ -102,8 +102,10 @@ try {
 	await shot("4-jelajahi");
 	// Versi lama dulu, supaya pembaruannya juga dicoba.
 	await page.evaluate(async () => {
-		const list = await modrinth('project/sodium/version?loaders=["fabric"]&game_versions=["26.4.1"]');
-		await installProject({ project: list[0].project_id, title: "Sodium", kind: "mod", version: list.filter(v => v.version_type === "release").pop() });
+		// Minecraft yang baru terbit bisa baru punya satu versi Sodium, jadi yang lama diambil dari semua versi Minecraft.
+		const all = (await modrinth('project/sodium/version?loaders=["fabric"]')).filter(v => v.version_type === "release");
+		const latest = all.find(v => v.game_versions.includes(GAME));
+		await installProject({ project: latest.project_id, title: "Sodium", kind: "mod", version: all.find(v => v.date_published < latest.date_published) });
 	});
 	assert.match(mods(), /sodium/);
 	const before = mods();
