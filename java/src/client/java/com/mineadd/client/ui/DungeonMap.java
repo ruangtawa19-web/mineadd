@@ -163,8 +163,8 @@ public final class DungeonMap {
 		if (!isReady(mc.player) || mc.gui.hud.isHidden() || mc.getDebugOverlay().showDebugScreen() || mc.gui.screen() instanceof MapScreen) {
 			return;
 		}
-		// Di gua, sudut kiri sudah dipakai daftar rombongan
-		int x = map.cave() ? g.guiWidth() - WIDTH - 5 : 5, y = map.cave() ? DungeonHud.objectiveBottom() + 2 : 5;
+		// Di gua, sisi kiri sudah dipakai daftar rombongan
+		int x = map.cave() ? g.guiWidth() - WIDTH - 5 : 5, y = map.cave() ? DungeonHud.objectiveBottom() + 2 : StatusPanel.bottom();
 		g.blitSprite(GuiPipeline.TEXTURED, PANEL, x, y, WIDTH, WIDTH);
 		double px = Mth.lerp(partial, mc.player.xo, mc.player.getX()), pz = Mth.lerp(partial, mc.player.zo, mc.player.getZ());
 		draw(g, x + EDGE, y + EDGE, SIZE, SIZE, px, pz, ZOOM, partial);

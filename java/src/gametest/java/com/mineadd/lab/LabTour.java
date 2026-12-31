@@ -193,8 +193,8 @@ public class LabTour implements ClientModInitializer {
 	/** x dan y dihitung dari pojok kiri atas panel buku. */
 	private static void click(Minecraft mc, int x, int y) {
 		int left = (mc.gui.screen().width - 398) / 2, top = (mc.gui.screen().height - 236) / 2;
-		mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left + x, top + y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
-		mc.gui.screen().mouseReleased(new net.minecraft.client.input.MouseButtonEvent(left + x, top + y, new net.minecraft.client.input.MouseButtonInfo(0, 0)));
+		mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left + x, top + y, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
+		mc.gui.screen().mouseReleased(new net.minecraft.client.input.MouseButtonEvent(left + x, top + y, new net.minecraft.client.input.MouseButtonInfo(1, 0)));
 	}
 
 	private static void room(ServerPlayer p) {

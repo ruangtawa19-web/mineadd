@@ -120,7 +120,7 @@ public class Autopilot implements ClientModInitializer {
 				}
 				// Pasang Rantai Bintang, kotak pertama di daftar kanan, ke WA; tempatnya bertukar dengan Meteor
 				if (mc.gui.screen() != null) {
-					mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 428) / 2 + 289, Math.max(32, (mc.gui.screen().height - 175) / 2) + 5, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+					mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 428) / 2 + 289, Math.max(32, (mc.gui.screen().height - 175) / 2) + 5, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
 					mc.gui.screen().onClose();
 				}
 				try {

@@ -146,6 +146,22 @@ loom {
 			vmArg "-Dmineadd.autopilot=cepat"
 			runDir "build/autopilot-cepat"
 		}
+		// Panel nyawa, bar tombol, dan semua keadaannya: java/models/alat/hud.sh
+		autopilotHud {
+			client()
+			name "Autopilot HUD"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=hud"
+			runDir "build/autopilot-hud"
+		}
+		// Menu utama, pilih dunia, masuk dunia, dan semua gaya inventori: java/models/alat/menu.sh
+		autopilotMenu {
+			client()
+			name "Autopilot Menu"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=menu"
+			runDir "build/autopilot-menu"
+		}
 		// Desa awal, desa pertama, kerajaan, dan penutup prolog: java/models/alat/desa.sh
 		autopilotDesa {
 			client()
@@ -232,8 +248,8 @@ tasks.register("prodAutopilot", net.fabricmc.loom.task.prod.ClientProductionRunT
 		mods.from fileTree(project.property("modLain")) { include "*.jar" }
 	}
 	runDir = layout.buildDirectory.dir("autopilot")
-	// -Ptur: keliling dengan tiap shader di folder shaderpacks, bukan memainkan prolog. -Pdesa: seperti models/alat/desa.sh.
-	jvmArgs.add project.hasProperty("tur") ? "-Dmineadd.shadertour=true" : "-Dmineadd.autopilot=" + (project.hasProperty("desa") ? "desa" : "true")
+	// -Ptur: keliling dengan tiap shader di folder shaderpacks, bukan memainkan prolog. -Pdesa: seperti models/alat/desa.sh. -Pmenu: seperti models/alat/menu.sh.
+	jvmArgs.add project.hasProperty("tur") ? "-Dmineadd.shadertour=true" : "-Dmineadd.autopilot=" + (project.hasProperty("desa") ? "desa" : project.hasProperty("menu") ? "menu" : "true")
 	programArgs.addAll project.hasProperty("tur") ? ["--width", "960", "--height", "540"] : ["--width", "1280", "--height", "720"]
 	useXVFB = false
 }

@@ -1,20 +1,41 @@
 package com.mineadd.client.mixin;
 
 import com.mineadd.client.cutscene.CutsceneCamera;
+import com.mineadd.client.menu.Entrance;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.multiplayer.LevelLoadTracker;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Pindah dunia di balik layar hitam sebuah adegan tetap hitam, tanpa gambar "memuat" yang berkedip. */
 @Mixin(LevelLoadingScreen.class)
 abstract class LevelLoadingScreenMixin {
-	@Inject(method = {"extractRenderState", "extractBackground"}, at = @At("HEAD"), cancellable = true)
-	private void mineadd$staysBlack(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		if (CutsceneCamera.isCovered()) {
-			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), 0xFF000000);
+	@Shadow
+	private LevelLoadTracker loadTracker;
+	/** Latar sudah menggambar semuanya, jadi tulisan dan peta bawaannya dilewati. */
+	@Unique
+	private boolean mineadd$ours;
+
+	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
+	private void mineadd$scene(GuiGraphicsExtractor g, CallbackInfo ci) {
+		mineadd$ours = true;
+		if (CutsceneCamera.isCovered()) { // pindah dunia di balik layar hitam sebuah adegan tetap hitam, tanpa gambar "memuat" yang berkedip
+			g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xFF000000);
+		} else {
+			mineadd$ours = Entrance.wait(g, loadTracker.serverProgress()); // hanya saat masuk dunia, bukan saat berpindah dimensi
+		}
+		if (mineadd$ours) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+	private void mineadd$noText(GuiGraphicsExtractor g, CallbackInfo ci) {
+		if (mineadd$ours) {
 			ci.cancel();
 		}
 	}

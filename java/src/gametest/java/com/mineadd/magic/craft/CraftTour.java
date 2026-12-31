@@ -262,7 +262,7 @@ public class CraftTour implements ClientModInitializer {
 	/** Klik kolom ke-n di baris setinggi y dari tepi atas layar meja. */
 	private static void press(Minecraft mc, int[] at) {
 		double x = (mc.gui.screen().width - 398) / 2.0 + 8 + at[0] * 19 + 9, y = Math.max(2, (mc.gui.screen().height - 226) / 2) + at[1] + 9;
-		if (!mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false)) {
+		if (!mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false)) {
 			Mineadd.LOG.error("[racik] GAGAL: klik {} {} tidak mengenai apa pun", at[0], at[1]);
 		}
 	}

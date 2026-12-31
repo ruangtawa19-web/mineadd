@@ -114,7 +114,7 @@ public class StationTour implements ClientModInitializer {
 		add(10, () -> {
 			// Klik resep di daftar kanan: bahannya masuk, alatnya ditandai merah
 			int i = index(mc, Kitchen.RAMEN), left = (mc.gui.screen().width - 320) / 2, top = (mc.gui.screen().height - 224) / 2;
-			mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left + 222 + i % 5 * 18 + 8, top + 20 + i / 5 * 18 + 8, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+			mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left + 222 + i % 5 * 18 + 8, top + 20 + i / 5 * 18 + 8, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
 		});
 		add(5, () -> shot(mc, "layar-2-alat-kurang"));
 		add(10, () -> server(mc, p -> {
@@ -194,7 +194,7 @@ public class StationTour implements ClientModInitializer {
 
 	private static void click(Minecraft mc, String key) {
 		mc.gui.screen().children().stream().filter(c -> c instanceof AbstractWidget w && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key))
-				.map(AbstractWidget.class::cast).findFirst().ifPresentOrElse(w -> mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w.getX() + 5, w.getY() + 5, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false), () -> Mineadd.LOG.error("[dapur] tombol {} tidak ada", key));
+				.map(AbstractWidget.class::cast).findFirst().ifPresentOrElse(w -> mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w.getX() + 5, w.getY() + 5, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false), () -> Mineadd.LOG.error("[dapur] tombol {} tidak ada", key));
 	}
 
 	private static CookingStationBlockEntity station(ServerPlayer p) {

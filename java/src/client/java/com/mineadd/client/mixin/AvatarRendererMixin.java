@@ -1,6 +1,7 @@
 package com.mineadd.client.mixin;
 
 import com.mineadd.client.anim.PlayerMoves;
+import com.mineadd.client.menu.ScenePose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -17,6 +18,16 @@ abstract class AvatarRendererMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
 	private void mineadd$remember(Avatar avatar, AvatarRenderState state, float partial, CallbackInfo ci) {
 		state.setData(PlayerMoves.PLAYER, avatar instanceof AbstractClientPlayer player ? player : null);
+		state.setData(ScenePose.SCENE, ScenePose.active());
+	}
+
+	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("HEAD"), cancellable = true)
+	private void mineadd$scene(AvatarRenderState state, PoseStack pose, float yaw, float scale, CallbackInfo ci) {
+		ScenePose.Scene scene = state.getData(ScenePose.SCENE);
+		if (scene != null) {
+			scene.turn(pose);
+			ci.cancel();
+		}
 	}
 
 	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("TAIL"))

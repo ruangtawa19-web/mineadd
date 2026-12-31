@@ -303,7 +303,7 @@ public class ArtTour implements ClientModInitializer {
 
 	/** Klik di x, y dari pojok kiri atas panelnya. */
 	private static void press(Minecraft mc, int x, int y) {
-		if (!mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 416) / 2 + x, Math.max(2, (mc.gui.screen().height - 232) / 2) + y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false)) {
+		if (!mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 416) / 2 + x, Math.max(2, (mc.gui.screen().height - 232) / 2) + y, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false)) {
 			Mineadd.LOG.error("[jurus] GAGAL: klik {} {} tidak mengenai apa pun", x, y);
 		}
 	}

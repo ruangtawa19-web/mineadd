@@ -1,5 +1,6 @@
 package com.mineadd.client.render;
 
+import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.function.BiConsumer;

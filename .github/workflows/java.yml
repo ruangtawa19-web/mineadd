@@ -145,6 +145,10 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" timeout 900 ./gradlew prodAutopilot -PmodLain=build/mod-lain
       - name: Desa, kerajaan, dan keluar di tengah penutup prolog
         run: DESA=kq LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" timeout 600 ./gradlew prodAutopilot -Pdesa -PmodLain=build/mod-lain
+      - name: Menu utama, pilih dunia, dan semua gaya inventori
+        run: |
+          rm -rf build/autopilot/{saves,config/mineadd-inventori.json}
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" timeout 600 ./gradlew prodAutopilot -Pmenu -PmodLain=build/mod-lain
       - name: Gambar kecil di log
         if: always()
         run: |

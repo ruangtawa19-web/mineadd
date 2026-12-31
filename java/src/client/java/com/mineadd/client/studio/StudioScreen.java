@@ -8,8 +8,6 @@ import com.mineadd.studio.StudioInstaller;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -17,7 +15,6 @@ import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -35,15 +32,6 @@ public class StudioScreen extends Screen {
 
 	private static MutableComponent text(String key, Object... args) {
 		return Component.translatable("mineadd.studio." + key, args);
-	}
-
-	public static void addTitleButton() {
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-			if (screen instanceof TitleScreen) {
-				Screens.getWidgets(screen).add(Button.builder(text("title"), b -> client.gui.setScreen(new StudioScreen(screen)))
-						.bounds(4, 4, 100, 20).build());
-			}
-		});
 	}
 
 	@Override

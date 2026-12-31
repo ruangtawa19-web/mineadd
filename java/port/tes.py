@@ -62,7 +62,7 @@ for f in glob.glob('src/gametest/java/**/*.java', recursive=True):
 	s = re.sub(r'\b(\w+)\.getRecipeManager\(\)', r'\1.recipeAccess()', s) if False else s.replace('getLevel().getRecipeManager()', 'getLevel().recipeAccess()').replace(' level.getRecipeManager()', ' level.recipeAccess()')
 	s = s.replace('event.getLocation()', 'event.location()')
 	s = re.sub(r'\b(c|chunk|at|from|to|pos|p|center|here)\.(x|z)\b(?!\()', lambda m: m[0] + '()' if m[1] == 'c' else m[0], s) if 'ChunkPos' in s else s
-	s = re.sub(r'Screenshot\.grab\((mc\.gameDirectory), ((?:[^,()]|\([^()]*\))+(?:\([^()]*\))?), (mc\.gameRenderer\.mainRenderTarget\(\)),(\s)', r'Screenshot.grab(\1, \2, \3, 1,\4', s)
+	s = re.sub(r'Screenshot\.grab\((mc\.gameDirectory), ((?:[^,()]|\([^()]*\))+(?:\([^()]*\))?), (mc\.gameRenderer\.mainRenderTarget\(\)),(\s(?!1,))', r'Screenshot.grab(\1, \2, \3, 1,\4', s)
 	s = re.sub(r'"gerak-%03d-%s-%02d\.png"\.formatted\(index, name, n\), mc\.gameRenderer\.mainRenderTarget\(\), m', '"gerak-%03d-%s-%02d.png".formatted(index, name, n), mc.gameRenderer.mainRenderTarget(), 1, m', s)
 	s = s.replace('Boolean.getBooleanOr(', 'getBooleanOr(').replace('getBooleanOr("mineadd.autopilot", false)', 'Boolean.getBoolean("mineadd.autopilot")').replace('getBooleanOr("mineadd.shadertour", false)', 'Boolean.getBoolean("mineadd.shadertour")')
 	s = s.replace('.withPermission(4)', '.withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER)')
@@ -72,7 +72,7 @@ for f in glob.glob('src/gametest/java/**/*.java', recursive=True):
 	s = re.sub(r'(new BlockPos\([^()]*\))\.getCenter\(\)', r'Vec3.atCenterOf(\1)', s)
 	s = re.sub(r'(new BlockPos\([^()]*\))\.getBottomCenter\(\)', r'Vec3.atBottomCenterOf(\1)', s)
 	s = re.sub(r'mc\.player\.getFieldOfViewModifier\(\)', 'mc.player.getFieldOfViewModifier(true, 1)', s)
-	s = re.sub(r'(mouseClicked|mouseReleased)\((.+), 0\)(;|\))', lambda m: f'{m[1]}(new net.minecraft.client.input.MouseButtonEvent({m[2]}, new net.minecraft.client.input.MouseButtonInfo(0, 0))' + (', false' if m[1] == 'mouseClicked' else '') + ')' + m[3], s)
+	s = re.sub(r'(mouseClicked|mouseReleased)\((?!new )(.+), 0\)(;|\))', lambda m: f'{m[1]}(new net.minecraft.client.input.MouseButtonEvent({m[2]}, new net.minecraft.client.input.MouseButtonInfo(1, 0))' + (', false' if m[1] == 'mouseClicked' else '') + ')' + m[3], s)
 	s = re.sub(r'(\w+) (\w+) = helper\.getBlockEntity\((at|new BlockPos\([^()]*\))\)', r'\1 \2 = helper.getBlockEntity(\3, \1.class)', s)
 	s = re.sub(r'\b(mid|at)\.(x|z)\b(?!\()', r'\1.\2()', s) if '/MetalTour' in f or '/WorldAutopilot' in f else s
 	s = re.sub(r'\b(chunk|level)\.getNoiseBiome\(', lambda m: m[1] + ('.getUncachedBiome(' if m[1] == 'level' else '.getBiome('), s)

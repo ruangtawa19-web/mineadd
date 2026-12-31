@@ -124,17 +124,32 @@ public final class DungeonHud {
 	}
 
 	private static void renderParty(GuiGraphicsExtractor g, Font font) {
-		int size = hud.party().size(), perColumn = Math.max(1, (g.guiHeight() - 90) / ROW);
+		// Mulai di bawah panel nyawa, berhenti di atas level dan baris chat terakhir
+		int top = StatusPanel.bottom(), room = g.guiHeight() - top - 60;
+		int size = hud.party().size(), perColumn = Math.max(1, room / ROW);
 		// Bar bos ada di tengah atas, jadi daftar tim tidak boleh sampai ke sana
 		boolean small = 5 + Mth.positiveCeilDiv(size, perColumn) * COLUMN > (g.guiWidth() - BossBarView.WIDTH) / 2;
+		float scale = 1;
 		if (small) {
-			perColumn = Math.max(1, (g.guiHeight() - 90) / SMALL_ROW);
+			perColumn = Math.max(1, room / SMALL_ROW);
+			// Saat bar bos tampil ruangnya tinggal sedikit: potret mengecil dalam piksel bulat, bukan berjajar sampai menutupi pemain
+			int gui = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
+			for (int pixels = gui - 1; pixels > 0 && 5 + Mth.positiveCeilDiv(size, perColumn) * SMALL_COLUMN * scale > g.guiWidth() / 3f; pixels--) {
+				scale = pixels / (float) gui;
+				perColumn = Math.max(1, (int) (room / (SMALL_ROW * scale)));
+			}
 		}
+		g.pose().pushMatrix();
+		g.pose().translate(5, top);
+		g.pose().scale(scale, scale);
 		for (int i = 0; i < hud.party().size(); i++) {
 			HudPayload.Member m = hud.party().get(i);
 			boolean down = m.back() != 0;
-			int x = 5 + i / perColumn * (small ? SMALL_COLUMN : COLUMN);
-			int y = 5 + i % perColumn * (small ? SMALL_ROW : ROW);
+			int x = i / perColumn * (small ? SMALL_COLUMN : COLUMN);
+			int y = i % perColumn * (small ? SMALL_ROW : ROW);
+			if (top + (y + (small ? SMALL_ROW : ROW)) * scale > ComboHud.ceiling()) {
+				continue; // tertutup daftar kombo selama tombolnya ditahan
+			}
 			g.blitSprite(GuiPipeline.TEXTURED, down ? PANEL_DOWN : PANEL_SMALL, x, y, 22, 22);
 			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("portrait/" + m.id()), x + 3, y + 3, 16, 16);
 			if (down) {
@@ -152,6 +167,7 @@ public final class DungeonHud {
 			thin(g, "vital/mana_small", x + 27, y + 22, m.mana());
 			thin(g, "vital/energy_small", x + 60, y + 22, m.energy());
 		}
+		g.pose().popMatrix();
 	}
 
 	/** Tepi bawah papan tujuan di kanan atas, 0 kalau tidak ada. */

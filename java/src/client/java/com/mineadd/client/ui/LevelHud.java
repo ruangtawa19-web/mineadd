@@ -30,6 +30,11 @@ public final class LevelHud {
 		now = payload;
 	}
 
+	/** 0 = belum ada kabar dari server. */
+	public static int level() {
+		return now == null ? 0 : now.level();
+	}
+
 	public static void clear() {
 		now = null;
 		age = NOTE;
@@ -40,12 +45,6 @@ public final class LevelHud {
 			shown = Mth.lerp(0.3f, shown, now.need() == 0 ? 1 : now.xp() / (float) now.need());
 			age = Math.min(NOTE, age + 1);
 		}
-	}
-
-	/** Baris hati tambahan dari level tertutup chat, yang berhenti 40 piksel dari bawah. */
-	public static int chatLift(Minecraft mc) {
-		int rows = mc.player == null || !mc.gameMode.canHurtPlayer() ? 1 : Mth.positiveCeilDiv(Mth.ceil(mc.player.getMaxHealth() + mc.player.getAbsorptionAmount()), 20);
-		return rows < 2 ? 0 : 1 + (rows - 1) * Math.max(3, 12 - rows) + (mc.player.getArmorValue() > 0 ? 10 : 0);
 	}
 
 	public static void render(GuiGraphicsExtractor g) {

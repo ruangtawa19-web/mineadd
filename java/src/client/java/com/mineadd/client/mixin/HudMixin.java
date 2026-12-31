@@ -5,8 +5,6 @@ import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.ui.DungeonHud;
 import com.mineadd.client.ui.DungeonMap;
-import com.mineadd.client.ui.LevelHud;
-import com.mineadd.client.ui.VitalsHud;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,19 +25,6 @@ abstract class HudMixin {
 		}
 	}
 
-	/** Chat naik sebaris supaya tidak menimpa bar mana. Saat kotak chat dibuka tetap di tempatnya, supaya kliknya tidak meleset. */
-	@Inject(method = "extractChat", at = @At("HEAD"))
-	private void mineadd$raiseChat(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		Minecraft mc = Minecraft.getInstance();
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(0, mc.gui.hud.getChat().isChatFocused() ? 0 : -Math.max(VitalsHud.chatLift(mc), LevelHud.chatLift(mc)));
-	}
-
-	@Inject(method = "extractChat", at = @At("RETURN"))
-	private void mineadd$restoreChat(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		graphics.pose().popMatrix();
-	}
-
 	/** Ikon efek turun ke bawah papan tujuan dungeon. */
 	@Inject(method = "extractEffects", at = @At("HEAD"))
 	private void mineadd$lowerEffects(GuiGraphicsExtractor graphics, CallbackInfo ci) {
@@ -52,16 +37,15 @@ abstract class HudMixin {
 		graphics.pose().popMatrix();
 	}
 
-	/** Nama benda di tangan dan pesan di atas hotbar naik ke atas bar mana dan energi. */
-	@Inject(method = {"extractSelectedItemName", "extractOverlayMessage"}, at = @At("HEAD"))
-	private void mineadd$raiseText(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(0, -VitalsHud.textLift(Minecraft.getInstance()));
+	/** Nyawa dan zirah ada di StatusPanel. Hati tunggangan tetap memakai milik Minecraft. */
+	@Inject(method = "extractHearts", at = @At("HEAD"), cancellable = true)
+	private void mineadd$noHearts(CallbackInfo ci) {
+		ci.cancel();
 	}
 
-	@Inject(method = {"extractSelectedItemName", "extractOverlayMessage"}, at = @At("RETURN"))
-	private void mineadd$restoreText(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		graphics.pose().popMatrix();
+	@Inject(method = "extractArmor", at = @At("HEAD"), cancellable = true)
+	private static void mineadd$noArmor(CallbackInfo ci) {
+		ci.cancel();
 	}
 
 	/** Minecraft hanya menggambar bidikan di sudut pandang mata; kamera bahu juga membutuhkannya. */

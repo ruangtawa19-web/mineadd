@@ -1,5 +1,6 @@
 package com.mineadd.client.mixin;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.client.ui.Skin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;

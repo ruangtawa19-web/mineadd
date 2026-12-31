@@ -19,6 +19,9 @@ import com.mineadd.client.anim.PlayerMoves;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
 import com.mineadd.client.cutscene.ShoulderCamera;
+import com.mineadd.client.menu.Entrance;
+import com.mineadd.client.menu.Figure;
+import com.mineadd.client.menu.Menus;
 import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.PixelParticle;
 import com.mineadd.client.render.CaveMobRenderer;
@@ -36,7 +39,6 @@ import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
-import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.client.ui.Arts;
 import com.mineadd.client.ui.AlloyScreen;
 import com.mineadd.client.ui.CraftHud;
@@ -111,7 +113,8 @@ public final class MineaddClient implements ClientModInitializer {
 		menu(Lab.MASTER_MENU, MatrixScreen::new);
 		menu(Lab.ALLOY_MENU, AlloyScreen::new);
 		menu(Kitchen.STATION_MENU, CookingStationScreen::new);
-		StudioScreen.addTitleButton();
+		Menus.register();
+		Figure.register();
 		StudioMobRenderer.registerQueries();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
@@ -155,8 +158,10 @@ public final class MineaddClient implements ClientModInitializer {
 			LevelHud.render(graphics);
 			DamageNumbers.renderSelf(graphics, partial);
 			DungeonHud.render(graphics, partial);
+			Entrance.overlay(graphics);
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			Entrance.reset();
 			CutsceneCamera.stop();
 			ScreenShake.clear();
 			DungeonHud.clear();
