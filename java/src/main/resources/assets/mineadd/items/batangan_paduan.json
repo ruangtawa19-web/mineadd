@@ -1,0 +1,16 @@
+{
+	"model": {
+		"type": "minecraft:model",
+		"model": "mineadd:item/batangan_paduan",
+		"tints": [
+			{
+				"type": "mineadd:paduan",
+				"shine": false
+			},
+			{
+				"type": "mineadd:paduan",
+				"shine": true
+			}
+		]
+	}
+}

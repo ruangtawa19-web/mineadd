@@ -116,6 +116,15 @@ loom {
 			runDir "build/autopilot-grimoire"
 		}
 		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
+		autopilotBengkel {
+			client()
+			name "Autopilot Bengkel"
+			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+			vmArg "-Dmineadd.autopilot=bengkel"
+			runDir "build/autopilot-bengkel"
+		}
+		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
 		autopilotMusik {
 			client()
 			name "Autopilot Musik"

@@ -18,7 +18,7 @@ public enum Atom {
 
 	public final boolean spell;
 	/** Sebutan di perintah /mineadd gabung. */
-	final String word;
+	public final String word;
 
 	Atom(boolean spell, String word) {
 		this.spell = spell;
@@ -30,7 +30,7 @@ public enum Atom {
 	}
 
 	/** Sifat yang ditempel di belakang nama, seperti "Berapi". */
-	Component trait() {
+	public Component trait() {
 		return Component.translatable("mineadd.fuse.trait." + id());
 	}
 

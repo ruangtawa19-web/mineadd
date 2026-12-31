@@ -2,6 +2,7 @@ package com.mineadd.magic.fuse;
 
 import com.mineadd.Mineadd;
 import com.mineadd.dungeon.Prologue;
+import com.mineadd.furnace.Furnaces;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.art.Rank;
 import com.mineadd.mixin.MobAccessor;
@@ -17,6 +18,7 @@ import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -28,6 +30,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -95,10 +100,17 @@ public final class MobMagic {
 				Codec.STRING.xmap(Rank::valueOf, Rank::name).fieldOf("rank").forGetter(Anomaly::rank)).apply(i, Anomaly::new));
 	}
 
+	/** Esensi yang jatuh kalau dibunuh pemain: peluang mob biasa, peluang yang memakai sihir, dan jumlah pasti dari anomali. */
+	record Essence(float plain, float caster, int anomaly) {
+		static final Codec<Essence> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.floatRange(0, 1).fieldOf("plain").forGetter(Essence::plain),
+				Codec.floatRange(0, 1).fieldOf("caster").forGetter(Essence::caster), Codec.intRange(0, 64).fieldOf("anomaly").forGetter(Essence::anomaly)).apply(i, Essence::new));
+	}
+
 	/** near = hanya memakai sihir kalau ada pemain sedekat ini; crowd = paling banyak sekian mob mengucapkan sihir bersamaan di satu area. */
-	record Rules(double near, int crowd, Anomaly anomaly, Map<Identifier, Kit> mobs) {
+	record Rules(double near, int crowd, Anomaly anomaly, Essence essence, Map<Identifier, Kit> mobs) {
 		static final Codec<Rules> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.doubleRange(4, 64).fieldOf("near").forGetter(Rules::near),
 				Codec.intRange(1, 32).fieldOf("crowd").forGetter(Rules::crowd), Anomaly.CODEC.fieldOf("anomaly").forGetter(Rules::anomaly),
+				Essence.CODEC.fieldOf("essence").forGetter(Rules::essence),
 				Codec.unboundedMap(Identifier.CODEC, Kit.CODEC).fieldOf("mobs").forGetter(Rules::mobs)).apply(i, Rules::new));
 	}
 
@@ -114,7 +126,7 @@ public final class MobMagic {
 	private static final AttachmentType<Role> ROLE = AttachmentRegistry.<Role>builder().persistent(Role.CODEC).buildAndRegister(Mineadd.id("mob_magic"));
 	private static final Identifier FILE = Mineadd.id("fuse/mob.json"), BOOST = Mineadd.id("anomaly");
 	private static final String TITLE = "mineadd.anomaly";
-	private static Rules rules = new Rules(32, 3, new Anomaly(0, 64, 1, 1, 1, Rank.D), Map.of());
+	private static Rules rules = new Rules(32, 3, new Anomaly(0, 64, 1, 1, 1, Rank.D), new Essence(0, 0, 0), Map.of());
 
 	private MobMagic() {}
 
@@ -123,6 +135,11 @@ public final class MobMagic {
 		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof Mob mob) {
 				arrive(mob, level);
+			}
+		});
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof Mob mob && source.getEntity() instanceof ServerPlayer) {
+				essence(mob);
 			}
 		});
 		// Untuk mencoba tanpa menunggu: /mineadd anomali mengubah mob terdekat
@@ -213,6 +230,19 @@ public final class MobMagic {
 			mob.setCustomNameVisible(false);
 		}
 		equip(mob);
+	}
+
+	/** Elemennya diambil dari ultimate mobnya, jadi mob api memberi esensi api. Bos punya hadiahnya sendiri. */
+	static void essence(Mob mob) {
+		Kit kit = kit(mob);
+		if (kit == null || Levels.isBoss(mob) || !(mob.level() instanceof ServerLevel level) || !level.getGameRules().get(GameRules.MOB_DROPS)) {
+			return;
+		}
+		List<Atom> atoms = kit.ultimate.cast().thing().atoms();
+		int count = isAnomaly(mob) ? rules.essence.anomaly : mob.getRandom().nextFloat() < (role(mob) == null ? rules.essence.plain : rules.essence.caster) ? 1 : 0;
+		for (int i = 0; i < count; i++) {
+			mob.spawnAtLocation(level, new ItemStack(Furnaces.ESSENCES.get(atoms.get(mob.getRandom().nextInt(atoms.size())))));
+		}
 	}
 
 	private static boolean titled(Mob mob) {

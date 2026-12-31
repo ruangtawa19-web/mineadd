@@ -9,6 +9,11 @@
 		"scale": 1.35,
 		"rank": "A"
 	},
+	"essence": {
+		"plain": 0.03,
+		"caster": 0.2,
+		"anomaly": 3
+	},
 	"mobs": {
 		"minecraft:zombie": {
 			"chance": 0.15,
