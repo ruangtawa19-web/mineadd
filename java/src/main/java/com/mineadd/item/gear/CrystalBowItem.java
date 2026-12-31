@@ -6,7 +6,10 @@ import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.showcase.Fx;
 import net.minecraft.network.chat.Component;
+import com.mineadd.rune.RuneEffects;
+import com.mineadd.rune.Stat;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -34,6 +37,13 @@ public class CrystalBowItem extends BowItem {
 			arrow.setBaseDamage(ARROW_DAMAGE + GearBalance.BOW_BONUS);
 		}
 		return made;
+	}
+
+	/** Rune angin: tarikan yang sama dihitung lebih lama. */
+	@Override
+	public boolean releaseUsing(ItemStack stack, Level level, LivingEntity user, int left) {
+		int held = getUseDuration(stack, user) - left;
+		return super.releaseUsing(stack, level, user, user instanceof ServerPlayer player ? left - Math.round(held * RuneEffects.of(player, Stat.DRAW)) : left);
 	}
 
 	@Override

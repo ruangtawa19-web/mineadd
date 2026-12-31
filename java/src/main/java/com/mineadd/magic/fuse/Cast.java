@@ -108,7 +108,7 @@ public record Cast(Thing thing, Kind kind) {
 		return kind.damage * richness() * (thing.isUltimate() ? FIVE : 1);
 	}
 
-	static Element look(Atom atom) {
+	public static Element look(Atom atom) {
 		return switch (atom) {
 			case FIRE -> Element.FIRE;
 			case WATER -> Element.WATER;

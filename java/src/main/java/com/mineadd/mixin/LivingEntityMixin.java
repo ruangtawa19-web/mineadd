@@ -6,6 +6,7 @@ import com.mineadd.combat.Crits;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Streak;
 import com.mineadd.net.DamagePayload;
+import com.mineadd.rune.RuneEffects;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -26,15 +27,22 @@ abstract class LivingEntityMixin {
 			self.damageCooldownTime = 0; // kebal sesaat dari pukulan pendamping tidak boleh menelan pukulan pemain
 		}
 		Crits.Crit crit = Crits.of(self, source);
-		float dealt = amount * crit.factor();
-		boolean hurt = original.call(level, source, streak == null ? dealt : Levels.boost(self, source, dealt) * streak.bonus());
+		float dealt = RuneEffects.isBursting() ? amount : amount * crit.factor();
+		if (streak != null && !RuneEffects.isBursting()) {
+			dealt = Levels.boost(self, source, dealt) * streak.bonus() * RuneEffects.strike((ServerPlayer) source.getEntity(), self, source);
+		} else if (self instanceof ServerPlayer player) {
+			dealt *= RuneEffects.ward(player, source);
+		}
+		boolean hurt = original.call(level, source, dealt);
 		float lost = before - self.getHealth() - self.getAbsorptionAmount();
 		if (lost > 0.01f) {
 			DamagePayload.send(self, source.getEntity(), lost, crit.reason());
 			if (streak != null) {
 				streak.landed((ServerPlayer) source.getEntity());
+				RuneEffects.landed((ServerPlayer) source.getEntity(), self, lost);
 			} else if (self instanceof ServerPlayer player) {
 				Streak.of(player).lose();
+				RuneEffects.wounded(player, source, lost);
 			}
 		}
 		Levels.wounded(self, source, lost);

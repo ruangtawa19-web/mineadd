@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"#mineadd:paduan/iron",
+		"minecraft:flint"
+	],
+	"result": {
+		"id": "mineadd:serbuk_iron",
+		"count": 4
+	}
+}

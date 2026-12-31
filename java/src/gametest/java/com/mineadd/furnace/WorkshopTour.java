@@ -1,8 +1,14 @@
 package com.mineadd.furnace;
 
 import com.mineadd.Mineadd;
+import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.fuse.Atom;
 import com.mineadd.registry.Discovered;
+import com.mineadd.rune.Carved;
+import com.mineadd.rune.Rune;
+import com.mineadd.rune.RuneMenu;
+import com.mineadd.rune.RuneTableBlockEntity;
+import com.mineadd.rune.Runes;
 import com.mineadd.test.Rig;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -24,6 +30,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -68,6 +75,7 @@ public class WorkshopTour implements ClientModInitializer {
 				return;
 			}
 			furnace(mc);
+			runes(mc);
 			add(1, () -> {
 				Mineadd.LOG.info(failed ? "[bengkel] ADA YANG GAGAL" : "[bengkel] SEMUA LANGKAH LULUS");
 				Runtime.getRuntime().halt(failed ? 1 : 0);
@@ -128,6 +136,53 @@ public class WorkshopTour implements ClientModInitializer {
 		});
 		add(60, () -> mc.player.closeContainer());
 		add(30, () -> shot(mc, "4-menyala"));
+	}
+
+	private void runes(Minecraft mc) {
+		add(20, () -> server(mc, p -> {
+			p.level().setBlockAndUpdate(AT, Runes.TABLE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+			p.level().setBlockAndUpdate(AT.east(), Blocks.AIR.defaultBlockState());
+			p.teleportTo(p.level(), 0.5, -60, 0.6, Set.of(), 0, 35, true);
+			p.getInventory().clearContent();
+			int slot = 0;
+			for (String id : List.of("fire+fire+iron", "water+lapis", "earth+gold+copper", "wind+emerald/mineadd:hound_fang", "light+redstone", "dark+dark+amethyst", "fire+water+light+dark")) {
+				p.getInventory().setItem(slot++, Runes.item(new Carved(Rune.byId(id), 3), 1));
+			}
+			slot = 9;
+			for (var powder : Runes.POWDERS.values()) {
+				p.getInventory().setItem(slot++, new ItemStack(powder, 8));
+			}
+			ItemStack blade = new ItemStack(Gear.EMBER_GREATSWORD);
+			blade.set(Runes.SET, List.of(new Carved(Rune.byId("earth+wind+diamond+amethyst"), 5), new Carved(Rune.byId("dark/mineadd:hound_fang"), 3)));
+			p.getInventory().setItem(20, blade);
+		}));
+		add(2, () -> shot(mc, "5-meja-rune"));
+		add(8, () -> server(mc, p -> {
+			RuneTableBlockEntity table = (RuneTableBlockEntity) p.level().getBlockEntity(AT);
+			table.setItem(RuneTableBlockEntity.PLATE, Furnaces.bar(Alloy.byId("iron+gold"), 4));
+			table.setItem(RuneTableBlockEntity.PART, new ItemStack(Furnaces.ESSENCES.get(Atom.FIRE), 4));
+			table.setItem(RuneTableBlockEntity.PART + 1, new ItemStack(Runes.POWDERS.get(Base.IRON), 4));
+			table.setItem(RuneTableBlockEntity.PART + 2, new ItemStack(Gear.HOUND_FANG, 4));
+			p.openMenu(table);
+		}));
+		add(70, () -> mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, RuneMenu.CARVE));
+		add(2, () -> shot(mc, "6-mengukir"));
+		add(200, () -> {});
+		add(8, () -> server(mc, p -> {
+			p.containerMenu.quickMoveStack(p, RuneTableBlockEntity.OUT);
+			if (!Discovered.of(p, Runes.KIND).containsKey("fire+iron/mineadd:hound_fang")) {
+				fail("runenya tidak jadi");
+			}
+		}));
+		add(2, () -> shot(mc, "7-rune-dikenal"));
+		add(8, () -> server(mc, p -> {
+			RuneTableBlockEntity table = (RuneTableBlockEntity) p.level().getBlockEntity(AT);
+			table.setItem(RuneTableBlockEntity.GEAR, p.getInventory().getItem(20).copy());
+			table.setItem(RuneTableBlockEntity.RUNE, Runes.item(new Carved(Rune.byId("fire"), 2), 1));
+			table.setItem(RuneTableBlockEntity.FEE, new ItemStack(Furnaces.ESSENCES.get(Atom.WATER), 3));
+		}));
+		add(2, () -> shot(mc, "8-terpasang"));
+		add(30, () -> mc.player.closeContainer());
 	}
 
 	private void fail(String why) {

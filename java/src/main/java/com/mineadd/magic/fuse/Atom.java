@@ -35,7 +35,7 @@ public enum Atom {
 	}
 
 	/** @return null kalau tidak dikenal; menerima id maupun sebutan Indonesia */
-	static Atom of(String name) {
+	public static Atom of(String name) {
 		return Arrays.stream(values()).filter(a -> a.id().equals(name) || a.word.equals(name)).findFirst().orElse(null);
 	}
 

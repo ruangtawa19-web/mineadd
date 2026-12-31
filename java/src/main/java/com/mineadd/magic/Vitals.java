@@ -2,6 +2,8 @@ package com.mineadd.magic;
 
 import com.mineadd.Balance;
 import com.mineadd.net.VitalsPayload;
+import com.mineadd.rune.RuneEffects;
+import com.mineadd.rune.Stat;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -42,7 +44,7 @@ public final class Vitals {
 	}
 
 	private void tick(ServerPlayer player) {
-		mana = Math.min(MAX, mana + Balance.MANA_REGEN / 20);
+		mana = Math.min(MAX, mana + (Balance.MANA_REGEN + RuneEffects.of(player, Stat.MANA)) / 20);
 		if (tired > 0) {
 			tired--;
 		} else {

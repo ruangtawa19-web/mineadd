@@ -45,7 +45,7 @@ public enum Base {
 		return stack.isEmpty() ? null : Arrays.stream(values()).filter(b -> stack.is(b.tag)).findFirst().orElse(null);
 	}
 
-	static Base byId(String id) {
+	public static Base byId(String id) {
 		return Arrays.stream(values()).filter(b -> b.id().equals(id)).findFirst().orElse(null);
 	}
 }

@@ -12,6 +12,7 @@ import com.mineadd.magic.art.ArtBook;
 import com.mineadd.magic.fuse.Grimoire;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.furnace.Furnaces;
+import com.mineadd.rune.Runes;
 import com.mineadd.metal.Metals;
 import com.mineadd.net.ModPayloads;
 import com.mineadd.quick.QuickItem;
@@ -55,6 +56,7 @@ public final class Mineadd implements ModInitializer {
 		Parry.register();
 		Metals.register();
 		Furnaces.register();
+		Runes.register();
 		Lab.register();
 		Fuels.register();
 		ModPayloads.register();

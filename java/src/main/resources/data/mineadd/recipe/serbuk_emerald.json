@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"#mineadd:paduan/emerald",
+		"minecraft:flint"
+	],
+	"result": {
+		"id": "mineadd:serbuk_emerald",
+		"count": 4
+	}
+}

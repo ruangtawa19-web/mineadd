@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"#mineadd:paduan/lapis",
+		"minecraft:flint"
+	],
+	"result": {
+		"id": "mineadd:serbuk_lapis",
+		"count": 4
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"#mineadd:paduan/diamond",
+		"minecraft:flint"
+	],
+	"result": {
+		"id": "mineadd:serbuk_diamond",
+		"count": 4
+	}
+}

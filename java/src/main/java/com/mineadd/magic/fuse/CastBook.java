@@ -9,6 +9,8 @@ import com.mineadd.magic.Vitals;
 import com.mineadd.magic.Wands;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
+import com.mineadd.rune.RuneEffects;
+import com.mineadd.rune.Stat;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
 import com.mojang.serialization.Codec;
@@ -321,7 +323,7 @@ public final class CastBook {
 			Vitals.of(player).gainMana(bill.mana * DOMAIN_REFUND);
 		}
 		if (bill.rest > 0) {
-			rest(player, cast, bill.rest);
+			rest(player, cast, Math.round(bill.rest * (1 - RuneEffects.of(player, Stat.FOCUS))));
 		}
 		if (spell) {
 			Fx.cast(player.level(), player, BeginnerWandItem.tip(player), cast.first());

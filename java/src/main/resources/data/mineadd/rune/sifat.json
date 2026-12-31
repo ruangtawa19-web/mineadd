@@ -1,0 +1,48 @@
+{
+	"essence": {
+		"fire": {"weapon": {"fire_damage": 0.08}, "armor": {"fire_ward": 0.12}, "tool": {"smelt": 1}},
+		"water": {"weapon": {"chill": 1.5}, "armor": {"breath": 1, "water_regen": 0.3}, "tool": {"aqua": 0.3}},
+		"earth": {"weapon": {"power": 0.08, "push": 0.3}, "armor": {"armor": 1}, "tool": {"mining": 0.15}},
+		"wind": {"weapon": {"haste": 0.06}, "bow": {"draw": 0.12}, "staff": {"focus": 0.05}, "armor": {"speed": 0.02}, "head": {"focus": 0.03}, "feet": {"speed": 0.05}, "tool": {"reach": 0.5}},
+		"light": {"weapon": {"smite": 0.12, "siphon": 0.2}, "armor": {"regen": 0.08}, "tool": {"fortune": 0.1}},
+		"dark": {"weapon": {"leech": 0.02}, "armor": {"ward": 0.02}, "tool": {"loot": 0.1}}
+	},
+	"powder": {
+		"iron": {"armor": 0.6},
+		"gold": {"speed": 0.015},
+		"copper": {"spell": 0.05},
+		"redstone": {"haste": 0.03},
+		"lapis": {"mana": 0.3},
+		"amethyst": {"crit": 0.03},
+		"diamond": {"power": 0.05},
+		"emerald": {"regen": 0.05}
+	},
+	"repeat": [1, 0.6, 0.35, 0.2],
+	"strength": [0.6, 0.8, 1, 1.25, 1.6],
+	"most": {
+		"fire_damage": 0.5, "chill": 6, "power": 0.5, "push": 2, "haste": 0.4, "smite": 0.6, "siphon": 1.5, "leech": 0.08, "crit": 0.35, "spell": 0.5, "mana": 6, "regen": 1, "water_regen": 2,
+		"armor": 10, "speed": 0.3, "fire_ward": 0.8, "ward": 0.25, "breath": 6, "draw": 0.6, "focus": 0.3, "mining": 1, "aqua": 0.8, "reach": 3, "smelt": 1, "fortune": 0.6, "loot": 0.6
+	},
+	"damage": 0.8,
+	"crit": 1.5,
+	"burst": {"chance": 0.1, "share": 0.5, "most": 40, "radius": 2.5},
+	"catalysts": {
+		"mineadd:azure_shard": {"element": "wind"},
+		"mineadd:venom_fang": {"element": "earth"},
+		"mineadd:crystal_heart": {"element": "water"},
+		"mineadd:ember_core": {"element": "fire"},
+		"mineadd:umbra_essence": {"element": "dark"},
+		"mineadd:warden_bone": {"element": "dark"},
+		"mineadd:glow_horn": {"element": "light"},
+		"mineadd:ant_carapace": {"element": "earth"},
+		"mineadd:slag_plate": {"element": "fire"},
+		"mineadd:hound_fang": {"element": "fire"},
+		"mineadd:grave_iron": {"element": "dark"},
+		"mineadd:shade_claw": {"element": "dark"},
+		"mineadd:soul_flame": {"element": "light"},
+		"mineadd:gargoyle_core": {"element": "earth"}
+	},
+	"time": 100,
+	"time_each": 20,
+	"portion": 0.1
+}
