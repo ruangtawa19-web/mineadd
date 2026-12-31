@@ -16,6 +16,9 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -34,7 +37,9 @@ public class HomeScreen extends TitleScreen {
 
 		Card(String text, String item, Runnable action) {
 			super(HomeScreen.this.stage, 0, 0, 0, 0, 1, Component.translatable(text), action);
-			icon = new ItemStack(BuiltInRegistries.ITEM.getValue(Mineadd.id(item)));
+			// Sebelum dunia dimuat item belum punya komponen, jadi modelnya disebut langsung
+			Identifier id = Mineadd.id(item);
+			icon = new ItemStack(Holder.direct(BuiltInRegistries.ITEM.getValue(id), DataComponentMap.builder().set(DataComponents.ITEM_MODEL, id).build()));
 		}
 
 		@Override

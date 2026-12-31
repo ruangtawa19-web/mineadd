@@ -13,6 +13,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import com.mineadd.item.gear.WandItem;
 import com.mineadd.Mineadd;
 import com.mineadd.client.anim.PlayerMoves;
@@ -150,7 +151,8 @@ public final class MineaddClient implements ClientModInitializer {
 		KeyMappingHelper.registerKeyMapping(ShoulderCamera.SWITCH);
 		KeyMappingHelper.registerKeyMapping(DungeonMap.OPEN);
 		VitalsHud.keys().forEach(KeyMappingHelper::registerKeyMapping);
-		HudElementRegistry.addLast(Mineadd.id("hud"), graphics -> {
+		// Bukan addLast: subtitle dan semua yang menempel padanya ditunda sampai sesudah layar, jadi HUD akan menutupi inventori
+		HudElementRegistry.attachElementAfter(VanillaHudElements.PLAYER_LIST, Mineadd.id("hud"), graphics -> {
 			float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
 			DungeonMap.render(graphics, partial);
 			WandHud.render(graphics);

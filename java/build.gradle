@@ -39,6 +39,7 @@ loom {
 			client()
 			name "Autopilot"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=true"
 			runDir "build/autopilot"
 		}
@@ -47,6 +48,7 @@ loom {
 			client()
 			name "Autopilot Dunia"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=dunia"
 			runDir "build/autopilot-dunia"
 		}
@@ -55,6 +57,7 @@ loom {
 			client()
 			name "Autopilot Gua"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=gua"
 			runDir "build/autopilot-gua"
 		}
@@ -63,6 +66,7 @@ loom {
 			client()
 			name "Autopilot Hydra"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=hydra"
 			runDir "build/autopilot-hydra"
 		}
@@ -71,6 +75,7 @@ loom {
 			client()
 			name "Autopilot Item"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=item"
 			runDir "build/autopilot-item"
 		}
@@ -79,6 +84,7 @@ loom {
 			client()
 			name "Autopilot Bos"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=bos"
 			runDir "build/autopilot-bos"
 		}
@@ -87,6 +93,7 @@ loom {
 			client()
 			name "Autopilot Racik"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=racik"
 			runDir "build/autopilot-racik"
 		}
@@ -95,6 +102,7 @@ loom {
 			client()
 			name "Autopilot Jurus"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=jurus"
 			runDir "build/autopilot-jurus"
 		}
@@ -103,6 +111,7 @@ loom {
 			client()
 			name "Autopilot Musik"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=musik"
 			runDir "build/autopilot-musik"
 		}
@@ -111,6 +120,7 @@ loom {
 			client()
 			name "Autopilot Matriks"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=matriks"
 			runDir "build/autopilot-matriks"
 		}
@@ -119,6 +129,7 @@ loom {
 			client()
 			name "Autopilot Dapur"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=dapur"
 			runDir "build/autopilot-dapur"
 		}
@@ -127,6 +138,7 @@ loom {
 			client()
 			name "Autopilot Logam"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=logam"
 			runDir "build/autopilot-logam"
 		}
@@ -135,6 +147,7 @@ loom {
 			client()
 			name "Autopilot Level"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=level"
 			runDir "build/autopilot-level"
 		}
@@ -143,6 +156,7 @@ loom {
 			client()
 			name "Autopilot Cepat"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=cepat"
 			runDir "build/autopilot-cepat"
 		}
@@ -151,6 +165,7 @@ loom {
 			client()
 			name "Autopilot HUD"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=hud"
 			runDir "build/autopilot-hud"
 		}
@@ -159,6 +174,7 @@ loom {
 			client()
 			name "Autopilot Menu"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=menu"
 			runDir "build/autopilot-menu"
 		}
@@ -167,6 +183,7 @@ loom {
 			client()
 			name "Autopilot Desa"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=desa"
 			runDir "build/autopilot-desa"
 		}
@@ -175,6 +192,7 @@ loom {
 			client()
 			name "Autopilot Prolog"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=prolog"
 			runDir "build/autopilot-prolog"
 		}
@@ -183,6 +201,7 @@ loom {
 			client()
 			name "Autopilot Tinggi"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=tinggi"
 			runDir "build/autopilot-tinggi"
 		}

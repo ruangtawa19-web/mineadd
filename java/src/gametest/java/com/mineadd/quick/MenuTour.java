@@ -14,6 +14,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import org.apache.commons.io.FileUtils;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -260,6 +261,7 @@ public class MenuTour implements ClientModInitializer {
 			for (int i = 0; i < names.length; i++) {
 				Path to = saves.resolve("salinan" + i);
 				Files.createDirectories(to);
+				FileUtils.copyDirectory(saves.resolve("lembah/data").toFile(), to.resolve("data").toFile());
 				CompoundTag root = NbtIo.readCompressed(saves.resolve("lembah/level.dat"), NbtAccounter.unlimitedHeap());
 				root.getCompoundOrEmpty("Data").putString("LevelName", names[i]);
 				root.getCompoundOrEmpty("Data").putLong("LastPlayed", System.currentTimeMillis() - (i + 1) * 90_000_000L);

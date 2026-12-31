@@ -4,6 +4,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import com.mineadd.Mineadd;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.util.Util;
@@ -243,7 +245,7 @@ class WorldsScreen extends Screen {
 		stage.write(g, name, spot.x, y + tall * 0.45f, size, 0.5f, 0xFFFFFFFF);
 		Component info = world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName();
 		if (world.getLastPlayed() > 0) {
-			info = info.copy().append(", " + WorldSelectionList.DATE_FORMAT.format(Instant.ofEpochMilli(world.getLastPlayed())));
+			info = info.copy().append(", " + WorldSelectionList.DATE_FORMAT.format(ZonedDateTime.ofInstant(Instant.ofEpochMilli(world.getLastPlayed()), ZoneId.systemDefault())));
 		}
 		stage.write(g, info, spot.x, y + tall - 4, 0.5f, 0.5f, main ? 0xFFE0FFF8 : 0xFFA8B4E8);
 	}

@@ -65,9 +65,6 @@ public class Cases implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		if (System.getProperty("fabric-api.gametest") == null) {
-			return;
-		}
 		List<Case> cases = new ArrayList<>();
 		cases.addAll(MonsterTests.everyMob());
 		cases.addAll(HydraTests.everyBossSkill());

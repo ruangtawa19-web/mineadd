@@ -80,7 +80,16 @@ public final class Figure {
 	}
 
 	private static final class Renderer extends PictureInPictureRenderer<Shown> {
-		private final Body wide = new Body(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER), false), slim = new Body(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);
+		/** Baru dibuat saat dipakai: penggambar ini didaftarkan sebelum model mana pun dimuat. */
+		private Body wide, slim;
+
+		private Body body(boolean thin) {
+			var models = Minecraft.getInstance().getEntityModels();
+			if (thin) {
+				return slim == null ? slim = new Body(models.bakeLayer(ModelLayers.PLAYER_SLIM), true) : slim;
+			}
+			return wide == null ? wide = new Body(models.bakeLayer(ModelLayers.PLAYER), false) : wide;
+		}
 
 		@Override
 		public Class<Shown> getRenderStateClass() {
@@ -95,7 +104,7 @@ public final class Figure {
 		@Override
 		protected void renderToTexture(Shown shown, PoseStack pose, SubmitNodeCollector out) {
 			Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
-			Body body = shown.skin.model() == PlayerModelType.SLIM ? slim : wide;
+			Body body = body(shown.skin.model() == PlayerModelType.SLIM);
 			pose.translate(shown.shiftX / shown.scale, shown.shiftY / shown.scale, 0);
 			pose.rotateDegrees(Axis.ZP, shown.roll);
 			pose.rotateDegrees(Axis.XP, -shown.pitch); // sumbu kedalaman di sini sudah terbalik
