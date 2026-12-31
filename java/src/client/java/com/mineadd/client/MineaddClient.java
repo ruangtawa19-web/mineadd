@@ -41,6 +41,7 @@ import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
 import com.mineadd.client.ui.Arts;
+import com.mineadd.client.ui.Finds;
 import com.mineadd.client.ui.AlloyScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
@@ -145,6 +146,7 @@ public final class MineaddClient implements ClientModInitializer {
 		CraftHud.register();
 		Horizon.register();
 		Arts.register();
+		Finds.register();
 		VitalsHud.registerParry();
 		LevelRenderEvents.COLLECT_SUBMITS.register(DamageNumbers::renderWorld);
 		LevelRenderEvents.COLLECT_SUBMITS.register(GradeTag::render);
@@ -173,6 +175,7 @@ public final class MineaddClient implements ClientModInitializer {
 			LevelHud.clear();
 			CraftHud.clear();
 			Arts.clear();
+			Finds.clear();
 			LabScreen.clear();
 			DamageNumbers.clear();
 			GradeTag.clear();

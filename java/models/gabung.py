@@ -28,6 +28,11 @@ REST = {
 	"pure": "Inti %1$s %2$s|%1$s Core %2$s", "three": "%1$s %2$s|%2$s %1$s", "four": "%1$s %2$s|%1$s %2$s", "five": "Amukan %1$s %2$s %3$s|%3$s %1$s %2$s Fury", "combo": "%1$s × %2$s|%1$s × %2$s",
 	"problem.unstable": "Terlalu tidak stabil|Too unstable", "problem.inert": "Tidak bereaksi|No reaction",
 	"new": "Penemuan baru: %s|New discovery: %s", "ultimate": "Ultimate ditemukan: %s|Ultimate discovered: %s", "again": "Sudah ditemukan: %s|Already discovered: %s",
+	"title": "Grimoire|Grimoire", "tab.spell": "Sihir|Spells", "tab.ultimate": "Ultimate|Ultimates", "tab.skill": "Skill|Skills", "tab.combo": "Combo|Combos",
+	"sort.newest": "Terbaru|Newest", "sort.name": "Nama|Name", "sort.size": "Isi|Contents", "clear": "Bersihkan meja|Clear table", "search": "Cari|Search",
+	"count": "%1$s / %2$s|%1$s / %2$s", "hidden": "???|???", "found_from": "Pertama dari %1$s + %2$s|First made from %1$s + %2$s", "found_at": "Ditemukan %s|Found %s",
+	"base": "Bahan dasar|Base ingredient", "help": "Seret dua benda ke meja ini dan tumpuk, atau klik satu lalu klik yang lain|Drag two things here and stack them, or click one and then the other",
+	"hidden.tip": "Kamu sudah punya bahannya|You already have the ingredients", "banner.new": "Penemuan baru!|New discovery!", "banner.ultimate": "Ultimate ditemukan!|Ultimate discovered!",
 	"unknown": "Nama bahannya tidak dikenal. Contoh: api+air|Unknown ingredient. Example: fire+water", "not_owned": "Kamu belum menemukan %s|You have not discovered %s yet",
 }
 
@@ -43,5 +48,6 @@ names = ONE | {"trait." + k: v for k, v in TRAIT.items()} | pairs(E, SPELLS) | p
 for i, code in enumerate(["id_id", "en_us"]):
 	path = LANG / f"{code}.json"
 	lang = {k: v for k, v in json.loads(path.read_text("utf-8")).items() if not k.startswith("mineadd.fuse.")}
+	lang["key.mineadd.grimoire"] = "Buka Grimoire|Open Grimoire".split("|")[i]
 	lang |= {"mineadd.fuse." + k: v.split("|")[i] for k, v in names.items()}
 	path.write_text(json.dumps(lang, ensure_ascii=False, indent="\t") + "\n", "utf-8")

@@ -75,7 +75,7 @@ public final class VitalsHud {
 	private VitalsHud() {}
 
 	public static List<KeyMapping> keys() {
-		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN, ArtScreen.OPEN));
+		List<KeyMapping> all = new ArrayList<>(List.of(HOLD, ComboScreen.OPEN, ArtScreen.OPEN, GrimoireScreen.OPEN));
 		all.addAll(QUICK);
 		all.addAll(QuickHud.keys());
 		all.addAll(KEYS.values());
@@ -149,6 +149,11 @@ public final class VitalsHud {
 		while (ArtScreen.OPEN.consumeClick()) {
 			if (mc.gui.screen() == null) {
 				mc.gui.setScreen(new ArtScreen(null));
+			}
+		}
+		while (GrimoireScreen.OPEN.consumeClick()) {
+			if (mc.gui.screen() == null) {
+				mc.gui.setScreen(new GrimoireScreen());
 			}
 		}
 	}

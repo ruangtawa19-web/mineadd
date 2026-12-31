@@ -1,19 +1,27 @@
 package com.mineadd.magic.fuse;
 
 import com.mineadd.Mineadd;
-import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Temuan tiap pemain: tersimpan di dunia dan tetap ada sesudah mati. Hasil gabungan selalu diputuskan di sini, di sisi server. */
@@ -24,11 +32,50 @@ public final class Grimoire {
 				Codec.STRING.fieldOf("a").forGetter(Found::a),
 				Codec.STRING.fieldOf("b").forGetter(Found::b),
 				Codec.LONG.fieldOf("at").forGetter(Found::at)).apply(i, Found::new));
+		static final StreamCodec<ByteBuf, Found> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Found::a, ByteBufCodecs.STRING_UTF8, Found::b,
+				ByteBufCodecs.VAR_LONG, Found::at, Found::new);
 	}
 
 	/** @param problem null kalau berhasil; thing null kalau gagal */
 	public record Outcome(Thing thing, boolean isNew, Thing.Problem problem) {}
 
+	/** Dari client: gabungkan dua benda ini. Dijawab dengan satu {@link Answer}, urutannya sama. */
+	public record Ask(String a, String b) implements CustomPacketPayload {
+		public static final Type<Ask> TYPE = new Type<>(Mineadd.id("fuse_ask"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Ask> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(64), Ask::a, ByteBufCodecs.stringUtf8(64), Ask::b, Ask::new);
+
+		@Override
+		public Type<Ask> type() {
+			return TYPE;
+		}
+	}
+
+	/** Ke client. thing kosong = gagal, dengan problem nama masalahnya atau kosong kalau bahannya tidak dipunyai. */
+	public record Answer(String thing, boolean isNew, String problem) implements CustomPacketPayload {
+		public static final Type<Answer> TYPE = new Type<>(Mineadd.id("fuse_answer"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Answer::thing, ByteBufCodecs.BOOL, Answer::isNew,
+				ByteBufCodecs.STRING_UTF8, Answer::problem, Answer::new);
+
+		@Override
+		public Type<Answer> type() {
+			return TYPE;
+		}
+	}
+
+	/** Ke client: temuan yang bertambah; saat masuk dunia semuanya, dimulai dengan fresh = buang yang lama. */
+	public record Finds(boolean fresh, Map<String, Found> finds) implements CustomPacketPayload {
+		public static final Type<Finds> TYPE = new Type<>(Mineadd.id("fuse_finds"));
+		static final StreamCodec<RegistryFriendlyByteBuf, Finds> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Finds::fresh,
+				ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, Found.STREAM_CODEC), Finds::finds, Finds::new);
+
+		@Override
+		public Type<Finds> type() {
+			return TYPE;
+		}
+	}
+
+	/** Temuan per paket, supaya ribuan temuan tidak melewati batas ukuran paket. */
+	private static final int BATCH = 2000;
 	/** Versi bentuk simpanan. Naikkan dan tambahkan pemindahannya kalau isi {@link Saved} berubah. */
 	private static final int VERSION = 1;
 
@@ -45,6 +92,27 @@ public final class Grimoire {
 	private Grimoire() {}
 
 	public static void register() {
+		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Answer.TYPE, Answer.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Finds.TYPE, Finds.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Ask.TYPE, (payload, context) -> {
+			Thing a = Thing.byId(payload.a), b = Thing.byId(payload.b);
+			Outcome outcome = a == null || b == null ? null : fuse(context.player(), a, b);
+			context.responseSender().sendPacket(outcome == null ? new Answer("", false, "") : outcome.problem != null ? new Answer("", false, outcome.problem.name())
+					: new Answer(outcome.thing.id(), outcome.isNew, ""));
+		});
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			send(handler.player, new Finds(true, Map.of()));
+			Map<String, Found> batch = new HashMap<>();
+			found(handler.player).forEach((id, found) -> {
+				batch.put(id, found);
+				if (batch.size() == BATCH) {
+					send(handler.player, new Finds(false, Map.copyOf(batch)));
+					batch.clear();
+				}
+			});
+			send(handler.player, new Finds(false, batch));
+		});
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("mineadd")
 				.then(Commands.literal("gabung").then(Commands.argument("a", StringArgument.word()).then(Commands.argument("b", StringArgument.word()).executes(Grimoire::command))))));
 	}
@@ -71,6 +139,12 @@ public final class Grimoire {
 		return 1;
 	}
 
+	private static void send(ServerPlayer player, Finds finds) {
+		if (ServerPlayNetworking.canSend(player, Finds.TYPE)) {
+			ServerPlayNetworking.send(player, finds);
+		}
+	}
+
 	public static Map<String, Found> found(ServerPlayer player) {
 		return player.getAttachedOrElse(SAVED, Saved.EMPTY).found;
 	}
@@ -91,9 +165,11 @@ public final class Grimoire {
 		Thing thing = a.join(b);
 		boolean isNew = !knows(player, thing);
 		if (isNew) {
+			Found found = new Found(a.id(), b.id(), System.currentTimeMillis());
 			Map<String, Found> next = new HashMap<>(found(player));
-			next.put(thing.id(), new Found(a.id(), b.id(), System.currentTimeMillis()));
+			next.put(thing.id(), found);
 			player.setAttached(SAVED, new Saved(VERSION, Map.copyOf(next)));
+			send(player, new Finds(false, Map.of(thing.id(), found)));
 		}
 		return new Outcome(thing, isNew, null);
 	}

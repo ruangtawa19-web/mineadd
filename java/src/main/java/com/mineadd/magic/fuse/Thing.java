@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
@@ -91,7 +92,7 @@ public record Thing(List<Atom> atoms) {
 	}
 
 	/** Semua yang isinya elemen saja (spell) atau gerakan saja, dari yang isinya paling sedikit. */
-	static List<Thing> all(boolean spell) {
+	public static List<Thing> all(boolean spell) {
 		List<Thing> all = new ArrayList<>(), last = List.of();
 		for (int size = 1; size <= (spell ? ULTIMATE : SKILL); size++) {
 			List<Thing> next = new ArrayList<>();
@@ -111,13 +112,28 @@ public record Thing(List<Atom> atoms) {
 		return all;
 	}
 
-	static List<Thing> combos() {
+	public static List<Thing> combos() {
 		List<Thing> spells = all(true);
 		return all(false).stream().flatMap(skill -> spells.stream().filter(spell -> skill.problem(spell) == null).map(skill::join)).toList();
 	}
 
+	/** Ada dua benda di have yang gabungannya persis ini. */
+	public boolean reachable(Predicate<Thing> have) {
+		for (int mask = 1; mask < (1 << atoms.size()) - 1; mask += 2) {
+			List<Atom> in = new ArrayList<>(), out = new ArrayList<>();
+			for (int i = 0; i < atoms.size(); i++) {
+				((mask >> i & 1) == 1 ? in : out).add(atoms.get(i));
+			}
+			Thing a = new Thing(in), b = new Thing(out);
+			if (a.problem(b) == null && have.test(a) && have.test(b)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Bagian combo yang elemen atau gerakannya saja. */
-	private Thing part(boolean spell) {
+	public Thing part(boolean spell) {
 		return new Thing(atoms.stream().filter(a -> a.spell == spell).toList());
 	}
 

@@ -106,6 +106,15 @@ loom {
 			vmArg "-Dmineadd.autopilot=jurus"
 			runDir "build/autopilot-jurus"
 		}
+		// Menggabung sihir dan skill di layar Grimoire: java/models/alat/grimoire.sh
+		autopilotGrimoire {
+			client()
+			name "Autopilot Grimoire"
+			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+			vmArg "-Dmineadd.autopilot=grimoire"
+			runDir "build/autopilot-grimoire"
+		}
 		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
 		autopilotMusik {
 			client()

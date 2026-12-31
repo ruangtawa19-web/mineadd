@@ -1,0 +1,207 @@
+package com.mineadd.magic.fuse;
+
+import com.mineadd.Mineadd;
+import com.mineadd.client.ui.GrimoireScreen;
+import com.mineadd.test.Rig;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.function.Consumer;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+/** Mengklik dan menyeret di layar Grimoire di game asli: models/alat/grimoire.sh. Aktif hanya dengan -Dmineadd.autopilot=grimoire. */
+public class GrimoireTour implements ClientModInitializer {
+	/** Letak di layar, dihitung dari pojok panelnya. */
+	private static final int ROW_X = 320, FIRST_ROW = 87, ROW = 18, SEARCH_Y = 49;
+	private final Deque<Runnable> steps = new ArrayDeque<>();
+	private int wait = 40, total;
+	private boolean failed;
+
+	@Override
+	public void onInitializeClient() {
+		if ("grimoire".equals(System.getProperty("mineadd.autopilot"))) {
+			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+		}
+	}
+
+	private void tick(Minecraft mc) {
+		if (++total > 20 * 150) {
+			Mineadd.LOG.error("[grimoire] GAGAL: waktu habis");
+			Runtime.getRuntime().halt(1);
+		}
+		if (wait-- > 0 || mc.gui.overlay() != null) {
+			return;
+		}
+		wait = 0;
+		if (mc.level == null) {
+			if (mc.gui.screen() instanceof TitleScreen) {
+				mc.options.pauseOnLostFocus = false;
+				mc.options.renderDistance().set(4);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
+				mc.createWorldOpenFlows().createFreshLevel("grimoire", new LevelSettings("grimoire", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
+				wait = 60;
+			}
+			return;
+		}
+		if (steps.isEmpty()) {
+			if (mc.gui.screen() != null) {
+				return; // masih masuk dunia
+			}
+			plan(mc);
+		}
+		steps.poll().run();
+	}
+
+	private void plan(Minecraft mc) {
+		add(3, () -> key(mc, InputConstants.KEY_I, true));
+		add(5, () -> key(mc, InputConstants.KEY_I, false));
+		add(1, () -> {
+			if (!(mc.gui.screen() instanceof GrimoireScreen)) {
+				fail("tombol I tidak membuka Grimoire");
+				mc.gui.setScreen(new GrimoireScreen());
+			}
+		});
+		add(2, () -> shot(mc, "0-awal"));
+		// Seret api, lalu seret air ke atasnya
+		drag(mc, ROW_X, FIRST_ROW, 90, 110);
+		drag(mc, ROW_X, FIRST_ROW + ROW, 95, 112);
+		add(12, () -> {});
+		known(mc, "fire+water", true);
+		add(2, () -> shot(mc, "1-uap"));
+		// Klik satu lalu klik yang lain; daftarnya disaring dulu dengan kotak cari
+		find(mc, "tanah");
+		add(4, () -> click(mc, ROW_X, FIRST_ROW));
+		find(mc, "api");
+		add(20, () -> click(mc, ROW_X, FIRST_ROW));
+		known(mc, "fire+earth", true);
+		// Dengan papan ketik: panah lalu Enter
+		find(mc, "angin");
+		add(3, () -> tap(mc, InputConstants.KEY_DOWN));
+		add(3, () -> tap(mc, InputConstants.KEY_RETURN));
+		find(mc, "cahaya");
+		add(20, () -> tap(mc, InputConstants.KEY_RETURN));
+		known(mc, "wind+light", true);
+		add(3, () -> server(mc, p -> {
+			for (String pair : new String[] {"water earth", "water+earth earth", "water+earth wind", "fire+water fire+earth", "dash leap", "dash+leap fire", "spin slash", "dark dark", "water+earth water"}) {
+				String[] parts = pair.split(" ");
+				Grimoire.fuse(p, Thing.byId(parts[0]), Thing.byId(parts[1]));
+			}
+		}));
+		find(mc, "");
+		add(3, () -> click(mc, 7 + 246 - 40, 11)); // bersihkan meja
+		// Pohon + tanaman = ultimate
+		find(mc, "pohon");
+		drag(mc, ROW_X, FIRST_ROW, 80, 130);
+		find(mc, "tanaman");
+		drag(mc, ROW_X, FIRST_ROW, 90, 133);
+		add(12, () -> {});
+		known(mc, "water+water+earth+earth+earth", true);
+		find(mc, "");
+		drag(mc, ROW_X, FIRST_ROW + ROW, 50, 180);
+		drag(mc, ROW_X, FIRST_ROW + 2 * ROW, 150, 80);
+		add(2, () -> shot(mc, "2-ultimate"));
+		// Enam elemen ditolak dan keduanya tetap ada
+		find(mc, "api");
+		drag(mc, ROW_X, FIRST_ROW, 90, 130);
+		add(12, () -> {});
+		add(2, () -> shot(mc, "3-ditolak"));
+		find(mc, "");
+		add(3, () -> click(mc, 260 + 100, 15));
+		add(2, () -> shot(mc, "4-ultimate-daftar"));
+		add(3, () -> click(mc, 260 + 30, 31));
+		add(2, () -> shot(mc, "5-skill"));
+		add(3, () -> click(mc, 260 + 100, 31));
+		add(2, () -> shot(mc, "6-combo"));
+		add(10, () -> {
+			if (failed) {
+				Mineadd.LOG.error("[grimoire] GAGAL");
+			} else {
+				Mineadd.LOG.info("[grimoire] SEMUA LANGKAH LULUS");
+			}
+			mc.stop();
+		});
+	}
+
+	private void fail(String why) {
+		failed = true;
+		Mineadd.LOG.error("[grimoire] GAGAL: {}", why);
+	}
+
+	private void known(Minecraft mc, String id, boolean wanted) {
+		add(3, () -> server(mc, p -> {
+			if (Grimoire.knows(p, Thing.byId(id)) != wanted) {
+				fail(id + (wanted ? " tidak ditemukan" : " seharusnya tidak ada"));
+			}
+		}));
+	}
+
+	private void find(Minecraft mc, String text) {
+		add(2, () -> {
+			click(mc, ROW_X, SEARCH_Y);
+			mc.gui.screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).forEach(box -> box.setValue(text));
+		});
+	}
+
+	private static MouseButtonEvent at(Screen screen, int x, int y) {
+		return new MouseButtonEvent((screen.width - 416) / 2 + x, Math.max(2, (screen.height - 232) / 2) + y, new MouseButtonInfo(1, 0));
+	}
+
+	private static void click(Minecraft mc, int x, int y) {
+		Screen screen = mc.gui.screen();
+		screen.mouseClicked(at(screen, x, y), false);
+		screen.mouseReleased(at(screen, x, y));
+	}
+
+	private void drag(Minecraft mc, int fromX, int fromY, int toX, int toY) {
+		add(1, () -> mc.gui.screen().mouseClicked(at(mc.gui.screen(), fromX, fromY), false));
+		for (int i = 1; i <= 4; i++) {
+			int part = i;
+			add(1, () -> mc.gui.screen().mouseDragged(at(mc.gui.screen(), fromX + (toX - fromX) * part / 4, fromY + (toY - fromY) * part / 4), (toX - fromX) / 4.0, (toY - fromY) / 4.0));
+		}
+		add(1, () -> mc.gui.screen().mouseReleased(at(mc.gui.screen(), toX, toY)));
+	}
+
+	private static void tap(Minecraft mc, int key) {
+		mc.gui.screen().keyPressed(new KeyEvent(key, key, 0, false));
+	}
+
+	private static void key(Minecraft mc, int key, boolean down) {
+		mc.keyboardHandler.keyPress(mc.getWindow().handle(), down ? 1 : 0, new KeyEvent(key, key, 0, false));
+	}
+
+	private void add(int after, Runnable step) {
+		steps.add(() -> {
+			step.run();
+			wait = after;
+		});
+	}
+
+	private static void server(Minecraft mc, Consumer<ServerPlayer> action) {
+		var server = mc.getSingleplayerServer();
+		server.execute(() -> action.accept(server.getPlayerList().getPlayer(mc.player.getUUID())));
+	}
+
+	private static void shot(Minecraft mc, String name) {
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[grimoire] {}", name));
+	}
+}
