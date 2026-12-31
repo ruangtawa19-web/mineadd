@@ -24,10 +24,12 @@ final class WorldText {
 		pose.translate(at.x, at.y, at.z);
 		pose.rotate(camera.rotation());
 		pose.scale(scale, -scale, scale);
-		for (int side = 0; side < 5; side++) { // empat tepi gelap, lalu hurufnya di urutan berikutnya supaya tidak tertimpa tepi tulisan lain
+		for (int side = 0; side < 5; side++) { // empat tepi gelap, lalu hurufnya
 			float dx = side == 0 ? -1 : side == 1 ? 1 : 0, dy = side == 2 ? -1 : side == 3 ? 1 : 0;
-			context.submitNodeCollector().order(side < 4 ? 0 : 1).submitText(pose, x + dx, dy, text.getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH,
-					LightCoordsUtil.FULL_BRIGHT, alpha << 24 | (side < 4 ? EDGE : rgb), 0, 0);
+			if (side == 4) {
+				pose.translate(0, 0, 1.5f); // tiap petak huruf diurutkan ulang menurut jarak, jadi huruf harus lebih dekat daripada tepinya
+			}
+			context.submitNodeCollector().submitText(pose, x + dx, dy, text.getVisualOrderText(), false, Font.DisplayMode.SEE_THROUGH, LightCoordsUtil.FULL_BRIGHT, alpha << 24 | (side < 4 ? EDGE : rgb), 0, 0);
 		}
 		pose.popPose();
 	}

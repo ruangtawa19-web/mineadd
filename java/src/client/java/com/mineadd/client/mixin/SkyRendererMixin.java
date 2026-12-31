@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Tidak ada langit di dalam gua: bagian yang belum tergambar terlihat sebagai kabut, bukan petak hitam. */
 @Mixin(SkyRenderer.class)
 abstract class SkyRendererMixin {
-	@Inject(method = "extractRenderState", at = @At("TAIL"))
+	// RETURN, bukan TAIL: cabang langit End keluar lebih dulu
+	@Inject(method = "extractRenderState", at = @At("RETURN"))
 	private void mineadd$noSky(ClientLevel level, float partial, Camera camera, SkyRenderState state, CallbackInfo ci) {
 		if (CaveFog.at(camera) != null) {
 			state.skybox = DimensionType.Skybox.NONE;

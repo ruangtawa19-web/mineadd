@@ -196,7 +196,7 @@ public class WorldAutopilot implements ClientModInitializer {
 				int same = 0;
 				for (int a = -32; a <= 32; a += 16) {
 					for (int b = -32; b <= 32; b += 16) {
-						same += level.getUncachedBiome((at.getX() + a) >> 2, 70 >> 2, (at.getZ() + b) >> 2).is(id) ? 1 : 0;
+						same += level.getUncachedBiome(at.getX() + a, 70, at.getZ() + b).is(id) ? 1 : 0;
 					}
 				}
 				if (same >= 20 && level.getChunkSource().getGenerator().getFirstFreeHeight(at.getX(), at.getZ(),

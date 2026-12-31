@@ -9,6 +9,13 @@
 				"tag": "minecraft:deepslate_ore_replaceables"
 			},
 			"state": "mineadd:abyssite_ore"
+		},
+		{
+			"target": {
+				"predicate_type": "minecraft:tag_match",
+				"tag": "minecraft:height_specific_ore_replaceables"
+			},
+			"state": "mineadd:abyssite_ore"
 		}
 	]
 }

@@ -32,16 +32,19 @@ public final class StudioOres {
 				bottom = -64;
 				top = 319;
 				String deep = o.has("deepslate") && !o.get("deepslate").isJsonNull() ? GsonHelper.getAsString(o, "deepslate") : block;
-				targets = target("tag_match\",\"tag\":\"minecraft:stone_ore_replaceables", block) + ","
-						+ target("tag_match\",\"tag\":\"minecraft:deepslate_ore_replaceables", deep);
+				// Tuff punya tag sendiri sejak 26.4; di atas y 4 memakai bijih batu biasa, sama seperti bijih bawaan
+				String tuff = tag("height_specific_ore_replaceables");
+				String high = "{\"predicate_type\":\"minecraft:height_match\",\"min_inclusive\":4,\"max_inclusive\":2031}";
+				targets = String.join(",", target(tag("stone_ore_replaceables"), block), target(tag("deepslate_ore_replaceables"), deep),
+						target("{\"predicate_type\":\"minecraft:all_of\",\"rules\":[" + high + "," + tuff + "]}", block), target(tuff, deep));
 			}
 			case "nether" -> {
 				biomes = BiomeTags.IS_NETHER;
-				targets = target("tag_match\",\"tag\":\"minecraft:base_stone_nether", block);
+				targets = target(tag("base_stone_nether"), block);
 			}
 			case "end" -> {
 				biomes = BiomeTags.IS_END;
-				targets = target("block_match\",\"block\":\"minecraft:end_stone", block);
+				targets = target("{\"predicate_type\":\"minecraft:block_match\",\"block\":\"minecraft:end_stone\"}", block);
 			}
 			default -> throw new IllegalArgumentException("dimensi \"" + dimension + "\" tidak dikenal");
 		}
@@ -65,7 +68,11 @@ public final class StudioOres {
 				ResourceKey.create(Registries.PLACED_FEATURE, feature));
 	}
 
+	private static String tag(String name) {
+		return "{\"predicate_type\":\"minecraft:tag_match\",\"tag\":\"minecraft:" + name + "\"}";
+	}
+
 	private static String target(String rule, String block) {
-		return "{\"target\":{\"predicate_type\":\"minecraft:" + rule + "\"},\"state\":" + WorldNames.state(block) + "}";
+		return "{\"target\":" + rule + ",\"state\":" + WorldNames.state(block) + "}";
 	}
 }

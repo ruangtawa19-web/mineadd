@@ -112,11 +112,24 @@ def state(o):
 	return o
 
 
+# Di 1.21.1 tuff termasuk deepslate_ore_replaceables. Di 26.4.1 ia punya tag sendiri, dan di bawah gurun isinya kebanyakan tuff: tanpa ini solarite tidak ada sama sekali
+STONE, DEEP, TUFF = (f"minecraft:{n}_ore_replaceables" for n in ("stone", "deepslate", "height_specific"))
+
+
+def tuff(targets):
+	by = {t["target"].get("tag"): t["state"] for t in targets}
+	if DEEP not in by or TUFF in by:
+		return targets
+	rule = {"predicate_type": "minecraft:tag_match", "tag": TUFF}
+	high = {"predicate_type": "minecraft:all_of", "rules": [{"predicate_type": "minecraft:height_match", "min_inclusive": 4, "max_inclusive": 2031}, rule]}
+	return targets + ([{"target": high, "state": by[STONE]}] if STONE in by else []) + [{"target": rule, "state": by[DEEP]}]
+
+
 def feature(o):
 	if "config" in o:
 		o = {"type": o["type"]} | o["config"]
 	if "targets" in o:
-		o = o | {"targets": [t | {"state": state(t["state"])} for t in o["targets"]]}
+		o = o | {"targets": tuff([t | {"state": state(t["state"])} for t in o["targets"]])}
 	return o
 
 
@@ -144,8 +157,8 @@ def biome(o):
 NO_BED = {"can_set_spawn": "never", "can_sleep": "never", "destroy_on_use": True}
 BASE = {"minecraft:gameplay/bed_rule": NO_BED, "minecraft:gameplay/straw_bed_rule": NO_BED, "minecraft:gameplay/can_start_raid": False,
 	"minecraft:gameplay/respawn_anchor_works": False}
-# Dulu gua memakai efek The End: kabut 15% dari warna kabut bioma, dan peta cahaya dinaikkan sedikit
-CAVE = {"attributes": BASE | {"minecraft:visual/ambient_light_color": "#3f473f", "minecraft:visual/fog_color": "#1d2026", "minecraft:visual/sky_color": "#000000",
+# Dulu gua memakai efek The End: kabut 15% dari warna kabut bioma. Cahaya dasarnya dari rumus peta cahaya 1.21.1 di cahaya 0 dengan ambient_light 0,42, lalu dicocokkan di kecerahan bawaan (50%)
+CAVE = {"attributes": BASE | {"minecraft:visual/ambient_light_color": "#b8b4a3", "minecraft:visual/fog_color": "#1d2026", "minecraft:visual/sky_color": "#000000",
 	"minecraft:visual/sky_light_factor": 0.0}, "has_fixed_time": True, "skybox": "end"}
 # Selalu pagi, jam 6.36. Sudut matahari dari rumus lama untuk waktu 600; awan 352 supaya di atas puncak kerajaan
 HORIZON = {"attributes": BASE | {"minecraft:visual/ambient_light_color": "#0a0a0a", "minecraft:visual/cloud_color": "#ccffffff", "minecraft:visual/cloud_height": 352.0,

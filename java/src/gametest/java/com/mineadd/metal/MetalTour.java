@@ -164,7 +164,7 @@ public class MetalTour implements ClientModInitializer {
 				boolean inside = false;
 				for (BlockPos at : BlockPos.betweenClosed(cx << 4, level.getMinY(), cz << 4, (cx << 4) + 15, Math.min(level.getMaxY(), 256), (cz << 4) + 15)) {
 					if ((at.getX() & 3) == 0 && (at.getY() & 7) == 0 && (at.getZ() & 3) == 0) {
-						inside |= chunk.getBiome(at.getX() >> 2, at.getY() >> 2, at.getZ() >> 2).is(home);
+						inside |= chunk.getBiome(at.getX(), at.getY(), at.getZ()).is(home);
 					}
 					BlockState state = chunk.getBlockState(at);
 					var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
@@ -179,7 +179,7 @@ public class MetalTour implements ClientModInitializer {
 					// Urat bisa melewati batas bioma beberapa blok, lebih dari itu berarti salah tempat
 					boolean near = false;
 					for (BlockPos b : BlockPos.betweenClosed(at.offset(-8, -8, -8), at.offset(8, 8, 8))) {
-						if ((b.getX() & 3) == 0 && (b.getY() & 3) == 0 && (b.getZ() & 3) == 0 && level.getUncachedBiome(b.getX() >> 2, b.getY() >> 2, b.getZ() >> 2).is(home)) {
+						if ((b.getX() & 3) == 0 && (b.getY() & 3) == 0 && (b.getZ() & 3) == 0 && level.getUncachedBiome(b.getX(), b.getY(), b.getZ()).is(home)) {
 							near = true;
 							break;
 						}

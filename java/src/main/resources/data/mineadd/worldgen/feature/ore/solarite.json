@@ -16,6 +16,30 @@
 				"tag": "minecraft:deepslate_ore_replaceables"
 			},
 			"state": "mineadd:deepslate_solarite_ore"
+		},
+		{
+			"target": {
+				"predicate_type": "minecraft:all_of",
+				"rules": [
+					{
+						"predicate_type": "minecraft:height_match",
+						"min_inclusive": 4,
+						"max_inclusive": 2031
+					},
+					{
+						"predicate_type": "minecraft:tag_match",
+						"tag": "minecraft:height_specific_ore_replaceables"
+					}
+				]
+			},
+			"state": "mineadd:solarite_ore"
+		},
+		{
+			"target": {
+				"predicate_type": "minecraft:tag_match",
+				"tag": "minecraft:height_specific_ore_replaceables"
+			},
+			"state": "mineadd:deepslate_solarite_ore"
 		}
 	]
 }

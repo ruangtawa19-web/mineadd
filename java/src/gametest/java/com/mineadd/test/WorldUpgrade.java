@@ -11,7 +11,12 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.KeyEvent;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -81,6 +86,20 @@ public class WorldUpgrade implements ClientModInitializer {
 			next(100);
 			return;
 		}
+		if (mc.player == null && !create && (mc.gui.screen() instanceof BackupConfirmScreen || mc.gui.screen() instanceof ConfirmScreen)) {
+			// Layar bawaan untuk world dari versi Minecraft lama: buat cadangan dulu, lalu masuk. Tombol pertama selalu yang setuju
+			var screen = mc.gui.screen();
+			Mineadd.LOG.info("[naik] layar {}: {}", screen.getClass().getSimpleName(), screen.getTitle().getString());
+			shot(mc, "0-" + screen.getClass().getSimpleName());
+			for (var child : screen.children()) {
+				if (child instanceof Button button) {
+					button.onPress(new KeyEvent(InputConstants.KEY_RETURN, InputConstants.KEY_RETURN, 0, false));
+					break;
+				}
+			}
+			wait = 20;
+			return;
+		}
 		if (mc.player == null || mc.gui.screen() != null) {
 			return;
 		}
@@ -93,7 +112,7 @@ public class WorldUpgrade implements ClientModInitializer {
 				case 2 -> {
 					server(mc, p -> {
 						if (away == null) {
-							Prologue.get(p.level().getServer()).toggle(p);
+							Prologue.get(p.level().getServer()).enter(p);
 							return;
 						}
 						ServerLevel level = away(p);
@@ -103,7 +122,7 @@ public class WorldUpgrade implements ClientModInitializer {
 						level.setBlockAndUpdate(MARK, Blocks.GOLD_BLOCK.defaultBlockState());
 						p.teleportTo(level, 40.5, FLOOR + 1, 40.5, java.util.Set.of(), 0, 0, true);
 					});
-					next(260);
+					next(700);
 				}
 				default -> finish(mc, away != null ? mc.player.level().dimension().identifier().getPath().equals(away) ? null : "tidak masuk " + away : mc.player.level().dimension() == Prologue.DIMENSION ? null : "tidak masuk dungeon");
 			}

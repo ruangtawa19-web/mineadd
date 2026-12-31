@@ -81,6 +81,7 @@ public abstract class LabScreen<I extends RecipeInput, R extends LabRecipe<I>, M
 		super.init();
 		if (roomy()) {
 			leftPos = (width - WIDE - SIDE - GAP) / 2 + SIDE + GAP;
+			updateSlotWidgets(); // kotaknya sudah dibuat di tempat bawaan
 		}
 		recipes = LabRecipe.sorted(minecraft.level, menu.recipeType());
 	}
