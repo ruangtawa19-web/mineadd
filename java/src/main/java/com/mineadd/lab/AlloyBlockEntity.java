@@ -81,7 +81,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 	}
 
 	private RecipeHolder<AlloyRecipe> byId(Identifier id) {
-		return LabRecipe.sorted(level, AlloyRecipe.TYPE).stream().filter(r -> r.id().equals(id)).findFirst().orElse(null);
+		return LabRecipe.sorted(level, AlloyRecipe.TYPE).stream().filter(r -> r.id().identifier().equals(id)).findFirst().orElse(null);
 	}
 
 	void tick() {
@@ -336,7 +336,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		for (int i = 0; i < all.size(); i++) {
 			int close = all.get(i).value().closeness(items.subList(0, INPUTS));
 			best = Math.max(best, close);
-			if (running == null ? close == 100 : all.get(i).id().equals(running)) {
+			if (running == null ? close == 100 : all.get(i).id().identifier().equals(running)) {
 				number = i + 1;
 			}
 		}

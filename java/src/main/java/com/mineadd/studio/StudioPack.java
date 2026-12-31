@@ -115,10 +115,11 @@ public final class StudioPack implements PackResources {
 				// World generation selalu dibuat mod dari content.json: satu file yang salah membuat dunia gagal dibuka.
 				if (!name.startsWith("data/" + namespace + "/worldgen/") && !name.startsWith("data/" + namespace + "/dimension")
 						&& (name.startsWith("assets/" + namespace + "/") || name.startsWith("data/" + namespace + "/"))) {
-					pack.files.put(name, e.getValue());
+					pack.files.put(name, StudioUpgrade.wrap(name, e.getValue()));
 				}
 			}
 		}
+		StudioUpgrade.items(pack, namespace);
 		return pack;
 	}
 
@@ -150,6 +151,10 @@ public final class StudioPack implements PackResources {
 
 	public String namespace() {
 		return namespace;
+	}
+
+	Set<String> names() {
+		return Set.copyOf(files.keySet());
 	}
 
 	public boolean has(String path) {

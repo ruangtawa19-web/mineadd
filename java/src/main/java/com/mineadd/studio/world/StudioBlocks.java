@@ -8,6 +8,7 @@ import static com.mineadd.studio.StudioJson.number;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mineadd.studio.StudioPack;
+import com.mineadd.studio.StudioUpgrade;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.Registry;
@@ -73,8 +74,9 @@ public final class StudioBlocks {
 				: "{\"parent\":\"mineadd:block/overlay_cube\",\"textures\":{\"base\":\"minecraft:block/" + base
 						+ "\",\"overlay\":\"" + texture + "\"}}");
 		pack.putIfAbsent(assets + "models/item/" + path + ".json", "{\"parent\":\"" + texture + "\"}");
+		pack.putIfAbsent(assets + "items/" + path + ".json", "{\"model\":{\"type\":\"minecraft:model\",\"model\":\"" + id.withPrefix("item/") + "\"}}");
 		pack.putIfAbsent(assets + "blockstates/" + path + ".json", "{\"variants\":{\"\":{\"model\":\"" + texture + "\"}}}");
-		pack.putIfAbsent("data/" + id.getNamespace() + "/loot_table/blocks/" + path + ".json", loot);
+		pack.putIfAbsent("data/" + id.getNamespace() + "/loot_table/blocks/" + path + ".json", StudioUpgrade.loot(loot));
 		if (!tool.equals("none")) {
 			pack.tag("block/mineable/" + tool, id.toString());
 		}

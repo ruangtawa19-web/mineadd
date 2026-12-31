@@ -191,7 +191,7 @@ public final class Kitchen {
 					out.accept(Cooking.POT_ITEM);
 					ALL.stream().skip(1).forEach(out::accept);
 				}).build());
-		var grass = Set.of(Blocks.SHORT_GRASS.getLootTable(), Blocks.TALL_GRASS.getLootTable());
+		var grass = Set.of(Blocks.SHORT_GRASS.getLootTable().orElseThrow(), Blocks.TALL_GRASS.getLootTable().orElseThrow());
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
 			if (grass.contains(key) && source.isBuiltin()) {
 				for (Item seed : List.of(CHILI, GARLIC, RICE)) {

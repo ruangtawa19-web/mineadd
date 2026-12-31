@@ -821,7 +821,7 @@ public class Hydra extends HydraBoss {
 		if (tick != 6) {
 			return;
 		}
-		spot = forward();
+		Vec3 ahead = spot = forward();
 		playSound(SoundEvents.ENDER_DRAGON_GROWL, 8, 0.4f);
 		for (int beat = 0; beat < CHORUS_BEATS; beat++) {
 			int at = 28 + beat * CHORUS_GAP;
@@ -830,7 +830,8 @@ public class Hydra extends HydraBoss {
 				int neck = LANES[w % LANES.length];
 				Vec3 near = position().add(way.scale(CHORUS_NEAR)), far = position().add(way.scale(CHORUS_FAR));
 				cue(Math.max(7, at - 22), () -> ray(server, near.add(0, 0.15, 0), far.add(0, 0.15, 0), neck, 2, at - Math.max(7, at - 22)));
-				cue(at, () -> wedge(server, way, neck));
+				int number = w;
+				cue(at, () -> wedge(server, ahead, way, number, neck));
 			}
 			cue(at, () -> {
 				Fx.shake(server, position(), 60, 0.6f, 8);
@@ -841,17 +842,18 @@ public class Hydra extends HydraBoss {
 
 	private static final int[] LANES = {VENOM, STORM, EMBER, KING, FROST, TIDE, UMBRA};
 
-	private void wedge(ServerLevel server, Vec3 way, int neck) {
+	private void wedge(ServerLevel server, Vec3 ahead, Vec3 way, int number, int neck) {
 		if (lives(neck)) {
 			ray(server, mouth(neck), position().add(way.scale(CHORUS_NEAR + 20)), neck, 1.8f, 7);
 		}
 		for (double d = CHORUS_NEAR + 3; d < CHORUS_FAR; d += 6) {
 			SkillFxEntity.spawn(server, SkillFxEntity.Kind.PILLAR, position().add(way.scale(d)), COLORS[neck], (float) (d * 0.1), 3, 7);
 		}
-		double cos = Math.cos(Math.toRadians(WEDGE / 2));
 		for (LivingEntity e : victims(position(), CHORUS_FAR)) {
 			Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
-			if (to.length() > CHORUS_NEAR && to.normalize().dot(way) > cos) {
+			// Dihitung sebagai nomor juring, supaya yang berdiri tepat di garis batas tidak lolos dari kedua sisinya
+			double turn = Mth.wrapDegrees(Math.toDegrees(Mth.atan2(to.x, to.z) - Mth.atan2(ahead.x, ahead.z)));
+			if (to.length() > CHORUS_NEAR && Mth.floor(turn / WEDGE + WEDGES / 2.0) == number) {
 				harm(e, 0.9);
 			}
 		}

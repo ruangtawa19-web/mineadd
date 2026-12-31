@@ -52,9 +52,9 @@ public final class StudioOres {
 				: "{\"type\":\"minecraft:count\",\"count\":" + (int) number(o, "count", 8, 1, 100) + "}";
 
 		Identifier feature = id.withPrefix("ore/");
-		pack.put("data/" + id.getNamespace() + "/worldgen/configured_feature/" + feature.getPath() + ".json",
+		pack.put("data/" + id.getNamespace() + "/worldgen/feature/" + feature.getPath() + ".json",
 				String.format(Locale.ROOT, """
-				{"type":"minecraft:ore","config":{"size":%d,"discard_chance_on_air_exposure":%.3f,"targets":[%s]}}""",
+				{"type":"minecraft:ore","size":%d,"discard_chance_on_air_exposure":%.3f,"targets":[%s]}""",
 				(int) number(o, "size", 6, 1, 64), number(o, "hidden", 0, 0, 1), targets));
 		pack.put("data/" + id.getNamespace() + "/worldgen/placed_feature/" + feature.getPath() + ".json", """
 				{"feature":"%s","placement":[%s,{"type":"minecraft:in_square"},{"type":"minecraft:height_range","height":\

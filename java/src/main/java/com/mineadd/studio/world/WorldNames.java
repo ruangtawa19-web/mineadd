@@ -70,11 +70,9 @@ public final class WorldNames {
 				.orElseThrow(() -> new IllegalArgumentException("blok \"" + name + "\" tidak ada"));
 	}
 
+	/** Berlaku juga sebagai pemilih blok; nama polos di sana dianggap menunjuk daftar pemilih, bukan blok. */
 	static String state(String name) {
-		return "{\"Name\":\"" + BuiltInRegistries.BLOCK.getKey(block(name)) + "\"}";
+		return "{\"id\":\"" + BuiltInRegistries.BLOCK.getKey(block(name)) + "\"}";
 	}
 
-	static String provider(String name) {
-		return "{\"type\":\"minecraft:simple_state_provider\",\"state\":" + state(name) + "}";
-	}
 }

@@ -383,9 +383,9 @@ public class StationTests {
 		vitals.capMana(5);
 		float before = vitals.mana();
 		ItemStack pudding = Quality.apply(new ItemStack(Kitchen.AZURE_PUDDING), Quality.TASTY), soup = Quality.apply(new ItemStack(Gear.ORC_CURRY), Quality.PERFECT);
-		pudding.getItem().finishUsingItem(pudding, helper.getLevel(), player);
+		pudding.finishUsingItem(helper.getLevel(), player);
 		float gained = vitals.mana() - before;
-		ItemStack left = soup.getItem().finishUsingItem(soup, helper.getLevel(), player);
+		ItemStack left = soup.finishUsingItem(helper.getLevel(), player);
 		var effect = player.getEffect(MobEffects.FIRE_RESISTANCE);
 		player.discard();
 		helper.assertTrue(gained > 89 && gained < 92, "mana " + gained);

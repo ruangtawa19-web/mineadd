@@ -237,7 +237,7 @@ public class StudioWorldTests {
 	public void biomeContentIsComplete(GameTestHelper helper) {
 		var registries = helper.getLevel().registryAccess();
 		Biome biome = registries.lookupOrThrow(Registries.BIOME).getOrThrow(PURPLE).value();
-		helper.assertTrue(biome.getWaterColor() == 0x7a3cff && biome.getSpecialEffects().grassColorOverride().orElse(0) == 0xa45ad6, "warna salah");
+		helper.assertTrue((biome.getWaterColor() & 0xffffff) == 0x7a3cff && (biome.getSpecialEffects().grassColorOverride().orElse(0) & 0xffffff) == 0xa45ad6, "warna salah");
 		var plants = biome.getGenerationSettings().features().get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
 		helper.assertTrue(plants.size() == 10, "7 pohon + bunga + batu + lumut = 10, ada " + plants.size());
 		helper.assertTrue(Cases.spawns(biome, net.minecraft.world.entity.MobCategory.MONSTER).unwrap().stream()

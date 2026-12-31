@@ -267,8 +267,9 @@ public final class StudioContent {
 
 		Item egg = Registry.register(BuiltInRegistries.ITEM, eggId,
 				new SpawnEggItem(Ids.item(eggId).spawns(type)));
-		String eggModel = "assets/" + id.getNamespace() + "/models/item/" + eggId.getPath() + ".json";
-		pack.putIfAbsent(eggModel, "{\"parent\":\"minecraft:item/template_spawn_egg\"}");
+		pack.putIfAbsent("assets/" + id.getNamespace() + "/items/" + eggId.getPath() + ".json", """
+				{"model":{"type":"minecraft:model","model":"mineadd:item/spawn_egg","tints":[{"type":"minecraft:constant","value":%d},{"type":"minecraft:constant","value":%d}]}}"""
+				.formatted(def.eggBase(), def.eggOverlay()));
 		TAB_ITEMS.add(egg);
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> entries.accept(egg));
 

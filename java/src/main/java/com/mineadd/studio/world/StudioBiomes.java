@@ -109,19 +109,22 @@ public final class StudioBiomes {
 		biome.addProperty("has_precipitation", GsonHelper.getAsBoolean(o, "rain", biome.get("has_precipitation").getAsBoolean()));
 		biome.remove("temperature_modifier");
 		JsonObject effects = biome.getAsJsonObject("effects");
+		JsonObject attributes = biome.getAsJsonObject("attributes");
 		JsonObject colors = GsonHelper.getAsJsonObject(o, "colors", new JsonObject());
 		for (String name : List.of("sky", "fog", "water", "water_fog", "grass", "foliage")) {
 			int color = StudioJson.color(colors, name, -1);
 			if (color >= 0) {
-				effects.addProperty(name + "_color", color);
+				// Warna langit dan kabut sekarang bagian dari suasana, bukan efek bioma
+				boolean mood = List.of("sky", "fog", "water_fog").contains(name);
+				(mood ? attributes : effects).addProperty((mood ? "minecraft:visual/" : "") + name + "_color", "#%06x".formatted(color));
 				if (name.equals("grass")) {
 					effects.remove("grass_color_modifier");
 				}
 			}
 		}
 		if (o.get("particle") instanceof JsonObject p) {
-			effects.add("particle", JsonParser.parseString(String.format(Locale.ROOT, """
-					{"probability":%.5f,"options":{"type":"mineadd:skill","color":%d,"scale":%.2f,"gravity":%.3f}}""",
+			attributes.add("minecraft:visual/ambient_particles", JsonParser.parseString(String.format(Locale.ROOT, """
+					{"argument":[{"probability":%.5f,"particle":{"type":"mineadd:skill","color":%d,"scale":%.2f,"gravity":%.3f}}],"modifier":"append"}""",
 					number(p, "amount", 0.005, 0, 0.05), StudioJson.color(p, "color", 0xffffff), number(p, "scale", 0.7, 0.2, 3),
 					number(p, "gravity", 0, -0.5, 0.5))));
 		}
@@ -143,7 +146,7 @@ public final class StudioBiomes {
 	}
 
 	private static void mobs(JsonObject biome, JsonObject o, Identifier id, Consumer<String> problem) {
-		JsonObject spawners = biome.getAsJsonObject("spawners");
+		JsonObject spawners = biome.getAsJsonObject("attributes").getAsJsonObject("minecraft:gameplay/natural_mob_spawns").getAsJsonObject("argument").getAsJsonObject("spawns_by_category");
 		if (!GsonHelper.getAsBoolean(o, "keepAnimals", true)) {
 			spawners.add("creature", new JsonArray());
 		}
@@ -163,7 +166,7 @@ public final class StudioBiomes {
 				spawners.add(category, new JsonArray());
 			}
 			spawners.getAsJsonArray(category).add(JsonParser.parseString("""
-					{"type":"%s","weight":%d,"minCount":%d,"maxCount":%d}""".formatted(BuiltInRegistries.ENTITY_TYPE.getKey(type),
+					{"type":"%s","weight":%d,"count":{"type":"minecraft:uniform","min_inclusive":%d,"max_inclusive":%d}}""".formatted(BuiltInRegistries.ENTITY_TYPE.getKey(type),
 					(int) number(x, "weight", 30, 1, 1000), min, (int) number(x, "max", 3, min, 10))));
 		});
 	}
@@ -193,36 +196,40 @@ public final class StudioBiomes {
 		}
 
 		private void add(String configured, double count, String placement) {
+			add(configured, count, placement, "");
+		}
+
+		/** @param spread sebaran di sekitar tiap titik, sesudah bioma diperiksa */
+		private void add(String configured, double count, String placement, String spread) {
 			Identifier id = biome.withPath(p -> "biome/" + p + "/" + next);
 			next++;
 			String world = "data/" + id.getNamespace() + "/worldgen/";
-			pack.put(world + "configured_feature/" + id.getPath() + ".json", configured);
+			pack.put(world + "feature/" + id.getPath() + ".json", configured);
 			// Kurang dari satu per chunk berarti muncul tiap beberapa chunk.
 			String amount = count >= 1 ? "{\"type\":\"minecraft:count\",\"count\":" + Math.round(count) + "}"
 					: "{\"type\":\"minecraft:rarity_filter\",\"chance\":" + Math.max(1, Math.round(1 / count)) + "}";
 			pack.put(world + "placed_feature/" + id.getPath() + ".json", "{\"feature\":\"" + id + "\",\"placement\":[" + amount
-					+ ",{\"type\":\"minecraft:in_square\"}," + placement + ",{\"type\":\"minecraft:biome\"}]}");
+					+ ",{\"type\":\"minecraft:in_square\"}," + placement + ",{\"type\":\"minecraft:biome\"}" + spread + "]}");
 			step.add(id.toString());
 		}
 
 		void rock(JsonObject o) {
-			add("{\"type\":\"minecraft:forest_rock\",\"config\":{\"state\":" + WorldNames.state(GsonHelper.getAsString(o, "block")) + "}}",
+			add("{\"type\":\"minecraft:block_blob\",\"can_place_on\":{\"type\":\"minecraft:matching_block_tag\",\"tag\":\"minecraft:forest_rock_can_place_on\"},\"state\":" + WorldNames.state(GsonHelper.getAsString(o, "block")) + "}",
 					number(o, "count", 1, 0.01, 20), "{\"type\":\"minecraft:heightmap\",\"heightmap\":\"MOTION_BLOCKING\"}");
 		}
 
 		void plant(JsonObject o) {
-			String state = WorldNames.provider(GsonHelper.getAsString(o, "block"));
-			add("""
-					{"type":"minecraft:random_patch","config":{"tries":%d,"xz_spread":7,"y_spread":3,"feature":{"feature":\
-					{"type":"minecraft:simple_block","config":{"to_place":%s}},"placement":[{"type":"minecraft:block_predicate_filter",\
-					"predicate":{"type":"minecraft:matching_blocks","blocks":"minecraft:air"}}]}}}"""
-					.formatted((int) number(o, "tries", 32, 1, 128), state), number(o, "count", 2, 0.01, 30),
-					"{\"type\":\"minecraft:heightmap\",\"heightmap\":\"MOTION_BLOCKING\"}");
+			String around = "{\"type\":\"minecraft:trapezoid\",\"min\":-%1$d,\"max\":%1$d,\"plateau\":0}";
+			String wide = around.formatted(7);
+			add("{\"type\":\"minecraft:simple_block\",\"to_place\":" + WorldNames.state(GsonHelper.getAsString(o, "block")) + "}", number(o, "count", 2, 0.01, 30),
+					"{\"type\":\"minecraft:heightmap\",\"heightmap\":\"MOTION_BLOCKING\"}", """
+					,{"type":"minecraft:count","count":%d},{"type":"minecraft:offset","x":%s,"y":%s,"z":%s},{"type":"minecraft:block_predicate_filter",\
+					"predicate":{"type":"minecraft:matching_blocks","blocks":"minecraft:air"}}""".formatted((int) number(o, "tries", 32, 1, 128), wide, around.formatted(3), wide));
 		}
 
 		void tree(JsonObject o, String soil) {
-			String trunk = WorldNames.provider(GsonHelper.getAsString(o, "trunk", "minecraft:oak_log"));
-			String leaves = WorldNames.provider(GsonHelper.getAsString(o, "leaves", "minecraft:oak_leaves"));
+			String trunk = WorldNames.state(GsonHelper.getAsString(o, "trunk", "minecraft:oak_log"));
+			String leaves = WorldNames.state(GsonHelper.getAsString(o, "leaves", "minecraft:oak_leaves"));
 			String shape = GsonHelper.getAsString(o, "shape", "bulat");
 			int height = (int) number(o, "height", 5, 2, 30);
 			int radius = (int) number(o, "radius", 2, 1, 4);
@@ -237,8 +244,8 @@ public final class StudioBiomes {
 					block(o, "leaves", "minecraft:oak_leaves")); // jangan tumbuh di atas pohon lain
 			double count = number(o, "count", 3, 0.01, 60);
 			if (shape.equals("jamur")) {
-				add("{\"type\":\"minecraft:huge_red_mushroom\",\"config\":{\"foliage_radius\":" + radius + ",\"cap_provider\":" + leaves
-						+ ",\"stem_provider\":" + trunk + "}}", count, placement);
+				add("{\"type\":\"minecraft:huge_red_mushroom\",\"can_place_on\":{\"type\":\"minecraft:matching_block_tag\",\"tag\":\"minecraft:huge_red_mushroom_can_place_on\"},\"foliage_radius\":" + radius + ",\"cap_provider\":" + leaves
+						+ ",\"stem_provider\":" + trunk + "}", count, placement);
 				return;
 			}
 			String two = "\"minimum_size\":{\"type\":\"minecraft:two_layers_feature_size\",\"limit\":1,\"lower_size\":0,\"upper_size\":1}";
@@ -257,9 +264,10 @@ public final class StudioBiomes {
 				case "mati" -> trunk("forking", height, 2, 2) + foliage("acacia", 0, 0, null) + two;
 				default -> throw new IllegalArgumentException("bentuk pohon \"" + shape + "\" tidak dikenal");
 			};
-			add("{\"type\":\"minecraft:tree\",\"config\":{\"decorators\":[],\"force_dirt\":false,\"ignore_vines\":true,\"dirt_provider\":"
-					+ WorldNames.provider(soil) + ",\"trunk_provider\":" + trunk + ",\"foliage_provider\":"
-					+ (shape.equals("mati") ? WorldNames.provider("minecraft:air") : leaves) + "," + parts + "}}", count, placement);
+			add("{\"type\":\"minecraft:tree\",\"decorators\":[],\"ignore_vines\":true,\"below_trunk_provider\":{\"type\":\"minecraft:rule_based\",\"rules\":[{\"if_true\":"
+					+ "{\"type\":\"minecraft:not\",\"predicate\":{\"type\":\"minecraft:matching_block_tag\",\"tag\":\"minecraft:cannot_replace_below_tree_trunk\"}},\"then\":"
+					+ WorldNames.state(soil) + "}]},\"trunk_provider\":" + trunk + ",\"foliage_provider\":"
+					+ (shape.equals("mati") ? WorldNames.state("minecraft:air") : leaves) + "," + parts + "}", count, placement);
 		}
 
 		private static Identifier block(JsonObject o, String key, String fallback) {

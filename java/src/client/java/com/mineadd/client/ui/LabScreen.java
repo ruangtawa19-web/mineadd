@@ -91,7 +91,7 @@ public abstract class LabScreen<I extends RecipeInput, R extends LabRecipe<I>, M
 	}
 
 	protected boolean known(RecipeHolder<R> recipe) {
-		return recipe.value().known() || book.known().contains(recipe.id());
+		return recipe.value().known() || book.known().contains(recipe.id().identifier());
 	}
 
 	private List<RecipeHolder<R>> listed() {
@@ -234,7 +234,7 @@ public abstract class LabScreen<I extends RecipeInput, R extends LabRecipe<I>, M
 			}
 			if (known(all.get(i))) {
 				g.item(all.get(i).value().result(), cx + 2, cy + 2);
-				if (book.made().contains(all.get(i).id())) {
+				if (book.made().contains(all.get(i).id().identifier())) {
 					g.fill(cx + 15, cy + 1, cx + 19, cy + 5, 0xFF17161C);
 					g.fill(cx + 16, cy + 2, cx + 18, cy + 4, 0xFF6EE08A);
 				}

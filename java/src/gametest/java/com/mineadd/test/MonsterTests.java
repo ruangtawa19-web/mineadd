@@ -205,7 +205,7 @@ public class MonsterTests {
 				helper.assertTrue(moves.has(move), name + " tidak punya animasi " + move);
 			}
 			for (String file : List.of("assets/mineadd/geckolib/models/" + name + ".geo.json", "assets/mineadd/textures/entity/" + name + ".png",
-					"assets/mineadd/textures/entity/" + name + "_glowmask.png", "assets/mineadd/models/item/" + name + "_spawn_egg.json")) {
+					"assets/mineadd/textures/entity/" + name + "_glowmask.png", "assets/mineadd/items/" + name + "_spawn_egg.json")) {
 				helper.assertTrue(MonsterTests.class.getClassLoader().getResource(file) != null, file + " tidak ada");
 			}
 			for (String lang : List.of("id_id", "en_us")) {
@@ -368,7 +368,7 @@ public class MonsterTests {
 	@GameTest(maxTicks = 100)
 	public void everyItemHasModel(GameTestHelper helper) {
 		List<String> missing = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(Mineadd.ID)).map(Identifier::getPath)
-				.filter(name -> Mineadd.class.getResource("/assets/mineadd/models/item/" + name + ".json") == null).toList();
+				.filter(name -> Mineadd.class.getResource("/assets/mineadd/items/" + name + ".json") == null).toList();
 		helper.assertTrue(missing.isEmpty(), "tanpa model: " + missing);
 		helper.succeed();
 	}
