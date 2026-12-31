@@ -86,7 +86,7 @@ public final class Combo {
 		muted &= down;
 		int again = fresh & ~before; // tekanan baru, bukan ulangan dari sistem operasi karena ditahan
 		before = down;
-		if (mc.screen != null || !VitalsHud.visible(mc.player) || !mc.player.isAlive()) {
+		if (mc.gui.screen() != null || !VitalsHud.visible(mc.player) || !mc.player.isAlive()) {
 			holding = false;
 			chord = flick = 0;
 			return;

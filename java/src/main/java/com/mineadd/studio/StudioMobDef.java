@@ -47,15 +47,15 @@ public record StudioMobDef(Identifier id, boolean boss, double health, double at
 			try {
 				Identifier geo = asset(m, "geo", "geo/", pack);
 				Identifier texture = asset(m, "texture", "textures/", pack);
-				shape = StudioShape.measure(pack.json(assetPath(geo)), scale);
+				JsonObject body = pack.json(assetPath(geo));
+				shape = StudioShape.measure(body, scale);
+				geo = forGecko(pack, "models", geo, body);
 				Identifier anim = null;
 				if (m.has("animations") && !m.get("animations").isJsonNull()) {
 					anim = asset(m, "animations", "animations/", pack);
-					String path = assetPath(anim);
-					JsonObject original = pack.json(path);
+					JsonObject original = pack.json(assetPath(anim));
 					animations = StudioAnimations.scan(original);
-					String adapted = StudioAnimations.adapt(original).toString();
-					pack.put(path, adapted);
+					anim = forGecko(pack, "animations", anim, StudioAnimations.adapt(original));
 				}
 				model = new Model(geo, texture, anim);
 			} catch (IOException | RuntimeException e) {
@@ -93,6 +93,13 @@ public record StudioMobDef(Identifier id, boolean boss, double health, double at
 	private static List<Identifier> skillIds(Identifier mob, JsonObject o) {
 		return StudioJson.strings(o, "skills").stream()
 				.map(name -> Identifier.fromNamespaceAndPath(mob.getNamespace(), name)).toList();
+	}
+
+	/** Paket Studio menyimpan model di geo/ dan animations/, sedangkan GeckoLib 5 hanya membaca geckolib/. @return id tanpa folder dan akhiran */
+	private static Identifier forGecko(StudioPack pack, String kind, Identifier from, JsonObject body) {
+		String name = from.getPath().substring(from.getPath().indexOf('/') + 1).replaceFirst("(\\.geo|\\.animation)?\\.json$", "");
+		pack.put("assets/" + from.getNamespace() + "/geckolib/" + kind + "/" + name + ".json", body.toString());
+		return from.withPath(name);
 	}
 
 	private static Identifier asset(JsonObject o, String key, String folder, StudioPack pack) throws IOException {

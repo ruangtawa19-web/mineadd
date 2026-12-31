@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.WeaponItem;
@@ -61,7 +62,7 @@ public final class WandHud {
 
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.options.hideGui || mc.player == null || mc.player.isSpectator()) {
+		if (mc.gui.hud.isHidden() || mc.player == null || mc.player.isSpectator()) {
 			return;
 		}
 		counter(g, mc);
@@ -72,13 +73,13 @@ public final class WandHud {
 		// Enam permata; yang ketiga dan keenam menyala penuh karena di situ penutupnya keluar
 		int x = (g.guiWidth() - WIDTH) / 2, y = g.guiHeight() / 2 + 13, row = Streak.LENGTH * (GEM + 1) + 2;
 		for (int i = 0; i < Streak.LENGTH; i++) {
-			g.blitSprite(i >= streak.step() ? GEM_OFF : Finisher.at(i + 1) ? GEM_FULL : GEM_ON, (g.guiWidth() - row) / 2 + i * (GEM + 1) + i / 3 * 3, y + 1, GEM, GEM);
+			g.blitSprite(GuiPipeline.TEXTURED, i >= streak.step() ? GEM_OFF : Finisher.at(i + 1) ? GEM_FULL : GEM_ON, (g.guiWidth() - row) / 2 + i * (GEM + 1) + i / 3 * 3, y + 1, GEM, GEM);
 		}
 		float charge = wand ? charging(mc.player) : 0;
 		if (charge > 0) {
-			g.blitSprite(BAR, x, y + 12, WIDTH, 5);
+			g.blitSprite(GuiPipeline.TEXTURED, BAR, x, y + 12, WIDTH, 5);
 			int fill = Math.max(1, Math.round((WIDTH - 2) * charge));
-			g.blitSprite(charge >= 1 ? FILL_FULL : FILL, WIDTH - 2, 3, 0, 0, x + 1, y + 13, fill, 3);
+			g.blitSprite(GuiPipeline.TEXTURED, charge >= 1 ? FILL_FULL : FILL, WIDTH - 2, 3, 0, 0, x + 1, y + 13, fill, 3);
 		}
 	}
 
@@ -89,11 +90,11 @@ public final class WandHud {
 		}
 		int color = streak.percent() >= 20 ? 0xFFFF9A3C : streak.percent() > 0 ? 0xFFF2D27A : 0xFFE8E6F0;
 		float x = g.guiWidth() / 2f + 34, y = g.guiHeight() / 2f - 4, big = 1 + 0.35f * pop / POP;
-		g.pose().pushPose();
-		g.pose().translate(x, y, 0);
-		g.pose().scale(big, big, 1);
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(big, big);
 		Fonts.outlined(g, mc.font, Fonts.name(Component.translatable("mineadd.combo.hits", streak.hits())), 0, 0, color);
-		g.pose().popPose();
+		g.pose().popMatrix();
 		if (streak.percent() > 0 || streak.links() > 0) {
 			Component line = streak.links() == 0 ? Component.translatable("mineadd.combo.bonus", streak.percent())
 					: Component.translatable("mineadd.combo.linked", streak.percent(), streak.links());

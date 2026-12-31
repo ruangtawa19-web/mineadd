@@ -32,37 +32,37 @@ abstract class GuiMixin {
 	@Inject(method = "renderChat", at = @At("HEAD"))
 	private void mineadd$raiseChat(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		graphics.pose().pushPose();
-		graphics.pose().translate(0, mc.gui.getChat().isChatFocused() ? 0 : -Math.max(VitalsHud.chatLift(mc), LevelHud.chatLift(mc)), 0);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(0, mc.gui.hud.getChat().isChatFocused() ? 0 : -Math.max(VitalsHud.chatLift(mc), LevelHud.chatLift(mc)));
 	}
 
 	@Inject(method = "renderChat", at = @At("RETURN"))
 	private void mineadd$restoreChat(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-		graphics.pose().popPose();
+		graphics.pose().popMatrix();
 	}
 
 	/** Ikon efek turun ke bawah papan tujuan dungeon. */
 	@Inject(method = "renderEffects", at = @At("HEAD"))
 	private void mineadd$lowerEffects(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-		graphics.pose().pushPose();
-		graphics.pose().translate(-DungeonMap.rightSide(), DungeonHud.objectiveBottom(), 0);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(-DungeonMap.rightSide(), DungeonHud.objectiveBottom());
 	}
 
 	@Inject(method = "renderEffects", at = @At("RETURN"))
 	private void mineadd$restoreEffects(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
-		graphics.pose().popPose();
+		graphics.pose().popMatrix();
 	}
 
 	/** Nama benda di tangan dan pesan di atas hotbar naik ke atas bar mana dan energi. */
 	@Inject(method = {"renderSelectedItemName", "renderOverlayMessage"}, at = @At("HEAD"))
 	private void mineadd$raiseText(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		graphics.pose().pushPose();
-		graphics.pose().translate(0, -VitalsHud.textLift(Minecraft.getInstance()), 0);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(0, -VitalsHud.textLift(Minecraft.getInstance()));
 	}
 
 	@Inject(method = {"renderSelectedItemName", "renderOverlayMessage"}, at = @At("RETURN"))
 	private void mineadd$restoreText(GuiGraphicsExtractor graphics, CallbackInfo ci) {
-		graphics.pose().popPose();
+		graphics.pose().popMatrix();
 	}
 
 	/** Minecraft hanya menggambar bidikan di sudut pandang mata; kamera bahu juga membutuhkannya. */

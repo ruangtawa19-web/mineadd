@@ -1,5 +1,7 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -32,19 +34,17 @@ public final class Banner {
 		float open = 1 - (float) Math.pow(1 - Math.clamp((age - 3) / 14, 0, 1), 3);
 		int line = Math.round(Math.max(200, font.width(big) + 70) * open);
 		if (line > 8) {
-			g.setColor(1, 1, 1, alpha);
-			g.blitSprite(ORNAMENT, cx - line / 2, cy - 30, line, 9);
-			g.blitSprite(ORNAMENT, cx - line / 2, cy + 34, line, 9);
-			g.setColor(1, 1, 1, 1);
+			g.blitSprite(GuiPipeline.TEXTURED, ORNAMENT, cx - line / 2, cy - 30, line, 9, alpha);
+			g.blitSprite(GuiPipeline.TEXTURED, ORNAMENT, cx - line / 2, cy + 34, line, 9, alpha);
 		}
 		float land = 1 - Math.clamp(age / 4, 0, 1);
 		float fit = Math.min(1, (g.guiWidth() - 24f) / Math.max(1, font.width(big)));
 		float scale = fit * (1 + land * land * 1.6f);
-		g.pose().pushPose();
-		g.pose().translate(cx, cy, 0);
-		g.pose().scale(scale, scale, 1);
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().scale(scale, scale);
 		Fonts.centered(g, font, big, 0, Fonts.TITLE_HEIGHT / 2f, a << 24 | rgb & 0xFFFFFF);
-		g.pose().popPose();
+		g.pose().popMatrix();
 		int late = Math.round(255 * Math.min(alpha, Math.clamp((age - 8) / 8, 0, 1)));
 		if (late >= 8) {
 			Fonts.centered(g, font, small, cx, cy + 29, late << 24 | 0xE6E8F0);

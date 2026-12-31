@@ -20,7 +20,7 @@ abstract class ItemInHandLayerMixin {
 	@Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
 	private void mineadd$turnItem(LivingEntity entity, ItemStack stack, ItemDisplayContext context, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
 		if (arm == HumanoidArm.RIGHT && entity instanceof AbstractClientPlayer player) {
-			PlayerMoves.item(player, pose, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+			PlayerMoves.item(player, pose, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 		}
 	}
 }

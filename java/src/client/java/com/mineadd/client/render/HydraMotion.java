@@ -1,5 +1,7 @@
 package com.mineadd.client.render;
 
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.animation.state.BoneSnapshot;
 import com.mineadd.entity.boss.Hydra;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -7,15 +9,13 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import com.geckolib.animation.AnimationController;
-import com.geckolib.animation.AnimationState;
-import com.geckolib.cache.model.GeoBone;
 
 /**
  * Yang membuat Hydra terasa hidup di atas gerakan dari hydra.py: gelombang yang merambat di tiap leher dengan iramanya sendiri,
  * kepala yang mengikuti pemain satu per satu, rahang yang mengatup, dada yang bernapas, dan kaki yang melangkah saat badannya bergeser.
  * Leher yang sedang menyerang dibiarkan persis seperti animasinya, karena server menghitung kotak pukulnya dari sana.
  */
-class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
+final class HydraMotion {
 	private static final double SIGHT = 120;
 
 	/** Keadaan satu Hydra di antara dua gambar. */
@@ -26,38 +26,33 @@ class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
 
 	private final Map<Hydra, Life> lives = new WeakHashMap<>();
 
-	HydraModel() {
-		super("hydra");
-	}
-
-	@Override
-	public void setCustomAnimations(Hydra hydra, long id, AnimationState<Hydra> state) {
+	void move(Hydra hydra, BoneSnapshots bones, float partial) {
 		Life life = lives.computeIfAbsent(hydra, h -> new Life());
-		float partial = state.getPartialTick(), now = hydra.tickCount + partial;
+		float now = hydra.tickCount + partial;
 		float past = life.time < 0 ? 0 : Math.clamp(now - life.time, 0, 5);
 		life.time = now;
-		String act = acting(hydra, id);
+		String act = acting(hydra);
 		boolean angry = hydra.isRaging();
 		float t = now / 20 * (angry ? 1.5f : 1);
 		Player prey = hydra.level().getNearestPlayer(hydra, SIGHT);
 		for (int n = 0; n < Hydra.NECKS.length; n++) {
 			float want = hydra.isDeadOrDying() ? 0 : free(act, n) ? 1 : 0;
 			life.loose[n] += (want - life.loose[n]) * (1 - (float) Math.pow(want > 0 ? 0.88 : 0.6, past));
-			sway(n, t, life.loose[n], angry);
-			watch(hydra, life, n, prey, now, past, partial);
+			sway(bones, n, t, life.loose[n], angry);
+			watch(bones, hydra, life, n, prey, now, past, partial);
 		}
-		GeoBone chest = getAnimationProcessor().getBone("chest");
+		BoneSnapshot chest = bones.get("chest").orElse(null);
 		if (chest != null) {
 			float breath = hydra.isDeadOrDying() ? 0 : Mth.sin(t * 1.7f);
-			chest.updateScale(1 + 0.014f * breath, 1 + 0.02f * breath, 1 + 0.014f * breath);
+			chest.setScale(1 + 0.014f * breath, 1 + 0.02f * breath, 1 + 0.014f * breath);
 		}
 		if (!hydra.isDeadOrDying()) {
-			walk(hydra, life, past);
+			walk(bones, hydra, life, past);
 		}
 	}
 
-	private static String acting(Hydra hydra, long id) {
-		AnimationController<?> acts = hydra.getAnimatableInstanceCache().getManagerForId(id).getAnimationControllers().get("act");
+	private static String acting(Hydra hydra) {
+		AnimationController<?> acts = hydra.getAnimatableInstanceCache().getManagerForId(hydra.getId()).getAnimationControllers().get("act");
 		return acts == null || !acts.isPlayingTriggeredAnimation() || acts.getCurrentAnimation() == null ? "" : acts.getCurrentAnimation().animation().name();
 	}
 
@@ -73,17 +68,17 @@ class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
 		};
 	}
 
-	private void sway(int n, float t, float loose, boolean angry) {
+	private void sway(BoneSnapshots bones, int n, float t, float loose, boolean angry) {
 		float pace = 0.85f + 0.13f * (n * 3 % 7), size = (angry ? 6.5f : 4.5f) * loose * Mth.DEG_TO_RAD;
 		for (int i = 0; i < 4; i++) {
-			GeoBone bone = getAnimationProcessor().getBone(Hydra.NECKS[n] + "_" + i);
+			BoneSnapshot bone = bones.get(Hydra.NECKS[n] + "_" + i).orElse(null);
 			if (bone != null) {
 				float wave = t * pace - i * 0.95f + n * 1.7f, share = 0.45f + 0.3f * i;
 				bone.setRotX(bone.getRotX() + Mth.sin(wave) * size * share);
 				bone.setRotZ(bone.getRotZ() + Mth.sin(wave * 0.73f + 1) * size * share);
 			}
 		}
-		GeoBone jaw = getAnimationProcessor().getBone(Hydra.NECKS[n] + "_jaw");
+		BoneSnapshot jaw = bones.get(Hydra.NECKS[n] + "_jaw").orElse(null);
 		if (jaw != null) {
 			// Sesekali mengatup cepat, seperti menggertak
 			float snap = Math.max(0, Mth.sin(t * (0.5f + n * 0.07f) + n * 2.3f) - 0.9f) * 10;
@@ -92,7 +87,7 @@ class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
 	}
 
 	/** Tiap kepala menatap pemain dengan kelambatannya sendiri, dan sesekali melirik ke tempat lain. */
-	private void watch(Hydra hydra, Life life, int n, Player prey, float now, float past, float partial) {
+	private void watch(BoneSnapshots bones, Hydra hydra, Life life, int n, Player prey, float now, float past, float partial) {
 		float yaw = 0, pitch = 0;
 		if (prey != null && Mth.sin(now * 0.021f + n * 2.4f) > -0.75f) {
 			Vec3 to = prey.getPosition(partial).subtract(hydra.getPosition(partial));
@@ -107,7 +102,7 @@ class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
 		float follow = 1 - (float) Math.pow(0.86 + 0.012 * (n * 2 % 7), past);
 		life.yaw[n] += (yaw - life.yaw[n]) * follow;
 		life.pitch[n] += (pitch - life.pitch[n]) * follow;
-		GeoBone head = getAnimationProcessor().getBone(Hydra.NECKS[n] + "_head");
+		BoneSnapshot head = bones.get(Hydra.NECKS[n] + "_head").orElse(null);
 		if (head != null) {
 			head.setRotY(head.getRotY() - life.yaw[n] * life.loose[n] * Mth.DEG_TO_RAD);
 			head.setRotX(head.getRotX() - life.pitch[n] * life.loose[n] * Mth.DEG_TO_RAD);
@@ -115,18 +110,18 @@ class HydraModel extends MineaddGeoRenderer.Model<Hydra> {
 	}
 
 	/** Kaki bersilangan melangkah sejauh badannya bergeser atau menoleh, jadi tidak meluncur. */
-	private void walk(Hydra hydra, Life life, float past) {
+	private void walk(BoneSnapshots bones, Hydra hydra, Life life, float past) {
 		float moved = (float) Math.hypot(hydra.getX() - hydra.xo, hydra.getZ() - hydra.zo) + Math.abs(Mth.wrapDegrees(hydra.yBodyRot - life.facing)) * 0.12f;
 		life.facing += Mth.wrapDegrees(hydra.yBodyRot - life.facing) * Math.min(1, past);
 		life.step += moved * past * 0.42f;
 		life.stride += (Math.min(1, moved * 5) - life.stride) * (1 - (float) Math.pow(0.85, past));
 		String[] legs = {"r_fore", "l_hind", "l_fore", "r_hind"};
 		for (int i = 0; i < legs.length; i++) {
-			GeoBone leg = getAnimationProcessor().getBone(legs[i]);
+			BoneSnapshot leg = bones.get(legs[i]).orElse(null);
 			if (leg != null) {
 				float phase = life.step + (i < 2 ? 0 : Mth.PI);
 				leg.setRotX(Mth.sin(phase) * 17 * life.stride * Mth.DEG_TO_RAD);
-				leg.setPosY(Math.max(0, Mth.cos(phase)) * 5 * life.stride);
+				leg.setTranslateY(Math.max(0, Mth.cos(phase)) * 5 * life.stride);
 			}
 		}
 	}

@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.hydra.HydraFloors;
@@ -116,7 +117,7 @@ record Action(Skill skill, Art art, int craft) {
 	/** Hanya ikonnya, 16x16. */
 	void icon(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
 		if (skill != null) {
-			g.blitSprite(Mineadd.id("skill/" + skill.id()), x, y, 16, 16);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/" + skill.id()), x, y, 16, 16);
 			return;
 		}
 		if (art != null) {
@@ -127,7 +128,7 @@ record Action(Skill skill, Art art, int craft) {
 		if (formula != null) {
 			CraftHud.icon(g, formula, x, y);
 		} else {
-			g.drawCenteredString(mc.font, String.valueOf(craft + 1), x + 8, y + 4, 0xFF8A6AC8);
+			g.centeredText(mc.font, String.valueOf(craft + 1), x + 8, y + 4, 0xFF8A6AC8);
 		}
 	}
 }

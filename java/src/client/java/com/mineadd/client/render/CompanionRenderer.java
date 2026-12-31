@@ -1,24 +1,31 @@
 package com.mineadd.client.render;
 
+import net.minecraft.util.ARGB;
+import net.minecraft.client.Minecraft;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.constant.DataTickets;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.entity.CompanionEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import com.geckolib.util.Color;
 
 public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRenderer<T> {
 	private static final double INSIDE = 1.6, FADE_NEAR = 2.4, FADE_FAR = 3.6;
 	/** Sejauh ini di depan kamera, teman yang tepat di garis bidik ikut memudar. */
 	private static final double SIGHT = 7, SIGHT_WIDTH = 1.1;
+
+	private static final DataTicket<Float> HEALTH = DataTicket.create("mineadd_health", Float.class);
 
 	public CompanionRenderer(EntityRendererProvider.Context context, String name) {
 		super(context, name, 0.5f);
@@ -29,8 +36,8 @@ public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRend
 		if (!ShoulderCamera.isActive()) {
 			return 1;
 		}
-		Camera camera = entityRenderDispatcher.camera;
-		Vec3 to = entity.getBoundingBox().getCenter().subtract(camera.getPosition()), look = new Vec3(camera.getLookVector());
+		Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+		Vec3 to = entity.getBoundingBox().getCenter().subtract(camera.position()), look = new Vec3(camera.forwardVector());
 		double distance = to.length(), ahead = to.dot(look);
 		if (distance < INSIDE) {
 			return 0;
@@ -46,28 +53,35 @@ public class CompanionRenderer<T extends CompanionEntity> extends MineaddGeoRend
 	}
 
 	@Override
-	public Color getRenderColor(T entity, float partial, int light) {
-		return Color.ofRGBA(1, 1, 1, opacity(entity));
+	public int getRenderColor(T entity, Void none, float partial) {
+		return ARGB.white(opacity(entity));
 	}
 
 	@Override
-	public RenderType getRenderType(T entity, Identifier texture, MultiBufferSource buffers, float partial) {
-		return opacity(entity) < 1 ? RenderType.entityTranslucent(texture) : super.getRenderType(entity, texture, buffers, partial);
+	public void addRenderData(T entity, Void none, LivingEntityRenderState state, float partial) {
+		state.addGeckolibData(HEALTH, entity.getHealth() / entity.getMaxHealth());
 	}
 
 	@Override
-	public boolean shouldShowName(T entity) {
+	public RenderType getRenderType(LivingEntityRenderState state, Identifier texture) {
+		return ARGB.alpha(state.getOrDefaultGeckolibData(DataTickets.RENDER_COLOR, -1)) < 255 ? RenderTypes.entityTranslucent(texture) : super.getRenderType(state, texture);
+	}
+
+	@Override
+	public boolean shouldShowName(T entity, double distance) {
 		if (opacity(entity) <= 0.6f || CutsceneCamera.isActive()) {
 			return false;
 		}
 		// Sepuluh papan nama sekaligus menutupi bos, jadi hanya yang sedang dilihat
-		Camera camera = entityRenderDispatcher.camera;
-		Vec3 to = entity.getBoundingBox().getCenter().subtract(camera.getPosition());
-		return to.lengthSqr() < 24 * 24 && to.normalize().dot(new Vec3(camera.getLookVector())) > 0.97;
+		Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+		Vec3 to = entity.getBoundingBox().getCenter().subtract(camera.position());
+		return to.lengthSqr() < 24 * 24 && to.normalize().dot(new Vec3(camera.forwardVector())) > 0.97;
 	}
 
 	@Override
-	protected void renderNameTag(T entity, Component name, PoseStack pose, MultiBufferSource buffers, int light, float partial) {
-		Nameplate.render(pose, buffers, getFont(), entityRenderDispatcher.cameraOrientation(), name, entity.getHealth() / entity.getMaxHealth(), entity.getBbHeight() + 0.95);
+	protected void submitNameDisplay(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+		if (state.nameTag != null) {
+			Nameplate.submit(pose, out, getFont(), camera.orientation, state.nameTag, state.getOrDefaultGeckolibData(HEALTH, 1f), state.boundingBoxHeight + 0.95);
+		}
 	}
 }

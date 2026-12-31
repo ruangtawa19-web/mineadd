@@ -31,11 +31,11 @@ final class CompanionFx {
 		float drop = Math.clamp(age / 3, 0, 1), fade = Math.clamp((fx.life() - age) / 9, 0, 1);
 		float r = fx.size() * (0.35f + 0.65f * fade) * (1 + 0.04f * Mth.sin(age * 0.9f));
 		float y = SKY * (1 - drop);
-		pose.mulPose(Axis.YP.rotationDegrees(age * 3));
+		pose.rotateDegrees(Axis.YP, age * 3);
 		box(pose, out, r * 0.4f, y, SKY, 0.95f * fade);
-		pose.mulPose(Axis.YP.rotationDegrees(-age * 7));
+		pose.rotateDegrees(Axis.YP, -age * 7);
 		box(pose, out, r * 0.7f, y, SKY, 0.45f * fade);
-		pose.mulPose(Axis.YP.rotationDegrees(age * 5 + 45));
+		pose.rotateDegrees(Axis.YP, age * 5 + 45);
 		box(pose, out, r, y, SKY, 0.22f * fade);
 		// Gelang cahaya merambat ke atas.
 		for (int i = 0; i < 3; i++) {
@@ -49,21 +49,21 @@ final class CompanionFx {
 		float open = Math.clamp(age / 44, 0, 1), fade = Math.clamp((fx.life() - age) / 10, 0, 1);
 		open = open * open * (3 - 2 * open);
 		float grow = Math.clamp(age / 10, 0, 1) * (0.4f + 0.6f * fade);
-		pose.mulPose(Axis.YP.rotationDegrees(age * 0.6f));
+		pose.rotateDegrees(Axis.YP, age * 0.6f);
 		for (int layer = 0; layer < 3; layer++) {
 			float length = fx.size() * (1 - layer * 0.22f) * grow, angle = Mth.lerp(open, 6, 76 - layer * 21);
 			for (int i = 0; i < 8; i++) {
 				pose.pushPose();
-				pose.mulPose(Axis.YP.rotationDegrees(i * 45 + layer * 22.5f));
+				pose.rotateDegrees(Axis.YP, i * 45 + layer * 22.5f);
 				pose.translate(0, 0.1f + layer * 0.06f, 0.5f - layer * 0.12f);
-				pose.mulPose(Axis.XP.rotationDegrees(angle));
+				pose.rotateDegrees(Axis.XP, angle);
 				// Ruas makin lebar lalu meruncing, tiap ruas sedikit melengkung ke atas.
 				float[] widths = {0.14f, 0.19f, 0.16f, 0.08f};
 				for (int part = 0; part < 4; part++) {
 					float w = widths[part] * length;
 					cuboid(pose, out, -w, 0, -0.06f, w, length * 0.27f, 0.06f, 0.95f * fade, 0.75f - part * 0.25f, 1 - part * 0.25f);
 					pose.translate(0, length * 0.26f, 0);
-					pose.mulPose(Axis.XP.rotationDegrees(-9 * open));
+					pose.rotateDegrees(Axis.XP, -9 * open);
 				}
 				pose.popPose();
 			}
@@ -74,7 +74,7 @@ final class CompanionFx {
 	static void cloud(ArcaneFxEntity fx, float age, PoseStack pose, VertexConsumer out) {
 		float grow = Math.clamp(age / 14, 0, 1), fade = Math.clamp((fx.life() - age) / 10, 0, 1);
 		grow = grow * (2 - grow);
-		pose.mulPose(Axis.YP.rotationDegrees(age * 0.8f));
+		pose.rotateDegrees(Axis.YP, age * 0.8f);
 		for (int i = 0; i < 26; i++) {
 			float angle = i * 2.4f, dist = fx.size() * Mth.sqrt(i / 26f) * grow;
 			float r = (1.35f - 0.7f * i / 26) * (0.8f + 0.4f * hash(i)) * grow;
@@ -137,7 +137,7 @@ final class CompanionFx {
 		cuboid(pose, out, -r * 2, -r * 2, 0, r * 2, r * 2, head, alpha * 0.22f);
 		if (age < 3) {
 			pose.translate(0, 0, head);
-			pose.mulPose(Axis.ZP.rotationDegrees(45));
+			pose.rotateDegrees(Axis.ZP, 45);
 			cuboid(pose, out, -0.2f, -0.2f, -0.7f, 0.2f, 0.2f, 0, 1);
 			cuboid(pose, out, -0.1f, -0.1f, 0, 0.1f, 0.1f, 0.35f, 1);
 		}
@@ -149,7 +149,7 @@ final class CompanionFx {
 		float t = Math.clamp((age + 1) / 4, 0, 1), alpha = Math.clamp((fx.life() - age) / 3, 0, 1);
 		cuboid(pose, out, -0.03f, -0.03f, fx.size() * t * 0.4f, 0.03f, 0.03f, fx.size() * t, alpha * 0.5f);
 		pose.translate(0, 0, fx.size() * t);
-		pose.mulPose(Axis.ZP.rotationDegrees(age * 40));
+		pose.rotateDegrees(Axis.ZP, age * 40);
 		cuboid(pose, out, -0.16f, -0.16f, -0.6f, 0.16f, 0.16f, 0, alpha);
 		cuboid(pose, out, -0.09f, -0.09f, 0, 0.09f, 0.09f, 0.4f, alpha);
 		cuboid(pose, out, -0.08f, -0.08f, -1, 0.08f, 0.08f, -0.6f, alpha);
@@ -198,9 +198,9 @@ final class CompanionFx {
 		box(pose, out, 0.4f * h, 0, h * 1.12f * grow, 0.62f);
 		for (int i = 0; i < 7; i++) {
 			pose.pushPose();
-			pose.mulPose(Axis.YP.rotationDegrees(i * 51.4f));
+			pose.rotateDegrees(Axis.YP, i * 51.4f);
 			pose.translate(0, 0, 0.36f * h);
-			pose.mulPose(Axis.XP.rotationDegrees(16 + 16 * hash(i)));
+			pose.rotateDegrees(Axis.XP, 16 + 16 * hash(i));
 			float tall = h * (0.45f + 0.4f * hash(i + 20)) * grow, r = h * 0.12f;
 			box(pose, out, r, -0.2f, tall, 0.8f);
 			box(pose, out, r * 0.55f, tall, tall * 1.3f, 0.8f);
@@ -218,8 +218,8 @@ final class CompanionFx {
 			pose.pushPose();
 			pose.translate(Mth.cos(angle) * (0.6f + speed * age), Math.max(r, y), Mth.sin(angle) * (0.6f + speed * age));
 			if (y > r) {
-				pose.mulPose(Axis.YP.rotationDegrees(age * 20 + i * 40));
-				pose.mulPose(Axis.XP.rotationDegrees(age * 25));
+				pose.rotateDegrees(Axis.YP, age * 20 + i * 40);
+				pose.rotateDegrees(Axis.XP, age * 25);
 			}
 			box(pose, out, r, -r, r * 1.6f, 0.95f * fade);
 			pose.popPose();
@@ -227,8 +227,8 @@ final class CompanionFx {
 	}
 
 	private static void aim(ArcaneFxEntity fx, PoseStack pose) {
-		pose.mulPose(Axis.YP.rotationDegrees(-fx.getYRot()));
-		pose.mulPose(Axis.XP.rotationDegrees(fx.getXRot()));
+		pose.rotateDegrees(Axis.YP, -fx.getYRot());
+		pose.rotateDegrees(Axis.XP, fx.getXRot());
 	}
 
 	/** Gelang persegi yang berongga di tengahnya. */

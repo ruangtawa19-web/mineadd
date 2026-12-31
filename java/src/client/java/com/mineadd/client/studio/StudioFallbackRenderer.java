@@ -1,5 +1,6 @@
 package com.mineadd.client.studio;
 
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import com.mineadd.studio.StudioMob;
 import com.mineadd.studio.StudioMobDef;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -10,7 +11,7 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.Identifier;
 
 /** Model zombie untuk mob yang tidak punya model atau modelnya rusak. */
-public class StudioFallbackRenderer extends HumanoidMobRenderer<StudioMob, HumanoidModel<StudioMob>> {
+public class StudioFallbackRenderer extends HumanoidMobRenderer<StudioMob, HumanoidRenderState, HumanoidModel<HumanoidRenderState>> {
 	private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/entity/zombie/zombie.png");
 	private final float scale;
 
@@ -20,12 +21,17 @@ public class StudioFallbackRenderer extends HumanoidMobRenderer<StudioMob, Human
 	}
 
 	@Override
-	protected void scale(StudioMob mob, PoseStack pose, float partial) {
+	public HumanoidRenderState createRenderState() {
+		return new HumanoidRenderState();
+	}
+
+	@Override
+	protected void scale(HumanoidRenderState state, PoseStack pose) {
 		pose.scale(scale, scale, scale);
 	}
 
 	@Override
-	public Identifier getTextureLocation(StudioMob mob) {
+	public Identifier getTextureLocation(HumanoidRenderState state) {
 		return TEXTURE;
 	}
 }

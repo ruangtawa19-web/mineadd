@@ -38,18 +38,18 @@ public record CaveFog(float red, float green, float blue, float start, float end
 			return null;
 		}
 		boolean blind = player.hasEffect(MobEffects.BLINDNESS) || player.hasEffect(MobEffects.DARKNESS);
-		if (camera.getFluidInCamera() == FogType.WATER && HydraRun.isInside(player.level()) && HydraFloors.hasSea(camera.getBlockPosition().getX())) {
+		if (camera.getFogType() == FogType.WATER && HydraRun.isInside(player.level()) && HydraFloors.hasSea(camera.blockPosition().getX())) {
 			return blind ? INK : SEA;
 		}
-		if (blind || camera.getFluidInCamera() != FogType.NONE) {
+		if (blind || camera.getFogType() != FogType.NONE) {
 			return null;
 		}
-		DeepPlace.Zone deep = Skin.inDungeon() ? DeepPlace.zone(camera.getPosition()) : null;
+		DeepPlace.Zone deep = Skin.inDungeon() ? DeepPlace.zone(camera.position()) : null;
 		if (deep != null) {
-			return deep(deep, camera.getPosition().x - DeepPlace.ORIGIN.getX());
+			return deep(deep, camera.position().x - DeepPlace.ORIGIN.getX());
 		}
-		CaveMood mood = HydraRun.isInside(player.level()) ? HydraFloors.mood(camera.getBlockPosition().getX())
-				: Skin.inDungeon() ? CaveMood.at(camera.getPosition()) : null;
+		CaveMood mood = HydraRun.isInside(player.level()) ? HydraFloors.mood(camera.blockPosition().getX())
+				: Skin.inDungeon() ? CaveMood.at(camera.position()) : null;
 		return mood == null ? null : new CaveFog((mood.fog() >> 16 & 255) / 255f, (mood.fog() >> 8 & 255) / 255f, (mood.fog() & 255) / 255f, mood.near(), mood.far());
 	}
 }

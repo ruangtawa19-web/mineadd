@@ -122,7 +122,7 @@ public final class PlayerMoves {
 
 	private static String wanted(AbstractClientPlayer player) {
 		Weapon weapon = Weapon.of(player.getMainHandItem());
-		if (weapon == null || weapon == Weapon.BOW || weapon == Weapon.CROSSBOW || !upright(player) || player.isPassenger() || player.swinging) {
+		if (weapon == null || weapon == Weapon.BOW || weapon == Weapon.CROSSBOW || !upright(player) || player.isPassenger() || player.isSwinging()) {
 			return null;
 		}
 		if (player.isUsingItem()) {
@@ -169,7 +169,7 @@ public final class PlayerMoves {
 	}
 
 	/** Dipanggil sesudah pose bawaan selesai dihitung. */
-	public static void pose(AbstractClientPlayer player, PlayerModel<?> model, float walking, float age) {
+	public static void pose(AbstractClientPlayer player, PlayerModel model, float walking, float age) {
 		State s = state(player);
 		updateStance(s, player);
 		if (!upright(player)) {
@@ -198,12 +198,6 @@ public final class PlayerMoves {
 			model.head.xRot += nod[0] * moving * RAD;
 			model.head.yRot += nod[1] * moving * RAD;
 		}
-		model.hat.copyFrom(model.head);
-		model.jacket.copyFrom(model.body);
-		model.rightSleeve.copyFrom(model.rightArm);
-		model.leftSleeve.copyFrom(model.leftArm);
-		model.rightPants.copyFrom(model.rightLeg);
-		model.leftPants.copyFrom(model.leftLeg);
 	}
 
 	private static void arm(State s, Part part, ModelPart arm, float time, float moving, float twist, float breathe) {
@@ -229,15 +223,15 @@ public final class PlayerMoves {
 		}
 		float[] move = blend(s, Part.MOVE, time, moving, 0, 0, 0), lean = blend(s, Part.LEAN, time, moving, 0, 0, 0);
 		pose.translate(move[0] / 100, move[1] / 100, -move[2] / 100);
-		pose.mulPose(Axis.YP.rotationDegrees(-lean[1]));
-		pose.mulPose(Axis.ZP.rotationDegrees(-lean[2]));
-		pose.mulPose(Axis.XP.rotationDegrees(-lean[0]));
+		pose.rotateDegrees(Axis.YP, -lean[1]);
+		pose.rotateDegrees(Axis.ZP, -lean[2]);
+		pose.rotateDegrees(Axis.XP, -lean[0]);
 		float[] flip = moving <= 0 ? null : s.clip.at(Part.FLIP, Math.min(time, s.clip.length)); // tanpa pembauran: 360 derajat sama dengan 0
 		if (flip != null) {
 			pose.translate(0, 0.9f, 0);
-			pose.mulPose(Axis.YP.rotationDegrees(-flip[1]));
-			pose.mulPose(Axis.ZP.rotationDegrees(-flip[2]));
-			pose.mulPose(Axis.XP.rotationDegrees(-flip[0]));
+			pose.rotateDegrees(Axis.YP, -flip[1]);
+			pose.rotateDegrees(Axis.ZP, -flip[2]);
+			pose.rotateDegrees(Axis.XP, -flip[0]);
 			pose.translate(0, -0.9f, 0);
 		}
 	}
@@ -251,7 +245,7 @@ public final class PlayerMoves {
 		float time = time(s, player, partial);
 		float[] turn = blend(s, Part.ITEM, time, weight(s, time), 0, 0, 0);
 		if (turn[0] != 0) {
-			pose.mulPose(Axis.XP.rotationDegrees(-turn[0]));
+			pose.rotateDegrees(Axis.XP, -turn[0]);
 		}
 	}
 
@@ -265,8 +259,8 @@ public final class PlayerMoves {
 		}
 		float up = Math.clamp((-arm[0] - 60) / 90, -1, 1.3f) * moving, side = Math.clamp(arm[1] / 80, -1, 1) * moving;
 		pose.translate(side * 0.38f - (right ? 0.12f : -0.12f) * moving, up * 0.22f, -0.12f * moving);
-		pose.mulPose(Axis.YP.rotationDegrees(-side * 38));
-		pose.mulPose(Axis.ZP.rotationDegrees(-side * 30));
-		pose.mulPose(Axis.XP.rotationDegrees(up * 40));
+		pose.rotateDegrees(Axis.YP, -side * 38);
+		pose.rotateDegrees(Axis.ZP, -side * 30);
+		pose.rotateDegrees(Axis.XP, up * 40);
 	}
 }

@@ -1,20 +1,18 @@
 package com.mineadd.client.render;
 
+import net.minecraft.client.Camera;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import com.mineadd.client.ui.Fonts;
 import com.mineadd.combat.Flaw;
 import com.mineadd.net.DamagePayload;
-import com.mojang.blaze3d.vertex.PoseStack;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -116,41 +114,20 @@ public final class DamageNumbers {
 		return Math.clamp((int) (255 * (LIFE - t) / 8), 0, 255);
 	}
 
-	public static void renderWorld(WorldRenderContext context) {
-		PoseStack pose = context.matrixStack();
-		if (WORLD.isEmpty() || pose == null || Minecraft.getInstance().options.hideGui) {
+	public static void renderWorld(LevelSubmitContext context) {
+		Minecraft mc = Minecraft.getInstance();
+		if (WORLD.isEmpty() || mc.gui.hud.isHidden()) {
 			return;
 		}
-		Font font = Minecraft.getInstance().font;
-		MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-		Vec3 eye = context.camera().getPosition();
-		float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
-		for (boolean edge : new boolean[] {true, false}) { // semua tepi gelap dulu, supaya tidak menimpa angkanya
-			for (Popup p : WORLD) {
-				float t = p.age + partial;
-				if (alpha(t) >= 8) { // di bawah ini Minecraft menggambarnya penuh
-					draw(p, t, edge, context, eye, font, buffers);
-				}
+		Camera camera = mc.gameRenderer.mainCamera();
+		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		for (Popup p : WORLD) {
+			float t = p.age + partial;
+			if (alpha(t) >= 8) { // di bawah ini Minecraft menggambarnya penuh
+				Vec3 at = place(p, t).subtract(camera.position());
+				WorldText.submit(context, camera, p.text, at, p.size * pop(t), alpha(t), p.rgb);
 			}
-			buffers.endBatch();
 		}
-	}
-
-	private static void draw(Popup p, float t, boolean edge, WorldRenderContext context, Vec3 eye, Font font, MultiBufferSource buffers) {
-		PoseStack pose = context.matrixStack();
-		int alpha = alpha(t);
-		Vec3 at = place(p, t).subtract(eye);
-		// Mengecil lebih lambat daripada jaraknya, supaya tetap terbaca dari jauh
-		float scale = 0.026f * p.size * pop(t) * (float) Math.max(1, Math.sqrt(at.length() / 6)), x = -font.width(p.text) / 2f;
-		pose.pushPose();
-		pose.translate(at.x, at.y, at.z);
-		pose.mulPose(context.camera().rotation());
-		pose.scale(scale, -scale, scale);
-		for (int side = 0; side < (edge ? 4 : 1); side++) {
-			float dx = !edge ? 0 : side == 0 ? -1 : side == 1 ? 1 : 0, dy = !edge ? 0 : side == 2 ? -1 : side == 3 ? 1 : 0;
-			font.drawInBatch(p.text, x + dx, dy, alpha << 24 | (edge ? 0x0B0C12 : p.rgb), false, pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-		}
-		pose.popPose();
 	}
 
 	public static void renderSelf(GuiGraphicsExtractor g, float partial) {
@@ -161,12 +138,12 @@ public final class DamageNumbers {
 			if (alpha < 8) {
 				continue;
 			}
-			g.pose().pushPose();
-			g.pose().translate(g.guiWidth() / 2f - 52 + p.drift.x, g.guiHeight() - 64 - 22 * (1 - Math.pow(0.86, t)), 0);
+			g.pose().pushMatrix();
+			g.pose().translate((float) (g.guiWidth() / 2f - 52 + p.drift.x), (float) (g.guiHeight() - 64 - 22 * (1 - Math.pow(0.86, t))));
 			float size = pop(t);
-			g.pose().scale(size, size, 1);
+			g.pose().scale(size, size);
 			Fonts.centered(g, font, p.text, 0, 0, alpha << 24 | p.rgb);
-			g.pose().popPose();
+			g.pose().popMatrix();
 		}
 	}
 }

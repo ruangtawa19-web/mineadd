@@ -50,7 +50,7 @@ public final class LevelHud {
 
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (now == null || mc.options.hideGui || mc.player == null || mc.player.isSpectator() || !mc.gameMode.canHurtPlayer() || mc.screen instanceof ChatScreen) {
+		if (now == null || mc.gui.hud.isHidden() || mc.player == null || mc.player.isSpectator() || !mc.gameMode.canHurtPlayer() || mc.gui.screen() instanceof ChatScreen) {
 			return;
 		}
 		int x = 6, y = g.guiHeight() - 11;
@@ -67,7 +67,7 @@ public final class LevelHud {
 				case LevelPayload.DRAINED -> Component.translatable("mineadd.level.drained");
 				default -> Component.literal("+" + gained + " XP");
 			};
-			g.drawString(mc.font, text, x, y - 24, note == LevelPayload.WEAK || note == LevelPayload.DRAINED ? DIM : GOLD, true);
+			g.text(mc.font, text, x, y - 24, note == LevelPayload.WEAK || note == LevelPayload.DRAINED ? DIM : GOLD, true);
 		}
 	}
 }

@@ -1,11 +1,13 @@
 package com.mineadd.client.ui;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mineadd.client.render.LiveTexture;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.hydra.HydraFloors;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.hydra.MapGrid;
 import com.mineadd.net.MapPayload;
-import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
@@ -14,18 +16,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Peta kecil dungeon seratus lantai (kiri atas) dan gua delapan lantai (kanan atas), dengan panah yang mengikuti lorong ke tujuannya. */
 public final class DungeonMap {
-	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.map", GLFW.GLFW_KEY_M, VitalsHud.CATEGORY);
+	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.map", InputConstants.KEY_M, VitalsHud.CATEGORY);
 	private static final Identifier TEXTURE = Mineadd.id("dungeon_map"), PANEL = Mineadd.id("panel"), POINTER = Mineadd.id("map/pointer"),
 			PLAYER = Mineadd.id("map/player"), MATE = Mineadd.id("map/mate"), BOSS = Mineadd.id("map/boss"), EXIT = Mineadd.id("map/exit"), START = Mineadd.id("map/start");
 	private static final int SIZE = 74, EDGE = 6, WIDTH = SIZE + EDGE * 2, GOLD = 0xFFE9C46A, TEXT = 0xFFE6E8F0;
@@ -36,7 +37,7 @@ public final class DungeonMap {
 	private static MapPayload map;
 	private static MapGrid grid;
 	private static BitSet explored;
-	private static DynamicTexture texture;
+	private static LiveTexture texture;
 	private static int[] far;
 	/** Titik-titik jalan dari pemain ke tujuan, koordinat dunia. */
 	private static final List<Vec3> path = new ArrayList<>();
@@ -50,14 +51,13 @@ public final class DungeonMap {
 		grid = new MapGrid(payload.size(), payload.cells());
 		explored = BitSet.valueOf(payload.explored());
 		far = grid.distances(payload.goal().getX() - payload.centerX(), payload.goal().getZ());
-		texture = new DynamicTexture(grid.width, grid.width, true);
-		Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
+		texture = new LiveTexture(TEXTURE, new NativeImage(grid.width, grid.width, true));
 		paint();
 	}
 
 	public static void clear() {
 		if (texture != null) {
-			Minecraft.getInstance().getTextureManager().release(TEXTURE);
+			texture.close();
 		}
 		texture = null;
 		map = null;
@@ -81,8 +81,8 @@ public final class DungeonMap {
 
 	public static void tick(Minecraft mc) {
 		while (OPEN.consumeClick()) {
-			if (isReady(mc.player) && mc.screen == null) {
-				mc.setScreen(new MapScreen());
+			if (isReady(mc.player) && mc.gui.screen() == null) {
+				mc.gui.setScreen(new MapScreen());
 			}
 		}
 		if (!isReady(mc.player) || mc.player.tickCount % 5 != 0) {
@@ -128,8 +128,7 @@ public final class DungeonMap {
 						color = 0xFF14161F;
 					}
 				}
-				// Gambar Minecraft menyimpan warnanya terbalik: alfa, biru, hijau, merah
-				texture.getPixels().setPixelRGBA(x, z, color & 0xFF00FF00 | (color & 0xFF) << 16 | color >> 16 & 0xFF);
+				texture.pixels().setPixel(x, z, color);
 			}
 		}
 		texture.upload();
@@ -161,12 +160,12 @@ public final class DungeonMap {
 
 	public static void render(GuiGraphicsExtractor g, float partial) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!isReady(mc.player) || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof MapScreen) {
+		if (!isReady(mc.player) || mc.gui.hud.isHidden() || mc.getDebugOverlay().showDebugScreen() || mc.gui.screen() instanceof MapScreen) {
 			return;
 		}
 		// Di gua, sudut kiri sudah dipakai daftar rombongan
 		int x = map.cave() ? g.guiWidth() - WIDTH - 5 : 5, y = map.cave() ? DungeonHud.objectiveBottom() + 2 : 5;
-		g.blitSprite(PANEL, x, y, WIDTH, WIDTH);
+		g.blitSprite(GuiPipeline.TEXTURED, PANEL, x, y, WIDTH, WIDTH);
 		double px = Mth.lerp(partial, mc.player.xo, mc.player.getX()), pz = Mth.lerp(partial, mc.player.zo, mc.player.getZ());
 		draw(g, x + EDGE, y + EDGE, SIZE, SIZE, px, pz, ZOOM, partial);
 
@@ -186,7 +185,7 @@ public final class DungeonMap {
 			icon(g, POINTER, left - 13, row + 10, 18, turn);
 		}
 		Fonts.outlined(g, font, Fonts.name(goal()), left, row + 9, GOLD);
-		g.drawString(font, far, left, row + 12, TEXT, true);
+		g.text(font, far, left, row + 12, TEXT, true);
 	}
 
 	/** Petanya, jalan, dan semua tanda. centerX dan centerZ = titik dunia di tengah kotak, zoom = piksel layar tiap blok. */
@@ -195,11 +194,11 @@ public final class DungeonMap {
 		g.enableScissor(x, y, x + w, y + h);
 		g.fill(x, y, x + w, y + h, 0xFF0C0D13);
 		float midX = x + w / 2f, midY = y + h / 2f, scale = zoom * grid.cell;
-		g.pose().pushPose();
-		g.pose().translate(midX + (map.centerX() + grid.local(0) - grid.cell / 2.0 - centerX) * zoom, midY + (grid.local(0) - grid.cell / 2.0 - centerZ) * zoom, 0);
-		g.pose().scale(scale, scale, 1);
-		g.blit(TEXTURE, 0, 0, 0, 0, grid.width, grid.width, grid.width, grid.width);
-		g.pose().popPose();
+		g.pose().pushMatrix();
+		g.pose().translate((float) (midX + (map.centerX() + grid.local(0) - grid.cell / 2.0 - centerX) * zoom), (float) (midY + (grid.local(0) - grid.cell / 2.0 - centerZ) * zoom));
+		g.pose().scale(scale, scale);
+		g.blit(GuiPipeline.TEXTURED, TEXTURE, 0, 0, 0, 0, grid.width, grid.width, grid.width, grid.width);
+		g.pose().popMatrix();
 
 		int gap = Math.max(1, Math.round(5 / scale));
 		for (int i = gap; i < path.size(); i += gap) {
@@ -227,11 +226,11 @@ public final class DungeonMap {
 
 	/** Gambar persegi berpusat di titik ini, diputar searah jarum jam. */
 	private static void icon(GuiGraphicsExtractor g, Identifier sprite, float x, float y, int size, float degrees) {
-		g.pose().pushPose();
-		g.pose().translate(x, y, 0);
-		g.pose().mulPose(Axis.ZP.rotationDegrees(degrees));
-		g.pose().translate(-size / 2f, -size / 2f, 0);
-		g.blitSprite(sprite, 0, 0, size, size);
-		g.pose().popPose();
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().rotate((float) Math.toRadians(degrees));
+		g.pose().translate(-size / 2f, -size / 2f);
+		g.blitSprite(GuiPipeline.TEXTURED, sprite, 0, 0, size, size);
+		g.pose().popMatrix();
 	}
 }

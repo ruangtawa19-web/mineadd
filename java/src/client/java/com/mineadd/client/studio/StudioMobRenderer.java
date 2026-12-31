@@ -1,24 +1,26 @@
 package com.mineadd.client.studio;
 
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.loading.math.MolangQueries;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.cache.GeckoLibResources;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import com.mineadd.studio.StudioMob;
 import com.mineadd.studio.StudioMobDef;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
-import com.geckolib.animation.AnimationState;
-import com.geckolib.cache.GeckoLibCache;
-import com.geckolib.cache.model.BakedGeoModel;
-import com.geckolib.loading.math.MathParser;
 import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.layer.GeoRenderLayer;
 
 /** Menggambar model Blockbench dari paket Studio lewat GeckoLib. */
-public class StudioMobRenderer extends GeoEntityRenderer<StudioMob> {
+public class StudioMobRenderer extends GeoEntityRenderer<StudioMob, LivingEntityRenderState> {
 	private final StudioMobDef def;
 	/** Dibuat saat mob pertama kali terlihat, supaya paket dengan ribuan mob tidak memperlambat pembukaan game. */
 	private StudioTexture texture;
@@ -29,7 +31,7 @@ public class StudioMobRenderer extends GeoEntityRenderer<StudioMob> {
 		((Model) model).renderer = this;
 		shadowRadius = Math.min(def.shape().width() * 0.6f, 2);
 		withScale(def.scale());
-		addRenderLayer(new GlowLayer(this));
+		withRenderLayer(new GlowLayer(this));
 	}
 
 	private StudioTexture texture() {
@@ -40,11 +42,17 @@ public class StudioMobRenderer extends GeoEntityRenderer<StudioMob> {
 	}
 
 	@Override
-	public void render(StudioMob mob, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-		// GeckoLib melempar error kalau model gagal dimuat (alasannya sudah dia tulis di log). Jangan sampai game ikut mati.
-		if (GeckoLibCache.getBakedModels().containsKey(def.model().geo())) {
-			super.render(mob, yaw, partial, pose, buffers, light);
+	public void submit(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+		// Model yang gagal dimuat (alasannya sudah ditulis GeckoLib di log) dilewati, supaya log tidak penuh setiap gambar.
+		if (GeckoLibResources.getBakedModels().cache().containsKey(def.model().geo())) {
+			super.submit(state, pose, out, camera);
 		}
+	}
+
+	/** Mob yang diperbesar melangkah lebih jauh, jadi irama kakinya dibagi ukurannya. */
+	public static void registerQueries() {
+		MolangQueries.<StudioMob>setActorVariable("query.modified_distance_moved", actor -> walk(actor.renderState()).walkAnimationPos / scale(actor.animatable()));
+		MolangQueries.<StudioMob>setActorVariable("query.modified_move_speed", actor -> walk(actor.renderState()).walkAnimationSpeed);
 	}
 
 	private static final class Model extends GeoModel<StudioMob> {
@@ -56,12 +64,12 @@ public class StudioMobRenderer extends GeoEntityRenderer<StudioMob> {
 		}
 
 		@Override
-		public Identifier getModelResource(StudioMob mob) {
+		public Identifier getModelResource(GeoRenderState state) {
 			return def.model().geo();
 		}
 
 		@Override
-		public Identifier getTextureResource(StudioMob mob) {
+		public Identifier getTextureResource(GeoRenderState state) {
 			return renderer.texture().base();
 		}
 
@@ -69,17 +77,9 @@ public class StudioMobRenderer extends GeoEntityRenderer<StudioMob> {
 		public Identifier getAnimationResource(StudioMob mob) {
 			return def.model().animations();
 		}
-
-		@Override
-		public void applyMolangQueries(AnimationState<StudioMob> state, double animTime) {
-			// Mob yang diperbesar melangkah lebih jauh, jadi irama kakinya dibagi ukurannya.
-			double distance = state.getLimbSwing() / def.scale();
-			MathParser.setVariable("query.modified_distance_moved", () -> distance);
-			MathParser.setVariable("query.modified_move_speed", state::getLimbSwingAmount);
-		}
 	}
 
-	private static final class GlowLayer extends GeoRenderLayer<StudioMob> {
+	private static final class GlowLayer extends GeoRenderLayer<StudioMob, Void, LivingEntityRenderState> {
 		private final StudioMobRenderer owner;
 
 		GlowLayer(StudioMobRenderer owner) {
@@ -88,15 +88,18 @@ public class StudioMobRenderer extends GeoEntityRenderer<StudioMob> {
 		}
 
 		@Override
-		public void render(PoseStack pose, StudioMob mob, BakedGeoModel model, RenderType type, MultiBufferSource buffers,
-				VertexConsumer buffer, float partial, int light, int overlay) {
+		public void submitRenderTask(RenderPassInfo<LivingEntityRenderState> pass, SubmitNodeCollector out) {
 			Identifier glow = owner.texture().glow();
-			if (glow == null || mob.isInvisible()) {
+			LivingEntityRenderState state = pass.renderState();
+			if (glow == null || state.isInvisible) {
 				return;
 			}
-			RenderType glowType = RenderType.entityTranslucentEmissive(glow);
-			owner.reRender(model, pose, buffers, mob, glowType, buffers.getBuffer(glowType), partial,
-					LightTexture.FULL_BRIGHT, overlay, 0xffffffff);
+			int light = pass.packedLight(), color = pass.renderColor();
+			state.addGeckolibData(DataTickets.PACKED_LIGHT, LightCoordsUtil.FULL_BRIGHT);
+			state.addGeckolibData(DataTickets.RENDER_COLOR, -1);
+			owner.submitRenderTasks(pass, out.order(1), RenderTypes.entityTranslucentEmissive(glow));
+			state.addGeckolibData(DataTickets.PACKED_LIGHT, light);
+			state.addGeckolibData(DataTickets.RENDER_COLOR, color);
 		}
 	}
 }

@@ -1,24 +1,24 @@
 package com.mineadd.client.render;
 
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import org.joml.Vector3fc;
 import com.mineadd.registry.ModParticles;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.particle.v1.FabricSpriteProvider;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.FabricSpriteSet;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /** Satu kelas untuk semua partikel Mineadd. Yang membedakan hanya gambar dan Look-nya. */
-public final class PixelParticle extends TextureSheetParticle {
+public final class PixelParticle extends SingleQuadParticle {
 	/** AGE: bingkai berurutan sampai habis. LOOP: berputar terus, untuk benda yang terguling di udara. PICK: satu gambar acak. */
 	private enum Frames { AGE, LOOP, PICK }
 
@@ -83,7 +83,7 @@ public final class PixelParticle extends TextureSheetParticle {
 	private float turn;
 
 	private PixelParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, Look look, List<TextureAtlasSprite> sprites) {
-		super(level, x, y, z);
+		super(level, x, y, z, sprites.getFirst());
 		this.look = look;
 		this.sprites = sprites;
 		phase = random.nextFloat() * Mth.TWO_PI;
@@ -110,7 +110,7 @@ public final class PixelParticle extends TextureSheetParticle {
 		quadSize = fullSize;
 		if (look.shape == Shape.HIT || look.shape == Shape.CUT) {
 			// Maju ke arah kamera supaya tidak terbenam di badan sasaran.
-			Vec3 to = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(x, y, z);
+			Vec3 to = Minecraft.getInstance().gameRenderer.mainCamera().position().subtract(x, y, z);
 			double step = Math.min(fullSize * 0.7, to.length() * 0.4);
 			to = to.normalize().scale(step);
 			setPos(x + to.x, y + to.y, z + to.z);
@@ -146,13 +146,14 @@ public final class PixelParticle extends TextureSheetParticle {
 
 	/** Diputar supaya memanjang ke arah terbangnya, dilihat dari kamera mana pun. */
 	@Override
-	public void render(VertexConsumer buffer, Camera camera, float partial) {
+	public void extract(QuadParticleRenderState buffer, Camera camera, float partial) {
 		if (look.shape == Shape.STREAK) {
-			Vector3f right = camera.getLeftVector().negate(new Vector3f()), up = camera.getUpVector();
-			float ahead = (float) (xd * right.x + yd * right.y + zd * right.z), above = (float) (xd * up.x + yd * up.y + zd * up.z);
+			Vector3f right = camera.leftVector().negate(new Vector3f());
+			Vector3fc up = camera.upVector();
+			float ahead = (float) (xd * right.x + yd * right.y + zd * right.z), above = (float) (xd * up.x() + yd * up.y() + zd * up.z());
 			roll = oRoll = (float) Mth.atan2(above, ahead);
 		}
-		super.render(buffer, camera, partial);
+		super.extract(buffer, camera, partial);
 	}
 
 	@Override
@@ -161,13 +162,13 @@ public final class PixelParticle extends TextureSheetParticle {
 	}
 
 	@Override
-	protected int getLightColor(float partial) {
-		return look.lit ? LightTexture.FULL_BRIGHT : super.getLightColor(partial);
+	public int getLightCoords(float partial) {
+		return look.lit ? LightCoordsUtil.FULL_BRIGHT : super.getLightCoords(partial);
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+	protected Layer getLayer() {
+		return Layer.OPAQUE;
 	}
 
 	public static void registerAll() {
@@ -179,8 +180,8 @@ public final class PixelParticle extends TextureSheetParticle {
 					: name.startsWith("streak_") ? new Look(Shape.STREAK, Frames.AGE, 0.42f, 8, 0.25f, 0.84f, 0, 0, false, true)
 					: name.startsWith("scar_") ? Look.big(Shape.SCAR, 30, true)
 					: name.startsWith("cut_") ? Look.big(Shape.CUT, 6, true) : LOOKS.get(name);
-			ParticleFactoryRegistry.getInstance().register(type, (FabricSpriteProvider sprites) ->
-					(options, level, x, y, z, dx, dy, dz) -> new PixelParticle(level, x, y, z, dx, dy, dz, look, sprites.getSprites()));
+			ParticleProviderRegistry.getInstance().register(type, (FabricSpriteSet sprites) ->
+					(options, level, x, y, z, dx, dy, dz, random) -> new PixelParticle(level, x, y, z, dx, dy, dz, look, sprites.getSprites()));
 		});
 	}
 }

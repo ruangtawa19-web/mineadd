@@ -1,5 +1,7 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.tags.ItemTags;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.HammerItem;
 import com.mineadd.magic.Grade;
@@ -31,20 +33,18 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Mana di atas nyawa, energi di atas makanan, dan kotak tombol cepat di kanan bar tombol. Juga tombol langsung untuk memakainya; kombonya di Combo. */
 public final class VitalsHud {
-	static final String CATEGORY = "key.categories.mineadd";
+	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Mineadd.id("main"));
 	/** Ketuk = menghindar, tahan = kombo, lihat Combo. */
-	public static final KeyMapping HOLD = new KeyMapping("key.mineadd.dodge", GLFW.GLFW_KEY_LEFT_ALT, CATEGORY);
+	public static final KeyMapping HOLD = new KeyMapping("key.mineadd.dodge", InputConstants.KEY_LALT, CATEGORY);
 	/**
 	 * Satu tombol langsung untuk tiap skill, di samping kombonya. Sengaja kosong dan bisa diisi di menu Kontrol.
 	 * Tombol bawaan harus yang belum dipakai Minecraft (C dan X sudah) maupun Iris (R, K, dan O sudah).
@@ -56,13 +56,13 @@ public final class VitalsHud {
 			if (skill != Skill.LANCE && skill != Skill.DODGE) {
 				// Dua ini dulu memakai Z dan G. Namanya diganti supaya pengaturan lama yang tersimpan tidak merebut tombol cepat
 				String id = skill == Skill.CHAIN || skill == Skill.NOVA ? "direct." + skill.id() : skill.id();
-				KEYS.put(skill, new KeyMapping("key.mineadd." + id, GLFW.GLFW_KEY_UNKNOWN, CATEGORY));
+				KEYS.put(skill, new KeyMapping("key.mineadd." + id, InputConstants.UNKNOWN.getValue(), CATEGORY));
 			}
 		}
 	}
 
 	/** Tombol cepat: isinya dipilih di ComboScreen, bawaannya dua skill menghindar. */
-	static final List<KeyMapping> QUICK = List.of(new KeyMapping("key.mineadd.quick1", GLFW.GLFW_KEY_Z, CATEGORY), new KeyMapping("key.mineadd.quick2", GLFW.GLFW_KEY_G, CATEGORY));
+	static final List<KeyMapping> QUICK = List.of(new KeyMapping("key.mineadd.quick1", InputConstants.KEY_Z, CATEGORY), new KeyMapping("key.mineadd.quick2", InputConstants.KEY_G, CATEGORY));
 
 	private static final Identifier FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
 	private static final int LENGTH = 71, SLOT_SIZE = 22, HOTBAR = 91, FLASH = 12;
@@ -104,7 +104,7 @@ public final class VitalsHud {
 	/** Kapak dan cangkul biasa adalah alat kerja: skillnya hanya keluar selama tombol kombo ditahan, supaya menebang pohon tidak memicu apa-apa. */
 	static boolean tool(LocalPlayer player) {
 		ItemStack stack = player.getMainHandItem();
-		return (stack.getItem() instanceof AxeItem || stack.getItem() instanceof HoeItem) && !stack.is(Weapon.of(stack).tag);
+		return (stack.is(ItemTags.AXES) || stack.is(ItemTags.HOES)) && !stack.is(Weapon.of(stack).tag);
 	}
 
 	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat atau senjata. */
@@ -140,13 +140,13 @@ public final class VitalsHud {
 		CraftHud.tick(mc);
 		Combo.tick(mc);
 		while (ComboScreen.OPEN.consumeClick()) {
-			if (mc.screen == null) {
-				mc.setScreen(new ComboScreen());
+			if (mc.gui.screen() == null) {
+				mc.gui.setScreen(new ComboScreen());
 			}
 		}
 		while (ArtScreen.OPEN.consumeClick()) {
-			if (mc.screen == null) {
-				mc.setScreen(new ArtScreen(null));
+			if (mc.gui.screen() == null) {
+				mc.gui.setScreen(new ArtScreen(null));
 			}
 		}
 	}
@@ -182,8 +182,8 @@ public final class VitalsHud {
 			denied(player, skill);
 			return;
 		}
-		float ahead = way == null ? player.input.forwardImpulse : way.y, left = way == null ? player.input.leftImpulse : way.x;
-		Vec3 to = Vec3.directionFromRotation(0, player.getYRot()).scale(ahead).add(Vec3.directionFromRotation(0, player.getYRot() - 90).scale(left));
+		Vec2 go = way == null ? player.input.getMoveVector() : way;
+		Vec3 to = Vec3.directionFromRotation(0, player.getYRot()).scale(go.y).add(Vec3.directionFromRotation(0, player.getYRot() - 90).scale(go.x));
 		if (ClientPlayNetworking.canSend(SkillPayload.TYPE)) {
 			ClientPlayNetworking.send(new SkillPayload(skill, (float) to.x, (float) to.z));
 		}
@@ -257,17 +257,17 @@ public final class VitalsHud {
 
 	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.options.hideGui || !visible(mc.player)) {
+		if (mc.gui.hud.isHidden() || !visible(mc.player)) {
 			return;
 		}
 		int middle = g.guiWidth() / 2;
 		if (mc.gameMode.canHurtPlayer()) {
 			int x = middle - HOTBAR, y = g.guiHeight() - left(mc.player);
-			g.blitSprite(Mineadd.id("vital/mana_icon"), x, y, 7, 7);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("vital/mana_icon"), x, y, 7, 7);
 			gauge(g, "vital/mana", x + 8, y, shownMana, manaFlash, false);
 			x = middle + HOTBAR;
 			y = g.guiHeight() - right(mc.player);
-			g.blitSprite(Mineadd.id("vital/energy_icon"), x - 7, y, 7, 7);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("vital/energy_icon"), x - 7, y, 7, 7);
 			gauge(g, "vital/energy", x - 8 - LENGTH - 2, y, shownEnergy, energyFlash, true);
 		}
 		renderSkills(g, mc);
@@ -276,10 +276,10 @@ public final class VitalsHud {
 
 	/** Energi terisi dari kanan, searah dengan bar makanan di bawahnya. */
 	private static void gauge(GuiGraphicsExtractor g, String fill, int x, int y, float amount, int flash, boolean fromRight) {
-		g.blitSprite(FRAME, x, y, LENGTH + 2, 7);
+		g.blitSprite(GuiPipeline.TEXTURED, FRAME, x, y, LENGTH + 2, 7);
 		int width = Mth.ceil(LENGTH * Math.clamp(amount / Vitals.MAX, 0, 1)), skip = fromRight ? LENGTH - width : 0;
 		if (width > 0) {
-			g.blitSprite(Mineadd.id(fill), LENGTH, 5, skip, 0, x + 1 + skip, y + 1, width, 5);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(fill), LENGTH, 5, skip, 0, x + 1 + skip, y + 1, width, 5);
 		}
 		if (flash > 0 && flash / 3 % 2 == 0) {
 			g.fill(x + 1, y + 1, x + 1 + LENGTH, y + 6, 0xA0F4715C);
@@ -295,12 +295,12 @@ public final class VitalsHud {
 			y -= 44;
 		}
 		slot(g, mc, Skill.LANCE, x, y, usable(mc, Skill.LANCE));
-		g.blitSprite(MOUSE, x + 8, y - 10, 7, 9);
+		g.blitSprite(GuiPipeline.TEXTURED, MOUSE, x + 8, y - 10, 7, 9);
 		for (int i = 0; i < QUICK.size(); i++) {
 			x += SLOT_SIZE + 1;
 			Action action = Combo.at(Combo.CHORDS + i);
 			if (action == null) {
-				g.blitSprite(SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
+				g.blitSprite(GuiPipeline.TEXTURED, SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
 				continue;
 			}
 			boolean usable = action.ready(mc.player);
@@ -326,8 +326,8 @@ public final class VitalsHud {
 
 	/** Satu kotak skill dengan ikonnya, meredup kalau mana atau energinya kurang. */
 	static void slot(GuiGraphicsExtractor g, Minecraft mc, Skill skill, int x, int y, boolean lit) {
-		g.blitSprite(lit ? READY : SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
-		g.blitSprite(Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
+		g.blitSprite(GuiPipeline.TEXTURED, lit ? READY : SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
 		// Setengah detik gerakan serangan tidak ikut meredupkan, supaya semua kotak tidak berkedip tiap skill keluar
 		if (!Action.of(skill).fits(mc.player) || !affords(mc.player, skill.mana, skill.energy)) {
 			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
@@ -335,6 +335,6 @@ public final class VitalsHud {
 	}
 
 	static void label(GuiGraphicsExtractor g, Font font, String key, int center, int y, boolean usable) {
-		g.drawCenteredString(font, Component.literal(key), center, y, usable ? 0xFFF7DC84 : 0xFF9AA2B8);
+		g.centeredText(font, Component.literal(key), center, y, usable ? 0xFFF7DC84 : 0xFF9AA2B8);
 	}
 }

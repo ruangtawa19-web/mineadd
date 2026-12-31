@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Weapon;
 import com.mineadd.magic.art.Art;
@@ -76,7 +77,7 @@ public final class Arts {
 
 	/** Kotak 22x22; garis di bawah ikonnya berwarna rank. */
 	static void slot(GuiGraphicsExtractor g, Art art, int x, int y, boolean lit, boolean usable) {
-		g.blitSprite(Mineadd.id(lit ? "skill/slot_ready" : "skill/slot"), x, y, CraftHud.SLOT, CraftHud.SLOT);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(lit ? "skill/slot_ready" : "skill/slot"), x, y, CraftHud.SLOT, CraftHud.SLOT);
 		icon(g, art, x + 3, y + 3);
 		if (!usable) {
 			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
@@ -91,9 +92,7 @@ public final class Arts {
 		String sprite = "craft/" + art.form().id();
 		CraftHud.tinted(g, sprite, ElementFx.of(art.first()).color, x, y);
 		if (art.second() != null) {
-			CraftHud.tint(g, ElementFx.of(art.second()).color);
-			g.blitSprite(Mineadd.id(sprite), 16, 16, 0, 8, x, y + 8, 16, 8);
-			g.setColor(1, 1, 1, 1);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(sprite), 16, 16, 0, 8, x, y + 8, 16, 8, CraftHud.tint(ElementFx.of(art.second()).color));
 		}
 	}
 }

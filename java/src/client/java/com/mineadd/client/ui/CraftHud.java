@@ -1,5 +1,7 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.util.ARGB;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.craft.CraftBook;
 import com.mineadd.magic.craft.CraftPayloads;
@@ -16,12 +18,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Empat slot racikan di sisi client: isinya, tombolnya, dan kotaknya di samping daftar kombo. Slot ke-n dipakai dengan mengetuk huruf ke-n dari W A S D dua kali. */
 public final class CraftHud {
 	/** Tombol langsung, sengaja kosong; bisa diisi di menu Kontrol. */
-	static final List<KeyMapping> KEYS = IntStream.rangeClosed(1, CraftBook.SLOTS).mapToObj(i -> new KeyMapping("key.mineadd.craft" + i, GLFW.GLFW_KEY_UNKNOWN, VitalsHud.CATEGORY)).toList();
+	static final List<KeyMapping> KEYS = IntStream.rangeClosed(1, CraftBook.SLOTS).mapToObj(i -> new KeyMapping("key.mineadd.craft" + i, InputConstants.UNKNOWN.getValue(), VitalsHud.CATEGORY)).toList();
 	static final int SLOT = 22;
 	private static final int CARD = 27, ROW = 34;
 
@@ -35,7 +37,7 @@ public final class CraftHud {
 				SLOTS[i] = payload.slots().get(i).orElse(null);
 			}
 		});
-		ClientPlayNetworking.registerGlobalReceiver(CraftPayloads.Open.TYPE, (payload, context) -> context.client().setScreen(new CraftScreen(payload.pos())));
+		ClientPlayNetworking.registerGlobalReceiver(CraftPayloads.Open.TYPE, (payload, context) -> context.client().gui.setScreen(new CraftScreen(payload.pos())));
 	}
 
 	public static void clear() {
@@ -54,7 +56,7 @@ public final class CraftHud {
 	static void tick(Minecraft mc) {
 		for (int i = 0; i < KEYS.size(); i++) {
 			while (KEYS.get(i).consumeClick()) {
-				if (mc.player != null && mc.screen == null) {
+				if (mc.player != null && mc.gui.screen() == null) {
 					press(mc.player, i);
 				}
 			}
@@ -91,14 +93,14 @@ public final class CraftHud {
 		int columns = panelLeft >= CARD * 2 + 6 ? 2 : SLOTS.length, width = CARD * columns + 4, height = SLOTS.length / columns * ROW + 4;
 		int left = columns == 2 ? panelLeft - width - 1 : (g.guiWidth() - width) / 2, top = columns == 2 ? panelTop + panelTall - height : panelTop - 15 - height;
 		g.fill(left, top, left + width, top + height, 0xB00B0C12);
-		g.renderOutline(left, top, width, height, 0xFF6A4AA8);
+		g.outline(left, top, width, height, 0xFF6A4AA8);
 		for (int i = 0; i < SLOTS.length; i++) {
 			int x = left + 2 + i % columns * CARD, y = top + 2 + i / columns * ROW;
 			Formula formula = SLOTS[i];
 			boolean possible = formula != null && (chord == 0 || chord == 1 << i), usable = ready(mc.player, i);
 			slot(g, mc, i, x + (CARD - SLOT) / 2, y, chord == 1 << i, usable);
 			String letter = String.valueOf(Combo.LETTERS.charAt(i));
-			g.drawCenteredString(mc.font, letter + letter, x + CARD / 2, y + SLOT + 2, usable ? 0xFFF7DC84 : 0xFF6A7090);
+			g.centeredText(mc.font, letter + letter, x + CARD / 2, y + SLOT + 2, usable ? 0xFFF7DC84 : 0xFF6A7090);
 			if (!possible) {
 				g.fill(x, y, x + CARD, y + ROW, 0x900B0C12);
 			}
@@ -106,7 +108,7 @@ public final class CraftHud {
 	}
 
 	static void slot(GuiGraphicsExtractor g, Minecraft mc, int slot, int x, int y, boolean lit, boolean usable) {
-		g.blitSprite(Mineadd.id(lit ? "skill/slot_ready" : "skill/slot"), x, y, SLOT, SLOT);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(lit ? "skill/slot_ready" : "skill/slot"), x, y, SLOT, SLOT);
 		Formula formula = SLOTS[slot];
 		if (formula == null) {
 			return;
@@ -123,13 +125,11 @@ public final class CraftHud {
 	}
 
 	static void tinted(GuiGraphicsExtractor g, String sprite, int color, int x, int y) {
-		tint(g, color);
-		g.blitSprite(Mineadd.id(sprite), x, y, 16, 16);
-		g.setColor(1, 1, 1, 1);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(sprite), x, y, 16, 16, tint(color));
 	}
 
-	static void tint(GuiGraphicsExtractor g, int color) {
-		g.setColor(channel(color >> 16), channel(color >> 8), channel(color), 1);
+	static int tint(int color) {
+		return ARGB.colorFromFloat(1, channel(color >> 16), channel(color >> 8), channel(color));
 	}
 
 	/** Dicerahkan sedikit, supaya warna gelap seperti bayangan tetap terbaca di kotak gelap. */

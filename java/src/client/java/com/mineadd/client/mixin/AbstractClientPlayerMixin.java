@@ -1,5 +1,6 @@
 package com.mineadd.client.mixin;
 
+import net.minecraft.client.Minecraft;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mineadd.level.Levels;
 import net.minecraft.client.player.AbstractClientPlayer;

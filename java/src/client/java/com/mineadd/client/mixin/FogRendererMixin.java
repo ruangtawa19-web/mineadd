@@ -36,7 +36,7 @@ abstract class FogRendererMixin {
 
 	@Inject(method = "setupFog", at = @At("TAIL"))
 	private static void mineadd$distance(Camera camera, FogRenderer.FogMode mode, float viewDistance, boolean thick, float partial, CallbackInfo ci) {
-		if (mode == FogRenderer.FogMode.FOG_TERRAIN && Horizon.isActive() && camera.getFluidInCamera() == FogType.NONE) {
+		if (mode == FogRenderer.FogMode.FOG_TERRAIN && Horizon.isActive() && camera.getFogType() == FogType.NONE) {
 			RenderSystem.setShaderFogStart(Horizon.HAZE_START);
 			RenderSystem.setShaderFogEnd(Horizon.HAZE_END);
 			return;

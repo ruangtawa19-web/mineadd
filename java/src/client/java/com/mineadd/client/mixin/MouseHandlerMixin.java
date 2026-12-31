@@ -1,5 +1,6 @@
 package com.mineadd.client.mixin;
 
+import net.minecraft.client.Minecraft;
 import com.mineadd.client.studio.StudioScreen;
 import java.nio.file.Path;
 import java.util.List;

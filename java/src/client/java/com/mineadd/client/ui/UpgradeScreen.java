@@ -1,5 +1,7 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.cooking.CookingStationMenu;
 import com.mineadd.cooking.Upgrade;
@@ -42,16 +44,16 @@ final class UpgradeScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(station);
+		minecraft.gui.setScreen(station);
 	}
 
 	@Override
-	public boolean keyPressed(int key, int scan, int mods) {
-		if (minecraft.options.keyInventory.matches(key, scan)) {
+	public boolean keyPressed(KeyEvent event) {
+		if (minecraft.options.keyInventory.matches(event)) {
 			onClose();
 			return true;
 		}
-		return super.keyPressed(key, scan, mods);
+		return super.keyPressed(event);
 	}
 
 	@Override
@@ -60,12 +62,13 @@ final class UpgradeScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		super.renderBackground(g, mouseX, mouseY, partial);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractBackground(g);
 		int level = menu.level();
-		g.blitSprite(Mineadd.id("panel"), left, top, WIDE, HIGH);
-		g.drawString(font, Fonts.name(title), left + 10, top + 8, GOLD);
-		g.drawString(font, Component.translatable("mineadd.station.level", level, Upgrade.MAX), left + 10, top + 21, GOOD);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), left, top, WIDE, HIGH);
+		g.text(font, Fonts.name(title), left + 10, top + 8, GOLD);
+		g.text(font, Component.translatable("mineadd.station.level", level, Upgrade.MAX), left + 10, top + 21, GOOD);
 		for (int i = 1; i <= Upgrade.MAX; i++) { // sepuluh kotak di kanan judul
 			int x = left + WIDE - 10 - (Upgrade.MAX - i + 1) * 9;
 			g.fill(x, top + 22, x + 8, top + 28, DARK);
@@ -79,31 +82,32 @@ final class UpgradeScreen extends Screen {
 			}
 			int color = i <= level ? GOOD : i == level + 1 ? GOLD : OFF;
 			String number = String.valueOf(i);
-			g.drawString(font, number, left + 25 - font.width(number), y, color);
-			g.drawString(font, Upgrade.benefit(i), left + 32, y, color);
+			g.text(font, number, left + 25 - font.width(number), y, color);
+			g.text(font, Upgrade.benefit(i), left + 32, y, color);
 		}
 		if (level >= Upgrade.MAX) {
-			g.drawString(font, Component.translatable("mineadd.station.upgrade.max"), left + 10, top + COST + 4, GOLD);
+			g.text(font, Component.translatable("mineadd.station.upgrade.max"), left + 10, top + COST + 4, GOLD);
 			return;
 		}
-		g.drawString(font, Component.translatable("mineadd.station.upgrade.cost", level + 1), left + 10, top + COST - 6, DIM);
+		g.text(font, Component.translatable("mineadd.station.upgrade.cost", level + 1), left + 10, top + COST - 6, DIM);
 		List<ItemStack> cost = Upgrade.cost(level + 1);
 		for (int i = 0; i < cost.size(); i++) {
 			ItemStack part = cost.get(i);
 			int x = left + 11 + i * 74, y = top + COST + 7, have = Upgrade.count(minecraft.player, part.getItem());
 			g.fill(x - 1, y - 1, x + 17, y + 17, DARK);
 			g.fill(x, y, x + 16, y + 16, HOLE);
-			g.renderFakeItem(part, x, y);
-			g.drawString(font, Math.min(have, 999) + "/" + part.getCount(), x + 21, y + 4, have >= part.getCount() ? GOOD : BAD);
+			g.fakeItem(part, x, y);
+			g.text(font, Math.min(have, 999) + "/" + part.getCount(), x + 21, y + 4, have >= part.getCount() ? GOOD : BAD);
 		}
 	}
 
 	@Override
-	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractRenderState(g);
 		int i = Math.floorDiv(mouseX - left - 11, 74), y = mouseY - top - COST - 7;
 		if (menu.level() < Upgrade.MAX && i >= 0 && y >= 0 && y < 16 && mouseX - left - 11 - i * 74 < 16 && i < Upgrade.cost(menu.level() + 1).size()) {
-			g.renderTooltip(font, Upgrade.cost(menu.level() + 1).get(i), mouseX, mouseY);
+			g.setTooltipForNextFrame(font, Upgrade.cost(menu.level() + 1).get(i), mouseX, mouseY);
 		}
 	}
 }

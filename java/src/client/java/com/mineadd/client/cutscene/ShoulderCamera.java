@@ -20,7 +20,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * Kamera belakang bahu di dalam dungeon. Pemain memilih belakang bahu atau mata pemain
@@ -35,7 +35,7 @@ public final class ShoulderCamera {
 	private static final int[] KICK_TICKS = {6, 6, 6, 9, 14, 11};
 
 	/** Ganti antara belakang bahu dan mata pemain. Tombolnya bisa diubah di menu Kontrol. */
-	public static final KeyMapping SWITCH = new KeyMapping("key.mineadd.camera", GLFW.GLFW_KEY_V, "key.categories.mineadd");
+	public static final KeyMapping SWITCH = new KeyMapping("key.mineadd.camera", InputConstants.KEY_V, com.mineadd.client.ui.VitalsHud.CATEGORY);
 	private static final Path SAVED = FabricLoader.getInstance().getConfigDir().resolve("mineadd-camera.txt");
 
 	private static double back = BACK, backOld = BACK, aim = AIM_MAX, aimOld = AIM_MAX;

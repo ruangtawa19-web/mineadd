@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.net.BannerPayload;
@@ -79,7 +80,7 @@ public final class DungeonHud {
 
 	public static void render(GuiGraphicsExtractor g, float partial) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.options.hideGui) {
+		if (mc.gui.hud.isHidden()) {
 			return;
 		}
 		if (hud != null && !hud.party().isEmpty() && !mc.getDebugOverlay().showDebugScreen()) {
@@ -90,10 +91,9 @@ public final class DungeonHud {
 			Banner.render(g, mc.font, banner.title(), banner.subtitle(), banner.rgb(), bannerAge + partial, g.guiHeight() * 0.36f);
 		}
 		if (talk != null) {
-			g.pose().pushPose();
-			g.pose().translate(0, 0, 3500); // di atas tulisan chat
+			g.pose().pushMatrix();
 			renderTalk(g, mc.font, talkAge + partial);
-			g.pose().popPose();
+			g.pose().popMatrix();
 		}
 	}
 
@@ -102,7 +102,7 @@ public final class DungeonHud {
 		g.fill(x, y, x + length, y + 5, 0xFF262A39);
 		int width = Mth.ceil(length * Math.clamp(amount, 0, 1));
 		if (width > 0) {
-			g.blitSprite(fill, BAR, 5, 0, 0, x, y, width, 5);
+			g.blitSprite(GuiPipeline.TEXTURED, fill, BAR, 5, 0, 0, x, y, width, 5);
 		}
 	}
 
@@ -112,7 +112,7 @@ public final class DungeonHud {
 		g.fill(x, y, x + 31, y + 2, 0xFF262A39);
 		int width = Mth.ceil(31 * Math.clamp(amount, 0, 1));
 		if (width > 0) {
-			g.blitSprite(Mineadd.id(fill), 31, 2, 0, 0, x, y, width, 2);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(fill), 31, 2, 0, 0, x, y, width, 2);
 		}
 	}
 
@@ -135,11 +135,11 @@ public final class DungeonHud {
 			boolean down = m.back() != 0;
 			int x = 5 + i / perColumn * (small ? SMALL_COLUMN : COLUMN);
 			int y = 5 + i % perColumn * (small ? SMALL_ROW : ROW);
-			g.blitSprite(down ? PANEL_DOWN : PANEL_SMALL, x, y, 22, 22);
-			g.blitSprite(Mineadd.id("portrait/" + m.id()), x + 3, y + 3, 16, 16);
+			g.blitSprite(GuiPipeline.TEXTURED, down ? PANEL_DOWN : PANEL_SMALL, x, y, 22, 22);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("portrait/" + m.id()), x + 3, y + 3, 16, 16);
 			if (down) {
 				g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
-				g.drawCenteredString(font, m.back() < 0 ? "" : String.valueOf(m.back()), x + 11, y + 7, 0xFFFFFFFF);
+				g.centeredText(font, m.back() < 0 ? "" : String.valueOf(m.back()), x + 11, y + 7, 0xFFFFFFFF);
 			}
 			if (small) {
 				bar(g, HEALTH, x + 1, y + 22, 20, m.health());
@@ -165,7 +165,7 @@ public final class DungeonHud {
 		int width = Math.max(font.width(goal) + 20, 118);
 		int x = g.guiWidth() - width - 5;
 		int y = x < (g.guiWidth() + BossBarView.WIDTH) / 2 + 4 ? BossBarView.bottom() : 5;
-		g.blitSprite(PANEL, x, y, width, waves ? 46 : 22);
+		g.blitSprite(GuiPipeline.TEXTURED, PANEL, x, y, width, waves ? 46 : 22);
 		objectiveBottom = y + (waves ? 46 : 22) + 2;
 		Fonts.outlined(g, font, goal, x + 10, y + 15, GOLD);
 		if (!waves) {
@@ -173,11 +173,11 @@ public final class DungeonHud {
 		}
 		int right = x + width - 9;
 		String time = String.format("%d:%02d", hud.nextWave() / 60, hud.nextWave() % 60);
-		g.drawString(font, Component.translatable(hud.objective().startsWith("floor_") ? "mineadd.hud.birth" : "mineadd.hud.wave"), x + 10, y + 19, DIM, true);
-		g.drawString(font, time, right - font.width(time), y + 19, hud.nextWave() <= 10 ? 0xFFF4715C : TEXT, true);
+		g.text(font, Component.translatable(hud.objective().startsWith("floor_") ? "mineadd.hud.birth" : "mineadd.hud.wave"), x + 10, y + 19, DIM, true);
+		g.text(font, time, right - font.width(time), y + 19, hud.nextWave() <= 10 ? 0xFFF4715C : TEXT, true);
 		bar(g, MONSTER, x + 11, y + 32, BAR, hud.monsters() / (float) hud.maxMonsters());
 		String count = hud.monsters() + "/" + hud.maxMonsters();
-		g.drawString(font, count, right - font.width(count), y + 31, TEXT, true);
+		g.text(font, count, right - font.width(count), y + 31, TEXT, true);
 	}
 
 	private static void renderTalk(GuiGraphicsExtractor g, Font font, float age) {
@@ -187,9 +187,9 @@ public final class DungeonHud {
 		int height = Math.max(46, 28 + lines.size() * 10);
 		float open = Math.clamp(age / 5, 0, 1);
 		int y = g.guiHeight() - VitalsHud.height(Minecraft.getInstance()) - height + Math.round((1 - open) * 10);
-		g.blitSprite(PANEL, x, y, width, height);
-		g.blitSprite(PANEL_SMALL, x + 7, y + 4, 38, 38);
-		g.blitSprite(Mineadd.id("portrait/" + talk.speaker()), x + 10, y + 7, 32, 32);
+		g.blitSprite(GuiPipeline.TEXTURED, PANEL, x, y, width, height);
+		g.blitSprite(GuiPipeline.TEXTURED, PANEL_SMALL, x + 7, y + 4, 38, 38);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("portrait/" + talk.speaker()), x + 10, y + 7, 32, 32);
 		Fonts.outlined(g, font, Fonts.name(talk.name()), x + 51, y + 16, GOLD);
 		int left = (int) (age * TYPING);
 		for (int i = 0; i < lines.size() && left > 0; i++) {
@@ -204,7 +204,7 @@ public final class DungeonHud {
 			text.appendCodePoint(code);
 			return true;
 		});
-		g.drawString(font, text.substring(0, Math.min(limit, text.length())), x, y, TEXT, true);
+		g.text(font, text.substring(0, Math.min(limit, text.length())), x, y, TEXT, true);
 		return text.length();
 	}
 }

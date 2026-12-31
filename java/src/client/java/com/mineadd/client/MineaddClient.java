@@ -62,11 +62,11 @@ import com.mineadd.studio.StudioMobDef;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -78,25 +78,25 @@ import net.minecraft.world.entity.EntityType;
 public final class MineaddClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		EntityRendererRegistry.register(ModEntities.ARIA, context -> new CompanionRenderer<>(context, "aria"));
-		EntityRendererRegistry.register(ModEntities.GARRAN, context -> new CompanionRenderer<>(context, "garran"));
-		EntityRendererRegistry.register(ModEntities.KAEL, context -> new CompanionRenderer<>(context, "kael"));
-		EntityRendererRegistry.register(ModEntities.TOREN, context -> new CompanionRenderer<>(context, "toren"));
-		EntityRendererRegistry.register(ModEntities.SELIN, context -> new CompanionRenderer<>(context, "selin"));
-		EntityRendererRegistry.register(ModEntities.MIRA, context -> new CompanionRenderer<>(context, "mira"));
-		EntityRendererRegistry.register(ModEntities.NESHA, context -> new CompanionRenderer<>(context, "nesha"));
-		EntityRendererRegistry.register(ModEntities.RHODAN, context -> new CompanionRenderer<>(context, "rhodan"));
-		EntityRendererRegistry.register(ModEntities.LIO, context -> new CompanionRenderer<>(context, "lio"));
-		EntityRendererRegistry.register(ModEntities.ELDWYN, context -> new CompanionRenderer<>(context, "eldwyn"));
-		EntityRendererRegistry.register(ModEntities.LIO_SHADOW, LioShadowRenderer::new);
-		EntityRendererRegistry.register(ModEntities.GUARDIAN, context -> new CompanionRenderer<>(context, "guardian"));
-		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
-		ModMonsters.ALL.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
-		ModMonsters.BOSSES.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
-		EntityRendererRegistry.register(ModMonsters.HYDRA, HydraRenderer::new);
-		EntityRendererRegistry.register(ModEntities.HYDRA_PART, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
-		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
+		EntityRenderers.register(ModEntities.ARIA, context -> new CompanionRenderer<>(context, "aria"));
+		EntityRenderers.register(ModEntities.GARRAN, context -> new CompanionRenderer<>(context, "garran"));
+		EntityRenderers.register(ModEntities.KAEL, context -> new CompanionRenderer<>(context, "kael"));
+		EntityRenderers.register(ModEntities.TOREN, context -> new CompanionRenderer<>(context, "toren"));
+		EntityRenderers.register(ModEntities.SELIN, context -> new CompanionRenderer<>(context, "selin"));
+		EntityRenderers.register(ModEntities.MIRA, context -> new CompanionRenderer<>(context, "mira"));
+		EntityRenderers.register(ModEntities.NESHA, context -> new CompanionRenderer<>(context, "nesha"));
+		EntityRenderers.register(ModEntities.RHODAN, context -> new CompanionRenderer<>(context, "rhodan"));
+		EntityRenderers.register(ModEntities.LIO, context -> new CompanionRenderer<>(context, "lio"));
+		EntityRenderers.register(ModEntities.ELDWYN, context -> new CompanionRenderer<>(context, "eldwyn"));
+		EntityRenderers.register(ModEntities.LIO_SHADOW, LioShadowRenderer::new);
+		EntityRenderers.register(ModEntities.GUARDIAN, context -> new CompanionRenderer<>(context, "guardian"));
+		EntityRenderers.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
+		ModMonsters.ALL.forEach((name, type) -> EntityRenderers.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		ModMonsters.BOSSES.forEach((name, type) -> EntityRenderers.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		EntityRenderers.register(ModMonsters.HYDRA, HydraRenderer::new);
+		EntityRenderers.register(ModEntities.HYDRA_PART, NoopRenderer::new);
+		EntityRenderers.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
+		EntityRenderers.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
 		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.TIDE_VEIL, RenderType.translucent());
 		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.SILK_STRAND, ModBlocks.ABYSS_KELP, ModBlocks.LUMA_LEAVES, ModBlocks.ROYAL_BANNER, ModBlocks.ROYAL_BANNER_TAIL);
 		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
@@ -115,7 +115,7 @@ public final class MineaddClient implements ClientModInitializer {
 		CookingPotRenderer.register();
 		MatrixRenderer.register();
 		PixelParticle.registerAll();
-		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
+		ParticleProviderRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.TYPE, (payload, context) -> CutsceneCamera.play(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ShakePayload.TYPE, (payload, context) -> ScreenShake.add(payload));
@@ -141,9 +141,9 @@ public final class MineaddClient implements ClientModInitializer {
 		VitalsHud.registerParry();
 		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
 		WorldRenderEvents.LAST.register(GradeTag::render);
-		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
-		KeyBindingHelper.registerKeyBinding(DungeonMap.OPEN);
-		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
+		KeyMappingHelper.registerKeyMapping(ShoulderCamera.SWITCH);
+		KeyMappingHelper.registerKeyMapping(DungeonMap.OPEN);
+		VitalsHud.keys().forEach(KeyMappingHelper::registerKeyMapping);
 		HudRenderCallback.EVENT.register((graphics, delta) -> {
 			DungeonMap.render(graphics, delta.getGameTimeDeltaPartialTick(true));
 			WandHud.render(graphics);
@@ -190,7 +190,7 @@ public final class MineaddClient implements ClientModInitializer {
 
 	@SuppressWarnings("unchecked") // StudioContent hanya mendaftarkan StudioMob
 	private static void registerStudioMob(EntityType<?> type, StudioMobDef def) {
-		EntityRendererRegistry.register((EntityType<StudioMob>) type, context ->
+		EntityRenderers.register((EntityType<StudioMob>) type, context ->
 				def.model() == null ? new StudioFallbackRenderer(context, def) : new StudioMobRenderer(context, def));
 	}
 }

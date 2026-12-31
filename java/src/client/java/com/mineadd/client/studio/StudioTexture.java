@@ -1,11 +1,11 @@
 package com.mineadd.client.studio;
 
+import com.mineadd.client.render.LiveTexture;
 import com.mineadd.Mineadd;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -25,12 +25,12 @@ record StudioTexture(Identifier base, Identifier glow) {
 			boolean glowing = false;
 			for (int y = 0; y < base.getHeight(); y++) {
 				for (int x = 0; x < base.getWidth(); x++) {
-					int pixel = base.getPixelRGBA(x, y);
+					int pixel = base.getPixel(x, y);
 					int alpha = pixel >>> 24;
 					if (alpha > 0 && alpha <= GLOW_ALPHA) {
 						glowing = true;
-						base.setPixelRGBA(x, y, pixel | 0xff000000);
-						glow.setPixelRGBA(x, y, pixel | 0xff000000);
+						base.setPixel(x, y, pixel | 0xff000000);
+						glow.setPixel(x, y, pixel | 0xff000000);
 					}
 				}
 			}
@@ -41,8 +41,8 @@ record StudioTexture(Identifier base, Identifier glow) {
 			}
 			Identifier baseId = id.withPrefix("studio_base/");
 			Identifier glowId = id.withPrefix("studio_glow/");
-			mc.getTextureManager().register(baseId, new DynamicTexture(base));
-			mc.getTextureManager().register(glowId, new DynamicTexture(glow));
+			new LiveTexture(baseId, base);
+			new LiveTexture(glowId, glow);
 			return new StudioTexture(baseId, glowId);
 		} catch (IOException e) {
 			Mineadd.LOG.warn("Tekstur {} tidak bisa dibaca", id, e);

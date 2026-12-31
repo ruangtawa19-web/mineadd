@@ -115,7 +115,7 @@ public final class Horizon {
 		if (mc.level.getGameTime() % 4 == 0) {
 			markDrawn(mc);
 		}
-		boolean settled = isBuilt() && mc.screen == null && mc.levelRenderer.hasRenderedAllSections() && mc.levelRenderer.countRenderedSections() > 40;
+		boolean settled = isBuilt() && mc.gui.screen() == null && mc.levelRenderer.hasRenderedAllSections() && mc.levelRenderer.countRenderedSections() > 40;
 		calm = settled ? calm + 1 : 0;
 		if (calm >= 10 && calm % 10 == 0 && CutsceneCamera.isCovered() && ClientPlayNetworking.canSend(VistaReadyPayload.TYPE)) {
 			ClientPlayNetworking.send(new VistaReadyPayload());
@@ -127,7 +127,7 @@ public final class Horizon {
 		if (mask == null) {
 			mask = new DynamicTexture(MASK, MASK, false);
 		}
-		ChunkPos at = new ChunkPos(mc.gameRenderer.getMainCamera().getBlockPosition());
+		ChunkPos at = new ChunkPos(mc.gameRenderer.mainCamera().blockPosition());
 		int reach = Math.min(mc.options.getEffectiveRenderDistance(), MASK / 2 - 1);
 		drawnChunks = 0;
 		maskCorner = new ChunkPos(at.x - MASK / 2, at.z - MASK / 2);

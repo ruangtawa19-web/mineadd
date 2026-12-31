@@ -1,5 +1,7 @@
 package com.mineadd.client.studio;
 
+import com.mojang.blaze3d.Blaze3D;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.StudioInstaller;
@@ -8,7 +10,6 @@ import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -39,7 +40,7 @@ public class StudioScreen extends Screen {
 	public static void addTitleButton() {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof TitleScreen) {
-				Screens.getButtons(screen).add(Button.builder(text("title"), b -> client.setScreen(new StudioScreen(screen)))
+				Screens.getWidgets(screen).add(Button.builder(text("title"), b -> client.gui.setScreen(new StudioScreen(screen)))
 						.bounds(4, 4, 100, 20).build());
 			}
 		});
@@ -57,34 +58,36 @@ public class StudioScreen extends Screen {
 				body.append(Component.literal(line + "\n").withStyle(ChatFormatting.YELLOW)));
 		int textWidth = Math.min(width - 40, 340);
 		addRenderableWidget(new MultiLineTextWidget((width - textWidth) / 2, 40, body, font).setMaxWidth(textWidth));
-		addRenderableWidget(Button.builder(text("open_folder"), b -> Util.getPlatform().openPath(StudioContent.folder()))
+		addRenderableWidget(Button.builder(text("open_folder"), b -> Blaze3D.openPath(StudioContent.folder()))
 				.bounds(width / 2 - 154, height - 28, 150, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
 				.bounds(width / 2 + 4, height - 28, 150, 20).build());
 	}
 
 	@Override
-	public void renderBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-		super.renderBackground(graphics, mouseX, mouseY, partial);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		super.extractBackground(graphics);
 		int panelWidth = Math.min(width - 16, 368);
-		graphics.blitSprite(Mineadd.id("panel"), (width - panelWidth) / 2, 8, panelWidth, height - 42);
+		graphics.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), (width - panelWidth) / 2, 8, panelWidth, height - 42);
 	}
 
 	@Override
-	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-		super.render(graphics, mouseX, mouseY, partial);
-		graphics.drawCenteredString(font, title, width / 2, 18, 0xE9C46A);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+		super.extractRenderState(graphics);
+		graphics.centeredText(font, title, width / 2, 18, 0xE9C46A);
 	}
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	/** @return false kalau file itu bukan untuk Mineadd dan harus ditangani Minecraft */
 	public static boolean onDrop(List<Path> paths) {
 		Minecraft mc = Minecraft.getInstance();
-		Screen back = mc.screen;
+		Screen back = mc.gui.screen();
 		if (back == null || paths.size() != 1 || !StudioInstaller.isZip(paths.get(0))) {
 			return false;
 		}
@@ -93,16 +96,16 @@ public class StudioScreen extends Screen {
 			info = StudioInstaller.inspect(paths.get(0));
 		} catch (IOException e) {
 			if (back instanceof StudioScreen) {
-				mc.setScreen(new AlertScreen(() -> mc.setScreen(back), text("failed"), Component.literal(e.getMessage())));
+				mc.gui.setScreen(new AlertScreen(() -> mc.gui.setScreen(back), text("failed"), Component.literal(e.getMessage())));
 				return true;
 			}
 			return false;
 		}
-		mc.setScreen(new ConfirmScreen(yes -> {
+		mc.gui.setScreen(new ConfirmScreen(yes -> {
 			if (yes) {
 				install(mc, back, info);
 			} else {
-				mc.setScreen(back);
+				mc.gui.setScreen(back);
 			}
 		}, text("install"), text("install.detail", info.file().getFileName().toString(), info.items(), info.mobs(), info.namespace())));
 		return true;
@@ -113,19 +116,19 @@ public class StudioScreen extends Screen {
 			StudioInstaller.stage(StudioContent.folder(), info);
 		} catch (IOException e) {
 			Mineadd.LOG.error("Paket {} gagal disalin", info.file(), e);
-			mc.setScreen(new AlertScreen(() -> mc.setScreen(back), text("failed"), Component.literal(e.getMessage())));
+			mc.gui.setScreen(new AlertScreen(() -> mc.gui.setScreen(back), text("failed"), Component.literal(e.getMessage())));
 			return;
 		}
 		// Di dalam world tidak ada tombol tutup, supaya progres selalu tersimpan lewat menu biasa.
 		if (mc.level != null) {
-			mc.setScreen(new AlertScreen(() -> mc.setScreen(back), text("done"), text("done.detail")));
+			mc.gui.setScreen(new AlertScreen(() -> mc.gui.setScreen(back), text("done"), text("done.detail")));
 			return;
 		}
-		mc.setScreen(new ConfirmScreen(quit -> {
+		mc.gui.setScreen(new ConfirmScreen(quit -> {
 			if (quit) {
 				mc.stop();
 			} else {
-				mc.setScreen(back);
+				mc.gui.setScreen(back);
 			}
 		}, text("done"), text("done.detail"), text("quit"), text("later")));
 	}

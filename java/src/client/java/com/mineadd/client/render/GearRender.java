@@ -1,121 +1,54 @@
 package com.mineadd.client.render;
 
-import com.mineadd.Mineadd;
-import com.mineadd.item.gear.Gear;
-import com.mineadd.item.gear.GearArmorItem;
-import com.mineadd.lab.Lab;
-import com.mineadd.metal.Metals;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.renderer.v1.Renderer;
-import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
-import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
 import com.geckolib.animatable.client.GeoRenderProvider;
 import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.GeoArmorRenderer;
+import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
+import com.mineadd.Mineadd;
+import com.mineadd.item.gear.GearArmorItem;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
-/** Tampilan perlengkapan: zirah 3D, tarikan busur, dan bagian senjata yang menyala dalam gelap. */
+/** Zirah 3D. Tarikan busur, tameng, dan bagian senjata yang menyala diatur di assets/mineadd/items dan models/item. */
 public final class GearRender {
 	private GearRender() {}
 
 	public static void register() {
 		GearArmorItem.client = item -> new GeoRenderProvider() {
-			private GeoArmorRenderer<?> renderer;
+			private GeoArmorRenderer<?, ?> renderer;
 
 			@Override
-			public <T extends LivingEntity> HumanoidModel<?> getGeoArmorRenderer(T entity, ItemStack stack, EquipmentSlot slot, HumanoidModel<T> original) {
+			public GeoArmorRenderer<?, ?> getGeoArmorRenderer(ItemStack stack, EquipmentSlot slot) {
 				if (renderer == null) {
-					renderer = new Armor(item.set);
+					renderer = new Armor<HumanoidRenderState>(item.set);
 				}
 				return renderer;
 			}
 		};
-		ItemProperties.register(Gear.CRYSTAL_BOW, Identifier.withDefaultNamespace("pull"), (stack, level, user, seed) ->
-				user == null || user.getUseItem() != stack ? 0 : (stack.getUseDuration(user) - user.getUseItemRemainingTicks()) / 20f);
-		ItemProperties.register(Gear.CRYSTAL_BOW, Identifier.withDefaultNamespace("pulling"), (stack, level, user, seed) ->
-				user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
-		ItemProperties.register(Gear.GRAVE_SHIELD, Identifier.withDefaultNamespace("blocking"), (stack, level, user, seed) ->
-				user != null && user.isUsingItem() && user.getUseItem() == stack ? 1 : 0);
-		ModelLoadingPlugin.register(plugin -> plugin.modifyModelAfterBake().register((model, context) -> {
-			// Model utama item hanya punya topLevelId; model tarikan busur hanya punya resourceId
-			Identifier id = context.topLevelId() == null ? context.resourceId() : context.topLevelId().id();
-			boolean gear = id != null && Stream.of(Gear.all(), Metals.items(), Lab.items()).flatMap(java.util.Collection::stream).anyMatch(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(id.getNamespace())
-					&& id.getPath().replace("item/", "").startsWith(BuiltInRegistries.ITEM.getKey(item).getPath()));
-			return model != null && gear && glows(model) ? new Glow(model) : model;
-		}));
 	}
 
-	private static boolean glows(BakedModel model) {
-		for (int i = 0; i <= 6; i++) {
-			Direction side = i == 6 ? null : Direction.from3DDataValue(i);
-			if (model.getQuads(null, side, RandomSource.create(0)).stream().anyMatch(q -> q.getTintIndex() == 1)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** Sisi bertanda tintindex 1 digambar dengan cahaya penuh. Tanda itu dipasang java/models/item.py. */
-	private static final class Glow extends ForwardingBakedModel {
-		Glow(BakedModel model) {
-			wrapped = model;
-		}
-
-		@Override
-		public boolean isVanillaAdapter() {
-			return false;
-		}
-
-		@Override
-		public void emitItemQuads(ItemStack stack, Supplier<RandomSource> random, RenderContext context) {
-			Renderer renderer = RendererAccess.INSTANCE.getRenderer();
-			RenderMaterial plain = renderer.materialFinder().find(), bright = renderer.materialFinder().emissive(true).disableDiffuse(true).find();
-			QuadEmitter out = context.getEmitter();
-			for (int i = 0; i <= 6; i++) {
-				Direction side = i == 6 ? null : Direction.from3DDataValue(i);
-				for (BakedQuad quad : wrapped.getQuads(null, side, random.get())) {
-					out.fromVanilla(quad, quad.getTintIndex() == 1 ? bright : plain, side);
-					out.colorIndex(-1).emit();
-				}
-			}
-		}
-	}
-
-	private static final class Armor extends GeoArmorRenderer<GearArmorItem> {
+	private static final class Armor<R extends HumanoidRenderState> extends GeoArmorRenderer<GearArmorItem, R> {
 		Armor(String set) {
 			super(new GeoModel<>() {
 				@Override
-				public Identifier getModelResource(GearArmorItem item) {
-					return Mineadd.id("geo/armor_" + set + ".geo.json");
+				public Identifier getModelResource(GeoRenderState state) {
+					return Mineadd.id("armor_" + set);
 				}
 
 				@Override
-				public Identifier getTextureResource(GearArmorItem item) {
+				public Identifier getTextureResource(GeoRenderState state) {
 					return Mineadd.id("textures/entity/armor_" + set + ".png");
 				}
 
 				@Override
 				public Identifier getAnimationResource(GearArmorItem item) {
-					return Mineadd.id("animations/armor_" + set + ".animation.json");
+					return Mineadd.id("armor_" + set);
 				}
 			});
-			addRenderLayer(new AutoGlowingGeoLayer<>(this));
+			withRenderLayer(new AutoGlowingGeoLayer<>(this));
 		}
 	}
 }

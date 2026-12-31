@@ -1,5 +1,8 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.Wands;
@@ -25,11 +28,11 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Buku Jurus: pilih senjata, elemen, lalu bentuknya menurut jenis jangkauan; di kanan keterangannya dan tempat memasangnya. */
 public final class ArtScreen extends Screen {
-	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.arts", GLFW.GLFW_KEY_U, VitalsHud.CATEGORY);
+	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.arts", InputConstants.KEY_U, VitalsHud.CATEGORY);
 	private static final int WIDE = 416, TALL = 232, LEFT = 222, CELL = 20, TAB = 19, GOLD = 0xFFF7DC84, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, LINE = 0xFF262A39;
 	private static final int PLACE = 26, PLACE_TALL = 30, PER_ROW = 7, ROW = 21, ROWS = 9;
 	private static final List<Weapon> TABS = List.of(Weapon.STAFF, Weapon.SWORD, Weapon.GREATSWORD, Weapon.DAGGER, Weapon.AXE, Weapon.HAMMER, Weapon.SPEAR, Weapon.SCYTHE, Weapon.BOW, Weapon.CROSSBOW);
@@ -198,16 +201,17 @@ public final class ArtScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(double x, double y, int button) {
+	public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+		double x = event.x(), y = event.y();
 		for (Spot spot : spots) {
-			if (button <= 1 && spot.holds(x, y)) {
-				spot.press.accept(button == 1);
+			if ((event.isLeftMouse() || event.isRightMouse()) && spot.holds(x, y)) {
+				spot.press.accept(event.isRightMouse());
 				minecraft.player.playSound(ModSounds.KEY, 0.6f, 1.1f);
 				arrange();
 				return true;
 			}
 		}
-		return super.mouseClicked(x, y, button);
+		return super.mouseClicked(event, twice);
 	}
 
 	@Override
@@ -220,37 +224,39 @@ public final class ArtScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(int key, int scan, int modifiers) {
-		if (OPEN.matches(key, scan)) {
+	public boolean keyPressed(KeyEvent event) {
+		if (OPEN.matches(event)) {
 			onClose();
 			return true;
 		}
-		return super.keyPressed(key, scan, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override
-	public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		super.renderBackground(g, mouseX, mouseY, partial);
-		g.blitSprite(Mineadd.id("panel"), left(), top(), WIDE, TALL);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractBackground(g);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), left(), top(), WIDE, TALL);
 		g.fill(left() + LEFT - 4, top() + 8, left() + LEFT - 3, top() + TALL - 8, 0xFF343A4D);
 	}
 
 	private void box(GuiGraphicsExtractor g, int x, int y, int wide, int tall, boolean on, int mouseX, int mouseY) {
 		boolean over = mouseX >= x && mouseX < x + wide && mouseY >= y && mouseY < y + tall;
 		g.fill(x, y, x + wide, y + tall, on ? 0xE0333A52 : 0xC0141722);
-		g.renderOutline(x, y, wide, tall, on ? GOLD : over ? 0xFFFFFFFF : LINE);
+		g.outline(x, y, wide, tall, on ? GOLD : over ? 0xFFFFFFFF : LINE);
 	}
 
 	@Override
-	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractRenderState(g);
 		int x = left() + 8, y = top() + 6;
 		for (int i = 0; i < TABS.size(); i++) {
 			box(g, x + i * TAB, y, CELL - 1, CELL - 1, !mine && shown.form().weapon == TABS.get(i), mouseX, mouseY);
-			g.renderItem(icon(TABS.get(i)).getDefaultInstance(), x + i * TAB + 1, y + 1);
+			g.item(icon(TABS.get(i)).getDefaultInstance(), x + i * TAB + 1, y + 1);
 		}
 		box(g, x + TABS.size() * TAB, y, CELL - 1, CELL - 1, mine, mouseX, mouseY);
-		g.renderItem(Items.WRITTEN_BOOK.getDefaultInstance(), x + TABS.size() * TAB + 1, y + 1);
+		g.item(Items.WRITTEN_BOOK.getDefaultInstance(), x + TABS.size() * TAB + 1, y + 1);
 		if (mine) {
 			mine(g, x, y + 24, mouseX, mouseY);
 		} else {
@@ -260,7 +266,7 @@ public final class ArtScreen extends Screen {
 		places(g, mouseX, mouseY);
 		for (Spot spot : spots) {
 			if (spot.tip != null && spot.holds(mouseX, mouseY)) {
-				g.renderTooltip(font, font.split(spot.tip, 180), mouseX, mouseY);
+				g.setTooltipForNextFrame(font, font.split(spot.tip, 180), mouseX, mouseY);
 			}
 		}
 	}
@@ -271,30 +277,30 @@ public final class ArtScreen extends Screen {
 			Element element = elements.get(i);
 			int at = x + i * 17;
 			boolean on = element == shown.first() || element == shown.second();
-			g.blitSprite(Mineadd.id("craft/element/" + id(element)), at, y, 16, 16);
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("craft/element/" + id(element)), at, y, 16, 16);
 			if (on) {
 				g.fill(at + 1, y + 17, at + 15, y + 18, GOLD);
 			}
 		}
 		if (shown.form().spell()) {
-			g.drawString(font, Component.translatable("mineadd.art.second"), x, y + 22, DIM);
+			g.text(font, Component.translatable("mineadd.art.second"), x, y + 22, DIM);
 			List<Art> fusions = fusions();
 			for (int i = 0; i < fusions.size(); i++) {
 				Art art = fusions.get(i);
 				int at = x + 62 + i * 72;
 				box(g, at, y + 19, 70, 14, art.equals(shown), mouseX, mouseY);
 				Element other = art.first() == base() ? art.second() : art.first();
-				g.drawCenteredString(font, font.plainSubstrByWidth(art.elements().getString(), 66), at + 35, y + 22, bright(other));
+				g.centeredText(font, font.plainSubstrByWidth(art.elements().getString(), 66), at + 35, y + 22, bright(other));
 			}
 		} else if (shown.form().weapon != Weapon.STAFF) {
-			g.drawString(font, weapon(shown.form().weapon), x, y + 22, DIM);
+			g.text(font, weapon(shown.form().weapon), x, y + 22, DIM);
 		}
 		for (Area area : Area.values()) {
 			List<Form> forms = forms(area);
 			int row = forms(area.ordinal());
 			int line = row + 6 - (font.split(area(area), 58).size() - 1) * 5;
 			for (FormattedCharSequence text : font.split(area(area), 58)) {
-				g.drawString(font, text, x, line, forms.isEmpty() ? 0xFF4A526A : TEXT);
+				g.text(font, text, x, line, forms.isEmpty() ? 0xFF4A526A : TEXT);
 				line += 10;
 			}
 			for (int i = 0; i < forms.size(); i++) {
@@ -316,8 +322,8 @@ public final class ArtScreen extends Screen {
 	private void mine(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
 		List<Art> all = Arts.mine();
 		if (all.isEmpty()) {
-			g.drawWordWrap(font, Component.translatable("mineadd.art.empty"), x, y + 4, LEFT - 20, DIM);
-			g.drawWordWrap(font, Component.translatable("mineadd.art.rule"), x, y + 30, LEFT - 20, DIM);
+			g.textWithWordWrap(font, Component.translatable("mineadd.art.empty"), x, y + 4, LEFT - 20, DIM);
+			g.textWithWordWrap(font, Component.translatable("mineadd.art.rule"), x, y + 30, LEFT - 20, DIM);
 			return;
 		}
 		for (int i = 0; i < ROWS && i + scroll < all.size(); i++) {
@@ -325,9 +331,9 @@ public final class ArtScreen extends Screen {
 			int row = y + i * ROW;
 			box(g, x, row, LEFT - 16, ROW - 1, art.equals(shown), mouseX, mouseY);
 			Arts.icon(g, art, x + 2, row + 2);
-			g.drawString(font, font.plainSubstrByWidth(art.name().getString(), LEFT - 64), x + 22, row + 6, TEXT);
+			g.text(font, font.plainSubstrByWidth(art.name().getString(), LEFT - 64), x + 22, row + 6, TEXT);
 			String rank = Arts.rank(art).name();
-			g.drawString(font, rank, x + LEFT - 20 - font.width(rank), row + 6, 0xFF000000 | Arts.rank(art).color);
+			g.text(font, rank, x + LEFT - 20 - font.width(rank), row + 6, 0xFF000000 | Arts.rank(art).color);
 		}
 	}
 
@@ -335,44 +341,44 @@ public final class ArtScreen extends Screen {
 		Form form = shown.form();
 		Rank rank = Arts.rank(shown), next = rank.next();
 		int room = WIDE - LEFT - 14;
-		g.blitSprite(Mineadd.id("skill/slot_ready"), x, y, 22, 22);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/slot_ready"), x, y, 22, 22);
 		Arts.icon(g, shown, x + 3, y + 3);
-		g.drawString(font, font.plainSubstrByWidth(shown.name().getString(), room - 27), x + 27, y + 2, bright(shown.first()));
-		g.drawString(font, font.plainSubstrByWidth(weapon(form.weapon).getString() + ", " + area(form.area).getString(), room - 27), x + 27, y + 13, DIM);
+		g.text(font, font.plainSubstrByWidth(shown.name().getString(), room - 27), x + 27, y + 2, bright(shown.first()));
+		g.text(font, font.plainSubstrByWidth(weapon(form.weapon).getString() + ", " + area(form.area).getString(), room - 27), x + 27, y + 13, DIM);
 		int line = y + 28;
 		for (FormattedCharSequence text : font.split(Component.translatable("mineadd.form." + form.id() + ".desc"), room).stream().limit(3).toList()) {
-			g.drawString(font, text, x, line, TEXT);
+			g.text(font, text, x, line, TEXT);
 			line += 10;
 		}
 		line = y + 61;
 		float wand = form.spell() ? Wands.power(minecraft.player, shown.first(), shown.second()) : 1;
 		int cost = form.spell() ? Arts.mana(minecraft.player, shown) : Arts.energy(minecraft.player, shown);
-		g.drawString(font, Component.translatable("mineadd.art.damage", CraftContent.number(form.damage() * rank.damage * wand)), x, line, TEXT);
-		g.drawString(font, Component.translatable(form.spell() ? "mineadd.art.mana" : "mineadd.art.energy", cost), x + room / 2, line, form.spell() ? 0xFF7CC4F6 : 0xFF8BE08A);
+		g.text(font, Component.translatable("mineadd.art.damage", CraftContent.number(form.damage() * rank.damage * wand)), x, line, TEXT);
+		g.text(font, Component.translatable(form.spell() ? "mineadd.art.mana" : "mineadd.art.energy", cost), x + room / 2, line, form.spell() ? 0xFF7CC4F6 : 0xFF8BE08A);
 		line += 11;
 		String effects = String.join(", ", shown.effects().stream().map(e -> Component.translatable("mineadd.extra." + e.id()).getString()).toList());
-		g.drawString(font, font.plainSubstrByWidth(effects, room), x, line, DIM);
+		g.text(font, font.plainSubstrByWidth(effects, room), x, line, DIM);
 		line += 14;
 		int color = 0xFF000000 | rank.color;
-		g.pose().pushPose();
-		g.pose().translate(x, line, 0);
-		g.pose().scale(2, 2, 1);
-		g.drawString(font, rank.name(), 0, 0, color);
-		g.pose().popPose();
+		g.pose().pushMatrix();
+		g.pose().translate(x, line);
+		g.pose().scale(2, 2);
+		g.text(font, rank.name(), 0, 0, color);
+		g.pose().popMatrix();
 		int from = x + 44, wide = room - 44;
 		g.fill(from, line + 2, from + wide, line + 7, 0xFF0B0C12);
 		float part = next == null ? 1 : (Arts.uses(shown) - rank.need) / (float) (next.need - rank.need);
 		g.fill(from + 1, line + 3, from + 1 + Math.round((wide - 2) * Math.clamp(part, 0, 1)), line + 6, color);
 		Component told = next == null ? Component.translatable("mineadd.art.max") : Component.translatable("mineadd.art.next", Arts.uses(shown) - rank.need, next.need - rank.need, next.name());
-		g.drawString(font, told, from, line + 10, DIM);
+		g.text(font, told, from, line + 10, DIM);
 		if (next != null) {
-			g.drawString(font, Component.translatable("mineadd.art.foe", rank.foe), x, line + 21, DIM);
+			g.text(font, Component.translatable("mineadd.art.foe", rank.foe), x, line + 21, DIM);
 		}
 	}
 
 	private void places(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = left() + LEFT + 4, y = top() + TALL - 2 * PLACE_TALL - 5;
-		g.drawString(font, Component.translatable("mineadd.art.set"), x, y - 11, DIM);
+		g.text(font, Component.translatable("mineadd.art.set"), x, y - 11, DIM);
 		for (int i = 0; i < Combo.PLACES.length; i++) {
 			Action action = Combo.at(shown.form().weapon, i);
 			int at = x + i % PER_ROW * PLACE, row = y + i / PER_ROW * PLACE_TALL;
@@ -381,16 +387,16 @@ public final class ArtScreen extends Screen {
 				action.icon(g, minecraft, at + 4, row + 2);
 			}
 			String key = i < Combo.CHORDS ? Combo.letters(Combo.PLACES[i]) : VitalsHud.quickName(i - Combo.CHORDS);
-			g.drawCenteredString(font, key, at + 13, row + 19, GOLD);
+			g.centeredText(font, key, at + 13, row + 19, GOLD);
 			if (action != null && mouseX >= at && mouseX < at + PLACE - 1 && mouseY >= row && mouseY < row + PLACE_TALL - 1) {
-				g.renderTooltip(font, action.title(), mouseX, mouseY);
+				g.setTooltipForNextFrame(font, action.title(), mouseX, mouseY);
 			}
 		}
 	}
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

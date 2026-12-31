@@ -203,11 +203,11 @@ public class MonsterTests implements FabricGameTest {
 		helper.assertTrue(ModMonsters.ALL.size() == 23, "jumlah monster " + ModMonsters.ALL.size());
 		for (Map.Entry<String, EntityType<? extends CaveMob>> e : ModMonsters.ALL.entrySet()) {
 			String name = e.getKey();
-			JsonObject moves = json("assets/mineadd/animations/" + name + ".animation.json").getAsJsonObject("animations");
+			JsonObject moves = json("assets/mineadd/geckolib/animations/" + name + ".animation.json").getAsJsonObject("animations");
 			for (String move : List.of("idle", "walk", "attack", "special", "death")) {
 				helper.assertTrue(moves.has(move), name + " tidak punya animasi " + move);
 			}
-			for (String file : List.of("assets/mineadd/geo/" + name + ".geo.json", "assets/mineadd/textures/entity/" + name + ".png",
+			for (String file : List.of("assets/mineadd/geckolib/models/" + name + ".geo.json", "assets/mineadd/textures/entity/" + name + ".png",
 					"assets/mineadd/textures/entity/" + name + "_glowmask.png", "assets/mineadd/models/item/" + name + "_spawn_egg.json")) {
 				helper.assertTrue(MonsterTests.class.getClassLoader().getResource(file) != null, file + " tidak ada");
 			}
