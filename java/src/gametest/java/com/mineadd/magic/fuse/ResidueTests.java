@@ -16,6 +16,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -138,11 +139,15 @@ public class ResidueTests {
 				level.setBlock(feet.below(y), Blocks.STONE.defaultBlockState(), 2);
 			}
 			Traces.dig(player, feet, 2, 200, CHUNK);
+			level.setBlock(feet.offset(4, -1, 0), Blocks.STONE.defaultBlockState(), 2);
+			helper.assertTrue(Traces.lay(player, feet.offset(4, 0, 0), Mark.FLAME, 200, CHUNK), "api tidak terpasang");
+		}).thenWaitUntil(() -> Cases.await(helper, level.getBrightness(LightLayer.BLOCK, feet.offset(4, 0, 0)) == 11, "api tidak bercahaya")).thenExecute(() -> {
 			helper.assertTrue(level.getBlockState(feet.below()).isAir(), "kawah tidak terbentuk");
 			level.setChunkForced(chunk.x(), chunk.z(), false);
 		}).thenWaitUntil(() -> Cases.await(helper, level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null, "chunk belum dilepas")).thenIdle(220)
 				.thenExecute(() -> level.setChunkForced(chunk.x(), chunk.z(), true)).thenWaitUntil(() -> Cases.active(helper, List.of(chunk).stream()))
-				.thenExecuteAfter(12, () -> helper.assertTrue(level.getBlockState(feet.below()).is(Blocks.STONE) && level.getBlockState(feet.below(2)).is(Blocks.STONE), "tanah tidak kembali: " + level.getBlockState(feet.below())))
+				.thenExecuteAfter(55, () -> helper.assertTrue(level.getBlockState(feet.below()).is(Blocks.STONE) && level.getBlockState(feet.below(2)).is(Blocks.STONE), "tanah tidak kembali: " + level.getBlockState(feet.below())))
+				.thenWaitUntil(() -> Cases.await(helper, level.getBrightness(LightLayer.BLOCK, feet.offset(4, 0, 0)) == 0, "cahaya api tertinggal " + level.getBrightness(LightLayer.BLOCK, feet.offset(4, 0, 0)) + " di " + level.getBlockState(feet.offset(4, 0, 0))))
 				.thenSucceed();
 	}
 

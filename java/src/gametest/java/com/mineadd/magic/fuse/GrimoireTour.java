@@ -300,6 +300,14 @@ public class GrimoireTour implements ClientModInitializer {
 		add(1, () -> shot(mc, "d-api-tua"));
 		add(260, () -> {});
 		add(1, () -> shot(mc, "d-api-hilang"));
+		add(1, () -> {
+			for (int x = -4; x <= 4; x++) {
+				int light = mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new net.minecraft.core.BlockPos(x, -60, 67));
+				if (light > 0) {
+					fail("cahaya api tertinggal di client: " + light);
+				}
+			}
+		});
 	}
 
 	/** Tiap gerakan dan tiap cara combo dari belakang pemainnya, dengan tembok di z = 12. Badannya harus berakhir di ujung jalurnya dan tidak ditarik balik. */

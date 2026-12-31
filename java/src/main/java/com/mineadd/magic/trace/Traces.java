@@ -6,10 +6,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -48,7 +47,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 public final class Traces {
 	/** Tanpa memberi tahu tetangganya: air tidak mengalir ke lubangnya, pasir tidak jatuh, dan tidak ada yang lepas jadi item. */
 	static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
-	private static final int EVERY = 5;
+	private static final int EVERY = 5, SETTLE = 40;
 	private static final TagKey<Block> DIGGABLE = TagKey.create(Registries.BLOCK, Mineadd.id("bekas/tanah"));
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
@@ -69,8 +68,11 @@ public final class Traces {
 
 	private static final AttachmentType<List<Trace>> SAVED = AttachmentRegistry.<List<Trace>>builder().persistent(Trace.CODEC.listOf()).buildAndRegister(Mineadd.id("traces"));
 	private static final Map<Mark, Block> BLOCKS = new EnumMap<>(Mark.class);
-	/** Chunk yang sedang dimuat dan punya bekas. */
-	private static final Map<ServerLevel, Set<ChunkPos>> BUSY = new WeakHashMap<>();
+	/**
+	 * Chunk yang sedang dimuat dan punya bekas, dengan tick saat boleh mulai pulih. Chunk yang baru dimuat ditunggu dulu: kalau bloknya berubah saat
+	 * chunknya sedang dikirim, client memakai cahaya lama dan bekas api tetap menyala selamanya.
+	 */
+	private static final Map<ServerLevel, Map<ChunkPos, Long>> BUSY = new WeakHashMap<>();
 
 	private Traces() {}
 
@@ -87,7 +89,7 @@ public final class Traces {
 		block(Mark.CROWN, common(MapColor.PLANT, BlockSoundSets.GRASS).strength(0.2f).noOcclusion().isSuffocating((s, l, p) -> false));
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, fresh) -> {
 			if (chunk.hasAttached(SAVED)) {
-				BUSY.computeIfAbsent(level, l -> new HashSet<>()).add(chunk.getPos());
+				BUSY.computeIfAbsent(level, l -> new HashMap<>()).put(chunk.getPos(), level.getGameTime() + SETTLE);
 			}
 		});
 		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> {
@@ -155,7 +157,7 @@ public final class Traces {
 		List<Trace> next = new ArrayList<>(old);
 		next.add(new Trace(pos.immutable(), chunk.getBlockState(pos), mark, level.getGameTime(), level.getGameTime() + ticks));
 		chunk.setAttached(SAVED, List.copyOf(next));
-		BUSY.computeIfAbsent(level, l -> new HashSet<>()).add(chunk.getPos());
+		BUSY.computeIfAbsent(level, l -> new HashMap<>()).putIfAbsent(chunk.getPos(), 0L);
 		level.setBlock(pos, mark == Mark.PIT ? AIR : BLOCKS.get(mark).defaultBlockState(), QUIET);
 		return true;
 	}
@@ -254,13 +256,15 @@ public final class Traces {
 	// Menghilang
 
 	private static void tick(ServerLevel level) {
-		Set<ChunkPos> busy = BUSY.get(level);
+		Map<ChunkPos, Long> busy = BUSY.get(level);
 		if (busy == null || busy.isEmpty()) {
 			return;
 		}
-		busy.removeIf(pos -> {
-			LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
-			return chunk != null && !fade(level, chunk); // yang null bisa kembali tanpa dimuat ulang, jadi baru dilupakan saat benar-benar dilepas
+		long now = level.getGameTime();
+		busy.replaceAll((pos, ready) -> level.shouldTickBlocksAt(pos.pack()) ? ready : now + SETTLE);
+		busy.entrySet().removeIf(entry -> {
+			LevelChunk chunk = level.getChunkSource().getChunkNow(entry.getKey().x(), entry.getKey().z());
+			return chunk != null && entry.getValue() <= now && !fade(level, chunk);
 		});
 	}
 
