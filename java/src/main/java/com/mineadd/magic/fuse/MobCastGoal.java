@@ -211,6 +211,7 @@ final class MobCastGoal extends Goal {
 		for (LivingEntity e : Spells.friends(level, at, size())) {
 			if (e.position().subtract(at).horizontalDistance() <= size() && Math.abs(e.getY() - at.y) < 1.5 && e.hurtOrSimulate(level.damageSources().indirectMagic(mob, mob), damage)) {
 				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 24, 6), mob);
+				Bestiary.met(e, mob, move.id());
 				Later.run(level, 1, () -> Fx.burst(level, e.position().add(0, 0.3, 0), fx().main, 10, 0.4, 0.03));
 			}
 		}

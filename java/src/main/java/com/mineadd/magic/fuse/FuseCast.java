@@ -84,7 +84,7 @@ class FuseCast extends Blow {
 
 	/** Dipakai mob: damagenya sudah jadi, tanpa level dan tongkat. */
 	protected FuseCast(Mob mob, Cast cast, float damage, Rank rank, Vec3 target) {
-		super(mob, cast.thing().isSpell(), cast.first(), List.of(), damage, cast.kind().size, 0, new Power(1, Growth.SIZE.at(cast, rank), 1, cast.second(), e -> {}), target);
+		super(mob, cast.thing().isSpell(), cast.first(), List.of(), damage, cast.kind().size, 0, new Power(1, Growth.SIZE.at(cast, rank), 1, cast.second(), e -> Bestiary.met(e, mob, cast.id())), target);
 		this.cast = cast;
 		this.rank = rank;
 		traits = traits(cast);

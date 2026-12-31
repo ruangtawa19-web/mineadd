@@ -120,6 +120,11 @@ public record Thing(List<Atom> atoms) {
 
 	/** Ada dua benda di have yang gabungannya persis ini. */
 	public boolean reachable(Predicate<Thing> have) {
+		return pair(have) != null;
+	}
+
+	/** @return dua benda di have yang gabungannya persis ini, null kalau tidak ada */
+	List<Thing> pair(Predicate<Thing> have) {
 		for (int mask = 1; mask < (1 << atoms.size()) - 1; mask += 2) {
 			List<Atom> in = new ArrayList<>(), out = new ArrayList<>();
 			for (int i = 0; i < atoms.size(); i++) {
@@ -127,10 +132,10 @@ public record Thing(List<Atom> atoms) {
 			}
 			Thing a = new Thing(in), b = new Thing(out);
 			if (a.problem(b) == null && have.test(a) && have.test(b)) {
-				return true;
+				return List.of(a, b);
 			}
 		}
-		return false;
+		return null;
 	}
 
 	/** Seberapa besar bagian dari isinya yang bisa disusun jadi benda lain itu, 0 sampai 1. */

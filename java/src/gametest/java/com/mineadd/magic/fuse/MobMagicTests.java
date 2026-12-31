@@ -227,4 +227,24 @@ public class MobMagicTests {
 			helper.assertTrue(wrong.isEmpty(), wrong.toString());
 		}).thenSucceed();
 	}
+
+	@GameTest
+	public void bestiaryRemembersWhatHit(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		Mob husk = helper.spawn(net.minecraft.world.entity.EntityTypes.HUSK, new net.minecraft.core.BlockPos(1, 1, 1));
+		try {
+			Bestiary.met(player, husk, "m_grasp");
+			Bestiary.met(player, husk, "m_grasp");
+			Bestiary.met(player, husk, "fire+earth/damage");
+			Bestiary.met(husk, husk, "fire/basic");
+			var met = com.mineadd.registry.Discovered.of(player, Bestiary.KIND).keySet();
+			helper.assertTrue(met.equals(java.util.Set.of("minecraft:husk/m_grasp", "minecraft:husk/fire+earth/damage")), "bestiari " + met);
+			helper.assertTrue(Bestiary.byId("minecraft:husk/m_grasp").own() && !Bestiary.byId("minecraft:husk/fire+earth/damage").own() && Bestiary.byId("minecraft:husk/m_hilang") == null
+					&& Bestiary.byId("lain:mob/m_grasp") == null && Grimoire.found(player).isEmpty(), "isi bestiari");
+		} finally {
+			player.discard();
+			husk.discard();
+		}
+		helper.succeed();
+	}
 }

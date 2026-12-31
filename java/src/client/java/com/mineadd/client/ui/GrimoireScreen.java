@@ -1,11 +1,24 @@
 package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
+import com.mineadd.furnace.Alloy;
+import com.mineadd.furnace.FurnaceMenu;
+import com.mineadd.furnace.Furnaces;
+import com.mineadd.magic.art.Rank;
+import com.mineadd.magic.fuse.Bestiary;
 import com.mineadd.magic.fuse.Cast;
+import com.mineadd.magic.fuse.Difficulty;
 import com.mineadd.magic.fuse.Grimoire;
 import com.mineadd.magic.fuse.Grimoire.Found;
+import com.mineadd.magic.fuse.Hints;
+import com.mineadd.magic.fuse.Practice;
 import com.mineadd.magic.fuse.Thing;
+import com.mineadd.registry.Discovered;
 import com.mineadd.registry.ModSounds;
+import com.mineadd.rune.Carved;
+import com.mineadd.rune.Rune;
+import com.mineadd.rune.RuneRules;
+import com.mineadd.rune.Runes;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.text.DateFormat;
 import java.util.ArrayDeque;
@@ -17,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
@@ -25,6 +39,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 
 /** Grimoire: di kiri meja tempat dua benda ditumpuk jadi satu, di kanan semua yang sudah ditemukan. Hasilnya diputuskan server. */
 public final class GrimoireScreen extends Screen {
@@ -35,18 +51,38 @@ public final class GrimoireScreen extends Screen {
 	/** Lama dua benda saling mendekat, dan lama tulisan penemuan tampil, dalam tick. */
 	private static final int PULL = 7, BANNER = 50;
 
+	/** Tiga yang terakhir hanya untuk dibaca: bendanya dibuat di dunia, bukan di meja ini. */
 	private enum Tab {
-		SPELL(Thing.all(true).stream().filter(t -> !t.isUltimate()).toList()), ULTIMATE(Thing.all(true).stream().filter(Thing::isUltimate).toList()),
-		SKILL(Thing.all(false)), COMBO(Thing.combos());
+		SPELL(Hints.Of.SPELL), ULTIMATE(Hints.Of.ULTIMATE), SKILL(Hints.Of.SKILL), COMBO(Hints.Of.COMBO), ALLOY(null), RUNE(null), BESTIARY(null);
 
-		final List<Thing> all;
+		final Hints.Of of;
 
-		Tab(List<Thing> all) {
-			this.all = all;
+		Tab(Hints.Of of) {
+			this.of = of;
 		}
 
 		Component title() {
 			return Component.translatable("mineadd.fuse.tab." + name().toLowerCase(Locale.ROOT));
+		}
+	}
+
+	/** Satu baris daftar. thing null = hanya untuk dibaca. stack = gambarnya, kalau bendanya item. */
+	private record Row(Thing thing, boolean known, Component name, long at, int size, ItemStack stack, Bestiary met, Difficulty hard, Rank rank) {
+		static Row of(Thing thing) {
+			boolean known = Finds.has(thing);
+			Found found = Finds.get(thing);
+			List<Cast> casts = known ? Cast.kinds(thing).stream().map(kind -> new Cast(thing, kind)).toList() : List.of();
+			return new Row(thing, known, known ? thing.name() : Component.translatable("mineadd.fuse.hidden"), found == null ? 0 : found.at(), thing.atoms().size(), null, null,
+					casts.stream().map(Difficulty::of).max(Comparator.naturalOrder()).orElse(null),
+					casts.stream().map(cast -> Practice.rank(Practice.level(Casts.points(cast)))).max(Comparator.naturalOrder()).orElse(null));
+		}
+
+		static Row of(ItemStack stack, Component name, long at, int size) {
+			return new Row(null, true, name, at, size, stack, null, null, null);
+		}
+
+		static Row of(Bestiary met, long at) {
+			return new Row(null, true, met.name(), at, 1, null, met, null, null);
 		}
 	}
 
@@ -83,8 +119,10 @@ public final class GrimoireScreen extends Screen {
 	private static final Deque<Fusing> WAITING = new ArrayDeque<>();
 	private static Tab tab = Tab.SPELL;
 	private static Sort sort = Sort.NEWEST;
+	/** Tanpa petunjuk, bayangan, dan catatan resep. Disimpan bersama kombonya. */
+	static boolean pure;
 
-	private final List<Thing> shown = new ArrayList<>();
+	private final List<Row> shown = new ArrayList<>();
 	private int version = -1, scroll, total;
 	/** Baris yang dipilih dengan papan ketik, -1 = tidak ada. */
 	private int cursor = -1;
@@ -94,7 +132,8 @@ public final class GrimoireScreen extends Screen {
 	private boolean moved;
 	private Component message;
 	private Thing banner;
-	private int bannerAge = BANNER, messageAge;
+	private int bannerAge = BANNER, messageAge, messageColor;
+	private boolean first;
 
 	public GrimoireScreen() {
 		super(Component.translatable("mineadd.fuse.title"));
@@ -107,6 +146,31 @@ public final class GrimoireScreen extends Screen {
 
 	static void answer(Grimoire.Answer answer) {
 		WAITING.stream().filter(f -> f.answer == null).findFirst().ifPresent(f -> f.answer = answer);
+	}
+
+	static void hinted(Hints.Hint hint) {
+		if (Minecraft.getInstance().gui.screen() instanceof GrimoireScreen screen) {
+			Thing part = Thing.byId(hint.part()), result = Thing.byId(hint.result());
+			String key = "mineadd.fuse.hint." + hint.reply().name().toLowerCase(Locale.ROOT);
+			if (hint.reply() == Hints.Reply.TOLD && part != null && result != null) {
+				screen.put(part, TABLE / 2.0 - 40, TABLE / 2.0 - 40);
+				screen.say(Component.translatable(key, result.name(), part.name()), GOLD);
+				screen.minecraft.player.playSound(ModSounds.READY, 0.7f, 1.4f);
+			} else {
+				screen.refuse(Component.translatable(key, hint.number()));
+			}
+		}
+	}
+
+	private void say(Component text, int color) {
+		message = text;
+		messageColor = color;
+		messageAge = 0;
+	}
+
+	private void refuse(Component text) {
+		say(text, RED);
+		minecraft.player.playSound(ModSounds.DENIED, 0.7f, 1);
 	}
 
 	private int left() {
@@ -160,22 +224,47 @@ public final class GrimoireScreen extends Screen {
 	private void refresh() {
 		version = Finds.version();
 		String query = search.getValue().toLowerCase(Locale.ROOT).strip();
-		Comparator<Thing> name = Comparator.comparing(t -> t.name().getString());
-		Comparator<Thing> size = Comparator.comparingInt(t -> t.atoms().size());
-		Comparator<Thing> order = switch (sort) {
-			case NEWEST -> Comparator.<Thing>comparingLong(t -> Finds.get(t) == null ? 0 : -Finds.get(t).at());
+		Comparator<Row> name = Comparator.comparing(row -> row.name().getString());
+		Comparator<Row> order = switch (sort) {
+			case NEWEST -> Comparator.<Row>comparingLong(row -> -row.at());
 			case NAME -> name;
-			case SIZE -> size.thenComparing(name);
+			case SIZE -> Comparator.comparingInt(Row::size).thenComparing(name);
 		};
-		List<Thing> found = tab.all.stream().filter(Finds::has).toList();
+		List<Row> found = found();
 		total = found.size();
 		shown.clear();
-		shown.addAll(found.stream().filter(t -> t.name().getString().toLowerCase(Locale.ROOT).contains(query)).sorted(order).toList());
-		if (query.isEmpty()) {
-			tab.all.stream().filter(t -> !Finds.has(t) && t.reachable(Finds::has)).forEach(shown::add);
+		shown.addAll(found.stream().filter(row -> row.name().getString().toLowerCase(Locale.ROOT).contains(query)).sorted(order).toList());
+		if (query.isEmpty() && !pure && tab.of != null) {
+			tab.of.all.stream().filter(t -> !Finds.has(t) && t.reachable(Finds::has)).map(Row::of).forEach(shown::add);
 		}
 		scroll = Math.clamp(scroll, 0, Math.max(0, shown.size() - ROWS));
 		cursor = Math.min(cursor, shown.size() - 1);
+	}
+
+	private List<Row> found() {
+		if (tab.of != null) {
+			return tab.of.all.stream().filter(Finds::has).map(Row::of).toList();
+		}
+		List<Row> rows = new ArrayList<>();
+		Discovered.of(minecraft.player, tab == Tab.ALLOY ? FurnaceMenu.KIND : tab == Tab.RUNE ? Runes.KIND : Bestiary.KIND).forEach((id, at) -> {
+			// Yang tidak dikenal versi ini dilewati, tapi tetap tersimpan
+			Alloy alloy = tab == Tab.ALLOY ? Alloy.byId(id) : null;
+			Rune rune = tab == Tab.RUNE ? Rune.byId(id) : null;
+			Bestiary met = tab == Tab.BESTIARY ? Bestiary.byId(id) : null;
+			if (alloy != null) {
+				rows.add(Row.of(Furnaces.bar(alloy, 1), alloy.name(), at, alloy.bases().size()));
+			} else if (rune != null) {
+				rows.add(Row.of(Runes.item(new Carved(rune, 1), 1), rune.name(), at, rune.essences().size() + rune.powders().size()));
+			} else if (met != null) {
+				rows.add(Row.of(met, at));
+			}
+		});
+		return rows;
+	}
+
+	private Component count() {
+		return tab == Tab.BESTIARY ? Component.translatable("mineadd.fuse.count.met", total)
+				: Component.translatable("mineadd.fuse.count", total, tab.of != null ? tab.of.all.size() : tab == Tab.ALLOY ? Alloy.ALL.size() : RuneRules.count());
 	}
 
 	@Override
@@ -214,8 +303,7 @@ public final class GrimoireScreen extends Screen {
 			hold(fusing.a);
 			hold(fusing.b);
 			if (!fusing.answer.problem().isEmpty()) {
-				message = Thing.Problem.valueOf(fusing.answer.problem()).text();
-				messageAge = 0;
+				say(Thing.Problem.valueOf(fusing.answer.problem()).text(), RED);
 			}
 			minecraft.player.playSound(ModSounds.DENIED, 0.7f, 1);
 			return;
@@ -225,11 +313,11 @@ public final class GrimoireScreen extends Screen {
 		put(thing, (fusing.a.x + fusing.b.x) / 2, (fusing.a.y + fusing.b.y) / 2);
 		if (fusing.answer.isNew()) {
 			banner = thing;
+			first = fusing.answer.first();
 			bannerAge = 0;
 			minecraft.player.playSound(ModSounds.READY, 1, thing.isUltimate() ? 0.7f : 1.1f);
 		} else {
-			message = Component.translatable("mineadd.fuse.again", thing.name());
-			messageAge = 0;
+			say(Component.translatable("mineadd.fuse.again", thing.name()), DIM);
 			minecraft.player.playSound(ModSounds.KEY, 0.6f, 0.9f);
 		}
 	}
@@ -284,7 +372,7 @@ public final class GrimoireScreen extends Screen {
 	}
 
 	/** @return null kalau tidak di atas baris */
-	private Thing rowAt(double mouseX, double mouseY) {
+	private Row rowAt(double mouseX, double mouseY) {
 		int row = (int) Math.floor((mouseY - listY()) / ROW);
 		return mouseX >= listX() && mouseX < listX() + listWide() && row >= 0 && row < ROWS && row + scroll < shown.size() ? shown.get(row + scroll) : null;
 	}
@@ -293,8 +381,27 @@ public final class GrimoireScreen extends Screen {
 		return mouseX >= x && mouseX < x + wide && mouseY >= y && mouseY < y + tall;
 	}
 
+	private static final int TAB_TALL = 13, TABS_ROW = 3, BUTTON = 62;
+
 	private int tabWide() {
-		return listWide() / 2;
+		return listWide() / TABS_ROW;
+	}
+
+	private int tabX(int i) {
+		return listX() + i % TABS_ROW * tabWide();
+	}
+
+	private int tabY(int i) {
+		return top() + 5 + i / TABS_ROW * TAB_TALL;
+	}
+
+	/** Tombol di atas meja, dihitung dari kanan. */
+	private int buttonX(int i) {
+		return tableX() + TABLE - (i + 1) * (BUTTON + 2) + 2;
+	}
+
+	private boolean onButton(double x, double y, int i) {
+		return within(x, y, buttonX(i), top() + 5, BUTTON, 13);
 	}
 
 	/** Tempat kosong untuk benda yang ditaruh tanpa diseret. */
@@ -311,9 +418,11 @@ public final class GrimoireScreen extends Screen {
 		}
 		setFocused(null);
 		if (event.isRightMouse()) {
-			Thing thing = rowAt(x, y);
-			if (thing != null) {
-				use(thing);
+			Row row = rowAt(x, y);
+			if (row != null) {
+				if (row.thing() != null) {
+					use(row.thing());
+				}
 				return true;
 			}
 			Chip chip = chipAt(x, y, null);
@@ -324,10 +433,17 @@ public final class GrimoireScreen extends Screen {
 			return false;
 		}
 		for (Tab each : Tab.values()) {
-			if (within(x, y, listX() + each.ordinal() % 2 * tabWide(), top() + 8 + each.ordinal() / 2 * 16, tabWide() - 1, 15)) {
+			if (within(x, y, tabX(each.ordinal()), tabY(each.ordinal()), tabWide() - 1, TAB_TALL - 1)) {
 				show(each);
 				return true;
 			}
+		}
+		if (onPure(x, y)) {
+			pure = !pure;
+			Combo.save();
+			click();
+			refresh();
+			return true;
 		}
 		if (within(x, y, listX(), top() + 60, listWide(), 14)) {
 			sort = Sort.values()[(sort.ordinal() + 1) % Sort.values().length];
@@ -335,18 +451,27 @@ public final class GrimoireScreen extends Screen {
 			refresh();
 			return true;
 		}
-		if (within(x, y, tableX() + TABLE - 86, top() + 5, 86, 13)) {
+		if (onButton(x, y, 0)) {
 			CHIPS.removeIf(c -> !c.busy);
 			picked = null;
 			click();
 			return true;
 		}
-		if (within(x, y, tableX() + TABLE - 176, top() + 5, 86, 13)) {
+		if (onButton(x, y, 2) && !pure) {
+			if (tab.of == null) {
+				refuse(Component.translatable("mineadd.fuse.hint.tab"));
+			} else if (ClientPlayNetworking.canSend(Hints.Ask.TYPE)) {
+				click();
+				ClientPlayNetworking.send(new Hints.Ask(tab.of));
+			}
+			return true;
+		}
+		if (onButton(x, y, 1)) {
 			use(picked == null || !CHIPS.contains(picked) ? null : picked.thing);
 			return true;
 		}
-		Thing row = rowAt(x, y);
-		Chip chip = row == null ? chipAt(x, y, null) : Finds.has(row) ? new Chip(row, x - tableX() - 10, y - tableY() - CHIP / 2.0) : null;
+		Row row = rowAt(x, y);
+		Chip chip = row == null ? chipAt(x, y, null) : row.thing() != null && row.known() ? new Chip(row.thing(), x - tableX() - 10, y - tableY() - CHIP / 2.0) : null;
 		if (chip != null) {
 			dragged = chip;
 			moved = false;
@@ -363,9 +488,12 @@ public final class GrimoireScreen extends Screen {
 			minecraft.gui.setScreen(new CastScreen(this, thing));
 			return;
 		}
-		message = Component.translatable(thing == null ? "mineadd.fuse.use.none" : "mineadd.fuse.hidden.tip");
-		messageAge = 0;
-		minecraft.player.playSound(ModSounds.DENIED, 0.7f, 1);
+		refuse(Component.translatable(thing == null ? "mineadd.fuse.use.none" : "mineadd.fuse.hidden.tip"));
+	}
+
+	/** Di petak kosong sesudah tab terakhir. */
+	private boolean onPure(double x, double y) {
+		return within(x, y, tabX(Tab.values().length + 1), tabY(Tab.values().length + 1), tabWide() - 1, TAB_TALL - 1);
 	}
 
 	private void show(Tab next) {
@@ -435,8 +563,8 @@ public final class GrimoireScreen extends Screen {
 			scroll = Math.clamp(scroll, Math.max(0, cursor - ROWS + 1), cursor);
 			return true;
 		}
-		if (key == InputConstants.KEY_RETURN && cursor >= 0 && cursor < shown.size() && Finds.has(shown.get(cursor))) {
-			pick(place(shown.get(cursor)));
+		if (key == InputConstants.KEY_RETURN && cursor >= 0 && cursor < shown.size() && shown.get(cursor).thing() != null && shown.get(cursor).known()) {
+			pick(place(shown.get(cursor).thing()));
 			click();
 			return true;
 		}
@@ -476,34 +604,41 @@ public final class GrimoireScreen extends Screen {
 		super.extractRenderState(g);
 		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		g.text(font, title, tableX() + 2, top() + 8, GOLD);
-		box(g, tableX() + TABLE - 86, top() + 5, 86, 13, false);
-		g.centeredText(font, fit(Component.translatable("mineadd.fuse.clear"), 82), tableX() + TABLE - 43, top() + 8, DIM);
-		boolean usable = picked != null && CHIPS.contains(picked) && !Cast.kinds(picked.thing).isEmpty();
-		box(g, tableX() + TABLE - 176, top() + 5, 86, 13, usable);
-		g.centeredText(font, fit(Component.translatable("mineadd.fuse.use"), 82), tableX() + TABLE - 133, top() + 8, usable ? GOLD : DIM);
+		button(g, 0, "clear", false);
+		button(g, 1, "use", picked != null && CHIPS.contains(picked) && !Cast.kinds(picked.thing).isEmpty());
+		if (!pure) {
+			button(g, 2, "hint", false);
+		}
 		for (Tab each : Tab.values()) {
-			int x = listX() + each.ordinal() % 2 * tabWide(), y = top() + 8 + each.ordinal() / 2 * 16;
-			box(g, x, y, tabWide() - 1, 15, each == tab);
-			g.centeredText(font, each.title(), x + tabWide() / 2, y + 4, each == tab ? GOLD : TEXT);
+			int x = tabX(each.ordinal()), y = tabY(each.ordinal());
+			box(g, x, y, tabWide() - 1, TAB_TALL - 1, each == tab);
+			g.centeredText(font, each.title(), x + tabWide() / 2, y + 2, each == tab ? GOLD : TEXT);
+		}
+		int last = Tab.values().length + 1;
+		box(g, tabX(last), tabY(last), tabWide() - 1, TAB_TALL - 1, pure);
+		g.centeredText(font, Component.translatable("mineadd.fuse.pure_mode"), tabX(last) + tabWide() / 2, tabY(last) + 2, pure ? GOLD : DIM);
+		if (onPure(mouseX, mouseY)) {
+			g.setTooltipForNextFrame(font, font.split(Component.translatable("mineadd.fuse.pure_mode.tip"), 190), mouseX, mouseY);
 		}
 		box(g, listX(), top() + 60, listWide(), 14, false);
 		g.text(font, Component.translatable("mineadd.fuse.sort." + sort.name().toLowerCase(Locale.ROOT)), listX() + 4, top() + 63, DIM);
-		String count = Component.translatable("mineadd.fuse.count", total, tab.all.size()).getString();
+		String count = count().getString();
 		g.text(font, count, listX() + listWide() - 4 - font.width(count), top() + 63, TEXT);
 		for (int i = 0; i < ROWS && i + scroll < shown.size(); i++) {
-			Thing thing = shown.get(i + scroll);
-			boolean known = Finds.has(thing);
-			int y = listY() + i * ROW;
-			box(g, listX(), y, listWide(), ROW - 1, i + scroll == cursor);
-			Finds.icon(g, thing, listX() + 1, y, known);
-			g.text(font, known ? fit(thing.name(), listWide() - 24) : Component.translatable("mineadd.fuse.hidden").getString(), listX() + 21, y + 5, known ? TEXT : 0xFF5A627A);
+			row(g, shown.get(i + scroll), listY() + i * ROW, i + scroll == cursor);
+		}
+		if (total == 0 && tab.of == null) {
+			g.textWithWordWrap(font, Component.translatable("mineadd.fuse.empty." + tab.name().toLowerCase(Locale.ROOT)), listX() + 4, listY() + 6, listWide() - 8, DIM);
 		}
 		if (CHIPS.isEmpty() && dragged == null) {
 			g.textWithWordWrap(font, Component.translatable("mineadd.fuse.help"), tableX() + 30, tableY() + tableTall() / 2 - 14, TABLE - 60, DIM);
 		}
 		CHIPS.forEach(chip -> chip(g, chip));
 		if (messageAge < BANNER && message != null) {
-			g.centeredText(font, message, tableX() + TABLE / 2, tableY() + tableTall() - 14, RED);
+			List<FormattedCharSequence> lines = font.split(message, TABLE - 12);
+			for (int i = 0; i < lines.size(); i++) {
+				g.centeredText(font, lines.get(i), tableX() + TABLE / 2, tableY() + tableTall() - 4 - (lines.size() - i) * 10, messageColor);
+			}
 		}
 		banner(g);
 		if (dragged != null) {
@@ -511,10 +646,48 @@ public final class GrimoireScreen extends Screen {
 			return;
 		}
 		Chip over = chipAt(mouseX, mouseY, null);
-		Thing thing = over != null ? over.thing : rowAt(mouseX, mouseY);
-		if (thing != null) {
-			g.setTooltipForNextFrame(font, font.split(tip(thing), 190), mouseX, mouseY);
+		Row row = over == null ? rowAt(mouseX, mouseY) : null;
+		if (over != null || row != null) {
+			List<Component> lines = over != null ? List.of(tip(over.thing)) : row.stack() != null ? Screen.getTooltipFromItem(minecraft, row.stack()) : List.of(row.met() != null ? tip(row.met()) : tip(row.thing()));
+			g.setTooltipForNextFrame(font, lines.stream().flatMap(line -> font.split(line, 190).stream()).toList(), mouseX, mouseY);
 		}
+	}
+
+	private void button(GuiGraphicsExtractor g, int i, String name, boolean on) {
+		box(g, buttonX(i), top() + 5, BUTTON, 13, on);
+		g.centeredText(font, fit(Component.translatable("mineadd.fuse." + name), BUTTON - 4), buttonX(i) + BUTTON / 2, top() + 8, on ? GOLD : DIM);
+	}
+
+	/** Garis di kiri = kesulitannya, huruf di kanan = rank tertingginya. */
+	private void row(GuiGraphicsExtractor g, Row row, int y, boolean on) {
+		box(g, listX(), y, listWide(), ROW - 1, on);
+		if (row.stack() != null) {
+			g.item(row.stack(), listX() + 1, y);
+		} else if (row.met() != null) {
+			if (row.met().cast() != null) {
+				Casts.icon(g, row.met().cast(), listX() + 1, y);
+			} else {
+				CraftHud.tinted(g, "craft/trap", 0x9A6BD0, listX() + 1, y);
+			}
+		} else {
+			Finds.icon(g, row.thing(), listX() + 1, y, row.known());
+		}
+		if (row.hard() != null) {
+			g.fill(listX(), y, listX() + 2, y + ROW - 1, row.hard().color);
+		}
+		int room = listWide() - 24;
+		if (row.rank() != null) {
+			String rank = row.rank().name();
+			g.text(font, rank, listX() + listWide() - 3 - font.width(rank), y + 5, 0xFF000000 | row.rank().color);
+			room -= font.width(rank) + 4;
+		}
+		g.text(font, fit(row.name(), room), listX() + 21, y + 5, row.known() ? TEXT : 0xFF5A627A);
+	}
+
+	private Component tip(Bestiary met) {
+		MutableComponent tip = Component.empty().append(met.name().copy().withColor(met.cast() == null ? 0x9A6BD0 : met.cast().thing().color())).append("\n")
+				.append(Component.translatable("mineadd.bestiary.by", met.mob().getDescription()).withColor(TEXT)).append("\n").append(met.description().copy().withColor(DIM));
+		return met.own() ? tip.append("\n").append(Component.translatable("mineadd.bestiary.only").withColor(GOLD)) : tip;
 	}
 
 	private void chip(GuiGraphicsExtractor g, Chip chip) {
@@ -534,7 +707,7 @@ public final class GrimoireScreen extends Screen {
 		if (bannerAge >= BANNER || banner == null) {
 			return;
 		}
-		Component name = banner.name(), head = Component.translatable(banner.isUltimate() ? "mineadd.fuse.banner.ultimate" : "mineadd.fuse.banner.new");
+		Component name = banner.name(), head = Component.translatable(banner.isUltimate() ? "mineadd.fuse.banner.ultimate" : first ? "mineadd.fuse.banner.first" : "mineadd.fuse.banner.new");
 		int wide = Math.min(TABLE - 8, Math.max(font.width(name), font.width(head)) + 52), x = tableX() + (TABLE - wide) / 2, y = tableY() + 4;
 		g.fill(x, y, x + wide, y + 40, 0xF4141722);
 		g.outline(x, y, wide, 40, 0xFF000000 | banner.color());
@@ -552,7 +725,9 @@ public final class GrimoireScreen extends Screen {
 			return Component.translatable("mineadd.fuse.hidden").append("\n").append(Component.translatable("mineadd.fuse.hidden.tip").withColor(DIM));
 		}
 		MutableComponent tip = Component.empty().append(thing.name().copy().withColor(thing.color()));
-		if (!Cast.kinds(thing).isEmpty()) {
+		Row row = Row.of(thing);
+		if (row.hard() != null) {
+			tip.append("\n").append(Component.translatable("mineadd.fuse.row", row.hard().title(), Component.literal(row.rank().name()).withColor(row.rank().color)).withColor(DIM));
 			tip.append("\n").append(Component.translatable("mineadd.fuse.use.tip").withColor(GOLD));
 		}
 		if (thing.atoms().size() == 1) {
@@ -562,7 +737,7 @@ public final class GrimoireScreen extends Screen {
 		tip.append("\n").append(Component.literal(atoms).withColor(TEXT));
 		Found found = Finds.get(thing);
 		Thing a = found == null ? null : Thing.byId(found.a()), b = found == null ? null : Thing.byId(found.b());
-		if (a != null && b != null) {
+		if (a != null && b != null && !pure) {
 			tip.append("\n").append(Component.translatable("mineadd.fuse.found_from", a.name(), b.name()).withColor(DIM));
 			tip.append("\n").append(Component.translatable("mineadd.fuse.found_at", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(found.at()))).withColor(DIM));
 		}

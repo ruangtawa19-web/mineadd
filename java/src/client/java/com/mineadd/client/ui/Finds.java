@@ -4,6 +4,7 @@ import com.mineadd.Mineadd;
 import com.mineadd.magic.fuse.Atom;
 import com.mineadd.magic.fuse.Grimoire;
 import com.mineadd.magic.fuse.Grimoire.Found;
+import com.mineadd.magic.fuse.Hints;
 import com.mineadd.magic.fuse.Thing;
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +30,7 @@ public final class Finds {
 			version++;
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Grimoire.Answer.TYPE, (payload, context) -> GrimoireScreen.answer(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Hints.Hint.TYPE, (payload, context) -> GrimoireScreen.hinted(payload));
 	}
 
 	public static void clear() {

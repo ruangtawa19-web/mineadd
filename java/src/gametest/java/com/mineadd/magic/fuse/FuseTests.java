@@ -146,4 +146,48 @@ public class FuseTests {
 		helper.getLevel().getServer().getPlayerList().remove(player);
 		helper.succeed();
 	}
+
+	@GameTest
+	public void hintsCostAndHelp(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+			var vitals = com.mineadd.magic.Vitals.of(player);
+			vitals.refill();
+			Hints.Hint hint = Hints.ask(player, Hints.Of.SPELL);
+			Thing part = Thing.byId(hint.part()), result = Thing.byId(hint.result());
+			helper.assertTrue(hint.reply() == Hints.Reply.TOLD && !Grimoire.knows(player, result) && Grimoire.knows(player, part) && result.atoms().containsAll(part.atoms()), "petunjuk " + hint);
+			helper.assertTrue(vitals.mana() < 61 && Hints.used(player).count() == 1, "mana " + vitals.mana());
+			helper.assertTrue(Hints.ask(player, Hints.Of.SKILL).reply() == Hints.Reply.RESTING && Hints.used(player).count() == 1, "jedanya dilewati");
+			// Ultimate belum bisa dibuat dari bahan dasar saja
+			ServerPlayer other = helper.makeMockServerPlayerInLevel();
+			try {
+				helper.assertTrue(Hints.ask(other, Hints.Of.ULTIMATE).reply() == Hints.Reply.NOTHING && Hints.used(other).count() == 0, "petunjuk tanpa isi tetap dibayar");
+			} finally {
+				other.discard();
+			}
+		} finally {
+			player.discard();
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void firstInThisWorld(GameTestHelper helper) {
+		ServerPlayer one = helper.makeMockServerPlayerInLevel(), two = helper.makeMockServerPlayerInLevel();
+		try {
+			Thing a = thing("lompat+lompat"), b = thing("tarik+tarik");
+			for (ServerPlayer p : List.of(one, two)) {
+				Grimoire.fuse(p, thing("lompat"), thing("lompat"));
+				Grimoire.fuse(p, thing("tarik"), thing("tarik"));
+			}
+			boolean first = Grimoire.fuse(one, a, b).first();
+			Grimoire.Outcome second = Grimoire.fuse(two, a, b);
+			helper.assertTrue(first && second.isNew() && !second.first(), "penemuan pertama " + first + ", " + second);
+		} finally {
+			one.discard();
+			two.discard();
+		}
+		helper.succeed();
+	}
 }

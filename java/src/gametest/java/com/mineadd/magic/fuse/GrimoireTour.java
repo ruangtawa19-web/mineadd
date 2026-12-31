@@ -134,12 +134,41 @@ public class GrimoireTour implements ClientModInitializer {
 		add(12, () -> {});
 		add(2, () -> shot(mc, "3-ditolak"));
 		find(mc, "");
-		add(3, () -> click(mc, 260 + 100, 15));
+		add(3, () -> click(mc, 260 + 70, 10));
 		add(2, () -> shot(mc, "4-ultimate-daftar"));
-		add(3, () -> click(mc, 260 + 30, 31));
+		add(3, () -> click(mc, 260 + 120, 10));
 		add(2, () -> shot(mc, "5-skill"));
-		add(3, () -> click(mc, 260 + 100, 31));
+		add(3, () -> click(mc, 260 + 20, 23));
 		add(2, () -> shot(mc, "6-combo"));
+		// Petunjuk, lalu tab yang hanya dibaca
+		add(3, () -> click(mc, 260 + 20, 10));
+		add(3, () -> click(mc, 7 + 246 - 40, 11));
+		add(8, () -> click(mc, 7 + 246 - 3 * 64 + 20, 11));
+		add(2, () -> shot(mc, "6-petunjuk"));
+		add(8, () -> server(mc, p -> {
+			if (Hints.used(p).count() != 1) {
+				fail("petunjuk tidak tercatat");
+			}
+			for (String id : new String[] {"iron", "iron+gold/fire", "copper+copper+diamond"}) {
+				com.mineadd.registry.Discovered.add(p, "alloy", id);
+			}
+			for (String id : new String[] {"fire+iron", "water+wind+lapis/mineadd:hound_fang"}) {
+				com.mineadd.registry.Discovered.add(p, "rune", id);
+			}
+			for (String id : new String[] {"minecraft:husk/m_grasp", "minecraft:stray/water+wind/damage"}) {
+				com.mineadd.registry.Discovered.add(p, "bestiary", id);
+			}
+		}));
+		add(3, () -> click(mc, 260 + 70, 23));
+		add(2, () -> shot(mc, "6-tab-paduan"));
+		add(3, () -> click(mc, 260 + 120, 23));
+		add(2, () -> shot(mc, "6-tab-rune"));
+		add(3, () -> click(mc, 260 + 20, 36));
+		add(2, () -> shot(mc, "6-tab-bestiari"));
+		add(3, () -> click(mc, 260 + 120, 36));
+		add(3, () -> click(mc, 260 + 20, 10));
+		add(2, () -> shot(mc, "6-murni"));
+		add(3, () -> click(mc, 260 + 120, 36));
 		cast(mc);
 		add(10, () -> {
 			if (failed) {
@@ -153,7 +182,7 @@ public class GrimoireTour implements ClientModInitializer {
 
 	/** Pasang magma ke tombol cepat dari layarnya, pakai sekali lewat tombolnya, lalu foto tiap kategori. */
 	private void cast(Minecraft mc) {
-		add(3, () -> click(mc, 260 + 30, 15));
+		add(3, () -> click(mc, 260 + 20, 10));
 		find(mc, "magma");
 		add(4, () -> {
 			Screen screen = mc.gui.screen();
@@ -246,7 +275,7 @@ public class GrimoireTour implements ClientModInitializer {
 			});
 			mc.gui.setScreen(new GrimoireScreen());
 		});
-		add(3, () -> click(mc, 260 + 30, 31));
+		add(3, () -> click(mc, 260 + 120, 10));
 		find(mc, "lesat");
 		add(3, () -> {
 			Screen screen = mc.gui.screen();

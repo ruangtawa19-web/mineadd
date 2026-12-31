@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Temuan tiap pemain: tersimpan di dunia dan tetap ada sesudah mati. Hasil gabungan selalu diputuskan di sini, di sisi server. */
@@ -36,8 +37,8 @@ public final class Grimoire {
 				ByteBufCodecs.VAR_LONG, Found::at, Found::new);
 	}
 
-	/** @param problem null kalau berhasil; thing null kalau gagal */
-	public record Outcome(Thing thing, boolean isNew, Thing.Problem problem) {}
+	/** first = yang pertama di dunia ini, bukan hanya bagi pemainnya. problem null kalau berhasil, thing null kalau gagal. */
+	public record Outcome(Thing thing, boolean isNew, boolean first, Thing.Problem problem) {}
 
 	/** Dari client: gabungkan dua benda ini. Dijawab dengan satu {@link Answer}, urutannya sama. */
 	public record Ask(String a, String b) implements CustomPacketPayload {
@@ -51,9 +52,9 @@ public final class Grimoire {
 	}
 
 	/** Ke client. thing kosong = gagal, dengan problem nama masalahnya atau kosong kalau bahannya tidak dipunyai. */
-	public record Answer(String thing, boolean isNew, String problem) implements CustomPacketPayload {
+	public record Answer(String thing, boolean isNew, boolean first, String problem) implements CustomPacketPayload {
 		public static final Type<Answer> TYPE = new Type<>(Mineadd.id("fuse_answer"));
-		static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Answer::thing, ByteBufCodecs.BOOL, Answer::isNew,
+		static final StreamCodec<RegistryFriendlyByteBuf, Answer> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Answer::thing, ByteBufCodecs.BOOL, Answer::isNew, ByteBufCodecs.BOOL, Answer::first,
 				ByteBufCodecs.STRING_UTF8, Answer::problem, Answer::new);
 
 		@Override
@@ -89,6 +90,8 @@ public final class Grimoire {
 
 	private static final AttachmentType<Saved> SAVED = AttachmentRegistry.<Saved>builder().persistent(Saved.CODEC).copyOnDeath().buildAndRegister(Mineadd.id("grimoire"));
 
+	private static final AttachmentType<Map<String, Long>> FIRST = AttachmentRegistry.<Map<String, Long>>builder().persistent(Codec.unboundedMap(Codec.STRING, Codec.LONG)).buildAndRegister(Mineadd.id("penemuan_pertama"));
+
 	private Grimoire() {}
 
 	public static void register() {
@@ -96,6 +99,7 @@ public final class Grimoire {
 		Residue.register();
 		Difficulty.register();
 		MobMagic.register();
+		Hints.register();
 		CastBook.register();
 		Practice.register();
 		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
@@ -104,8 +108,8 @@ public final class Grimoire {
 		ServerPlayNetworking.registerGlobalReceiver(Ask.TYPE, (payload, context) -> {
 			Thing a = Thing.byId(payload.a), b = Thing.byId(payload.b);
 			Outcome outcome = a == null || b == null ? null : fuse(context.player(), a, b);
-			context.responseSender().sendPacket(outcome == null ? new Answer("", false, "") : outcome.problem != null ? new Answer("", false, outcome.problem.name())
-					: new Answer(outcome.thing.id(), outcome.isNew, ""));
+			context.responseSender().sendPacket(outcome == null ? new Answer("", false, false, "") : outcome.problem != null ? new Answer("", false, false, outcome.problem.name())
+					: new Answer(outcome.thing.id(), outcome.isNew, outcome.first, ""));
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			send(handler.player, new Finds(true, Map.of()));
@@ -166,17 +170,29 @@ public final class Grimoire {
 		}
 		Thing.Problem problem = a.problem(b);
 		if (problem != null) {
-			return new Outcome(null, false, problem);
+			return new Outcome(null, false, false, problem);
 		}
 		Thing thing = a.join(b);
-		boolean isNew = !knows(player, thing);
+		boolean isNew = !knows(player, thing), first = false;
 		if (isNew) {
 			Found found = new Found(a.id(), b.id(), System.currentTimeMillis());
 			Map<String, Found> next = new HashMap<>(found(player));
 			next.put(thing.id(), found);
 			player.setAttached(SAVED, new Saved(VERSION, Map.copyOf(next)));
 			send(player, new Finds(false, Map.of(thing.id(), found)));
+			first = first(player, thing.id(), found.at);
 		}
-		return new Outcome(thing, isNew, null);
+		return new Outcome(thing, isNew, first, null);
+	}
+
+	/** Dicatat di dunianya: kapan benda ini pertama kali ditemukan siapa pun. */
+	private static boolean first(ServerPlayer player, String id, long at) {
+		ServerLevel level = player.level().getServer().overworld();
+		Map<String, Long> all = new HashMap<>(level.getAttachedOrElse(FIRST, Map.of()));
+		boolean first = all.putIfAbsent(id, at) == null;
+		if (first) {
+			level.setAttached(FIRST, Map.copyOf(all));
+		}
+		return first;
 	}
 }

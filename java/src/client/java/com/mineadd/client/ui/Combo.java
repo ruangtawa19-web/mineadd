@@ -44,7 +44,7 @@ public final class Combo {
 	static final int CHORDS = 11;
 	private static final List<Skill> DEFAULTS = List.of(Skill.METEOR, Skill.CHAIN, Skill.ICE, Skill.WARD, Skill.MEND, Skill.NOVA,
 			Skill.STORM, Skill.VOID, Skill.GALE, Skill.QUAKE, Skill.COMET, Skill.DODGE, Skill.BLINK);
-	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik", EASE = "bidikan", GRADES = "rank_musuh";
+	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik", EASE = "bidikan", PURE = "grimoire_murni", GRADES = "rank_musuh";
 	/** Kombo keluar tanpa menahan tombol kombo. */
 	static boolean quick = true;
 	/** Isi tiap tempat; null = kosong. */
@@ -292,6 +292,7 @@ public final class Combo {
 			GradeTag.enabled = !json.has(GRADES) || json.get(GRADES).getAsBoolean();
 			Backsound.enabled = !json.has(MUSIC) || json.get(MUSIC).getAsBoolean();
 			Casts.ease = json.has(EASE) ? Difficulty.Ease.valueOf(json.get(EASE).getAsString()) : Difficulty.Ease.NORMAL;
+			GrimoireScreen.pure = json.has(PURE) && json.get(PURE).getAsBoolean();
 			quick = !json.has(QUICK) || json.get(QUICK).getAsBoolean();
 			if (json.has(Skill.METEOR.id())) { // sampai mod 0.7.9 isinya skill -> huruf
 				Arrays.fill(PICKED, 0, CHORDS, null);
@@ -340,6 +341,7 @@ public final class Combo {
 		json.addProperty(QUICK, quick);
 		json.addProperty(GRADES, GradeTag.enabled);
 		json.addProperty(EASE, Casts.ease.name());
+		json.addProperty(PURE, GrimoireScreen.pure);
 		json.addProperty(MUSIC, Backsound.enabled);
 		for (int i = 0; i < PICKED.length; i++) {
 			json.addProperty(key(i), PICKED[i] == null ? "" : PICKED[i].id());
