@@ -1,5 +1,7 @@
 package com.mineadd.client.ui;
 
+import com.mineadd.lab.Grid;
+import net.minecraft.client.gui.GuiPipeline;
 import static com.mineadd.lab.MatrixBlockEntity.D_BONUS;
 import static com.mineadd.lab.MatrixBlockEntity.D_COST;
 import static com.mineadd.lab.MatrixBlockEntity.D_ENERGY;
@@ -14,13 +16,13 @@ import com.mineadd.lab.MatrixMenu;
 import com.mineadd.lab.MatrixRecipe;
 import com.mineadd.lab.Support;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 /** Meja racik 5x5 dan 7x7: seret bahan ke kotaknya, lihat barnya mendekat, lalu Eksperimen. */
-public final class MatrixScreen extends LabScreen<MatrixRecipe, MatrixMenu> {
+public final class MatrixScreen extends LabScreen<Grid, MatrixRecipe, MatrixMenu> {
 	private static final String[] SLOTS = {"spell", "rune", "catalyst", "tool", "modifier", "energy"};
 	private static final int BARS = 134;
 
@@ -29,15 +31,15 @@ public final class MatrixScreen extends LabScreen<MatrixRecipe, MatrixMenu> {
 	}
 
 	@Override
-	protected void drawStation(GuiGraphics g, int mouseX, int mouseY) {
+	protected void drawStation(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = leftPos, y = topPos;
-		g.blitSprite(art("inset"), x + menu.slots.getFirst().x - 4, y + menu.slots.getFirst().y - 4, menu.side * 18 + 6, menu.side * 18 + 6);
+		g.blitSprite(GuiPipeline.TEXTURED, art("inset"), x + menu.slots.getFirst().x - 4, y + menu.slots.getFirst().y - 4, menu.side * 18 + 6, menu.side * 18 + 6);
 		for (int i = 0; i < SLOTS.length; i++) {
 			int row = y + LabMenu.SIDE_Y + i * LabMenu.SIDE_STEP;
 			small(g, Component.translatable("mineadd.lab.slot." + SLOTS[i]), x + LabMenu.SIDE_X + 21, row, PURPLE);
 			ItemStack in = menu.slots.get(menu.cells + i).getItem();
 			Component text = i == SLOTS.length - 1 ? Component.literal(menu.get(D_ENERGY) + "/" + menu.capacity()) : in.isEmpty() ? Component.literal("-") : in.getHoverName();
-			g.drawString(font, fit(text, RIGHT_WIDE - 21), x + LabMenu.SIDE_X + 21, row + 8, INK, false);
+			g.text(font, fit(text, RIGHT_WIDE - 21), x + LabMenu.SIDE_X + 21, row + 8, INK, false);
 		}
 		int left = x + RIGHT;
 		bar(g, left, y + BARS, RIGHT_WIDE, "stability", menu.get(D_STABLE), 0xFF3F9A4E, menu.get(D_RECIPE) == 0 ? "?" : menu.get(D_STABLE) + "%");

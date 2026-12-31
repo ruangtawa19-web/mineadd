@@ -1,0 +1,30 @@
+{
+	"fuels": [
+		{"items": "#minecraft:coals", "heat": 1000},
+		{"items": "minecraft:coal_block", "heat": 1200},
+		{"items": "minecraft:lava_bucket", "heat": 1400},
+		{"items": "minecraft:blaze_rod", "heat": 1600},
+		{"items": "#mineadd:magic_fuel", "heat": 1100}
+	],
+	"other_fuel": 600,
+	"pump": 200,
+	"fire_essence": 300,
+	"essence_ticks": 1200,
+	"rise": 1.5,
+	"fall": 0.5,
+	"melt": {
+		"iron": 1250,
+		"gold": 900,
+		"copper": 900,
+		"redstone": 900,
+		"lapis": 1000,
+		"amethyst": 1100,
+		"diamond": 1500,
+		"emerald": 1350
+	},
+	"third": 50,
+	"essence": 100,
+	"time": 240,
+	"time_each": 80,
+	"portion": 0.1
+}

@@ -38,11 +38,11 @@ public final class Menus {
 		if (type == TitleScreen.class) {
 			return new HomeScreen();
 		}
-		if (type == InventoryScreen.class && mc.player != null && !mc.gameMode.hasInfiniteItems() && InventoryStyle.current() != InventoryStyle.KLASIK) {
+		if (type == InventoryScreen.class && mc.player != null && !mc.player.hasInfiniteMaterials() && InventoryStyle.current() != InventoryStyle.KLASIK) {
 			return new SceneInventoryScreen(mc.player, InventoryStyle.current());
 		}
 		if (type == SelectWorldScreen.class || type == JoinMultiplayerScreen.class) {
-			Screen back = mc.screen instanceof StyleScreen ? new HomeScreen() : mc.screen;
+			Screen back = mc.gui.screen() instanceof StyleScreen ? new HomeScreen() : mc.gui.screen();
 			Screen next = type == SelectWorldScreen.class ? new WorldsScreen(back) : screen;
 			return InventoryStyle.isChosen() ? next : new StyleScreen(back, next);
 		}
@@ -53,7 +53,7 @@ public final class Menus {
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
 			if (screen instanceof JoinMultiplayerScreen || screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
-				Screens.getButtons(screen).add(Button.builder(label(), b -> mc.setScreen(new StyleScreen(screen, screen))).bounds(width - 116, 6, 110, 20).build());
+				Screens.getWidgets(screen).add(Button.builder(label(), b -> mc.gui.setScreen(new StyleScreen(screen, screen))).bounds(width - 116, 6, 110, 20).build());
 			}
 		});
 	}

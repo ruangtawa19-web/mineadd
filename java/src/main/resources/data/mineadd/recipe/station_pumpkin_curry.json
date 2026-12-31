@@ -1,21 +1,10 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:pumpkin"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"minecraft:pumpkin",
+		"mineadd:chili",
+		"mineadd:garlic",
+		"minecraft:bowl"
 	],
 	"tools": [
 		"knife",
@@ -25,6 +14,5 @@
 		"id": "mineadd:pumpkin_curry",
 		"count": 1
 	},
-	"heat": 4,
 	"time": 260
 }

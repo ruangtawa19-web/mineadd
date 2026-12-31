@@ -13,18 +13,10 @@
 		"B    "
 	],
 	"key": {
-		"K": {
-			"item": "mineadd:cinder_steel_ingot"
-		},
-		"M": {
-			"item": "minecraft:magma_block"
-		},
-		"R": {
-			"item": "mineadd:rune_steel_ingot"
-		},
-		"B": {
-			"item": "minecraft:blaze_rod"
-		}
+		"K": "mineadd:cinder_steel_ingot",
+		"M": "minecraft:magma_block",
+		"R": "mineadd:rune_steel_ingot",
+		"B": "minecraft:blaze_rod"
 	},
 	"result": {
 		"id": "mineadd:magma_cleaver"

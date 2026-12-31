@@ -1,5 +1,6 @@
 package com.mineadd.dungeon;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.ArcaneFxEntity;
@@ -40,7 +41,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -56,7 +57,7 @@ public final class DungeonRun {
 	public static final String TAG = "mineadd_dungeon";
 	private static final String TAG_WAVE = "mineadd_wave";
 	private static final List<EntityType<? extends Mob>> MOBS =
-			List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.HUSK);
+			List.of(EntityTypes.ZOMBIE, EntityTypes.SKELETON, EntityTypes.SPIDER, EntityTypes.HUSK);
 
 	/**
 	 * Satu pendamping di prolog: di mana dia mulai, dan HP bos saat ultimate-nya keluar.
@@ -310,7 +311,7 @@ public final class DungeonRun {
 		}
 		gather(level, players);
 		// Yang tertinggal jauh kembali menjadi batu, supaya jatah monster hidup ada di dekat pemain
-		level.getEntitiesOfClass(Mob.class, bounds(), m -> m.getTags().contains(TAG_WAVE)
+		level.getEntitiesOfClass(Mob.class, bounds(), m -> m.entityTags().contains(TAG_WAVE)
 				&& players.stream().noneMatch(p -> Math.abs(p.getY() - m.getY()) < 24 && p.distanceToSqr(m) < 56 * 56)).forEach(Entity::discard);
 	}
 
@@ -370,13 +371,13 @@ public final class DungeonRun {
 		}
 		String refused = floor != 0 ? null : !checkpoint ? "mineadd.waystone.locked" : floors.built() <= DungeonFloors.SAFE ? "mineadd.waystone.forming" : null;
 		if (refused != null) {
-			player.displayClientMessage(Component.translatable(refused), true);
+			player.sendOverlayMessage(Component.translatable(refused));
 			return;
 		}
 		Vec3 to = floors.start(floor == 0 ? DungeonFloors.SAFE : 0);
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		Fx.arcane(level, player.position().add(0, 1, 0), 30, 0.5, 0.1);
-		player.teleportTo(level, to.x, to.y, to.z, player.getYRot(), 0);
+		player.teleportTo(level, to.x, to.y, to.z, java.util.Set.of(), player.getYRot(), 0, true);
 		Fx.arcane(level, to.add(0, 1, 0), 30, 0.5, 0.1);
 		Fx.sound(level, to, SoundEvents.AMETHYST_BLOCK_CHIME, 2, 0.8f);
 	}
@@ -469,7 +470,7 @@ public final class DungeonRun {
 		vitals.capMana(Vitals.MAX / 2f);
 		vitals.protect(Balance.FALL_SAFE);
 		Vec3 at = respawnPoint(player);
-		player.teleportTo(level, at.x, at.y, at.z, -90, 0);
+		player.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), -90, 0, true);
 		GravewardenEntity boss = phase == Phase.BOSS ? boss(level) : null;
 		if (boss != null) {
 			boss.heal(boss.getMaxHealth() * Balance.BOSS_HEAL_ON_FALL);
@@ -528,20 +529,20 @@ public final class DungeonRun {
 	}
 
 	private <T extends Mob> T spawn(ServerLevel level, EntityType<T> type, Vec3 at) {
-		T mob = type.create(level);
+		T mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (mob == null) {
 			return null;
 		}
-		mob.moveTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
+		mob.snapTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360, 0);
 		// finalizeSpawn memberi perlengkapan bawaan, misalnya busur untuk skeleton.
-		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null);
+		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
 		mob.setPersistenceRequired();
 		mob.addTag(TAG);
 		return level.addFreshEntity(mob) ? mob : null;
 	}
 
 	public int countWaveMobs(ServerLevel level) {
-		return level.getEntitiesOfClass(Mob.class, bounds(), m -> m.isAlive() && m.getTags().contains(TAG_WAVE)).size();
+		return level.getEntitiesOfClass(Mob.class, bounds(), m -> m.isAlive() && m.entityTags().contains(TAG_WAVE)).size();
 	}
 
 	public AriaEntity aria(ServerLevel level) {
@@ -562,7 +563,7 @@ public final class DungeonRun {
 	}
 
 	private void clearMobs(ServerLevel level) {
-		level.getEntitiesOfClass(Mob.class, bounds(), m -> m.getTags().contains(TAG)).forEach(Entity::discard);
+		level.getEntitiesOfClass(Mob.class, bounds(), m -> m.entityTags().contains(TAG)).forEach(Entity::discard);
 	}
 
 	/**
@@ -570,15 +571,15 @@ public final class DungeonRun {
 	 * terlihat seperti sudah mati, terutama di HP dengan jarak pandang kecil.
 	 */
 	private void forceChunks(ServerLevel level, boolean on) {
-		chunks().forEach(c -> level.setChunkForced(c.x, c.z, on));
+		chunks().forEach(c -> level.setChunkForced(c.x(), c.z(), on));
 	}
 
 	private boolean entitiesLoaded(ServerLevel level) {
-		return chunks().allMatch(c -> level.areEntitiesLoaded(c.toLong()));
+		return chunks().allMatch(c -> level.areEntitiesLoaded(c.pack()));
 	}
 
 	private Stream<ChunkPos> chunks() {
-		return ChunkPos.rangeClosed(new ChunkPos(origin.offset(west(), 0, -side())), new ChunkPos(origin.offset(EAST, 0, side())));
+		return ChunkPos.rangeClosed(ChunkPos.containing(origin.offset(west(), 0, -side())), ChunkPos.containing(origin.offset(EAST, 0, side())));
 	}
 
 	private AABB bounds() {
@@ -631,22 +632,22 @@ public final class DungeonRun {
 
 	void load(CompoundTag tag) {
 		try {
-			phase = Phase.valueOf(tag.getString("phase"));
+			phase = Phase.valueOf(tag.getStringOr("phase", ""));
 		} catch (IllegalArgumentException e) {
 			phase = Phase.IDLE;
 		}
-		waveTimer = tag.getInt("wave");
-		checkpoint = tag.getBoolean("checkpoint");
+		waveTimer = tag.getIntOr("wave", 0);
+		checkpoint = tag.getBooleanOr("checkpoint", false);
 		if (phase != Phase.IDLE && tag.contains("seed")) {
-			floors = new DungeonFloors(origin, tag.getLong("seed"), tag.getInt("built"));
-			deepest = tag.getInt("deepest");
-			maps.load(tag.getCompound("maps"));
+			floors = new DungeonFloors(origin, tag.getLongOr("seed", 0), tag.getIntOr("built", 0));
+			deepest = tag.getIntOr("deepest", 0);
+			maps.load(tag.getCompoundOrEmpty("maps"));
 		}
-		if (GUESTS.contains(tag.getString("guest"))) {
-			guest = tag.getString("guest");
+		if (GUESTS.contains(tag.getStringOr("guest", ""))) {
+			guest = tag.getStringOr("guest", "");
 		}
-		CompoundTag down = tag.getCompound("returning");
-		down.getAllKeys().forEach(id -> returning.put(id, down.getInt(id)));
-		Stream.of(tag.getString("ultimates").split(",")).filter(id -> !id.isEmpty()).forEach(ultimatesDone::add);
+		CompoundTag down = tag.getCompoundOrEmpty("returning");
+		down.keySet().forEach(id -> returning.put(id, down.getIntOr(id, 0)));
+		Stream.of(tag.getStringOr("ultimates", "").split(",")).filter(id -> !id.isEmpty()).forEach(ultimatesDone::add);
 	}
 }

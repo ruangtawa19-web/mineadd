@@ -1,5 +1,6 @@
 package com.mineadd.studio;
 
+import net.minecraft.server.packs.PackMetadataResources;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayInputStream;
@@ -25,12 +26,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackCompatibility;
 import net.minecraft.server.packs.repository.PackSource;
@@ -104,7 +105,7 @@ public final class StudioPack implements PackResources {
 		if (namespace == null) {
 			throw new IOException("content.json tidak ada. Pakai file dari tombol \"Unduh paket Java\" di Studio");
 		}
-		if (!ResourceLocation.isValidNamespace(namespace) || namespace.equals(ResourceLocation.DEFAULT_NAMESPACE)) {
+		if (!Identifier.isValidNamespace(namespace) || namespace.equals(Identifier.DEFAULT_NAMESPACE)) {
 			throw new IOException("namespace \"" + namespace + "\" tidak boleh dipakai");
 		}
 		StudioPack pack = new StudioPack(fileName, namespace);
@@ -114,10 +115,11 @@ public final class StudioPack implements PackResources {
 				// World generation selalu dibuat mod dari content.json: satu file yang salah membuat dunia gagal dibuka.
 				if (!name.startsWith("data/" + namespace + "/worldgen/") && !name.startsWith("data/" + namespace + "/dimension")
 						&& (name.startsWith("assets/" + namespace + "/") || name.startsWith("data/" + namespace + "/"))) {
-					pack.files.put(name, e.getValue());
+					pack.files.put(name, StudioUpgrade.wrap(name, e.getValue()));
 				}
 			}
 		}
+		StudioUpgrade.items(pack, namespace);
 		return pack;
 	}
 
@@ -149,6 +151,10 @@ public final class StudioPack implements PackResources {
 
 	public String namespace() {
 		return namespace;
+	}
+
+	Set<String> names() {
+		return Set.copyOf(files.keySet());
 	}
 
 	public boolean has(String path) {
@@ -188,7 +194,7 @@ public final class StudioPack implements PackResources {
 
 	/** Menambah isi tag Minecraft, misalnya "block/mineable/pickaxe". Tag selalu digabung, jadi isi aslinya tetap ada. */
 	public void tag(String tag, String value) {
-		tag(ResourceLocation.DEFAULT_NAMESPACE, tag, value);
+		tag(Identifier.DEFAULT_NAMESPACE, tag, value);
 	}
 
 	public void tag(String namespace, String tag, String value) {
@@ -201,13 +207,13 @@ public final class StudioPack implements PackResources {
 	Pack asPack() {
 		Pack.ResourcesSupplier supplier = new Pack.ResourcesSupplier() {
 			@Override
-			public PackResources openPrimary(PackLocationInfo location) {
+			public PackMetadataResources openMetadata(PackLocationInfo location) {
 				return StudioPack.this;
 			}
 
 			@Override
-			public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
-				return StudioPack.this;
+			public Stream<PackResources> openResources(PackLocationInfo location, Pack.Metadata metadata) {
+				return Stream.of(StudioPack.this);
 			}
 		};
 		return new Pack(info, supplier,
@@ -222,7 +228,7 @@ public final class StudioPack implements PackResources {
 	}
 
 	@Override
-	public IoSupplier<InputStream> getResource(PackType type, ResourceLocation id) {
+	public IoSupplier<InputStream> getResource(PackType type, Identifier id) {
 		return files.get(type.getDirectory() + "/" + id.getNamespace() + "/" + id.getPath());
 	}
 
@@ -234,7 +240,7 @@ public final class StudioPack implements PackResources {
 			if (!e.getKey().startsWith(prefix)) {
 				break;
 			}
-			ResourceLocation id = ResourceLocation.tryBuild(namespace, e.getKey().substring(root.length()));
+			Identifier id = Identifier.tryBuild(namespace, e.getKey().substring(root.length()));
 			if (id != null) {
 				output.accept(id, e.getValue());
 			}
@@ -255,7 +261,7 @@ public final class StudioPack implements PackResources {
 	}
 
 	@Override
-	public <T> T getMetadataSection(MetadataSectionSerializer<T> serializer) {
+	public <T> T getMetadataSection(MetadataSectionType<T> section) {
 		return null;
 	}
 

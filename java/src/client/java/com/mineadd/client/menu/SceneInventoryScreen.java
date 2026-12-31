@@ -1,20 +1,24 @@
 package com.mineadd.client.menu;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
-import com.mineadd.client.mixin.SlotAccessor;
 import com.mineadd.client.ui.Fonts;
 import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -47,15 +51,15 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 
 		/** Jarak titik ke kotak ini; 0 = di dalamnya. */
 		float distance(float x, float y) {
-			float t = Mth.clamp((y - y0) / (y1 - y0), 0, 1);
+			float t = Math.clamp((y - y0) / (y1 - y0), 0, 1);
 			return Math.max(0, Math.max(Math.max(y0 - y, y - y1), Math.max(Mth.lerp(t, x0, x2) - x, x - Mth.lerp(t, x1, x3))));
 		}
 
-		void fill(Stage stage, GuiGraphics g, int argb) {
+		void fill(Stage stage, GuiGraphicsExtractor g, int argb) {
 			stage.shape(g, x0, x1, y0, x2, x3, y1, argb);
 		}
 
-		void frame(Stage stage, GuiGraphics g, float thick, int argb) {
+		void frame(Stage stage, GuiGraphicsExtractor g, float thick, int argb) {
 			stage.shape(g, x0 - thick, x1 + thick, y0 - thick, x0 - thick, x1 + thick, y0, argb);
 			stage.shape(g, x2 - thick, x3 + thick, y1, x2 - thick, x3 + thick, y1 + thick, argb);
 			stage.shape(g, x0 - thick, x0, y0, x2 - thick, x2, y1, argb);
@@ -66,10 +70,9 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 	private final InventoryStyle style;
 	private final Player player;
 	private final Cell[] cells = new Cell[46];
-	private int[] homes;
 	private Stage stage;
 	private final long openedAt = Util.getMillis();
-	private Slot lastHovered;
+	private Slot hoveredSlot, lastHovered;
 	private long hoveredAt;
 	private float lean;
 	private boolean truncated;
@@ -82,8 +85,8 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 
 	@Override
 	protected void init() {
-		if (minecraft.gameMode.hasInfiniteItems()) {
-			minecraft.setScreen(new InventoryScreen(player));
+		if (player.hasInfiniteMaterials()) {
+			minecraft.gui.setScreen(new InventoryScreen(player));
 			return;
 		}
 		stage = new Stage(width, height);
@@ -92,45 +95,55 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 			case GELAR -> cloth();
 			default -> valley();
 		}
-		imageWidth = width;
-		imageHeight = height;
 		super.init();
-		if (homes == null) {
-			homes = new int[cells.length * 2];
-			for (int i = 0; i < cells.length; i++) {
-				homes[i * 2] = menu.slots.get(i).x;
-				homes[i * 2 + 1] = menu.slots.get(i).y;
-			}
-		}
-		for (int i = 0; i < cells.length; i++) {
-			move(i, Math.round(stage.x(cells[i].itemX)) - 8, Math.round(stage.y(cells[i].itemY)) - 8);
-		}
-		Plate classic = addRenderableWidget(Plate.endingAt(stage, 208, 4, 12, 0.5f, Component.translatable("mineadd.inventory.recipes"), () -> minecraft.setScreen(new Menus.ClassicInventory(player))));
-		addRenderableWidget(Plate.endingAt(stage, classic.left - 5, 4, 12, 0.5f, Component.translatable("mineadd.inventory.change"), () -> minecraft.setScreen(new StyleScreen(this, this))));
+		leftPos = topPos = 0;
+		Plate classic = addRenderableWidget(Plate.endingAt(stage, 208, 4, 12, 0.5f, Component.translatable("mineadd.inventory.recipes"), () -> minecraft.gui.setScreen(new Menus.ClassicInventory(player))));
+		addRenderableWidget(Plate.endingAt(stage, classic.left - 5, 4, 12, 0.5f, Component.translatable("mineadd.inventory.change"), () -> minecraft.gui.setScreen(new StyleScreen(this, this))));
 	}
 
-	private void move(int slot, int x, int y) {
-		SlotAccessor at = (SlotAccessor) menu.slots.get(slot);
-		at.mineadd$setX(x);
-		at.mineadd$setY(y);
+	/** Kotak bawaan 18x18 di grid; punya kita menempati Cell-nya, dan barangnya dibesarkan ke ukuran kotaknya. */
+	private final class Place extends SlotWidget {
+		private final Cell cell;
+
+		Place(Slot slot) {
+			super(slot, SceneInventoryScreen.this.minecraft, SceneInventoryScreen.this.width, 0, 0, (at, stack) -> null); // panel di samping yang memuat keterangannya
+			cell = cells[slot.index];
+			float left = Math.min(cell.x0, cell.x2), right = Math.max(cell.x1, cell.x3);
+			setRectangle(Mth.ceil((right - left) * stage.scale), Mth.ceil((cell.y1 - cell.y0) * stage.scale), Mth.floor(stage.x(left)), Mth.floor(stage.y(cell.y0)));
+		}
+
+		@Override
+		public void updateX(int leftPos) {}
+
+		@Override
+		protected boolean areCoordinatesInRectangle(double x, double y) {
+			return cell.distance(stage.stageX(x), stage.stageY(y)) == 0;
+		}
+
+		@Override
+		protected void extractSlotHighlight(GuiGraphicsExtractor g, Identifier sprite) {} // drawCell menggambar sorotannya
+
+		@Override
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+			float size = stage.whole(cell.size), slide = 1 - Stage.ease((Util.getMillis() - openedAt) / (float) OPENING);
+			g.pose().pushMatrix();
+			g.pose().translate(stage.snap(stage.x(cell.itemX + slide * 12) - 8 * size), stage.snap(stage.y(cell.itemY) - 8 * size - (slot() == hoveredSlot && slot().hasItem() ? size : 0)));
+			g.pose().scale(size, size);
+			g.pose().translate(-getX() - 1, -getY() - 1);
+			super.extractWidgetRenderState(g);
+			g.pose().popMatrix();
+		}
 	}
 
-	/** Kotak yang sama dipakai inventori bawaan, jadi letaknya wajib dikembalikan. */
 	@Override
-	public void removed() {
-		if (homes != null) {
-			for (int i = 0; i < cells.length; i++) {
-				move(i, homes[i * 2], homes[i * 2 + 1]);
-			}
-			homes = null;
-		}
-		super.removed();
+	protected void updateSlotWidgets() {
+		setSlotWidgets(menu.slots.stream().<SlotWidget>map(Place::new).toList());
 	}
 
 	@Override
 	protected void containerTick() {
-		if (minecraft.gameMode.hasInfiniteItems()) {
-			minecraft.setScreen(new InventoryScreen(player));
+		if (player.hasInfiniteMaterials()) {
+			minecraft.gui.setScreen(new InventoryScreen(player));
 		}
 	}
 
@@ -205,25 +218,9 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 
 	// ---- klik ----
 
-	private Cell cell(int x, int y) {
-		for (int i = 0; i < cells.length; i++) {
-			Slot slot = menu.slots.get(i);
-			if (slot.x == x && slot.y == y) {
-				return cells[i];
-			}
-		}
-		return null;
-	}
-
-	@Override
-	protected boolean isHovering(int x, int y, int w, int h, double mouseX, double mouseY) {
-		Cell cell = cell(x, y);
-		return cell == null ? super.isHovering(x, y, w, h, mouseX, mouseY) : cell.distance(stage.stageX(mouseX), stage.stageY(mouseY)) == 0;
-	}
-
 	/** Klik di pemandangan membuang barang yang dipegang, tapi klik yang meleset sedikit dari kotak tidak. */
 	@Override
-	protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
+	protected boolean hasClickedOutside(double mouseX, double mouseY) {
 		for (Cell cell : cells) {
 			if (cell.distance(stage.stageX(mouseX), stage.stageY(mouseY)) < 12) {
 				return false;
@@ -235,46 +232,46 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 	// ---- gambar ----
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void extractRenderState(GuiGraphicsExtractor g) {
 		if (stage == null) {
 			return;
 		}
-		super.render(g, mouseX, mouseY, partial);
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractRenderState(g);
 		if (hoveredSlot != lastHovered) {
 			lastHovered = hoveredSlot;
 			hoveredAt = Util.getMillis();
 		}
 		// Panel sudah memuat keterangannya; kotak keterangan bawaan hanya menyusul kalau panelnya tidak cukup.
-		if (hasShiftDown() || truncated && Util.getMillis() - hoveredAt > TOOLTIP_DELAY) {
-			renderTooltip(g, mouseX, mouseY);
+		if (minecraft.hasShiftDown() || truncated && Util.getMillis() - hoveredAt > TOOLTIP_DELAY) {
+			slotTip(g, mouseX, mouseY);
 		}
 		effectTip(g, mouseX, mouseY);
 		float open = (Util.getMillis() - openedAt) / (float) OPENING;
 		if (open < 1) {
-			g.pose().pushPose();
-			g.pose().translate(0, 0, 600);
+			g.nextStratum();
 			g.fill(0, 0, width, height, (int) (255 * (1 - Stage.ease(open))) << 24);
-			g.pose().popPose();
 		}
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		renderBg(g, partial, mouseX, mouseY);
-	}
-
-	@Override
-	protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {}
+	protected void extractLabels(GuiGraphicsExtractor g) {}
 
 	private ItemStack focus() {
 		return hoveredSlot != null && hoveredSlot.hasItem() ? hoveredSlot.getItem() : player.getMainHandItem();
 	}
 
 	@Override
-	protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
+	public void extractBackground(GuiGraphicsExtractor g) {
+		if (stage == null) {
+			return;
+		}
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		SlotWidget over = getHoveredSlot();
+		hoveredSlot = over == null ? null : over.slot();
 		float seconds = Stage.seconds(), x = stage.stageX(mouseX), y = stage.stageY(mouseY);
-		lean = Mth.lerp(0.12f, lean, Mth.clamp(x / 240, -1, 1));
-		ResourceLocation backdrop = Stage.picture("inventori/" + style.id());
+		lean = Mth.lerp(0.12f, lean, Math.clamp(x / 240, -1, 1));
+		Identifier backdrop = Stage.picture("inventori/" + style.id());
 		switch (style) {
 			case RAK -> {
 				stage.backdrop(g, backdrop, 0, 1);
@@ -314,28 +311,26 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 		arrow(g);
 	}
 
-	private void person(GuiGraphics g, ScenePose pose, float x, float y, float size, float mouseX, float mouseY) {
+	private void person(GuiGraphicsExtractor g, ScenePose pose, float x, float y, float size, float mouseX, float mouseY) {
 		x *= Stage.HEIGHT;
 		y *= Stage.HEIGHT;
-		float toYaw = Mth.clamp((x - mouseX) / 4, -32, 32), toPitch = Mth.clamp((mouseY - (y - size * 1.6f)) / 8, -18, 18);
+		float toYaw = Math.clamp((x - mouseX) / 4, -32, 32), toPitch = Math.clamp((mouseY - (y - size * 1.6f)) / 8, -18, 18);
 		pose.draw(g, minecraft.player, stage.x(x), stage.y(y), size * stage.scale, toYaw, toPitch, InventoryStyle.showsHelmet());
 	}
 
 	/** Rak harta: barang yang sedang dilihat melayang besar di samping pemain. */
-	private void treasure(GuiGraphics g, float seconds) {
+	private void treasure(GuiGraphicsExtractor g, float seconds) {
 		ItemStack stack = focus();
 		if (stack.isEmpty()) {
 			return;
 		}
 		float size = stage.whole(3);
-		g.pose().pushPose();
-		g.pose().translate(stage.x(112), stage.y(146 + Mth.sin(seconds * 1.6f) * 3), 60);
-		g.pose().scale(size, size, 1);
-		g.pose().translate(-8, -8, -150);
-		g.renderItem(stack, 0, 0);
-		g.pose().popPose();
-		g.flush();
-		Figure.clearDepth();
+		g.pose().pushMatrix();
+		g.pose().translate(stage.x(112), stage.y(146 + Mth.sin(seconds * 1.6f) * 3));
+		g.pose().scale(size, size);
+		g.pose().translate(-8, -8);
+		g.item(stack, 0, 0);
+		g.pose().popMatrix();
 	}
 
 	private record Stat(Component text, int color) {}
@@ -349,7 +344,7 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 		return all;
 	}
 
-	private void stats(GuiGraphics g, float x, float y) {
+	private void stats(GuiGraphicsExtractor g, float x, float y) {
 		stage.write(g, player.getName(), x, y, stage.measure(player.getName(), 1) > 100 ? 0.5f : 1, 0, WHITE);
 		if (LevelHud.level() > 0) {
 			stage.write(g, Component.translatable("mineadd.level.short", LevelHud.level()), x, y += 11, 0.5f, 0, YELLOW);
@@ -363,18 +358,18 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 
 	private static final int EFFECTS_PER_ROW = 5;
 
-	private void effects(GuiGraphics g, float x, float y) {
+	private void effects(GuiGraphicsExtractor g, float x, float y) {
 		float size = stage.whole(0.75f), side = 18 * size / stage.scale + 1;
 		effectX = x;
 		effectY = y;
 		effectSide = side;
 		int i = 0;
 		for (MobEffectInstance effect : player.getActiveEffects()) {
-			g.pose().pushPose();
-			g.pose().translate(stage.x(x + i % EFFECTS_PER_ROW * side), stage.y(y + i / EFFECTS_PER_ROW * side), 0);
-			g.pose().scale(size, size, 1);
-			g.blit(0, 0, 0, 18, 18, minecraft.getMobEffectTextures().get(effect.getEffect()));
-			g.pose().popPose();
+			g.pose().pushMatrix();
+			g.pose().translate(stage.x(x + i % EFFECTS_PER_ROW * side), stage.y(y + i / EFFECTS_PER_ROW * side));
+			g.pose().scale(size, size);
+			g.blitSprite(GuiPipeline.TEXTURED, Hud.getMobEffectSprite(effect.getEffect()), 0, 0, 18, 18);
+			g.pose().popMatrix();
 			i++;
 		}
 	}
@@ -382,27 +377,29 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 	private float effectX, effectY, effectSide;
 
 	/** Keterangan senjata mod panjang; tanpa dilipat, kotaknya lebih lebar dari layar. */
-	@Override
-	protected void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
-		if (hoveredSlot == null || !hoveredSlot.hasItem() || !menu.getCarried().isEmpty() || hoveredSlot.getItem().getTooltipImage().isPresent()) {
-			super.renderTooltip(g, mouseX, mouseY);
+	private void slotTip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		if (hoveredSlot == null || !hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) {
+			return;
+		}
+		if (hoveredSlot.getItem().getTooltipImage().isPresent()) {
+			g.setTooltipForNextFrame(font, hoveredSlot.getItem(), mouseX, mouseY);
 			return;
 		}
 		List<FormattedCharSequence> rows = new ArrayList<>();
 		for (Component line : getTooltipFromItem(minecraft, hoveredSlot.getItem())) {
 			rows.addAll(line.getString().isEmpty() ? List.of(FormattedCharSequence.EMPTY) : font.split(line, TOOLTIP_WIDTH));
 		}
-		g.renderTooltip(font, rows, mouseX, mouseY);
+		g.setTooltipForNextFrame(font, rows, mouseX, mouseY);
 	}
 
-	private void effectTip(GuiGraphics g, int mouseX, int mouseY) {
+	private void effectTip(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int column = Mth.floor((stage.stageX(mouseX) - effectX) / effectSide), row = Mth.floor((stage.stageY(mouseY) - effectY) / effectSide), at = row * EFFECTS_PER_ROW + column;
 		if (column < 0 || column >= EFFECTS_PER_ROW || row < 0 || at >= player.getActiveEffects().size()) {
 			return;
 		}
 		MobEffectInstance effect = player.getActiveEffects().stream().skip(at).findFirst().orElseThrow();
 		Component name = effect.getEffect().value().getDisplayName().copy().append(effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "");
-		g.renderTooltip(font, List.of(name, MobEffectUtil.formatDuration(effect, 1, minecraft.level.tickRateManager().tickrate())), Optional.empty(), mouseX, mouseY);
+		g.setTooltipForNextFrame(font, List.of(name, MobEffectUtil.formatDuration(effect, 1, minecraft.level.tickRateManager().tickrate())), Optional.empty(), mouseX, mouseY);
 	}
 
 	private static int color(ItemStack stack) {
@@ -415,7 +412,7 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 	}
 
 	/** Nama, kelangkaan, dan beberapa baris pertama keterangan barang yang sedang dilihat. */
-	private void describe(GuiGraphics g, float x, float y, float wide, float size, float bottom) {
+	private void describe(GuiGraphicsExtractor g, float x, float y, float wide, float size, float bottom) {
 		ItemStack stack = focus();
 		truncated = false;
 		if (stack.isEmpty()) {
@@ -452,14 +449,14 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 		stage.write(g, label, after + 3, chipY + 7, 0.5f, 0, WHITE);
 		for (FormattedCharSequence line : rows) {
 			y += 8;
-			g.pose().pushPose();
-			g.pose().translate(stage.snap(stage.x(x)), stage.snap(stage.y(y + 2)), 0);
-			g.pose().scale(text, text, 1);
+			g.pose().pushMatrix();
+			g.pose().translate(stage.snap(stage.x(x)), stage.snap(stage.y(y + 2)));
+			g.pose().scale(text, text);
 			for (int side = 0; side < 4; side++) {
-				g.drawString(font, FormattedCharSequence.forward(plain(line), Style.EMPTY.withFont(Mineadd.id("name"))), side == 0 ? -1 : side == 1 ? 1 : 0, -7 + (side == 2 ? -1 : side == 3 ? 2 : 0), 0xFF0B0C12, false);
+				g.text(font, FormattedCharSequence.forward(plain(line), Style.EMPTY.withFont(new FontDescription.Resource(Mineadd.id("name")))), side == 0 ? -1 : side == 1 ? 1 : 0, -7 + (side == 2 ? -1 : side == 3 ? 2 : 0), 0xFF0B0C12, false);
 			}
-			g.drawString(font, line, 0, -7, 0xFFE8EEFF, false);
-			g.pose().popPose();
+			g.text(font, line, 0, -7, 0xFFE8EEFF, false);
+			g.pose().popMatrix();
 		}
 	}
 
@@ -472,10 +469,10 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 		return out.toString();
 	}
 
-	private void drawCell(GuiGraphics g, int i) {
+	private void drawCell(GuiGraphicsExtractor g, int i) {
 		Cell cell = cells[i];
 		Slot slot = menu.slots.get(i);
-		boolean hovered = slot == hoveredSlot, bag = i >= BAG && i < BELT, belt = i >= BELT && i < OFFHAND, held = belt && player.getInventory().selected == i - BELT;
+		boolean hovered = slot == hoveredSlot, bag = i >= BAG && i < BELT, belt = i >= BELT && i < OFFHAND, held = belt && player.getInventory().getSelectedSlot() == i - BELT;
 		int color = slot.hasItem() ? color(slot.getItem()) : 0x50FFFFFF;
 		if (style == InventoryStyle.LEMBAH) {
 			cell.fill(stage, g, hovered ? 0xC85A4A78 : 0xA0181430);
@@ -501,7 +498,7 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 	}
 
 	/** Dari racikan ke hasilnya. */
-	private void arrow(GuiGraphics g) {
+	private void arrow(GuiGraphicsExtractor g) {
 		Cell from = cells[CRAFT + 1], result = cells[RESULT];
 		int color = menu.slots.get(RESULT).hasItem() ? YELLOW : 0xB0FFFFFF;
 		if (style == InventoryStyle.GELAR) {
@@ -512,18 +509,5 @@ public class SceneInventoryScreen extends AbstractContainerScreen<InventoryMenu>
 		for (int i = 0; i < 5; i++) {
 			stage.rect(g, x + i, y - 5 + i, 1, 10 - 2 * i, color);
 		}
-	}
-
-	/** Barang digambar bawaan, dibesarkan ke ukuran kotaknya. */
-	@Override
-	protected void renderSlot(GuiGraphics g, Slot slot) {
-		Cell cell = cells[slot.index];
-		float size = stage.whole(cell.size), slide = 1 - Stage.ease((Util.getMillis() - openedAt) / (float) OPENING);
-		g.pose().pushPose();
-		g.pose().translate(stage.snap(stage.x(cell.itemX + slide * 12) - 8 * size), stage.snap(stage.y(cell.itemY) - 8 * size - (slot == hoveredSlot && slot.hasItem() ? size : 0)), 0);
-		g.pose().scale(size, size, 1);
-		g.pose().translate(-slot.x, -slot.y, 0);
-		super.renderSlot(g, slot);
-		g.pose().popPose();
 	}
 }

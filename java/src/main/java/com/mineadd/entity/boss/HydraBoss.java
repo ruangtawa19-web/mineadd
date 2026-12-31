@@ -75,7 +75,7 @@ public abstract class HydraBoss extends CaveMob {
 
 	protected HydraBoss(EntityType<? extends HydraBoss> type, Level level, Move attack, Voice voice) {
 		super(type, level, attack, new Move(1, 1, 0, 0, 0), voice);
-		bar = new ServerBossEvent(BossBars.name(getDisplayName(), id()), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+		bar = new ServerBossEvent(java.util.UUID.randomUUID(), BossBars.name(getDisplayName(), id()), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
 		roar = skill(ROAR, 0, 0, 40, 0, 0, this::roar);
 		emerge = skill(EMERGE, 0, 0, emergeLength(), 0, 0, this::emerge);
 		stagger = skill(STAGGER, 0, 0, 60, 0, 0, (server, tick) -> { });
@@ -197,14 +197,14 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	@Override
-	protected void customServerAiStep() {
+	protected void customServerAiStep(ServerLevel level) {
 		bar.setProgress(getHealth() / getMaxHealth());
 		if (phase == 1 && getHealth() <= getMaxHealth() * Balance.HYDRA_BOSS_RAGE && !guarded() && !Showcase.holds(this)) {
 			phase = 2;
 			bag.clear();
 			start(roar);
 		}
-		super.customServerAiStep();
+		super.customServerAiStep(level);
 		if (home != null && current() == null && horizontal(position()) > leash) {
 			getNavigation().moveTo(home.x, home.y, home.z, 1);
 		}
@@ -243,7 +243,7 @@ public abstract class HydraBoss extends CaveMob {
 	protected void emerge(ServerLevel server, int tick) {
 		if (tick < 40 && tick % 4 == 0) {
 			Fx.debris(server, position(), 30, getBbWidth() * 0.6);
-			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.4f + tick * 0.005f);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.4f + tick * 0.005f);
 		}
 		if (tick == 18) {
 			Fx.boom(server, position(), 1);
@@ -277,8 +277,8 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
-		return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? super.hurt(source, amount) : !guarded() && super.hurt(source, amount * weakness());
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? super.hurtServer(level, source, amount) : !guarded() && super.hurtServer(level, source, amount * weakness());
 	}
 
 	/** Titik di depan, setinggi kaki. */
@@ -310,7 +310,7 @@ public abstract class HydraBoss extends CaveMob {
 		for (LivingEntity e : victims(at, radius)) {
 			if (Math.abs(e.getY() - at.y) < 3 && harm(e, factor)) {
 				e.setDeltaMovement(e.getDeltaMovement().add(0, lift, 0));
-				e.hurtMarked = true;
+				e.syncVelocity = true;
 			}
 		}
 	}
@@ -374,7 +374,7 @@ public abstract class HydraBoss extends CaveMob {
 
 	/** Pengikut yang ikut sekuat monster lain di lantainya. health = nyawa dasarnya, 0 = bawaan. */
 	protected CaveMob minion(ServerLevel server, EntityType<? extends CaveMob> type, Vec3 at, double health) {
-		CaveMob child = type.create(server);
+		CaveMob child = type.create(server, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (child == null) {
 			return null;
 		}
@@ -384,7 +384,7 @@ public abstract class HydraBoss extends CaveMob {
 		child.getAttribute(Attributes.MAX_HEALTH).setBaseValue(child.getAttributeBaseValue(Attributes.MAX_HEALTH) * (1 + Balance.HYDRA_HEALTH * depth));
 		child.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(child.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * (1 + Balance.HYDRA_DAMAGE * depth));
 		child.setHealth(child.getMaxHealth());
-		child.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
+		child.snapTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
 		child.setTarget(getTarget());
 		server.addFreshEntity(child);
 		return child;
@@ -396,7 +396,7 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	@Override
-	public boolean causeFallDamage(float distance, float factor, DamageSource source) {
+	public boolean causeFallDamage(double distance, float factor, DamageSource source) {
 		return false;
 	}
 
@@ -413,7 +413,7 @@ public abstract class HydraBoss extends CaveMob {
 	/** Robohnya lebih lama dari satu detik bawaan Minecraft. */
 	@Override
 	protected void tickDeath() {
-		if (++deathTime >= deathLength() && !level().isClientSide && !isRemoved()) {
+		if (++deathTime >= deathLength() && !level().isClientSide() && !isRemoved()) {
 			level().broadcastEntityEvent(this, (byte) 60);
 			remove(RemovalReason.KILLED);
 		}
@@ -425,29 +425,24 @@ public abstract class HydraBoss extends CaveMob {
 	}
 
 	@Override
-	protected boolean shouldDespawnInPeaceful() {
-		return false;
-	}
-
-	@Override
 	public boolean isPushable() {
 		return false;
 	}
 
 	@Override
-	public boolean canChangeDimensions(Level from, Level to) {
+	public boolean canTeleport(Level from, Level to) {
 		return false;
 	}
 
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(4);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(4);
 	}
 
 	@Override
 	public void startSeenByPlayer(ServerPlayer player) {
 		super.startSeenByPlayer(player);
-		if (!isEcho() && !getTags().contains(Descent.TAG)) { // lima pengejar sekaligus akan memenuhi layar dengan bar
+		if (!isEcho() && !entityTags().contains(Descent.TAG)) { // lima pengejar sekaligus akan memenuhi layar dengan bar
 			bar.addPlayer(player);
 		}
 	}

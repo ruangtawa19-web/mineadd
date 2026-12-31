@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_pot",
 	"ingredients": [
-		{
-			"item": "minecraft:brown_mushroom"
-		},
-		{
-			"item": "minecraft:red_mushroom"
-		},
-		{
-			"item": "mineadd:venom_fang"
-		}
+		"minecraft:brown_mushroom",
+		"minecraft:red_mushroom",
+		"mineadd:venom_fang"
 	],
 	"result": {
 		"id": "mineadd:cave_soup",

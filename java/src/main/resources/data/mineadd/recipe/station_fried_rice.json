@@ -1,18 +1,10 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:garlic"
-		}
+		"mineadd:rice",
+		"minecraft:egg",
+		"mineadd:chili",
+		"mineadd:garlic"
 	],
 	"tools": [
 		"wok"
@@ -21,6 +13,5 @@
 		"id": "mineadd:fried_rice",
 		"count": 1
 	},
-	"heat": 7,
 	"time": 180
 }

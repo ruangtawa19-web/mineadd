@@ -1,8 +1,9 @@
 package com.mineadd.client.menu;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
@@ -37,13 +38,13 @@ class Plate extends AbstractButton {
 	}
 
 	@Override
-	public void onPress() {
+	public void onPress(InputWithModifiers input) {
 		action.run();
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		boolean lit = isHoveredOrFocused();
+	protected void extractContents(GuiGraphicsExtractor g) {
+		boolean lit = isHighlighted();
 		stage.frame(g, left, top, wide, tall, 1, lit ? LIT_EDGE : EDGE);
 		stage.rect(g, left, top, wide, tall, lit ? LIT : FILL);
 		stage.write(g, getMessage(), left + wide / 2, top + tall / 2 + 5 * stage.whole(size) / stage.scale, size, 0.5f, 0xFFFFFFFF);

@@ -34,8 +34,8 @@ public class KaelEntity extends CompanionEntity {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.2, 1, 3.2),
 				e -> e instanceof Enemy && e.isAlive())) {
 			if (e == target || e.position().subtract(position()).normalize().dot(front) > 0.3) {
-				e.invulnerableTime = 0; // tebasan kedua datang sebelum masa kebalnya habis
-				e.hurt(damageSources().mobAttack(this), Balance.KAEL_SKILL_DAMAGE);
+				e.damageCooldownTime = 0; // tebasan kedua datang sebelum masa kebalnya habis
+				e.hurtOrSimulate(damageSources().mobAttack(this), Balance.KAEL_SKILL_DAMAGE);
 			}
 		}
 	}

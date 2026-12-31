@@ -1,7 +1,7 @@
 package com.mineadd.client.ui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
@@ -18,7 +18,7 @@ final class ComboHud {
 		return Combo.shown() ? cardTop : Integer.MAX_VALUE;
 	}
 
-	static void render(GuiGraphics g, Minecraft mc) {
+	static void render(GuiGraphicsExtractor g, Minecraft mc) {
 		if (!Combo.shown()) {
 			return;
 		}
@@ -28,7 +28,7 @@ final class ComboHud {
 		Action match = Combo.match(chord);
 		cardTop = Math.min(top, CraftHud.renderBeside(g, mc, left, top, height, chord));
 		g.fill(left, top, left + width, top + height, 0xB00B0C12);
-		g.renderOutline(left, top, width, height, 0xFF8A5A2B);
+		g.outline(left, top, width, height, 0xFF8A5A2B);
 		for (int i = 0; i < count; i++) {
 			Action action = Combo.at(i);
 			int bits = Combo.PLACES[i], inRow = Math.min(perRow, count - i / perRow * perRow);
@@ -43,11 +43,11 @@ final class ComboHud {
 			}
 		}
 		Component title = match == null ? Component.translatable("mineadd.combo.hint", ComboScreen.OPEN.getTranslatedKeyMessage()) : match.title();
-		g.drawCenteredString(mc.font, title, g.guiWidth() / 2, top - 11, match == null ? 0xFF9AA2B8 : 0xFFF7DC84);
+		g.centeredText(mc.font, title, g.guiWidth() / 2, top - 11, match == null ? 0xFF9AA2B8 : 0xFFF7DC84);
 	}
 
 	/** Gugus W di atas A S D seperti di keyboard; emas = bagian kombonya, putih = sudah ditekan. */
-	static void letters(GuiGraphics g, int center, int y, int bits, int pressed) {
+	static void letters(GuiGraphicsExtractor g, int center, int y, int bits, int pressed) {
 		int[][] at = {{0, 0}, {-7, 7}, {0, 7}, {7, 7}};
 		for (int i = 0; i < 4; i++) {
 			int x = center + at[i][0] - 3, top = y + at[i][1];

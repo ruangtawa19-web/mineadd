@@ -42,8 +42,8 @@ public final class HydraMobs {
 		}
 
 		@Override
-		public boolean hurt(DamageSource source, float amount) {
-			return super.hurt(source, curled() && !source.is(DamageTypeTags.BYPASSES_ARMOR) ? amount * SHELL : amount);
+		public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+			return super.hurtServer(level, source, curled() && !source.is(DamageTypeTags.BYPASSES_ARMOR) ? amount * SHELL : amount);
 		}
 
 		@Override
@@ -65,7 +65,7 @@ public final class HydraMobs {
 				}
 				if (tick > special.hit() + 1 && horizontalCollision) {
 					Fx.debris(server, position().add(forward().scale(0.6)), 14, 0.4);
-					playSound(SoundEvents.DEEPSLATE_BREAK, 1.4f, 0.7f);
+					playSound(SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.4f, 0.7f);
 					if (bounced || getTarget() == null) {
 						setDeltaMovement(0, getDeltaMovement().y, 0);
 						stopTriggeredAnim("act", "special");
@@ -113,7 +113,7 @@ public final class HydraMobs {
 					if (hasLineOfSight(e) && swept.add(e) && harm(e, 1.4)) {
 						Vec3 along = forward().scale(0.6);
 						e.setDeltaMovement(along.x, 0.5, along.z);
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 					}
 				}
 			}
@@ -143,7 +143,7 @@ public final class HydraMobs {
 						e.addEffect(new MobEffectInstance(MobEffects.POISON, 80), this);
 						Vec3 pull = to.scale(-0.28);
 						e.setDeltaMovement(pull.x, 0.25, pull.z);
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 						Fx.hit(server, e.getBoundingBox().getCenter(), Element.SPIRIT, 0.6);
 					}
 				}
@@ -165,7 +165,7 @@ public final class HydraMobs {
 		protected void special(ServerLevel server, int tick) {
 			if (tick == 8) {
 				Fx.burst(server, position().add(forward().scale(1)).add(0, 0.2, 0), ModParticles.FLAKE, 16, 0.5, 0.06);
-				playSound(SoundEvents.SNOW_BREAK, 1.6f, 0.6f);
+				playSound(SoundEvents.SNOW.breakSound().orElseThrow().value(), 1.6f, 0.6f);
 			} else if (tick == special.hit() - 4) {
 				mark = getTarget() == null ? position().add(forward().scale(6)) : getTarget().position();
 				face(mark);
@@ -180,10 +180,10 @@ public final class HydraMobs {
 				bolt.then((level, victim) -> {
 					Fx.shock(level, bolt.position(), Element.FROST, RADIUS);
 					Fx.burst(level, bolt.position(), ModParticles.FLAKE, 24, 0.7, 0.1);
-					Fx.sound(level, bolt.position(), SoundEvents.SNOW_BREAK, 2, 0.5f);
+					Fx.sound(level, bolt.position(), SoundEvents.SNOW.breakSound().orElseThrow().value(), 2, 0.5f);
 					for (LivingEntity e : victims(bolt.position(), RADIUS)) {
 						if (harm(e, 1.3)) {
-							e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), this);
+							e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1), this);
 							e.setTicksFrozen(e.getTicksRequiredToFreeze() + 40);
 						}
 					}

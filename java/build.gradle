@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 base {
@@ -39,6 +39,7 @@ loom {
 			client()
 			name "Autopilot"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=true"
 			runDir "build/autopilot"
 		}
@@ -47,6 +48,7 @@ loom {
 			client()
 			name "Autopilot Dunia"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=dunia"
 			runDir "build/autopilot-dunia"
 		}
@@ -55,6 +57,7 @@ loom {
 			client()
 			name "Autopilot Gua"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=gua"
 			runDir "build/autopilot-gua"
 		}
@@ -63,6 +66,7 @@ loom {
 			client()
 			name "Autopilot Hydra"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=hydra"
 			runDir "build/autopilot-hydra"
 		}
@@ -71,6 +75,7 @@ loom {
 			client()
 			name "Autopilot Item"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=item"
 			runDir "build/autopilot-item"
 		}
@@ -79,6 +84,7 @@ loom {
 			client()
 			name "Autopilot Bos"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=bos"
 			runDir "build/autopilot-bos"
 		}
@@ -87,6 +93,7 @@ loom {
 			client()
 			name "Autopilot Racik"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=racik"
 			runDir "build/autopilot-racik"
 		}
@@ -95,14 +102,34 @@ loom {
 			client()
 			name "Autopilot Jurus"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=jurus"
 			runDir "build/autopilot-jurus"
+		}
+		// Menggabung sihir dan skill di layar Grimoire: java/models/alat/grimoire.sh
+		autopilotGrimoire {
+			client()
+			name "Autopilot Grimoire"
+			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+			vmArg "-Dmineadd.autopilot=grimoire"
+			runDir "build/autopilot-grimoire"
+		}
+		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
+		autopilotBengkel {
+			client()
+			name "Autopilot Bengkel"
+			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+			vmArg "-Dmineadd.autopilot=bengkel"
+			runDir "build/autopilot-bengkel"
 		}
 		// Mendatangi semua tempat yang punya musik: java/models/alat/musik.sh
 		autopilotMusik {
 			client()
 			name "Autopilot Musik"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=musik"
 			runDir "build/autopilot-musik"
 		}
@@ -111,6 +138,7 @@ loom {
 			client()
 			name "Autopilot Matriks"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=matriks"
 			runDir "build/autopilot-matriks"
 		}
@@ -119,14 +147,25 @@ loom {
 			client()
 			name "Autopilot Dapur"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=dapur"
 			runDir "build/autopilot-dapur"
+		}
+		// Kamera awal world baru dan kamera blok: java/models/alat/kamera.sh
+		autopilotKamera {
+			client()
+			name "Autopilot Kamera"
+			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+			vmArg "-Dmineadd.autopilot=kamera"
+			runDir "build/autopilot-kamera"
 		}
 		// Bijih langka di dunia biasa dan Tungku Lebur: java/models/alat/logam.sh
 		autopilotLogam {
 			client()
 			name "Autopilot Logam"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=logam"
 			runDir "build/autopilot-logam"
 		}
@@ -135,6 +174,7 @@ loom {
 			client()
 			name "Autopilot Level"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=level"
 			runDir "build/autopilot-level"
 		}
@@ -143,6 +183,7 @@ loom {
 			client()
 			name "Autopilot Cepat"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=cepat"
 			runDir "build/autopilot-cepat"
 		}
@@ -151,6 +192,7 @@ loom {
 			client()
 			name "Autopilot HUD"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=hud"
 			runDir "build/autopilot-hud"
 		}
@@ -159,6 +201,7 @@ loom {
 			client()
 			name "Autopilot Menu"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=menu"
 			runDir "build/autopilot-menu"
 		}
@@ -167,6 +210,7 @@ loom {
 			client()
 			name "Autopilot Desa"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=desa"
 			runDir "build/autopilot-desa"
 		}
@@ -175,6 +219,7 @@ loom {
 			client()
 			name "Autopilot Prolog"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=prolog"
 			runDir "build/autopilot-prolog"
 		}
@@ -183,6 +228,7 @@ loom {
 			client()
 			name "Autopilot Tinggi"
 			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 			vmArg "-Dmineadd.autopilot=tinggi"
 			runDir "build/autopilot-tinggi"
 		}
@@ -199,7 +245,7 @@ repositories {
 			}
 		}
 		filter {
-			includeGroup "software.bernie.geckolib"
+			includeGroup "com.geckolib"
 		}
 	}
 }
@@ -211,12 +257,11 @@ configurations {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Ikut dibungkus di dalam jar (lisensi MIT), jadi pemain tidak perlu memasangnya sendiri.
-	include modImplementation("software.bernie.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
+	include implementation("com.geckolib:geckolib-fabric-${project.minecraft_version}:${project.geckolib_version}")
 }
 
 // Source set tes memakai ulang classpath main + client.
@@ -242,21 +287,16 @@ def gametestJar = tasks.register("gametestJar", Jar) {
 	archiveClassifier = "gametest-dev"
 	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
 }
-def remapGametestJar = tasks.register("remapGametestJar", net.fabricmc.loom.task.RemapJarTask) {
-	inputFile = gametestJar.flatMap { it.archiveFile }
-	classpath.from sourceSets.gametest.compileClasspath
-	addNestedDependencies = false
-	archiveClassifier = "gametest"
-	destinationDirectory = layout.buildDirectory.dir("gametest-jar")
-}
 tasks.register("prodAutopilot", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	dependsOn "copyStudioPacksForAutopilot"
-	mods.from remapGametestJar
+	mods.from gametestJar
 	if (project.hasProperty("modLain")) {
 		mods.from fileTree(project.property("modLain")) { include "*.jar" }
 	}
 	runDir = layout.buildDirectory.dir("autopilot")
 	// -Ptur: keliling dengan tiap shader di folder shaderpacks, bukan memainkan prolog. -Pdesa: seperti models/alat/desa.sh. -Pmenu: seperti models/alat/menu.sh.
+	// Di container dan GitHub tidak ada kartu grafis, jadi Vulkan dihitung prosesor
+	jvmArgs.add "-Drenderpearl.vulkan.allowcpudevice=true"
 	jvmArgs.add project.hasProperty("tur") ? "-Dmineadd.shadertour=true" : "-Dmineadd.autopilot=" + (project.hasProperty("desa") ? "desa" : project.hasProperty("menu") ? "menu" : "true")
 	programArgs.addAll project.hasProperty("tur") ? ["--width", "960", "--height", "540"] : ["--width", "1280", "--height", "720"]
 	useXVFB = false
@@ -273,10 +313,11 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.encoding = "UTF-8"
-	it.options.release = 21
+	it.options.release = 25
+	it.options.compilerArgs += ["-Xmaxerrs", "20000"]
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }

@@ -1,7 +1,7 @@
-"""Ikon, nama, dan keterangan bentuk jurus (Java: magic/art/Form), sihir gabungan, dan tongkat. Jalankan: python3 java/models/jurus.py [lembar.png]
+"""Ikon, nama, dan keterangan bentuk jurus (Java: magic/art/Form), dan tongkat. Jalankan: python3 java/models/jurus.py [lembar.png]
 
 Menambah bentuk: satu baris di Form.java dan satu entri di FORMS. Tes ArtTests memeriksa keduanya cocok.
-Ikon abu-abu karena diwarnai elemennya di dalam game, sama seperti racik.py. Sepuluh bentuk racikan memakai ikon dari racik.py."""
+Ikon abu-abu karena diwarnai elemennya di dalam game, sama seperti racik.py."""
 import json, math, sys
 
 from PIL import Image
@@ -61,23 +61,6 @@ spears = lambda i, xs: [i.line((x, 14), (x, h + 3), 2).poly([(x - 1.5, h + 4), (
 
 # id: (ikon, nama Indonesia, keterangan, nama Inggris, keterangan)
 FORMS = {
-	"bolt": (lambda: M().disc(10.5, 5, 3.4, 4).line((1, 14), (7, 8), 2).line((1, 10), (5, 6), 2).line((5, 14), (9, 10), 2).dot(9, 3, 5, 2),
-		"Peluru", "Satu tembakan lurus yang meledak kecil di musuh pertama.", "Bolt", "One straight shot that bursts on the first enemy."),
-	"breath": (lambda: M().poly([(1, 7.5), (13, 1), (15, 7.5), (13, 14)], 3).poly([(3, 7.5), (11, 4), (12, 7.5), (11, 11)], 5),
-		"Napas", "Semburan kerucut ke depan, empat kali berturut-turut.", "Breath", "A cone sprayed ahead, four times in a row."),
-	"wall": (lambda: M().poly([(1, 5), (4, 3), (4, 14), (1, 14)], 3).poly([(5, 2), (10, 2), (10, 14), (5, 14)], 4).poly([(11, 3), (14, 5), (14, 14), (11, 14)], 3).line((5, 8), (9, 8), 2),
-		"Tembok", "Tembok elemen berdiri di depanmu dan melukai yang menyentuhnya.", "Wall", "A wall of the element that hurts whoever touches it."),
-	"orbit": (lambda: M().arc(7.5, 7.5, 6, 0, 360, 2, 1).disc(7.5, 1.8, 1.7, 5).disc(2.4, 10.8, 1.7, 5).disc(12.6, 10.8, 1.7, 5).dot(7, 7, 3, 2),
-		"Cincin Orbit", "Bola elemen mengitarimu tiga detik dan memukul yang mendekat.", "Orbit", "Orbs circle you for three seconds and strike whoever comes near."),
-	"tide": (lambda: M().poly([(1, 13), (3, 6), (8, 2), (14, 4), (10, 6), (10, 9), (14, 13)], 3).arc(8.5, 7, 4.6, 180, 330, 5, 1.2).ground(14),
-		"Ombak", "Ombak lebar menyapu lurus ke depan dan menembus semua musuh.", "Tide", "A wide wave that sweeps forward through every enemy."),
-	"pillar": (lambda: M().poly([(5, 1), (11, 1), (11, 13), (5, 13)], 4).line((8, 2), (8, 12), 5).ground(14).poly([(1, 13), (4, 9), (4, 13)], 3).poly([(12, 9), (15, 13), (12, 13)], 3),
-		"Pilar", "Pilar menyembur tiga kali dari bawah sasaran, makin besar.", "Pillar", "A pillar erupts three times under the target, bigger each time."),
-	"tornado": (lambda: M().line((1, 2), (14, 2), 4, 1).line((2, 4), (13, 4), 3).line((4, 6), (13, 6), 4).line((4, 8), (10, 8), 3).line((6, 10), (11, 10), 4).line((6, 12), (9, 12), 3).line((7, 14), (8, 14), 4),
-		"Tornado", "Pusaran berdiri yang menarik musuh lalu mencabiknya lima kali.", "Tornado", "A standing funnel that pulls enemies in and shreds them five times."),
-	"swarm": (lambda: M().disc(3, 4, 1.8, 4).disc(9, 2.6, 1.8, 4).disc(13, 8, 1.8, 4).disc(6, 9, 1.8, 4).disc(11, 13, 1.8, 4).line((0, 8), (2, 6), 2).line((3, 13), (5, 11), 2).line((8, 15), (9, 14), 2),
-		"Kawanan", "Enam bola kecil mengejar musuh terdekat sendiri-sendiri.", "Swarm", "Six small orbs, each hunting the nearest enemy."),
-
 	"twin_cut": (lambda: M().arc(-2, 14, 13, 285, 355, 4, 1.8).arc(17, 14, 13, 185, 255, 3, 1.8),
 		"Tebasan Kembar", "Dua sabetan menyilang yang cepat dan murah.", "Twin Cut", "Two quick, cheap crossing slashes."),
 	"cross_wave": (lambda: M().line((2, 2), (12, 12), 4, 2).line((12, 2), (2, 12), 4, 2).dot(6, 6, 5, 3).line((14, 5), (14, 10), 3),
@@ -196,11 +179,11 @@ FORMS = {
 		"Ledakan Mundur", "Meledakkan sekeliling dan melemparmu mundur.", "Recoil Blast", "Blast everything around and kick yourself back."),
 }
 
-# Pasangannya sama dengan Art.FUSIONS; di id-nya selalu elemen yang lebih dulu di enum ModParticles.Element di depan
-FUSIONS = {
-	"arcane_frost": ("Aurora", "Aurora"), "arcane_shadow": ("Gerhana", "Eclipse"), "fire_wind": ("Badai Api", "Firestorm"), "fire_stone": ("Magma", "Magma"),
-	"soul_holy": ("Leluhur", "Ancestor"), "soul_shadow": ("Kematian", "Death"), "wind_frost": ("Badai Salju", "Blizzard"), "holy_spirit": ("Kehidupan", "Life"),
-	"storm_rage": ("Guntur", "Thunder"), "storm_water": ("Badai Laut", "Seastorm"), "spirit_stone": ("Akar", "Root"), "rage_water": ("Darah", "Blood"),
+# Ikon yang dipakai sihir Grimoire (client/ui/Casts)
+MAGIC = {
+	"bolt": lambda: M().disc(10.5, 5, 3.4, 4).line((1, 14), (7, 8), 2).line((1, 10), (5, 6), 2).line((5, 14), (9, 10), 2).dot(9, 3, 5, 2),
+	"orbit": lambda: M().arc(7.5, 7.5, 6, 0, 360, 2, 1).disc(7.5, 1.8, 1.7, 5).disc(2.4, 10.8, 1.7, 5).disc(12.6, 10.8, 1.7, 5).dot(7, 7, 3, 2),
+	"tornado": lambda: M().line((1, 2), (14, 2), 4, 1).line((2, 4), (13, 4), 3).line((4, 6), (13, 6), 4).line((4, 8), (10, 8), 3).line((6, 10), (11, 10), 4).line((6, 12), (9, 12), 3).line((7, 14), (8, 14), 4),
 }
 
 NAMES = {
@@ -229,8 +212,8 @@ TEXT = {
 	"mineadd.art.up": ("%s naik ke rank %s!", "%s reached rank %s!"), "mineadd.art.rank": ("Rank %s", "Rank %s"), "mineadd.art.unknown": ("Jurus itu tidak dikenal.", "Unknown art."),
 	"mineadd.art.need": ("Jurus ini butuh %s di tangan.", "This art needs a %s in hand."),
 	"mineadd.art.title": ("Buku Jurus", "Book of Arts"), "mineadd.art.open": ("Buku Jurus", "Book of Arts"), "mineadd.art.mine": ("Jurusku", "Mine"),
-	"mineadd.art.second": ("Gabung:", "Fuse:"), "mineadd.art.damage": ("Damage %s", "Damage %s"),
-	"mineadd.art.mana": ("%s mana", "%s mana"), "mineadd.art.energy": ("%s energi", "%s energy"), "mineadd.art.set": ("Pasang ke:", "Assign to:"),
+	"mineadd.art.magic": ("Sihir (buka Grimoire)", "Magic (opens the Grimoire)"), "mineadd.art.damage": ("Damage %s", "Damage %s"),
+	"mineadd.art.energy": ("%s energi", "%s energy"), "mineadd.art.set": ("Pasang ke:", "Assign to:"),
 	"mineadd.art.next": ("%s / %s ke rank %s", "%s / %s to rank %s"), "mineadd.art.max": ("Rank tertinggi", "Highest rank"), "mineadd.art.foe": ("Musuh minimal level %s", "Foe level %s or higher"),
 	"mineadd.art.empty": ("Belum ada jurus yang pernah kena musuh.", "No art has hit an enemy yet."),
 	"mineadd.art.rule": ("Rank naik kalau jurus mengenai musuh yang sepadan. Memukul udara atau mob spawner tidak dihitung.", "Ranks rise when the art hits worthy foes. Hitting air or spawner mobs does not count."),
@@ -246,8 +229,7 @@ TEXT = {
 	"key.mineadd.arts": ("Buku Jurus", "Book of Arts"),
 	"mineadd.sound.hit_water": ("Air menghantam", "Water hits"), "mineadd.sound.blast_water": ("Air meledak", "Water bursts"), "mineadd.sound.cast_water": ("Sihir air dirapal", "Water magic is cast"),
 	"mineadd.wand.tier.common": ("Tongkat biasa", "Common wand"), "mineadd.wand.tier.rare": ("Tongkat langka", "Rare wand"), "mineadd.wand.tier.legend": ("Tongkat legenda", "Legendary wand"),
-	"mineadd.wand.boost": ("Spell %s +%s%%, spell lain +%s%%", "%s spells +%s%%, other spells +%s%%"), "mineadd.wand.thrift": ("Spell %s lebih hemat 15%% mana", "%s spells cost 15%% less mana"),
-	"mineadd.wand.click": ("Klik kanan: %s (%s mana)", "Right click: %s (%s mana)"),
+	"mineadd.wand.boost": ("Sihir %s +%s%%, sihir lain +%s%%", "%s magic +%s%%, other magic +%s%%"), "mineadd.wand.thrift": ("Sihir %s lebih hemat 15%% mana", "%s magic costs 15%% less mana"),
 }
 
 
@@ -255,23 +237,18 @@ def lang():
 	text = dict(TEXT)
 	for name, (_, title, desc, title_en, desc_en) in FORMS.items():
 		text[f"mineadd.form.{name}"], text[f"mineadd.form.{name}.desc"] = (title, title_en), (desc, desc_en)
-	text.update({f"mineadd.fusion.{pair}": names for pair, names in FUSIONS.items()})
 	for name, (e, tier) in WANDS.items():
 		a, b = NAMES[e]
 		text[f"item.mineadd.{name}"] = LEGENDS[e] if tier == "legend" else (f"Tongkat {a}", f"{b} Wand") if tier == "common" else (f"Tongkat {a} Agung", f"Grand {b} Staff")
 	for side, code in enumerate(("id_id", "en_us")):
 		path = ASSETS / f"lang/{code}.json"
 		old = json.loads(path.read_text())
-		# Sepuluh bentuk racikan sudah punya nama
-		for shape in "spear nova rain trail dome vortex crescent chain meteor trap".split():
-			for tail in ("", ".desc"):
-				old[f"mineadd.form.{shape}{tail}"] = old[f"mineadd.shape.{shape}{tail}"]
 		old.update({k: v[side] for k, v in text.items()})
 		path.write_text(json.dumps(old, ensure_ascii=False, indent="\t") + "\n")
 
 
 if __name__ == "__main__":
-	made = {name: form[0]().image(GREY) for name, form in FORMS.items()}
+	made = {name: draw().image(GREY) for name, draw in {**{n: f[0] for n, f in FORMS.items()}, **MAGIC}.items()}
 	for name, im in made.items():
 		im.save(OUT / f"craft/{name}.png")
 	steel = Icon().poly([(13, 0), (15.5, 2.5), (7, 11), (4.5, 8.5)], 4).line((3, 8), (7, 12), 2).line((1, 14), (4, 11), 3, 1).image(GREY)

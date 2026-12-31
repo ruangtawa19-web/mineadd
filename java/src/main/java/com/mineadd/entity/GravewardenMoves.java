@@ -1,5 +1,9 @@
 package com.mineadd.entity;
 
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity.Kind;
 import com.mineadd.registry.ModBlocks;
@@ -20,7 +24,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -134,7 +137,7 @@ final class GravewardenMoves {
 			if (far > 0.1) {
 				aim = to.scale(1 / far);
 			}
-			double hit = open(level, Mth.clamp(far, 2, Balance.LEAP_RANGE));
+			double hit = open(level, Math.clamp(far, 2, Balance.LEAP_RANGE));
 			spot = boss.position().add(aim.scale(hit));
 			goal = boss.position().add(aim.scale(Math.max(0, hit - 2.2)));
 			ArcaneFxEntity.spawn(level, Kind.SOUL_CIRCLE, spot.add(0, 0.07, 0), (float) Balance.LEAP_RADIUS, LEAP_LAND - LEAP_LOCK);
@@ -268,7 +271,7 @@ final class GravewardenMoves {
 				Fx.hit(level, chest.add(flame.scale(4.5)).add(0, -0.7, 0), Element.SOUL, 1.1);
 			}
 			if (tick % 6 == 2) {
-				Fx.sound(level, chest, SoundEvents.BLAZE_SHOOT, 1.4f, 0.5f);
+				Fx.sound(level, chest, SoundEvents.BLAZE_SHOOT.value(), 1.4f, 0.5f);
 			}
 			for (LivingEntity e : boss.victims(boss.position(), Balance.BREATH_RANGE)) {
 				if (Math.abs(Mth.wrapDegrees(bearing(e.position()) - now)) <= BREATH_WIDTH && boss.hasLineOfSight(e) && struck.add(e)) {
@@ -351,17 +354,17 @@ final class GravewardenMoves {
 		tag.putInt("Time", 1);
 		tag.putBoolean("DropItem", false);
 		tag.putBoolean("CancelDrop", true);
-		Entity stone = EntityType.FALLING_BLOCK.create(level);
+		Entity stone = EntityTypes.FALLING_BLOCK.create(level, EntitySpawnReason.EVENT);
 		if (stone != null) {
-			stone.load(tag);
-			stone.moveTo(at);
+			stone.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+			stone.snapTo(at);
 			level.addFreshEntity(stone);
 		}
 	}
 
 	private boolean cross(ServerLevel level, int tick) {
 		if (tick == 0) {
-			Fx.sound(level, boss.position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+			Fx.sound(level, boss.position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		}
 		for (int set = 0; set < 2; set++) {
 			int hit = CROSS_HIT[set], from = set == 0 ? LOCK : CROSS_HIT[0] + 2;
@@ -453,7 +456,7 @@ final class GravewardenMoves {
 	}
 
 	private void strike(ServerLevel level, LivingEntity e, float damage, double push) {
-		if (e.hurt(boss.damageSources().mobAttack(boss), damage)) {
+		if (e.hurtOrSimulate(boss.damageSources().mobAttack(boss), damage)) {
 			GravewardenEntity.push(e, boss.position(), push);
 			Fx.hit(level, e.getBoundingBox().getCenter(), Element.SOUL, 0.9);
 		}

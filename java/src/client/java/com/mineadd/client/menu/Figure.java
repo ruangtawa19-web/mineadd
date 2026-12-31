@@ -1,32 +1,41 @@
 package com.mineadd.client.menu;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.function.Supplier;
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.opengl.GL11;
 
 /** Tokoh pemain dengan skin aslinya, untuk layar sebelum dunia terbuka. Di dalam dunia, inventori memakai pemain sungguhan lewat ScenePose. */
 public final class Figure {
 	private static final float RAD = Mth.DEG_TO_RAD;
-	private static PlayerModel<AbstractClientPlayer> wide, slim;
+	/** Jangkauan terjauh dari pinggang ke segala arah dalam blok, termasuk senjata panjang yang dibesarkan. */
+	private static final float REACH = 2.6f;
+	private static Supplier<PlayerSkin> ownSkin;
 
 	/** Sudut dalam derajat, aturan Minecraft: lengan x minus = terangkat ke depan, lengan kanan z plus = ke luar. */
 	public record Posture(float[] rightArm, float[] leftArm, float[] rightLeg, float[] leftLeg, float[] head) {
-		public void apply(PlayerModel<?> model, float seconds, float lookYaw, float lookPitch) {
+		public void apply(PlayerModel model, float seconds, float lookYaw, float lookPitch) {
 			float breath = Mth.sin(seconds * 1.8f) * 2;
 			model.head.setPos(0, 0, 0);
 			model.body.setPos(0, 0, 0);
@@ -35,75 +44,120 @@ public final class Figure {
 			model.leftArm.setPos(5, 2, 0);
 			model.rightLeg.setPos(-1.9f, 12, 0);
 			model.leftLeg.setPos(1.9f, 12, 0);
-			turn(model.rightArm, rightArm, 0, breath);
-			turn(model.leftArm, leftArm, 0, -breath);
-			turn(model.rightLeg, rightLeg, 0, 0);
-			turn(model.leftLeg, leftLeg, 0, 0);
+			turn(model.rightArm, rightArm, breath);
+			turn(model.leftArm, leftArm, -breath);
+			turn(model.rightLeg, rightLeg, 0);
+			turn(model.leftLeg, leftLeg, 0);
 			model.head.setRotation((head[0] + lookPitch) * RAD, (head[1] + lookYaw) * RAD, head[2] * RAD);
-			model.hat.copyFrom(model.head);
-			model.jacket.copyFrom(model.body);
-			model.rightSleeve.copyFrom(model.rightArm);
-			model.leftSleeve.copyFrom(model.leftArm);
-			model.rightPants.copyFrom(model.rightLeg);
-			model.leftPants.copyFrom(model.leftLeg);
 		}
 
-		private static void turn(ModelPart part, float[] v, float x, float z) {
-			part.setRotation((v[0] + x) * RAD, v[1] * RAD, (v[2] + z) * RAD);
+		private static void turn(ModelPart part, float[] v, float z) {
+			part.setRotation(v[0] * RAD, v[1] * RAD, (v[2] + z) * RAD);
 		}
 	}
 
 	public static final Posture FLOAT = new Posture(new float[] {-30, 0, 96}, new float[] {10, 0, -118}, new float[] {-24, 0, 16}, new float[] {26, 0, -12}, new float[] {6, -10, 0});
 	public static final Posture LAND = new Posture(new float[] {-30, 0, 52}, new float[] {20, 0, -58}, new float[] {-62, 0, 14}, new float[] {30, 0, -14}, new float[] {8, -14, 0});
 
+	/** Satu tokoh yang dititipkan untuk digambar. shiftX dan shiftY = pecahan piksel tampilan dari tengah kotaknya ke pinggang. */
+	private record Shown(PlayerSkin skin, Posture posture, float seconds, float yaw, float pitch, float roll, ItemStackRenderState held, float heldSize, float shiftX, float shiftY,
+			int x0, int y0, int x1, int y1, float scale, ScreenRectangle scissorArea, ScreenRectangle bounds) implements PictureInPictureRenderState {}
+
+	/** Sikapnya dipasang tepat sebelum digambar, karena dua tokoh bisa memakai model yang sama. */
+	private static final class Body extends Model<Shown> {
+		private final PlayerModel player;
+
+		Body(ModelPart root, boolean slim) {
+			super(root, RenderTypes::entityTranslucent);
+			player = new PlayerModel(root, slim);
+		}
+
+		@Override
+		public void setupAnim(Shown shown) {
+			super.setupAnim(shown);
+			shown.posture.apply(player, shown.seconds, 0, 0);
+		}
+	}
+
+	private static final class Renderer extends PictureInPictureRenderer<Shown> {
+		/** Baru dibuat saat dipakai: penggambar ini didaftarkan sebelum model mana pun dimuat. */
+		private Body wide, slim;
+
+		private Body body(boolean thin) {
+			var models = Minecraft.getInstance().getEntityModels();
+			if (thin) {
+				return slim == null ? slim = new Body(models.bakeLayer(ModelLayers.PLAYER_SLIM), true) : slim;
+			}
+			return wide == null ? wide = new Body(models.bakeLayer(ModelLayers.PLAYER), false) : wide;
+		}
+
+		@Override
+		public Class<Shown> getRenderStateClass() {
+			return Shown.class;
+		}
+
+		@Override
+		protected float getTranslateY(int height, int guiScale) {
+			return height / 2f;
+		}
+
+		@Override
+		protected void renderToTexture(Shown shown, PoseStack pose, SubmitNodeCollector out) {
+			Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+			Body body = body(shown.skin.model() == PlayerModelType.SLIM);
+			pose.translate(shown.shiftX / shown.scale, shown.shiftY / shown.scale, 0);
+			pose.rotateDegrees(Axis.ZP, shown.roll);
+			pose.rotateDegrees(Axis.XP, -shown.pitch); // sumbu kedalaman di sini sudah terbalik
+			pose.rotateDegrees(Axis.YP, -shown.yaw);
+			pose.scale(0.9375f, 0.9375f, 0.9375f);
+			pose.translate(0, -0.54f, 0);
+			out.submitModel(body, shown, pose, shown.skin.body().texturePath(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+			if (!shown.held.isEmpty()) {
+				body.setupAnim(shown);
+				pose.pushPose();
+				body.player.translateToHand(null, HumanoidArm.RIGHT, pose);
+				pose.rotateDegrees(Axis.XP, -90);
+				pose.rotateDegrees(Axis.YP, 180);
+				pose.translate(1 / 16f, 0.125f, -0.625f);
+				pose.scale(shown.heldSize, shown.heldSize, shown.heldSize);
+				shown.held.submit(pose, out, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+				pose.popPose();
+			}
+		}
+
+		@Override
+		protected String getTextureLabel() {
+			return "mineadd figure";
+		}
+	}
+
 	private Figure() {}
 
+	public static void register() {
+		PictureInPictureRendererRegistry.register(context -> new Renderer());
+	}
+
 	private static PlayerSkin skin(Minecraft mc) {
-		return mc.player != null ? mc.player.getSkin() : mc.getSkinManager().getInsecureSkin(mc.getGameProfile());
+		if (mc.player != null) {
+			return mc.player.getSkin();
+		}
+		if (ownSkin == null) {
+			ownSkin = mc.getSkinManager().createLookup(mc.getGameProfile(), false);
+		}
+		return ownSkin.get();
 	}
 
 	/** x, y = titik kaki di layar, size = piksel tampilan per blok. yaw = putar badan, pitch = condong, roll = miring. held boleh kosong. */
-	public static void draw(GuiGraphics g, float x, float y, float size, float yaw, float pitch, float roll, Posture posture, ItemStack held, float heldSize) {
+	public static void draw(GuiGraphicsExtractor g, float x, float y, float size, float yaw, float pitch, float roll, Posture posture, ItemStack held, float heldSize) {
 		Minecraft mc = Minecraft.getInstance();
-		if (wide == null) {
-			wide = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
-			slim = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);
-			wide.young = slim.young = false;
-		}
-		PlayerSkin skin = skin(mc);
-		PlayerModel<AbstractClientPlayer> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;
-		posture.apply(model, Stage.seconds(), 0, 0);
-		g.flush();
-		PoseStack pose = g.pose();
-		pose.pushPose();
-		pose.translate(x, y, 300);
-		pose.scale(size, size, size);
-		pose.translate(0, -0.9f, 0); // berputar di pinggang
-		pose.mulPose(Axis.ZP.rotationDegrees(roll));
-		pose.mulPose(Axis.XP.rotationDegrees(pitch));
-		pose.mulPose(Axis.YP.rotationDegrees(yaw));
-		pose.scale(0.9375f, 0.9375f, -0.9375f);
-		pose.translate(0, -0.54f, 0);
-		Lighting.setupForEntityInInventory(Axis.XP.rotationDegrees(-5));
-		model.renderToBuffer(pose, g.bufferSource().getBuffer(model.renderType(skin.texture())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+		ItemStackRenderState item = new ItemStackRenderState();
 		if (!held.isEmpty()) {
-			pose.pushPose();
-			model.translateToHand(HumanoidArm.RIGHT, pose);
-			pose.mulPose(Axis.XP.rotationDegrees(-90));
-			pose.mulPose(Axis.YP.rotationDegrees(180));
-			pose.translate(1 / 16f, 0.125f, -0.625f);
-			pose.scale(heldSize, heldSize, heldSize);
-			mc.getItemRenderer().renderStatic(held, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, g.bufferSource(), mc.level, 0);
-			pose.popPose();
+			mc.getItemModelResolver().updateForTopItem(item, held, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, mc.level, null, 0);
 		}
-		g.flush();
-		Lighting.setupFor3DItems();
-		pose.popPose();
-		clearDepth();
-	}
-
-	/** Yang digambar sesudah ini selalu di depan tokohnya. */
-	public static void clearDepth() {
-		RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+		y -= 0.9f * size; // berputar di pinggang
+		int reach = Mth.ceil(size * REACH), left = Mth.floor(x) - reach, top = Mth.floor(y) - reach, right = left + 2 * reach, bottom = top + 2 * reach;
+		ScreenRectangle scissor = g.scissorStack.peek();
+		g.guiRenderState.addPicturesInPictureState(new Shown(skin(mc), posture, Stage.seconds(), yaw, pitch, roll, item, heldSize, x - left - reach, y - top - reach,
+				left, top, right, bottom, size, scissor, PictureInPictureRenderState.getBounds(left, top, right, bottom, scissor)));
 	}
 }

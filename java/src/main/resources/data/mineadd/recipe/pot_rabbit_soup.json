@@ -2,19 +2,11 @@
 	"type": "mineadd:cooking_pot",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:rabbit"
-			},
-			{
-				"item": "minecraft:cooked_rabbit"
-			}
+			"minecraft:rabbit",
+			"minecraft:cooked_rabbit"
 		],
-		{
-			"item": "mineadd:azure_shard"
-		},
-		{
-			"item": "minecraft:brown_mushroom"
-		}
+		"mineadd:azure_shard",
+		"minecraft:brown_mushroom"
 	],
 	"result": {
 		"id": "mineadd:rabbit_soup",

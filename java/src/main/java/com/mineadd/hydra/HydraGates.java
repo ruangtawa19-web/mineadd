@@ -168,11 +168,11 @@ final class HydraGates {
 			if (rows == 0) {
 				Fx.sound(level, center, SoundEvents.IRON_DOOR_OPEN, 3, 0.4f);
 				Fx.shake(level, center, 24, 0.35f, TALL * ROW);
-				near.forEach(p -> p.displayClientMessage(Component.translatable("mineadd.hydra.gate"), true));
+				near.forEach(p -> p.sendOverlayMessage(Component.translatable("mineadd.hydra.gate")));
 			}
 			row(level, floor, g, rows, false);
 			Fx.debris(level, center, 8, 1.8);
-			Fx.sound(level, center, SoundEvents.DEEPSLATE_PLACE, 1.6f, 0.45f);
+			Fx.sound(level, center, SoundEvents.DEEPSLATE.placeSound().orElseThrow().value(), 1.6f, 0.45f);
 			lifted.put(at, rows + 1);
 		} else if (near.isEmpty() && rows > 0 && level.getEntitiesOfClass(Entity.class, new AABB(at).inflate(HALF, TALL, HALF), Entity::isAlive).isEmpty()) {
 			row(level, floor, g, rows - 1, true);

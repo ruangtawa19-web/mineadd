@@ -10,20 +10,10 @@
 		"id": "mineadd:spell_bench"
 	},
 	"key": {
-		"a": {
-			"item": "minecraft:amethyst_shard"
-		},
-		"B": {
-			"item": "minecraft:book"
-		},
-		"L": {
-			"item": "minecraft:lapis_lazuli"
-		},
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"P": {
-			"tag": "minecraft:planks"
-		}
+		"a": "minecraft:amethyst_shard",
+		"B": "minecraft:book",
+		"L": "minecraft:lapis_lazuli",
+		"A": "mineadd:arcane_ingot",
+		"P": "#minecraft:planks"
 	}
 }

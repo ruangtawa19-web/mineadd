@@ -2,9 +2,7 @@
 	"type": "minecraft:blasting",
 	"category": "misc",
 	"group": "gold_ingot",
-	"ingredient": {
-		"item": "minecraft:gold_ore"
-	},
+	"ingredient": "minecraft:gold_ore",
 	"result": {
 		"id": "mineadd:gold_bloom"
 	},

@@ -1,9 +1,7 @@
 {
 	"type": "minecraft:campfire_cooking",
 	"category": "food",
-	"ingredient": {
-		"item": "mineadd:orc_meat"
-	},
+	"ingredient": "mineadd:orc_meat",
 	"result": {
 		"id": "mineadd:orc_steak"
 	},

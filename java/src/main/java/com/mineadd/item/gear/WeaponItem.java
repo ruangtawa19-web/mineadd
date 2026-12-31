@@ -1,5 +1,7 @@
 package com.mineadd.item.gear;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.Balance;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Finisher;
@@ -11,7 +13,6 @@ import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import java.util.List;
-import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,20 +20,18 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Senjata jarak dekat dengan satu efek khas saat kena, dibayar energi tiap pukulan. Energi habis: damage separuh dan efeknya tidak keluar. Bukan SwordItem, supaya sapuan pedang bawaan tidak ikut keluar. */
-public class WeaponItem extends TieredItem {
+public class WeaponItem extends Item {
 	/** Dipanggil di server tiap pukulan yang masuk. */
 	public interface Hit {
 		void land(ServerLevel level, LivingEntity target, Player player, ItemStack stack);
@@ -44,8 +43,8 @@ public class WeaponItem extends TieredItem {
 	/** Energi sekali pukul. */
 	public final int energy;
 
-	public WeaponItem(int uses, Supplier<Item> repair, float damage, float speed, float reach, float backstab, Element element, Hit hit, Properties properties) {
-		super(new GearTier(uses, repair), properties.attributes(GearTier.attributes(damage, speed, reach)));
+	public WeaponItem(int uses, Item repair, float damage, float speed, float reach, float backstab, Element element, Hit hit, Properties properties) {
+		super(GearTier.weapon(properties, uses, repair).attributes(GearTier.attributes(damage, speed, reach)));
 		this.hit = hit;
 		this.element = element;
 		this.damage = damage;
@@ -55,13 +54,12 @@ public class WeaponItem extends TieredItem {
 	}
 
 	@Override
-	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+	public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		if (attacker instanceof ServerPlayer player && player.level() instanceof ServerLevel level && Vitals.of(player).swing(player, energy)) {
 			Fx.sound(level, target.getBoundingBox().getCenter(), ModSounds.CUT, 0.7f, 0.92f + level.getRandom().nextFloat() * 0.16f);
 			hit.land(level, target, player, stack);
 			chain(level, target, player);
 		}
-		return true;
 	}
 
 	/** Satu langkah rantai pukulan; yang ketiga dan keenam ditutup cabang yang dipilih arah jalan pemain. */
@@ -78,11 +76,6 @@ public class WeaponItem extends TieredItem {
 	}
 
 	@Override
-	public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-		stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
-	}
-
-	@Override
 	public float getAttackDamageBonus(Entity target, float damage, DamageSource source) {
 		if (source.getDirectEntity() instanceof ServerPlayer player && !player.getAbilities().instabuild && Vitals.of(player).energy() < energy) {
 			return damage * (Balance.TIRED_DAMAGE - 1);
@@ -91,15 +84,15 @@ public class WeaponItem extends TieredItem {
 	}
 
 	@Override
-	public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
-		return !player.isCreative();
+	public boolean canDestroyBlock(ItemStack stack, BlockState state, Level level, BlockPos pos, LivingEntity user) {
+		return !(user instanceof Player player && player.isCreative());
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<net.minecraft.network.chat.Component> lines, TooltipFlag flag) {
 		Gear.tip(this, lines);
-		lines.add(net.minecraft.network.chat.Component.translatable("mineadd.combo.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
-		lines.add(net.minecraft.network.chat.Component.translatable("mineadd.weapon.cost", energy).withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.accept(net.minecraft.network.chat.Component.translatable("mineadd.combo.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.accept(net.minecraft.network.chat.Component.translatable("mineadd.weapon.cost", energy).withStyle(net.minecraft.ChatFormatting.GRAY));
 	}
 
 	/** Penyerang berada di belakang punggung sasaran, dalam 60 derajat ke kiri dan kanan. */
@@ -132,7 +125,7 @@ public class WeaponItem extends TieredItem {
 		target.addEffect(new MobEffectInstance(MobEffects.POISON, GearBalance.SPEAR_POISON, 1), player);
 		if (target.isInvertedHealAndHarm()) {
 			// Racun tidak mempan ke mayat hidup, jadi mereka dilambatkan sulur
-			target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, GearBalance.SPEAR_POISON, 1), player);
+			target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, GearBalance.SPEAR_POISON, 1), player);
 		}
 		Fx.burst(level, target.getBoundingBox().getCenter(), ModParticles.LEAF, 10, 0.3, 0.08);
 	}
@@ -142,7 +135,7 @@ public class WeaponItem extends TieredItem {
 		Fx.cut(level, at, Element.RAGE, 1.6, 20);
 		if (target.isOnFire() && player instanceof ServerPlayer sp && Vitals.of(sp).swing(sp, GearBalance.BURST_ENERGY)) {
 			for (LivingEntity foe : foes(level, at, GearBalance.BURST_RADIUS, target)) {
-				foe.hurt(level.damageSources().indirectMagic(player, player), GearBalance.BURST_DAMAGE);
+				foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), GearBalance.BURST_DAMAGE);
 				foe.igniteForTicks(GearBalance.GREATSWORD_BURN);
 			}
 			target.clearFire();
@@ -162,7 +155,7 @@ public class WeaponItem extends TieredItem {
 		Fx.cut(level, player.getEyePosition().add(look.scale(1.8)).add(0, -0.4, 0), Element.SHADOW, 2.4, 90);
 		for (LivingEntity foe : foes(level, player.position().add(0, 1, 0), GearBalance.SCYTHE_RADIUS + 1, target)) {
 			if (count < GearBalance.SCYTHE_TARGETS && foe.position().subtract(player.position()).multiply(1, 0, 1).normalize().dot(look) > 0.2) {
-				foe.hurt(level.damageSources().playerAttack(player), GearBalance.SCYTHE_DAMAGE * GearBalance.SCYTHE_SPLASH);
+				foe.hurtOrSimulate(level.damageSources().playerAttack(player), GearBalance.SCYTHE_DAMAGE * GearBalance.SCYTHE_SPLASH);
 				count++;
 			}
 		}

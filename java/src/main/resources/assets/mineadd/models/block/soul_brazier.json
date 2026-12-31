@@ -437,7 +437,7 @@
 					"texture": "#coal"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -1024,7 +1024,7 @@
 				],
 				"rescale": true
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [
@@ -1067,7 +1067,7 @@
 				],
 				"rescale": true
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		}
 	]
 }

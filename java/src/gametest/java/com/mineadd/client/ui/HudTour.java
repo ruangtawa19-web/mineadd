@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import com.mineadd.test.Rig;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.Vitals;
@@ -16,11 +17,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 /** Memotret HUD di semua keadaannya: models/alat/hud.sh. Aktif hanya dengan -Dmineadd.autopilot=hud. */
 public class HudTour implements ClientModInitializer {
 	private final Deque<Runnable> steps = new ArrayDeque<>();
+	private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 	private int wait = 40, total, failed;
 
 	@Override
@@ -44,20 +47,17 @@ public class HudTour implements ClientModInitializer {
 			Mineadd.LOG.error("[hud] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(4);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				rules.getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("hud", new LevelSettings("hud", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS, GameRules.NATURAL_HEALTH_REGENERATION);
+				mc.createWorldOpenFlows().createFreshLevel("hud", new LevelSettings("hud", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
 			return;
@@ -86,7 +86,7 @@ public class HudTour implements ClientModInitializer {
 			bag.setItem(20, new ItemStack(Gear.ORC_STEAK, 7));
 			bag.setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.SHIELD));
 			for (int i = 0; i < 4; i++) {
-				bag.armor.set(3 - i, new ItemStack(Gear.UMBRA_SET.get(i)));
+				p.setItemSlot(ARMOR[i], new ItemStack(Gear.UMBRA_SET.get(i)));
 			}
 			p.getFoodData().setFoodLevel(13);
 			p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 9999, 0));
@@ -133,7 +133,7 @@ public class HudTour implements ClientModInitializer {
 	}
 
 	private static void command(ServerPlayer p, String text) {
-		p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), text);
+		p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), text);
 	}
 
 	private void add(int after, Runnable step) {
@@ -149,7 +149,7 @@ public class HudTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[hud] {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[hud] {}", name));
 	}
 }

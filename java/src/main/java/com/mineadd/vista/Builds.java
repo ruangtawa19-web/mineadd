@@ -194,7 +194,7 @@ final class Builds {
 		p.set(w - 2, 0, d - 2, Blocks.BOOKSHELF);
 		p.set(w - 2, 1, d - 2, Blocks.BOOKSHELF);
 		p.set(w / 2, 0, d / 2, Blocks.SPRUCE_FENCE);
-		p.set(w / 2, 1, d / 2, random.nextBoolean() ? Blocks.BROWN_CARPET : Blocks.GREEN_CARPET);
+		p.set(w / 2, 1, d / 2, random.nextBoolean() ? Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.BROWN) : Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.GREEN));
 		p.stair(w / 2, 0, d / 2 + 1, Blocks.SPRUCE_STAIRS, BACK, false);
 		p.set(w / 2 + 1, 3, d / 2, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
 		p.box(w / 2 + 1, 4, d / 2, w / 2 + 1, 4, d / 2, Blocks.SPRUCE_PLANKS);
@@ -261,7 +261,7 @@ final class Builds {
 			p.disc(cx, y + i, cz, wide, -1, roof);
 		}
 		p.set(cx, y + h, cz, Blocks.GOLD_BLOCK);
-		p.set(cx, y + h + 1, cz, Blocks.LIGHTNING_ROD);
+		p.set(cx, y + h + 1, cz, Blocks.LIGHTNING_ROD.weathering().unaffected());
 	}
 
 	/** Bendera panjang di tiang, berkibar ke kanan. */
@@ -445,7 +445,7 @@ final class Builds {
 		}
 		p.box(-r + 1, tower - 7, 1, r - 1, tower - 7, r * 2 - 1, Blocks.SPRUCE_PLANKS);
 		p.set(0, tower - 3, r, Blocks.GOLD_BLOCK);
-		p.set(0, tower - 2, r, Blocks.CHAIN);
+		p.set(0, tower - 2, r, Blocks.IRON_CHAIN);
 		p.box(0, h - 6, 0, 0, h - 3, 0, ModBlocks.LATTICE_WINDOW);
 		// Bibir atap persegi, lalu puncak lancip dengan menara kecil di tiap sudut
 		p.box(-r - 1, tower + 1, -1, r + 1, tower + 1, r * 2 + 1, ModBlocks.PALE_TRIM);
@@ -484,7 +484,7 @@ final class Builds {
 				p.set((int) Math.round(ax * t), 14 + (int) Math.round(ay * t), -7, Blocks.DARK_OAK_PLANKS);
 				if (t > 3) {
 					for (int k = 1; k < 4; k++) {
-						p.fill((int) Math.round(ax * t - ay * k), 14 + (int) Math.round(ay * t + ax * k), -7, Blocks.WHITE_WOOL.defaultBlockState());
+						p.fill((int) Math.round(ax * t - ay * k), 14 + (int) Math.round(ay * t + ax * k), -7, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE).defaultBlockState());
 					}
 				}
 			}
@@ -524,7 +524,7 @@ final class Builds {
 		p.set(1, 1, 0, Blocks.POTTED_POPPY);
 		p.set(3, 1, 0, Blocks.POTTED_CORNFLOWER);
 		for (int x = 0; x < 5; x++) {
-			Block cloth = x % 2 == 0 ? color : Blocks.WHITE_WOOL;
+			Block cloth = x % 2 == 0 ? color : Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE);
 			p.set(x, 3, 0, cloth);
 			p.set(x, 3, 1, cloth);
 			p.set(x, 4, 1, cloth);
@@ -636,7 +636,7 @@ final class Builds {
 					p.box(-wide, top - y, mast - belly, wide, top - y, mast - belly, sail);
 				}
 			}
-			flag(p, 0, tall - 3, mast, Blocks.BLUE_WOOL);
+			flag(p, 0, tall - 3, mast, Blocks.WOOL.pick(net.minecraft.world.item.DyeColor.BLUE));
 		}
 	}
 

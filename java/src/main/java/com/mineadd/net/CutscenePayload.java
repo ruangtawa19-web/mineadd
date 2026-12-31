@@ -30,10 +30,10 @@ public record CutscenePayload(int length, Component title, Component subtitle, C
 				(buf, s) -> {
 					buf.writeVarInt(s.tick);
 					buf.writeVarInt(s.ease);
-					buf.writeVec3(s.pos);
-					buf.writeVec3(s.lookAt);
+					Vec3.STREAM_CODEC.encode(buf, s.pos);
+					Vec3.STREAM_CODEC.encode(buf, s.lookAt);
 				},
-				buf -> new Shot(buf.readVarInt(), buf.readVarInt(), buf.readVec3(), buf.readVec3()));
+				buf -> new Shot(buf.readVarInt(), buf.readVarInt(), Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf)));
 	}
 
 	/** Layar memudar ke warna rgb (in), bertahan (hold), lalu kembali (out). Satuan tick. */

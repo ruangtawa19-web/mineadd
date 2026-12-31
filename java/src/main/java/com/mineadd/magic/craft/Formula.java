@@ -51,7 +51,7 @@ public record Formula(Shape shape, Element element, List<Extra> extras, List<Boo
 		return (float) Math.pow(base, times);
 	}
 
-	/** Mana atau energi sebelum dibatasi. */
+	/** Energi sebelum dibatasi. */
 	public int cost() {
 		float cost = shape.cost;
 		for (Extra extra : extras) {
@@ -88,13 +88,16 @@ public record Formula(Shape shape, Element element, List<Extra> extras, List<Boo
 
 	/** Alasan racikan ini tidak boleh dibuat, sebagai kunci terjemahan; null = boleh. */
 	public String problem() {
+		if (shape.spell) {
+			return "mineadd.craft.problem.old";
+		}
 		if (extras.contains(Extra.LAUNCH) && shape == Shape.RISE) {
 			return "mineadd.craft.problem.launch"; // bentuknya sendiri sudah melempar ke atas
 		}
 		if (boosts.contains(Boost.LASTING) && extras.stream().allMatch(e -> e.ticks == 0)) {
 			return "mineadd.craft.problem.lasting";
 		}
-		return cost() > Vitals.MAX ? shape.spell ? "mineadd.craft.problem.mana" : "mineadd.craft.problem.energy" : null;
+		return cost() > Vitals.MAX ? "mineadd.craft.problem.energy" : null;
 	}
 
 	public Component name() {

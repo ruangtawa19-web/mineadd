@@ -1,21 +1,10 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:crab_meat"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "minecraft:sugar"
-		}
+		"mineadd:crab_meat",
+		"mineadd:chili",
+		"mineadd:garlic",
+		"minecraft:sugar"
 	],
 	"tools": [
 		"wok",
@@ -25,6 +14,5 @@
 		"id": "mineadd:chili_crab",
 		"count": 1
 	},
-	"heat": 6,
 	"time": 260
 }

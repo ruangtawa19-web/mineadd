@@ -17,11 +17,11 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,7 +62,7 @@ final class HydraBirths {
 
 	/** Waktunya dinding di sekitar pemain ini retak. */
 	void hunt(ServerLevel level, ServerPlayer player, int floor) {
-		if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING) || player.isSpectator()) {
+		if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MOBS) || player.isSpectator()) {
 			return;
 		}
 		long near = alive.stream().filter(m -> m.isAlive() && m.distanceToSqr(player) < 48 * 48).count();
@@ -114,7 +114,7 @@ final class HydraBirths {
 			if (at.distSqr(feet) < NEAREST * NEAREST) {
 				return null;
 			}
-			Direction in = Direction.getNearest(dx, 0, dz);
+			Direction in = Direction.getApproximateNearest(dx, 0, dz);
 			return birth(level, at, in);
 		}
 		return null;
@@ -161,8 +161,8 @@ final class HydraBirths {
 		}
 		Vec3 at = Vec3.atBottomCenterOf(base).relative(in, 0.5);
 		// Harus dinding sungguhan, bukan batu runcing yang berdiri sendiri, dan lantainya tidak berlubang
-		if (hole.size() < 15 || hole.values().stream().filter(s -> s.isSolidRender(level, foot)).count() < 14
-				|| !level.getBlockState(base.below()).isSolidRender(level, foot) || !level.getBlockState(base.relative(in).below()).isSolidRender(level, foot)
+		if (hole.size() < 15 || hole.values().stream().filter(s -> s.isSolidRender()).count() < 14
+				|| !level.getBlockState(base.below()).isSolidRender() || !level.getBlockState(base.relative(in).below()).isSolidRender()
 				// Lubang yang berdekatan akan saling menambal dan mengubur monsternya
 				|| births.stream().anyMatch(b -> b.at.distanceToSqr(at) < 36)) {
 			return null;
@@ -183,7 +183,7 @@ final class HydraBirths {
 			}
 			if (age % 8 == 0) {
 				Fx.debris(level, b.at.add(b.out.getStepX(), 0.8, b.out.getStepZ()), 6, 0.4);
-				Fx.sound(level, b.at, SoundEvents.DEEPSLATE_BREAK, 1.2f, 0.5f + age * 0.01f);
+				Fx.sound(level, b.at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.2f, 0.5f + age * 0.01f);
 			}
 			return false;
 		}
@@ -199,7 +199,7 @@ final class HydraBirths {
 			return false;
 		}
 		heal(level, b);
-		Fx.sound(level, b.at, SoundEvents.DEEPSLATE_PLACE, 1, 0.6f);
+		Fx.sound(level, b.at, SoundEvents.DEEPSLATE.placeSound().orElseThrow().value(), 1, 0.6f);
 		return true;
 	}
 
@@ -214,14 +214,14 @@ final class HydraBirths {
 		progress(level, b, -1);
 		b.hole.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), QUIET));
 		Fx.debris(level, b.at.add(b.out.getStepX() * 0.8, 0.8, b.out.getStepZ() * 0.8), 28, 0.5);
-		Fx.sound(level, b.at, SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+		Fx.sound(level, b.at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		List<EntityType<? extends Mob>> types = HydraFloors.zone(b.floor).monsters;
-		Mob mob = types.get(level.getRandom().nextInt(types.size())).create(level);
+		Mob mob = types.get(level.getRandom().nextInt(types.size())).create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (mob == null) {
 			return;
 		}
-		mob.moveTo(b.at.x, b.at.y, b.at.z, b.out.toYRot(), 0);
-		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null);
+		mob.snapTo(b.at.x, b.at.y, b.at.z, b.out.toYRot(), 0);
+		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
 		strengthen(mob, b.floor);
 		mob.setDeltaMovement(b.out.getStepX() * 0.45, 0.2, b.out.getStepZ() * 0.45);
 		mob.setTarget(level.getNearestPlayer(b.at.x, b.at.y, b.at.z, 40, true));

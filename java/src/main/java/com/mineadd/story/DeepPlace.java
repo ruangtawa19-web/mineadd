@@ -52,8 +52,8 @@ public final class DeepPlace {
 
 	private static double noise(int x, int y, int z, int scale) {
 		int x0 = Math.floorDiv(x, scale), y0 = Math.floorDiv(y, scale), z0 = Math.floorDiv(z, scale);
-		double fx = Mth.smoothstep((double) Math.floorMod(x, scale) / scale), fy = Mth.smoothstep((double) Math.floorMod(y, scale) / scale),
-				fz = Mth.smoothstep((double) Math.floorMod(z, scale) / scale);
+		double fx = Mth.smoothstep((float) Math.floorMod(x, scale) / scale), fy = Mth.smoothstep((float) Math.floorMod(y, scale) / scale),
+				fz = Mth.smoothstep((float) Math.floorMod(z, scale) / scale);
 		return Mth.lerp3(fx, fy, fz, hash(x0, y0, z0), hash(x0 + 1, y0, z0), hash(x0, y0 + 1, z0), hash(x0 + 1, y0 + 1, z0),
 				hash(x0, y0, z0 + 1), hash(x0 + 1, y0, z0 + 1), hash(x0, y0 + 1, z0 + 1), hash(x0 + 1, y0 + 1, z0 + 1));
 	}
@@ -219,7 +219,7 @@ public final class DeepPlace {
 			// Di jalan tengah cakarnya hanya retakan, supaya yang lari tidak tersandung parit
 			return claw > 0 && Math.abs(z) > 3 ? -claw : Math.abs(z) < 7 ? 0 : (int) (noise(x, 2, z, 8) * 3);
 		}
-		double off = Mth.clamp((Math.abs(z) - ROAD) / 14.0, 0, 1);
+		double off = Math.clamp((Math.abs(z) - ROAD) / 14.0, 0, 1);
 		return (int) (off * noise(x, 2, z, 12) * 7);
 	}
 

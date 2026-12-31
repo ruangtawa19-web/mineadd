@@ -3,23 +3,22 @@ package com.mineadd.client.menu;
 import com.mineadd.Mineadd;
 import com.mineadd.client.ui.Fonts;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.math.Axis;
-import net.minecraft.Util;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
+import net.minecraft.util.Util;
+import org.joml.Matrix3x2f;
+import org.joml.Vector2f;
 
 /**
  * Panggung menu dan inventori. Semua letak ditulis dalam satuan panggung: tinggi layar selalu {@link #HEIGHT} satuan, x = 0 di tengah.
@@ -71,54 +70,73 @@ public final class Stage {
 		return Math.max(1, Math.round(size * text * gui)) / gui;
 	}
 
-	public static ResourceLocation picture(String name) {
+	public static Identifier picture(String name) {
 		return Mineadd.id("textures/gui/" + name + ".png");
 	}
 
 	/** Gambar selebar panggung. shift = geser ke kanan dalam satuan. */
-	public void backdrop(GuiGraphics g, ResourceLocation picture, float shift, float alpha) {
+	public void backdrop(GuiGraphicsExtractor g, Identifier picture, float shift, float alpha) {
 		picture(g, picture, -BACKDROP / 2 + shift, 0, BACKDROP, HEIGHT, alpha);
 	}
 
-	public void picture(GuiGraphics g, ResourceLocation picture, float x, float y, float w, float h, float alpha) {
+	public void picture(GuiGraphicsExtractor g, Identifier picture, float x, float y, float w, float h, float alpha) {
 		picture(g, picture, x, y, w, h, 0, 1, alpha);
 	}
 
 	/** v0 dan v1: bagian gambar dari atas ke bawah, boleh terbalik. */
-	public void picture(GuiGraphics g, ResourceLocation picture, float x, float y, float w, float h, float v0, float v1, float alpha) {
-		// Diperhalus, karena jarang tepat satu piksel gambar per piksel layar
-		Minecraft.getInstance().getTextureManager().getTexture(picture).setFilter(true, false);
+	public void picture(GuiGraphicsExtractor g, Identifier picture, float x, float y, float w, float h, float v0, float v1, float alpha) {
 		quad(g, picture, x(x), y(y), w * scale, h * scale, v0, v1, alpha);
 	}
 
-	private static void quad(GuiGraphics g, ResourceLocation picture, float x, float y, float w, float h, float v0, float v1, float alpha) {
-		g.flush();
-		RenderSystem.setShaderTexture(0, picture);
-		RenderSystem.setShader(GameRenderer::getPositionTexShader);
-		RenderSystem.setShaderColor(1, 1, 1, alpha);
-		RenderSystem.enableBlend();
-		RenderSystem.defaultBlendFunc();
-		Matrix4f m = g.pose().last().pose();
-		var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-		buffer.addVertex(m, x, y, 0).setUv(0, v0);
-		buffer.addVertex(m, x, y + h, 0).setUv(0, v1);
-		buffer.addVertex(m, x + w, y + h, 0).setUv(1, v1);
-		buffer.addVertex(m, x + w, y, 0).setUv(1, v0);
-		BufferUploader.drawWithShader(buffer.buildOrThrow());
-		RenderSystem.setShaderColor(1, 1, 1, 1);
+	/** Segi empat bebas: tampilan bawaan hanya menerima piksel bulat dan sisi tegak. Urutan titiknya kiri atas, kiri bawah, kanan bawah, kanan atas. */
+	private record Quad(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2f pose, float[] x, float[] y, float v0, float v1, int argb, ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
+		static void add(GuiGraphicsExtractor g, Identifier picture, float[] x, float[] y, float v0, float v1, int argb) {
+			Matrix3x2f pose = new Matrix3x2f(g.pose());
+			float left = Float.MAX_VALUE, top = left, right = -left, bottom = -left;
+			for (int i = 0; i < 4; i++) {
+				Vector2f at = pose.transformPosition(x[i], y[i], new Vector2f());
+				left = Math.min(left, at.x);
+				right = Math.max(right, at.x);
+				top = Math.min(top, at.y);
+				bottom = Math.max(bottom, at.y);
+			}
+			int x0 = Mth.floor(left), y0 = Mth.floor(top);
+			ScreenRectangle bounds = new ScreenRectangle(x0, y0, Mth.ceil(right) - x0, Mth.ceil(bottom) - y0), scissor = g.scissorStack.peek();
+			TextureSetup texture = TextureSetup.noTexture();
+			if (picture != null) {
+				// Diperhalus, karena jarang tepat satu piksel gambar per piksel layar
+				texture = TextureSetup.singleTexture(Minecraft.getInstance().getTextureManager().getTexture(picture).textureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+			}
+			g.guiRenderState.addGuiElement(new Quad(picture == null ? GuiPipeline.DEFAULT : GuiPipeline.TEXTURED, texture, pose, x, y, v0, v1, argb, scissor, scissor == null ? bounds : scissor.intersection(bounds)));
+		}
+
+		@Override
+		public void buildVertices(VertexConsumer out) {
+			for (int i = 0; i < 4; i++) {
+				out.addVertexWith2DPose(pose, x[i], y[i]);
+				if (pipeline == GuiPipeline.TEXTURED) {
+					out.setUv(i < 2 ? 0 : 1, i == 0 || i == 3 ? v0 : v1);
+				}
+				out.setColor(argb);
+			}
+		}
+	}
+
+	private static void quad(GuiGraphicsExtractor g, Identifier picture, float x, float y, float w, float h, float v0, float v1, float alpha) {
+		Quad.add(g, picture, new float[] {x, x, x + w, x + w}, new float[] {y, y + h, y + h, y}, v0, v1, ARGB.white(Math.clamp(alpha, 0, 1)));
 	}
 
 	/** Gambar persegi yang berputar di titik tengahnya. */
-	public void spin(GuiGraphics g, ResourceLocation picture, float x, float y, float size, float degrees, float alpha) {
-		g.pose().pushPose();
-		g.pose().translate(x(x), y(y), 0);
-		g.pose().mulPose(Axis.ZP.rotationDegrees(degrees));
+	public void spin(GuiGraphicsExtractor g, Identifier picture, float x, float y, float size, float degrees, float alpha) {
+		g.pose().pushMatrix();
+		g.pose().translate(x(x), y(y));
+		g.pose().rotate(degrees * Mth.DEG_TO_RAD);
 		quad(g, picture, -size * scale / 2, -size * scale / 2, size * scale, size * scale, 0, 1, alpha);
-		g.pose().popPose();
+		g.pose().popMatrix();
 	}
 
 	/** Menutup yang di luar panggung. bar = tebal bar film di dalam panggung, atas dan bawah. */
-	public void curtains(GuiGraphics g, float bar) {
+	public void curtains(GuiGraphicsExtractor g, float bar) {
 		int above = Mth.ceil(y(bar)), below = Mth.floor(y(HEIGHT - bar)), left = Mth.ceil(x(-BACKDROP / 2)), right = Mth.floor(x(BACKDROP / 2));
 		g.fill(0, 0, width, above, 0xFF000000);
 		g.fill(0, below, width, height, 0xFF000000);
@@ -128,12 +146,12 @@ public final class Stage {
 		}
 	}
 
-	public void rect(GuiGraphics g, float x, float y, float w, float h, int argb) {
+	public void rect(GuiGraphicsExtractor g, float x, float y, float w, float h, int argb) {
 		shape(g, x, x + w, y, x, x + w, y + h, argb);
 	}
 
 	/** Bingkai setebal thick di luar kotaknya. */
-	public void frame(GuiGraphics g, float x, float y, float w, float h, float thick, int argb) {
+	public void frame(GuiGraphicsExtractor g, float x, float y, float w, float h, float thick, int argb) {
 		rect(g, x - thick, y - thick, w + 2 * thick, thick, argb);
 		rect(g, x - thick, y + h, w + 2 * thick, thick, argb);
 		rect(g, x - thick, y, thick, h, argb);
@@ -141,26 +159,20 @@ public final class Stage {
 	}
 
 	/** Trapesium: sisi atas dari x0 sampai x1, sisi bawah dari x2 sampai x3. */
-	public void shape(GuiGraphics g, float x0, float x1, float y0, float x2, float x3, float y1, int argb) {
-		VertexConsumer buffer = g.bufferSource().getBuffer(RenderType.gui());
-		Matrix4f m = g.pose().last().pose();
-		buffer.addVertex(m, x(x0), y(y0), 0).setColor(argb);
-		buffer.addVertex(m, x(x2), y(y1), 0).setColor(argb);
-		buffer.addVertex(m, x(x3), y(y1), 0).setColor(argb);
-		buffer.addVertex(m, x(x1), y(y0), 0).setColor(argb);
+	public void shape(GuiGraphicsExtractor g, float x0, float x1, float y0, float x2, float x3, float y1, int argb) {
+		Quad.add(g, null, new float[] {x(x0), x(x2), x(x3), x(x1)}, new float[] {y(y0), y(y1), y(y1), y(y0)}, 0, 0, argb);
 	}
 
 	/** Tulisan huruf Mineadd bergaris tepi. align: 0 = mulai di x, 0,5 = di tengah x, 1 = berakhir di x. */
-	public void write(GuiGraphics g, Component text, float x, float baseline, float size, float align, int argb) {
+	public void write(GuiGraphicsExtractor g, Component text, float x, float baseline, float size, float align, int argb) {
 		Font font = Minecraft.getInstance().font;
 		Component named = Fonts.name(text);
 		float s = whole(size);
-		PoseStack pose = g.pose();
-		pose.pushPose();
-		pose.translate(snap(x(x) - font.width(named) * s * align), snap(y(baseline)), 0);
-		pose.scale(s, s, 1);
+		g.pose().pushMatrix();
+		g.pose().translate(snap(x(x) - font.width(named) * s * align), snap(y(baseline)));
+		g.pose().scale(s, s);
 		Fonts.outlined(g, font, named, 0, 0, argb);
-		pose.popPose();
+		g.pose().popMatrix();
 	}
 
 	/** Lebar tulisan dalam satuan panggung. */
@@ -173,7 +185,7 @@ public final class Stage {
 	}
 
 	/** Titik melayang: kelopak (naik negatif), kunang-kunang, atau bara. Hanya rumus, jadi tidak ada yang perlu disimpan. */
-	public void motes(GuiGraphics g, int count, float seconds, float rise, float drift, float size, int argb, float from, float to) {
+	public void motes(GuiGraphicsExtractor g, int count, float seconds, float rise, float drift, float size, int argb, float from, float to) {
 		for (int i = 0; i < count; i++) {
 			float a = Mth.frac(i * 0.618034f + 0.13f), b = Mth.frac(i * 0.381966f + i * i * 0.0137f), pace = 0.6f + 0.8f * Mth.frac(i * 0.2718f);
 			float run = Mth.frac(b + seconds * Math.abs(rise) * pace / (to - from));
@@ -193,7 +205,7 @@ public final class Stage {
 	}
 
 	public static float ease(float t) {
-		t = 1 - Mth.clamp(t, 0, 1);
+		t = 1 - Math.clamp(t, 0, 1);
 		return 1 - t * t * t;
 	}
 }

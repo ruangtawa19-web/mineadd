@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 
@@ -33,14 +33,14 @@ public final class WorldNames {
 			Map.entry("ocean", "c:is_ocean"), Map.entry("deep", "c:is_deep_ocean"), Map.entry("mountain", "c:is_mountain"));
 
 	/** Bioma dari paket Studio, supaya struktur dan mob boleh menyebutnya. */
-	static final Set<ResourceLocation> OWN = new HashSet<>();
+	static final Set<Identifier> OWN = new HashSet<>();
 
 	private WorldNames() {}
 
 	/** @return "#tag" atau id bioma. @throws IllegalArgumentException kalau tidak dikenal */
 	public static String biome(String name) {
 		if (name.contains(":")) {
-			ResourceLocation id = ResourceLocation.parse(name);
+			Identifier id = Identifier.parse(name);
 			if (!OWN.contains(id) && vanillaBiome(id) == null) {
 				throw new IllegalArgumentException("bioma \"" + name + "\" tidak dikenal");
 			}
@@ -54,10 +54,10 @@ public final class WorldNames {
 	}
 
 	/** Isi asli bioma vanilla, null kalau tidak ada. */
-	static JsonObject vanillaBiome(ResourceLocation id) {
+	static JsonObject vanillaBiome(Identifier id) {
 		try (InputStream in = Biome.class.getResourceAsStream(
 				"/data/" + id.getNamespace() + "/worldgen/biome/" + id.getPath() + ".json")) {
-			return in == null || !id.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE) ? null
+			return in == null || !id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE) ? null
 					: JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
 		} catch (IOException e) {
 			return null;
@@ -66,15 +66,13 @@ public final class WorldNames {
 
 	/** @throws IllegalArgumentException kalau bloknya tidak ada, karena satu blok salah membuat dunia gagal dibuka */
 	static Block block(String name) {
-		return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(name))
+		return BuiltInRegistries.BLOCK.getOptional(Identifier.parse(name))
 				.orElseThrow(() -> new IllegalArgumentException("blok \"" + name + "\" tidak ada"));
 	}
 
+	/** Berlaku juga sebagai pemilih blok; nama polos di sana dianggap menunjuk daftar pemilih, bukan blok. */
 	static String state(String name) {
-		return "{\"Name\":\"" + BuiltInRegistries.BLOCK.getKey(block(name)) + "\"}";
+		return "{\"id\":\"" + BuiltInRegistries.BLOCK.getKey(block(name)) + "\"}";
 	}
 
-	static String provider(String name) {
-		return "{\"type\":\"minecraft:simple_state_provider\",\"state\":" + state(name) + "}";
-	}
 }

@@ -2,21 +2,11 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"key": {
-		"a": {
-			"item": "minecraft:amethyst_shard"
-		},
-		"L": {
-			"item": "minecraft:lapis_lazuli"
-		},
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"T": {
-			"item": "minecraft:crafting_table"
-		},
-		"D": {
-			"item": "minecraft:polished_deepslate"
-		}
+		"a": "minecraft:amethyst_shard",
+		"L": "minecraft:lapis_lazuli",
+		"A": "mineadd:arcane_ingot",
+		"T": "minecraft:crafting_table",
+		"D": "minecraft:polished_deepslate"
 	},
 	"pattern": [
 		"aLa",

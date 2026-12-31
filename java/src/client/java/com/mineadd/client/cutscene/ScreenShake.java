@@ -33,7 +33,7 @@ public final class ScreenShake {
 	}
 
 	private static float current(float partial) {
-		return left <= 0 ? 0 : strength * Mth.clamp((left - partial) / total, 0, 1);
+		return left <= 0 ? 0 : strength * Math.clamp((left - partial) / total, 0, 1);
 	}
 
 	/** Simpangan sudut dalam derajat. axis hanya membedakan yaw dan pitch. */

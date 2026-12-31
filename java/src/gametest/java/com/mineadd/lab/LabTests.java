@@ -1,21 +1,24 @@
 package com.mineadd.lab;
 
+import net.minecraft.world.entity.EntityTypes;
+import com.mineadd.test.Cases;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.lab.LabBook.Outcome;
+import com.mineadd.rune.Carved;
+import com.mineadd.rune.Rune;
+import com.mineadd.rune.Runes;
 import java.util.List;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,36 +28,36 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 
 /** Meja racik 5x5 dan 7x7, Tungku Paduan Arkana, catatan eksperimen, dan senjata paduannya. */
-public class LabTests implements FabricGameTest {
+public class LabTests {
 	private static final BlockPos AT = new BlockPos(2, 2, 2);
 
 	private static ServerPlayer user(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
-		player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 2, 0.5)));
+		player.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4.5, 2, 0.5)));
 		player.getInventory().clearContent();
 		return player;
 	}
 
 	private static MatrixBlockEntity matrix(GameTestHelper helper, int side) {
 		helper.setBlock(AT, side == 5 ? Lab.MEGA_MATRIX : Lab.MASTER_MATRIX);
-		return helper.getBlockEntity(AT);
+		return helper.getBlockEntity(AT, MatrixBlockEntity.class);
 	}
 
 	private static AlloyBlockEntity smelter(GameTestHelper helper) {
 		helper.setBlock(AT, Lab.ALLOY_SMELTER);
-		return helper.getBlockEntity(AT);
+		return helper.getBlockEntity(AT, AlloyBlockEntity.class);
 	}
 
-	private static <R extends LabRecipe<?>> RecipeHolder<R> recipe(GameTestHelper helper, net.minecraft.world.item.crafting.RecipeType<R> type, String id) {
-		return LabRecipe.sorted(helper.getLevel(), type).stream().filter(r -> r.id().equals(Mineadd.id(id))).findFirst().orElseThrow();
+	private static <I extends net.minecraft.world.item.crafting.RecipeInput, R extends LabRecipe<I>> RecipeHolder<R> recipe(GameTestHelper helper, net.minecraft.world.item.crafting.RecipeType<R> type, String id) {
+		return LabRecipe.sorted(helper.getLevel(), type).stream().filter(r -> r.id().identifier().equals(Mineadd.id(id))).findFirst().orElseThrow();
 	}
 
 	private static void lay(MatrixBlockEntity matrix, MatrixRecipe recipe, int dx, int dy, boolean flip) {
 		for (int i = 0; i < matrix.cells; i++) {
 			int x = i % matrix.side - dx, y = i / matrix.side - dy;
 			Ingredient want = recipe.at(flip ? recipe.width() - 1 - x : x, y);
-			matrix.setItem(i, want == null ? ItemStack.EMPTY : want.getItems()[0].copyWithCount(1));
+			matrix.setItem(i, want == null ? ItemStack.EMPTY : Cases.first(want).copyWithCount(1));
 		}
 	}
 
@@ -66,7 +69,7 @@ public class LabTests implements FabricGameTest {
 		return n;
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everyRecipeWorksOnItsGrid(GameTestHelper helper) {
 		var level = helper.getLevel();
 		var grids = LabRecipe.sorted(level, MatrixRecipe.TYPE);
@@ -91,13 +94,13 @@ public class LabTests implements FabricGameTest {
 		}
 		// Setiap barang punya cara dibuat, dan tidak ada resep yang memakai bahan yang tidak bisa didapat
 		for (Item item : Lab.items()) {
-			boolean made = level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.value().getResultItem(level.registryAccess()).is(item));
+			boolean made = level.recipeAccess().getRecipes().stream().anyMatch(r -> Cases.result(r.value(), helper.getLevel()).is(item));
 			helper.assertTrue(made || item == Lab.SLAG || item == Lab.NOTE, item + " tidak bisa dibuat");
 		}
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void experimentMakesTheWeapon(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -115,9 +118,9 @@ public class LabTests implements FabricGameTest {
 			helper.assertTrue(matrix.energy() == 96 && matrix.getItem(matrix.cells + MatrixBlockEntity.ENERGY).getCount() == 8, "energi " + matrix.energy());
 			helper.assertTrue(matrix.experiment(player) == Outcome.SUCCESS, "pedang rune harus selalu berhasil");
 			ItemStack out = matrix.getItem(matrix.cells + MatrixBlockEntity.OUT);
-			helper.assertTrue(out.is(Lab.RUNEBLADE) && out.isEnchanted() && grid(matrix) == 0 && matrix.energy() == 86, "hasil " + out + ", sisa " + grid(matrix) + ", energi " + matrix.energy());
+			helper.assertTrue(out.is(Lab.RUNEBLADE) && Runes.of(out).equals(List.of(new Carved(Rune.byId("water/mineadd:crystal_heart"), 2))) && !out.isEnchanted() && grid(matrix) == 0 && matrix.energy() == 86, "hasil " + out + ", sisa " + grid(matrix) + ", energi " + matrix.energy());
 			helper.assertTrue(matrix.getItem(matrix.cells + MatrixBlockEntity.MODIFIER).getCount() == 1 && matrix.getItem(matrix.cells + MatrixBlockEntity.TOOL).getDamageValue() == 1, "pengubah dan palu");
-			helper.assertTrue(LabBook.made(player, blade.id()) && LabBook.of(player).log().getFirst().number() == 1, "tidak tercatat");
+			helper.assertTrue(LabBook.made(player, blade.id().identifier()) && LabBook.of(player).log().getFirst().number() == 1, "tidak tercatat");
 			// Hasil belum diambil: bahan berikutnya aman
 			lay(matrix, blade.value(), 0, 0, false);
 			helper.assertTrue(matrix.experiment(player) == null && grid(matrix) == parts, "menimpa hasil lama");
@@ -127,7 +130,7 @@ public class LabTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void failureFollowsStability(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -172,7 +175,7 @@ public class LabTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void wrongMixTeachesWithoutCost(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -185,14 +188,14 @@ public class LabTests implements FabricGameTest {
 			helper.assertTrue(matrix.experiment(player) == Outcome.UNKNOWN && grid(matrix) == parts && matrix.energy() == 50 - MatrixBlockEntity.PROBE, "percobaan salah memakan bahan");
 			int close = LabBook.of(player).log().getFirst().value();
 			helper.assertTrue(close >= 85 && close < 100, "kecocokan " + close);
-			helper.assertFalse(LabBook.made(player, blade.id()), "tercatat pernah dibuat");
+			helper.assertFalse(LabBook.made(player, blade.id().identifier()), "tercatat pernah dibuat");
 		} finally {
 			player.discard();
 		}
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void recipeListFillsTheGrid(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -216,7 +219,7 @@ public class LabTests implements FabricGameTest {
 			var secret = recipe(helper, MatrixRecipe.TYPE, "matrix/starfall");
 			helper.assertFalse(menu.clickMenuButton(player, LabMenu.FILL + all.indexOf(secret)), "resep rahasia terisi");
 			helper.assertFalse(menu.clickMenuButton(player, 9999) || menu.clickMenuButton(player, -5), "nomor ngawur diterima");
-			helper.assertTrue(LabBook.teach(player, secret.id()) && !LabBook.teach(player, secret.id()) && menu.clickMenuButton(player, LabMenu.FILL + all.indexOf(secret)), "belajar resep");
+			helper.assertTrue(LabBook.teach(player, secret.id().identifier()) && !LabBook.teach(player, secret.id().identifier()) && menu.clickMenuButton(player, LabMenu.FILL + all.indexOf(secret)), "belajar resep");
 			int total = bag.countItem(Lab.RUNE_STEEL) + bag.countItem(Items.LAPIS_LAZULI) + bag.countItem(Lab.SUN_BRONZE) + bag.countItem(Items.STICK) + grid(matrix);
 			helper.assertTrue(total == 120, "barang berubah jumlah: " + total);
 			// Shift + klik mengosongkan, dan slot khusus menolak yang bukan isinya
@@ -225,8 +228,8 @@ public class LabTests implements FabricGameTest {
 			}
 			helper.assertTrue(grid(matrix) == 0 && bag.countItem(Items.STICK) == 30, "shift klik");
 			menu.setCarried(new ItemStack(Items.DIRT));
-			menu.clicked(matrix.cells + MatrixBlockEntity.RUNE, 0, ClickType.PICKUP, player);
-			menu.clicked(matrix.cells + MatrixBlockEntity.OUT, 0, ClickType.PICKUP, player);
+			menu.clicked(matrix.cells + MatrixBlockEntity.RUNE, 0, ContainerInput.PICKUP, player);
+			menu.clicked(matrix.cells + MatrixBlockEntity.OUT, 0, ContainerInput.PICKUP, player);
 			helper.assertTrue(menu.getCarried().is(Items.DIRT), "slot menerima tanah");
 			menu.setCarried(ItemStack.EMPTY);
 		} finally {
@@ -237,7 +240,7 @@ public class LabTests implements FabricGameTest {
 
 	private static void pour(AlloyBlockEntity smelter, AlloyRecipe recipe, int batches) {
 		for (int i = 0; i < recipe.parts().size(); i++) {
-			smelter.setItem(i, recipe.parts().get(i).ingredient().getItems()[0].copyWithCount(recipe.parts().get(i).count() * batches));
+			smelter.setItem(i, Cases.first(recipe.parts().get(i).ingredient()).copyWithCount(recipe.parts().get(i).count() * batches));
 		}
 	}
 
@@ -249,7 +252,7 @@ public class LabTests implements FabricGameTest {
 		return n;
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void smelterBlendsBatches(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -268,14 +271,14 @@ public class LabTests implements FabricGameTest {
 			int made = count(smelter, Lab.RUNE_STEEL, AlloyBlockEntity.OUT, AlloyBlockEntity.SIZE);
 			helper.assertTrue(made == steel.value().result().getCount() * 3 && smelter.data.get(AlloyBlockEntity.D_RUNNING) == 0, "tiga leburan jadi " + made);
 			helper.assertTrue(smelter.getItem(AlloyBlockEntity.FUEL).is(Items.BUCKET) && smelter.getItem(AlloyBlockEntity.COOL).getCount() < 9 && smelter.getItem(AlloyBlockEntity.SLAG).getCount() == 3, "ember, pendingin, terak");
-			helper.assertTrue(LabBook.made(player, steel.id()) && LabBook.of(player).log().size() == 1, "catatan beruntun " + LabBook.of(player).log().size());
+			helper.assertTrue(LabBook.made(player, steel.id().identifier()) && LabBook.of(player).log().size() == 1, "catatan beruntun " + LabBook.of(player).log().size());
 		} finally {
 			player.discard();
 		}
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void pressureRuinsCarelessMelts(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -305,7 +308,7 @@ public class LabTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void nothingIsLostWhenStoppedSavedOrBroken(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -322,7 +325,7 @@ public class LabTests implements FabricGameTest {
 			// Simpan dan muat di tengah leburan
 			CompoundTag tag = smelter.saveWithoutMetadata(level.registryAccess());
 			AlloyBlockEntity copy = new AlloyBlockEntity(smelter.getBlockPos(), smelter.getBlockState());
-			copy.loadWithComponents(tag, level.registryAccess());
+			Cases.load(helper.getLevel(), copy, tag);
 			helper.assertTrue(copy.saveWithoutMetadata(level.registryAccess()).equals(tag), "simpanan berubah");
 			smelter.toggle(player);
 			helper.assertTrue(count(smelter, Items.IRON_INGOT, 0, AlloyBlockEntity.INPUTS) == 3, "bahan tidak kembali saat dihentikan");
@@ -342,18 +345,18 @@ public class LabTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "lab_weapons")
+	@GameTest(environment = Cases.BATCH + "lab_weapons", maxTicks = 100)
 	public void weaponPerks(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
-			LivingEntity husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 2, 4)), beside = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 2, 4));
-			LivingEntity cow = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(3, 2, 4));
+			LivingEntity husk = helper.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(4, 2, 4)), beside = helper.spawnWithNoFreeWill(EntityTypes.HUSK, new BlockPos(5, 2, 4));
+			LivingEntity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 2, 4));
 			// Efeknya dipanggil langsung: lewat hurtEnemy, energi pemain habis sesudah beberapa pukulan
 			List<com.mineadd.item.gear.WeaponItem.Hit> hits = List.of(LabStrikes::rune, LabStrikes::sun, LabStrikes::storm, LabStrikes::magma, LabStrikes::hollow, LabStrikes::prism, LabStrikes::prism, LabStrikes::prism, LabStrikes::star);
 			for (int i = 0; i < hits.size(); i++) {
 				husk.setHealth(20);
 				beside.setHealth(20);
-				beside.invulnerableTime = 0;
+				beside.damageCooldownTime = 0;
 				hits.get(i).land(helper.getLevel(), husk, player, ItemStack.EMPTY);
 				helper.assertTrue((husk.getHealth() < 20) == (i == 1), "sasaran sesudah efek " + i + ": " + husk.getHealth());
 				helper.assertTrue((beside.getHealth() < 20) == (i == 2 || i == 3 || i == 8), "musuh di samping sesudah efek " + i + ": " + beside.getHealth());
@@ -366,7 +369,7 @@ public class LabTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void noteTeachesOneRecipe(GameTestHelper helper) {
 		ServerPlayer player = user(helper);
 		try {
@@ -376,7 +379,7 @@ public class LabTests implements FabricGameTest {
 			for (int i = 0; i < 16; i++) {
 				Lab.NOTE.use(helper.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
 			}
-			java.util.Set<ResourceLocation> known = LabBook.of(player).known();
+			java.util.Set<Identifier> known = LabBook.of(player).known();
 			helper.assertTrue(known.size() == hidden && notes.getCount() == 16 - hidden, "belajar " + known.size() + " dari " + hidden + ", sisa " + notes.getCount());
 		} finally {
 			player.discard();

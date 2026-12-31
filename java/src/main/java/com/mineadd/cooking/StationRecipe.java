@@ -1,5 +1,8 @@
 package com.mineadd.cooking;
 
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.ItemStackTemplate;
+import com.mineadd.registry.Recipes;
 import com.mineadd.Mineadd;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -24,52 +27,36 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
 
-/** Resep stasiun masak: bahan tanpa urutan, alat yang harus terpasang, tingkat panas yang pas (1 sampai 8), dan lamanya. Berkasnya dibuat models/dapur.py. */
-public final class StationRecipe implements Recipe<CraftingInput> {
+/** Resep stasiun masak: bahan tanpa urutan, alat yang harus terpasang (yang pertama kena api menentukan cara masaknya), dan lamanya. Berkasnya dibuat models/dapur.py. */
+public final class StationRecipe implements Recipes.Station<CraftingInput> {
 	private static final MapCodec<StationRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			Ingredient.CODEC_NONEMPTY.listOf(1, CookingStationBlockEntity.GRID).fieldOf("ingredients").forGetter(r -> r.parts), Tool.CODEC.listOf().fieldOf("tools").forGetter(r -> r.tools),
-			ItemStack.STRICT_CODEC.fieldOf("result").forGetter(r -> r.result), Codec.intRange(1, CookingStationBlockEntity.LEVELS).fieldOf("heat").forGetter(r -> r.heat),
+			Ingredient.CODEC.listOf(1, CookingStationBlockEntity.GRID).fieldOf("ingredients").forGetter(r -> r.parts), Tool.CODEC.listOf().fieldOf("tools").forGetter(r -> r.tools),
+			ItemStackTemplate.CODEC.fieldOf("result").forGetter(r -> r.result),
 			Codec.intRange(20, 12000).fieldOf("time").forGetter(r -> r.time)).apply(i, StationRecipe::new));
 	private static final StreamCodec<RegistryFriendlyByteBuf, StationRecipe> STREAM_CODEC = StreamCodec.composite(
 			Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list()), r -> r.parts, ByteBufCodecs.VAR_INT.map(i -> Tool.values()[i], Tool::ordinal).apply(ByteBufCodecs.list()), r -> r.tools,
-			ItemStack.STREAM_CODEC, r -> r.result, ByteBufCodecs.VAR_INT, r -> r.heat, ByteBufCodecs.VAR_INT, r -> r.time, StationRecipe::new);
-	public static final RecipeType<StationRecipe> TYPE = Registry.register(BuiltInRegistries.RECIPE_TYPE, Mineadd.id("cooking_station"), new RecipeType<>() {
-		@Override
-		public String toString() {
-			return "mineadd:cooking_station";
-		}
-	});
-	public static final RecipeSerializer<StationRecipe> SERIALIZER = Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Mineadd.id("cooking_station"), new RecipeSerializer<>() {
-		@Override
-		public MapCodec<StationRecipe> codec() {
-			return CODEC;
-		}
-
-		@Override
-		public StreamCodec<RegistryFriendlyByteBuf, StationRecipe> streamCodec() {
-			return STREAM_CODEC;
-		}
-	});
+			ItemStackTemplate.STREAM_CODEC, r -> r.result, ByteBufCodecs.VAR_INT, r -> r.time, StationRecipe::new);
+	public static final RecipeType<StationRecipe> TYPE = Recipes.type("cooking_station");
+	public static final RecipeSerializer<StationRecipe> SERIALIZER = Recipes.serializer("cooking_station", CODEC, STREAM_CODEC);
 
 	private final List<Ingredient> parts;
 	private final List<Tool> tools;
-	private final ItemStack result;
-	private final int heat, time;
+	private final ItemStackTemplate result;
+	private final int time;
 	/** Pencocokan bahan tanpa urutan dipinjam dari resep meja kerja bawaan. */
 	private final ShapelessRecipe matcher;
 
-	private StationRecipe(List<Ingredient> parts, List<Tool> tools, ItemStack result, int heat, int time) {
+	private StationRecipe(List<Ingredient> parts, List<Tool> tools, ItemStackTemplate result, int time) {
 		this.parts = parts;
 		this.tools = tools;
 		this.result = result;
-		this.heat = heat;
 		this.time = time;
-		matcher = new ShapelessRecipe("", CraftingBookCategory.MISC, result, NonNullList.of(Ingredient.EMPTY, parts.toArray(Ingredient[]::new)));
+		matcher = new ShapelessRecipe(new Recipe.CommonInfo(false), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, ""), result, parts);
 	}
 
 	/** Urutan tetap yang sama di client dan server: nomornya dipakai tombol di layar. */
 	public static List<StationRecipe> all(Level level) {
-		return level.getRecipeManager().getAllRecipesFor(TYPE).stream().sorted(Comparator.<RecipeHolder<StationRecipe>>comparingInt(r -> r.value().parts.size()).thenComparing(RecipeHolder::id))
+		return Recipes.all(level, TYPE).stream().sorted(Comparator.<RecipeHolder<StationRecipe>>comparingInt(r -> r.value().parts.size()).thenComparing(r -> r.id().identifier()))
 				.map(RecipeHolder::value).toList();
 	}
 
@@ -81,12 +68,14 @@ public final class StationRecipe implements Recipe<CraftingInput> {
 		return tools;
 	}
 
+	@Override
 	public ItemStack result() {
-		return result;
+		return result.create();
 	}
 
-	public int heat() {
-		return heat;
+	/** Cara masaknya: dari alat yang dipakai di atas api, atau pisau kalau tidak ada. */
+	public Method method() {
+		return tools.stream().map(Method::of).filter(m -> m != null && m.hot()).findFirst().orElse(Method.CUT);
 	}
 
 	public int time() {
@@ -99,38 +88,12 @@ public final class StationRecipe implements Recipe<CraftingInput> {
 	}
 
 	@Override
-	public ItemStack assemble(CraftingInput in, HolderLookup.Provider registries) {
-		return result.copy();
-	}
-
-	@Override
-	public boolean canCraftInDimensions(int width, int height) {
-		return width * height >= parts.size();
-	}
-
-	@Override
-	public ItemStack getResultItem(HolderLookup.Provider registries) {
-		return result;
-	}
-
-	@Override
-	public NonNullList<Ingredient> getIngredients() {
-		return matcher.getIngredients();
-	}
-
-	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public RecipeSerializer<StationRecipe> getSerializer() {
 		return SERIALIZER;
 	}
 
 	@Override
-	public RecipeType<?> getType() {
+	public RecipeType<StationRecipe> getType() {
 		return TYPE;
-	}
-
-	/** Buku resep bawaan tidak punya halaman untuk stasiun ini; daftarnya ada di layarnya sendiri. */
-	@Override
-	public boolean isSpecial() {
-		return true;
 	}
 }

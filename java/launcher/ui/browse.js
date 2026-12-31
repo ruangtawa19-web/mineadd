@@ -1,7 +1,7 @@
 // Katalog Modrinth: cari, lihat, pasang, dan perbarui.
 "use strict";
 
-const API = "https://api.modrinth.com/v2/", GAME = "1.21.1";
+const API = "https://api.modrinth.com/v2/", GAME = "26.4.1";
 const FABRIC_API = "P7dR8mSH", IRIS = "YL57xq9U";
 const KINDS_OF = {
 	mod: { name: "Mod", many: "Mod", loader: "fabric", facets: ["categories:fabric"], tags: { optimization: "Performa", adventure: "Petualangan", mobs: "Mob", magic: "Sihir", worldgen: "Dunia", equipment: "Senjata", decoration: "Dekorasi", technology: "Teknologi", storage: "Penyimpanan", food: "Makanan", utility: "Alat bantu" } },

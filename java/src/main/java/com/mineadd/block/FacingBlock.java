@@ -1,6 +1,5 @@
 package com.mineadd.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -23,11 +22,6 @@ public class FacingBlock extends HorizontalDirectionalBlock {
 		alongX = Block.box(8 - width / 2, 0, 8 - depth / 2, 8 + width / 2, height, 8 + depth / 2);
 		alongZ = Block.box(8 - depth / 2, 0, 8 - width / 2, 8 + depth / 2, height, 8 + width / 2);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-	}
-
-	@Override
-	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-		return simpleCodec(p -> new FacingBlock(p, 16, 16, 16));
 	}
 
 	@Override

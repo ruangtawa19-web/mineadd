@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"key": {
-		"B": {
-			"item": "minecraft:brick"
-		},
-		"F": {
-			"item": "minecraft:furnace"
-		},
-		"S": {
-			"item": "minecraft:smooth_stone"
-		}
+		"B": "minecraft:brick",
+		"F": "minecraft:furnace",
+		"S": "minecraft:smooth_stone"
 	},
 	"pattern": [
 		"BBB",

@@ -1,5 +1,7 @@
 package com.mineadd.lab;
 
+import net.minecraft.world.item.ItemStackTemplate;
+import com.mineadd.registry.Recipes;
 import com.mineadd.registry.ModParticles.Element;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -18,28 +20,29 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /** Resep berpola sampai 7x7. size: sisi meja terkecil yang bisa membuatnya; meja yang lebih besar bisa membuat semua milik yang kecil. */
-public record MatrixRecipe(int size, Element element, int stability, int energy, boolean known, List<String> pattern, Map<String, Ingredient> key, ItemStack result) implements LabRecipe<Grid> {
+public record MatrixRecipe(int size, Element element, int stability, int energy, boolean known, List<String> pattern, Map<String, Ingredient> key, ItemStackTemplate made) implements LabRecipe<Grid> {
 	public static final int MAX = 7;
 	private static final MapCodec<MatrixRecipe> CODEC = RecordCodecBuilder.<MatrixRecipe>mapCodec(i -> i.group(
 			Codec.intRange(1, MAX).fieldOf("size").forGetter(MatrixRecipe::size), ELEMENT.fieldOf("element").forGetter(MatrixRecipe::element),
 			Codec.intRange(0, 100).fieldOf("stability").forGetter(MatrixRecipe::stability), Codec.intRange(0, MatrixBlockEntity.SMALL_ENERGY).fieldOf("energy").forGetter(MatrixRecipe::energy),
 			Codec.BOOL.optionalFieldOf("known", false).forGetter(MatrixRecipe::known), Codec.STRING.listOf(1, MAX).fieldOf("pattern").forGetter(MatrixRecipe::pattern),
-			Codec.unboundedMap(Codec.STRING, Ingredient.CODEC_NONEMPTY).fieldOf("key").forGetter(MatrixRecipe::key),
-			ItemStack.STRICT_CODEC.fieldOf("result").forGetter(MatrixRecipe::result)).apply(i, MatrixRecipe::new)).validate(MatrixRecipe::check);
+			Codec.unboundedMap(Codec.STRING, Ingredient.CODEC).fieldOf("key").forGetter(MatrixRecipe::key),
+			ItemStackTemplate.CODEC.fieldOf("result").forGetter(MatrixRecipe::made)).apply(i, MatrixRecipe::new)).validate(MatrixRecipe::check);
 	private static final StreamCodec<RegistryFriendlyByteBuf, Map<String, Ingredient>> KEY = ByteBufCodecs.map(java.util.HashMap::new, ByteBufCodecs.STRING_UTF8, Ingredient.CONTENTS_STREAM_CODEC);
+	private static final StreamCodec<io.netty.buffer.ByteBuf, List<String>> ROWS = ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list());
 	private static final StreamCodec<RegistryFriendlyByteBuf, MatrixRecipe> STREAM = StreamCodec.of((buf, r) -> {
 		buf.writeVarInt(r.size).writeVarInt(r.stability).writeVarInt(r.energy).writeBoolean(r.known);
 		ELEMENT_STREAM.encode(buf, r.element);
-		buf.writeCollection(r.pattern, net.minecraft.network.FriendlyByteBuf::writeUtf);
+		ROWS.encode(buf, r.pattern);
 		KEY.encode(buf, r.key);
-		ItemStack.STREAM_CODEC.encode(buf, r.result);
+		ItemStackTemplate.STREAM_CODEC.encode(buf, r.made);
 	}, buf -> {
 		int size = buf.readVarInt(), stability = buf.readVarInt(), energy = buf.readVarInt();
 		boolean known = buf.readBoolean();
-		return new MatrixRecipe(size, ELEMENT_STREAM.decode(buf), stability, energy, known, buf.readList(net.minecraft.network.FriendlyByteBuf::readUtf), KEY.decode(buf), ItemStack.STREAM_CODEC.decode(buf));
+		return new MatrixRecipe(size, ELEMENT_STREAM.decode(buf), stability, energy, known, ROWS.decode(buf), KEY.decode(buf), ItemStackTemplate.STREAM_CODEC.decode(buf));
 	});
-	public static final RecipeType<MatrixRecipe> TYPE = LabRecipe.type("matrix");
-	public static final RecipeSerializer<MatrixRecipe> SERIALIZER = LabRecipe.serializer("matrix", CODEC, STREAM);
+	public static final RecipeType<MatrixRecipe> TYPE = Recipes.type("matrix");
+	public static final RecipeSerializer<MatrixRecipe> SERIALIZER = Recipes.serializer("matrix", CODEC, STREAM);
 
 	private static DataResult<MatrixRecipe> check(MatrixRecipe r) {
 		boolean even = r.pattern.stream().allMatch(row -> row.length() == r.width() && row.chars().allMatch(c -> c == ' ' || r.key.containsKey(String.valueOf((char) c))));
@@ -84,12 +87,17 @@ public record MatrixRecipe(int size, Element element, int stability, int energy,
 	}
 
 	@Override
-	public RecipeSerializer<?> getSerializer() {
+	public ItemStack result() {
+		return made.create();
+	}
+
+	@Override
+	public RecipeSerializer<MatrixRecipe> getSerializer() {
 		return SERIALIZER;
 	}
 
 	@Override
-	public RecipeType<?> getType() {
+	public RecipeType<MatrixRecipe> getType() {
 		return TYPE;
 	}
 }

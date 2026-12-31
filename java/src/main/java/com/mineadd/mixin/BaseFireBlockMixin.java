@@ -1,5 +1,6 @@
 package com.mineadd.mixin;
 
+import net.minecraft.server.level.ServerLevel;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mineadd.realm.SealedRealms;
 import net.minecraft.world.level.Level;
@@ -12,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class BaseFireBlockMixin {
 	@ModifyReturnValue(method = "inPortalDimension", at = @At("RETURN"))
 	private static boolean mineadd$sealed(boolean original, Level level) {
-		return original && (level.isClientSide || SealedRealms.isOpen(level));
+		return original && (!(level instanceof ServerLevel server) || SealedRealms.isOpen(server));
 	}
 }

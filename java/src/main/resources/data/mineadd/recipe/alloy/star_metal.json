@@ -8,39 +8,27 @@
 	"known": false,
 	"ingredients": [
 		{
-			"ingredient": {
-				"item": "mineadd:abyssite_ingot"
-			},
+			"ingredient": "mineadd:abyssite_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:infernite_ingot"
-			},
+			"ingredient": "mineadd:infernite_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:astralite_ingot"
-			},
+			"ingredient": "mineadd:astralite_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:mythril_ingot"
-			},
+			"ingredient": "mineadd:mythril_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:arcane_ingot"
-			},
+			"ingredient": "mineadd:arcane_ingot",
 			"count": 2
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:diamond"
-			},
+			"ingredient": "minecraft:diamond",
 			"count": 2
 		}
 	],

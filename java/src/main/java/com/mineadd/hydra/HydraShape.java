@@ -130,8 +130,8 @@ abstract class HydraShape {
 	/** Seperti hash, tapi berubah perlahan sejauh scale blok. */
 	final double noise(int x, int y, int z, int scale) {
 		int x0 = Math.floorDiv(x, scale), y0 = Math.floorDiv(y, scale), z0 = Math.floorDiv(z, scale);
-		double fx = Mth.smoothstep((double) Math.floorMod(x, scale) / scale), fy = Mth.smoothstep((double) Math.floorMod(y, scale) / scale),
-				fz = Mth.smoothstep((double) Math.floorMod(z, scale) / scale);
+		double fx = Mth.smoothstep((float) Math.floorMod(x, scale) / scale), fy = Mth.smoothstep((float) Math.floorMod(y, scale) / scale),
+				fz = Mth.smoothstep((float) Math.floorMod(z, scale) / scale);
 		return Mth.lerp3(fx, fy, fz, hash(x0, y0, z0), hash(x0 + 1, y0, z0), hash(x0, y0 + 1, z0), hash(x0 + 1, y0 + 1, z0),
 				hash(x0, y0, z0 + 1), hash(x0 + 1, y0, z0 + 1), hash(x0, y0 + 1, z0 + 1), hash(x0 + 1, y0 + 1, z0 + 1));
 	}

@@ -1,10 +1,14 @@
 package com.mineadd.showcase;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
+import com.mineadd.registry.SkillParticleOptions;
 import java.util.EnumMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -141,12 +145,29 @@ public final class Fx {
 		}
 	}
 
+	/** Lengkungan sihir dasar: piksel berwarna elemennya, diselingi partikelnya. */
+	public static void arc(ServerLevel level, Vec3 from, Vec3 to, Vec3 bend, Element element) {
+		ElementFx fx = ElementFx.of(element);
+		Vec3 delta = to.subtract(from);
+		int steps = Math.max(1, (int) (delta.length() / 0.35));
+		for (int i = 0; i <= steps; i++) {
+			double t = (double) i / steps;
+			Vec3 p = from.add(delta.scale(t)).add(bend.scale(Math.sin(Math.PI * t)));
+			level.sendParticles(i % 6 == 2 ? fx.second : i % 3 == 0 ? fx.main : new SkillParticleOptions(fx.color, 1.1f, 0), p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
+		}
+	}
+
 	public static void ring(ServerLevel level, Vec3 center, double radius, int points, ParticleOptions type) {
 		for (int i = 0; i < points; i++) {
 			double a = Math.PI * 2 * i / points;
 			level.sendParticles(type, center.x + Math.cos(a) * radius, center.y, center.z + Math.sin(a) * radius,
 					1, 0, 0, 0, 0);
 		}
+	}
+
+	/** Bunyi yang hanya didengar satu pemain. */
+	public static void whisper(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+		player.connection.send(new ClientboundSoundEntityPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.HOSTILE, player, volume, pitch, player.getRandom().nextLong()));
 	}
 
 	public static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {

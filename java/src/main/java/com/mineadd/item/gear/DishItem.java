@@ -1,5 +1,7 @@
 package com.mineadd.item.gear;
 
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.cooking.Quality;
 import com.mineadd.magic.Vitals;
 import java.util.List;
@@ -29,7 +31,7 @@ public class DishItem extends Item {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		if (Quality.of(stack) > Quality.PLAIN) {
 			Quality.describe(stack, mana, lines); // angka di baris .tip hanya berlaku untuk mutu biasa
 		} else {

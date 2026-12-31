@@ -1,8 +1,8 @@
 package com.mineadd.hydra;
 
+import com.mojang.serialization.MapCodec;
 import com.mineadd.Mineadd;
 import com.mineadd.registry.ModBlocks;
-import com.mojang.serialization.MapCodec;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -30,7 +30,12 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
  */
 public final class HydraGate extends Structure {
 	private static final MapCodec<HydraGate> CODEC = simpleCodec(HydraGate::new);
-	private static final StructureType<HydraGate> TYPE = () -> CODEC;
+	private static final StructureType<HydraGate> TYPE = new StructureType<>() {
+		@Override
+		public MapCodec<HydraGate> codec() {
+			return CODEC;
+		}
+	};
 	private static final StructurePieceType PIECE = (StructurePieceType.ContextlessType) Piece::new;
 	/** Jari-jari bangunan, kedalaman lubang sampai portalnya, dan tinggi cakar. */
 	static final int RADIUS = 14, DEPTH = 22, CLAW = 14;
@@ -62,7 +67,7 @@ public final class HydraGate extends Structure {
 			high = Math.max(high, y);
 		}
 		// Di bawah permukaan air lubangnya akan banjir, dan harus ada ruang untuk kedalamannya
-		if (high - low > SLOPE || low < context.chunkGenerator().getSeaLevel() || low - DEPTH - 6 < context.heightAccessor().getMinBuildHeight()) {
+		if (high - low > SLOPE || low < context.chunkGenerator().getSeaLevel() || low - DEPTH - 6 < context.heightAccessor().getMinY()) {
 			return Optional.empty();
 		}
 		BlockPos center = new BlockPos(x, (low + high + 1) / 2, z);
@@ -79,7 +84,7 @@ public final class HydraGate extends Structure {
 
 		Piece(CompoundTag tag) {
 			super(PIECE, tag);
-			center = new BlockPos(tag.getInt("CX"), tag.getInt("CY"), tag.getInt("CZ"));
+			center = new BlockPos(tag.getIntOr("CX", 0), tag.getIntOr("CY", 0), tag.getIntOr("CZ", 0));
 		}
 
 		@Override

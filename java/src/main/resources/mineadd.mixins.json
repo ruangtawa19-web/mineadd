@@ -1,8 +1,8 @@
 {
 	"required": true,
 	"package": "com.mineadd.mixin",
-	"compatibilityLevel": "JAVA_21",
-	"mixins": ["BaseFireBlockMixin", "BiomeParametersMixin", "EnderEyeItemMixin", "ExplosionMixin", "LivingEntityMixin", "MobMixin", "NetherPortalBlockMixin", "PackRepositoryMixin", "RangedAttributeAccessor", "SealedPortalMixin", "SealedTravelMixin", "SurfaceRuleMixin"],
+	"compatibilityLevel": "JAVA_25",
+	"mixins": ["AbstractVillagerMixin", "AnvilMenuMixin", "BaseFireBlockMixin", "BiomeParametersMixin", "DataFixTypesMixin", "EnchantLootMixin", "EnchantingTableBlockMixin", "EnchantmentHelperMixin", "EnderEyeItemMixin", "ExplosionMixin", "LivingEntityMixin", "MobAccessor", "MobMixin", "NetherPortalBlockMixin", "PackRepositoryMixin", "RangedAttributeAccessor", "SealedPortalMixin", "SealedTravelMixin", "SurfaceRuleMixin", "VillagerTradeMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

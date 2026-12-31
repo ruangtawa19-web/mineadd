@@ -13,18 +13,10 @@
 		" SSS "
 	],
 	"key": {
-		"S": {
-			"item": "minecraft:smooth_stone"
-		},
-		"L": {
-			"item": "minecraft:lapis_lazuli"
-		},
-		"X": {
-			"item": "mineadd:azure_shard"
-		},
-		"E": {
-			"item": "mineadd:rune_steel_ingot"
-		}
+		"S": "minecraft:smooth_stone",
+		"L": "minecraft:lapis_lazuli",
+		"X": "mineadd:azure_shard",
+		"E": "mineadd:rune_steel_ingot"
 	},
 	"result": {
 		"id": "mineadd:rune_frost"

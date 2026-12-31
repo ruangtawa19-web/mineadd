@@ -8,33 +8,23 @@
 	"known": false,
 	"ingredients": [
 		{
-			"ingredient": {
-				"item": "mineadd:glacium_ingot"
-			},
+			"ingredient": "mineadd:glacium_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:solarite_ingot"
-			},
+			"ingredient": "mineadd:solarite_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:viridium_ingot"
-			},
+			"ingredient": "mineadd:viridium_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:crystal_heart"
-			},
+			"ingredient": "mineadd:crystal_heart",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:quartz"
-			},
+			"ingredient": "minecraft:quartz",
 			"count": 4
 		}
 	],

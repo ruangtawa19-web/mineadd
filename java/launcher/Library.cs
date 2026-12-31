@@ -29,7 +29,7 @@ namespace Mineadd {
 			{ "mod", "mods" }, { "resourcepack", "resourcepacks" }, { "shader", "shaderpacks" },
 		};
 		const string Off = ".disabled"; // akhiran yang juga dipakai launcher lain
-		const int DataVersion = 3955; // Minecraft 1.21.1
+		const int DataVersion = 5141; // Minecraft 26.4.1
 
 		readonly string game;
 		readonly Dictionary<string, object> known = new Dictionary<string, object>();
@@ -362,11 +362,18 @@ namespace Mineadd {
 				if (data.TryGetValue("GameType", out value)) {
 					world.Mode = new[] { "Survival", "Creative", "Adventure", "Spectator" }[(int) value];
 				}
+				// Sejak Minecraft 26, hardcore pindah ke difficulty_settings dan statistik ke folder players
+				if (data.TryGetValue("difficulty_settings", out value)) {
+					data = (Dictionary<string, object>) value;
+				}
 				world.Hardcore = data.TryGetValue("hardcore", out value) && (byte) value != 0;
 			} catch (Exception) {
 				// Nama folder dan tanggal file sudah cukup untuk menampilkannya.
 			}
-			string stats = Path.Combine(folder.FullName, "stats");
+			string stats = Path.Combine(folder.FullName, "players", "stats");
+			if (!Directory.Exists(stats)) {
+				stats = Path.Combine(folder.FullName, "stats");
+			}
 			if (Directory.Exists(stats)) {
 				world.PlaySeconds = Directory.GetFiles(stats, "*.json").Select(f => {
 					Match m = Regex.Match(File.ReadAllText(f), "\"minecraft:play_time\":\\s*(\\d+)");

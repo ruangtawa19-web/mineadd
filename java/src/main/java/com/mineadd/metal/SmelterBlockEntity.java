@@ -1,10 +1,13 @@
 package com.mineadd.metal;
 
+import com.mineadd.registry.Recipes;
+import net.minecraft.world.item.ItemStackTemplate;
+import com.mineadd.registry.Fuels;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
@@ -12,10 +15,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -60,15 +61,15 @@ public class SmelterBlockEntity extends BaseContainerBlockEntity implements Worl
 	}
 
 	static int fuel(ItemStack stack) {
-		return AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0);
+		return Fuels.ticks(stack);
 	}
 
 	static boolean isMetal(Level level, ItemStack stack) {
-		return level.getRecipeManager().getAllRecipesFor(SmelterRecipe.TYPE).stream().anyMatch(r -> r.value().metal().test(stack));
+		return Recipes.all(level, SmelterRecipe.TYPE).stream().anyMatch(r -> r.value().metal().test(stack));
 	}
 
 	static boolean isMix(Level level, ItemStack stack) {
-		return level.getRecipeManager().getAllRecipesFor(SmelterRecipe.TYPE).stream().anyMatch(r -> r.value().mix().test(stack));
+		return Recipes.all(level, SmelterRecipe.TYPE).stream().anyMatch(r -> r.value().mix().test(stack));
 	}
 
 	void tick() {
@@ -77,7 +78,7 @@ public class SmelterBlockEntity extends BaseContainerBlockEntity implements Worl
 			fire--;
 		}
 		SmelterRecipe recipe = items.get(METAL).isEmpty() || items.get(MIX).isEmpty() ? null
-				: recipes.getRecipeFor(new SmelterRecipe.Input(items.get(METAL), items.get(MIX)), level).map(RecipeHolder::value).orElse(null);
+				: Recipes.find(level, SmelterRecipe.TYPE, new SmelterRecipe.Input(items.get(METAL), items.get(MIX))).orElse(null);
 		if (recipe != null && !fits(recipe.result())) {
 			recipe = null;
 		}
@@ -114,10 +115,10 @@ public class SmelterBlockEntity extends BaseContainerBlockEntity implements Worl
 		if (fire == 0) {
 			return false;
 		}
-		var rest = stack.getItem().getCraftingRemainingItem();
+		ItemStackTemplate rest = stack.getItem().getCraftingRemainder();
 		stack.shrink(1);
 		if (stack.isEmpty() && rest != null) {
-			items.set(FUEL, new ItemStack(rest)); // ember lava kembali jadi ember kosong
+			items.set(FUEL, rest.create()); // ember lava kembali jadi ember kosong
 		}
 		return true;
 	}
@@ -185,18 +186,18 @@ public class SmelterBlockEntity extends BaseContainerBlockEntity implements Worl
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		ContainerHelper.saveAllItems(tag, items, registries);
+	protected void saveAdditional(ValueOutput tag) {
+		super.saveAdditional(tag);
+		ContainerHelper.saveAllItems(tag, items);
 		tag.putIntArray("fire", new int[] {fire, fireFull, progress, time});
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput tag) {
+		super.loadAdditional(tag);
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(tag, items, registries);
-		int[] saved = tag.getIntArray("fire");
+		ContainerHelper.loadAllItems(tag, items);
+		int[] saved = tag.getIntArray("fire").orElse(new int[0]);
 		for (int i = 0; i < Math.min(DATA, saved.length); i++) {
 			data.set(i, saved[i]);
 		}

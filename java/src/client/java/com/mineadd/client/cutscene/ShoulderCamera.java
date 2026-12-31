@@ -20,7 +20,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * Kamera belakang bahu di dalam dungeon. Pemain memilih belakang bahu atau mata pemain
@@ -35,12 +35,12 @@ public final class ShoulderCamera {
 	private static final int[] KICK_TICKS = {6, 6, 6, 9, 14, 11};
 
 	/** Ganti antara belakang bahu dan mata pemain. Tombolnya bisa diubah di menu Kontrol. */
-	public static final KeyMapping SWITCH = new KeyMapping("key.mineadd.camera", GLFW.GLFW_KEY_V, "key.categories.mineadd");
+	public static final KeyMapping SWITCH = new KeyMapping("key.mineadd.camera", InputConstants.KEY_V, com.mineadd.client.ui.VitalsHud.CATEGORY);
 	private static final Path SAVED = FabricLoader.getInstance().getConfigDir().resolve("mineadd-camera.txt");
 
 	private static double back = BACK, backOld = BACK, aim = AIM_MAX, aimOld = AIM_MAX;
 	private static int punch, kind;
-	/** Seberapa penuh Tombak Bintang diisi, 0 sampai 1. Kamera mendekat dan pandangan menyempit mengikutinya. */
+	/** Seberapa penuh Tombak Sihir diisi, 0 sampai 1. Kamera mendekat dan pandangan menyempit mengikutinya. */
 	private static float charge, chargeOld;
 	/** Sudut pandang sebelum masuk dungeon, null kalau sedang di luar. */
 	private static CameraType before;
@@ -59,7 +59,7 @@ public final class ShoulderCamera {
 			before = mc.options.getCameraType();
 			saved = load();
 			mc.options.setCameraType(saved);
-			mc.player.displayClientMessage(Component.translatable("mineadd.camera.hint", SWITCH.getTranslatedKeyMessage()), true);
+			mc.player.sendOverlayMessage(Component.translatable("mineadd.camera.hint", SWITCH.getTranslatedKeyMessage()));
 		} else if (!inside && before != null && mc.player != null) {
 			mc.options.setCameraType(before);
 			before = null;
@@ -70,7 +70,7 @@ public final class ShoulderCamera {
 		while (SWITCH.consumeClick()) {
 			boolean shoulder = mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK;
 			mc.options.setCameraType(shoulder ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
-			mc.player.displayClientMessage(Component.translatable(shoulder ? "mineadd.camera.shoulder" : "mineadd.camera.eyes"), true);
+			mc.player.sendOverlayMessage(Component.translatable(shoulder ? "mineadd.camera.shoulder" : "mineadd.camera.eyes"));
 		}
 		CameraType now = mc.options.getCameraType();
 		if (now != saved && now != CameraType.THIRD_PERSON_FRONT) {
@@ -82,7 +82,17 @@ public final class ShoulderCamera {
 		back = Mth.lerp(0.12, back, boss ? BACK_BOSS : BACK);
 		Vec3 eye = mc.player.getEyePosition();
 		aimOld = aim;
-		aim = Mth.lerp(0.35, aim, Mth.clamp(reach(mc.level, mc.player, eye, eye.add(mc.player.getLookAngle().scale(AIM_MAX))), AIM_MIN, AIM_MAX));
+		aim = Mth.lerp(0.35, aim, Math.clamp(reach(mc.level, mc.player, eye, eye.add(mc.player.getLookAngle().scale(AIM_MAX))), AIM_MIN, AIM_MAX));
+	}
+
+	/** Tampilan F5 sedang dipinjam kamera dungeon. */
+	static boolean isInside() {
+		return before != null;
+	}
+
+	/** Keluar dari world: pilihan world ini tidak terbawa ke world berikutnya. */
+	public static void clear() {
+		before = null;
 	}
 
 	private static CameraType load() {
@@ -101,7 +111,7 @@ public final class ShoulderCamera {
 		}
 	}
 
-	/** Sentakan sebentar: maju saat pukulan kena, mundur saat merapal sihir, paling jauh saat Tombak Bintang dilepas. */
+	/** Sentakan sebentar: maju saat pukulan kena, mundur saat merapal sihir, paling jauh saat Tombak Sihir dilepas. */
 	public static void punch(int hit) {
 		if (hit == HitPayload.HIT && kind >= HitPayload.FINISHER && punch > 0) {
 			return; // sentakan besar tidak dipotong pukulan pendamping yang menyusul
@@ -114,7 +124,7 @@ public final class ShoulderCamera {
 	}
 
 	private static float kick(float partial) {
-		return punch <= 0 ? 0 : Mth.sin(Mth.PI * Mth.clamp((punch - partial) / KICK_TICKS[kind], 0, 1));
+		return punch <= 0 ? 0 : Mth.sin(Mth.PI * Math.clamp((punch - partial) / KICK_TICKS[kind], 0, 1));
 	}
 
 	/** Pengali lebar pandangan: menyempit saat mengisi, melebar sekejap saat dilepas. */
@@ -143,10 +153,10 @@ public final class ShoulderCamera {
 				(float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))));
 	}
 
-	private static Vec3 slide(BlockGetter level, Entity entity, Vec3 from, Vec3 to) {
+	static Vec3 slide(BlockGetter level, Entity entity, Vec3 from, Vec3 to) {
 		Vec3 d = to.subtract(from);
 		double free = reach(level, entity, from, to.add(d.normalize().scale(WALL_GAP))) - WALL_GAP;
-		return from.add(d.normalize().scale(Mth.clamp(free, 0, d.length())));
+		return from.add(d.normalize().scale(Math.clamp(free, 0, d.length())));
 	}
 
 	private static double reach(BlockGetter level, Entity entity, Vec3 from, Vec3 to) {

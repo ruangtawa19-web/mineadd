@@ -5,6 +5,12 @@
 - Node 24 dari nodejs.org, lalu `git clone https://github.com/sigee-min/ashfox`, checkout `1ac1558`, `npm ci`, bangun CLI-nya, dan
   `export ASHFOX=<repo ashfox>/apps/cli/dist/ashfox.cjs`
 
+## Minecraft 26.4.1
+
+- Skrip di `models/` masih menulis bentuk 1.21.1. Sesudah menjalankannya, selalu jalankan `python3 port/data.py` (aman diulang) supaya hasilnya jadi bentuk 26.4.1.
+- Game bergambar di mesin tanpa kartu grafis butuh `mesa-vulkan-drivers` dan `XDG_RUNTIME_DIR` yang menunjuk ke folder yang ada.
+- World rilis lama: `bash models/alat/naik.sh` membuat world dengan rilis 1.21.1 lalu membukanya dengan kode sekarang. Data mod yang disimpan mob atau wadah baru diterjemahkan di `registry/OldWorlds.java`; tambahkan di sana kalau ada item tunggal baru di luar `Items`.
+
 ## Alur
 1. Cari referensi dulu (aturan Zero): proporsi, siluet, dan senjata. Hanya ide, jangan menyalin model atau tekstur mod lain.
 2. Tulis `java/models/<nama>.py` dengan mencontoh `garran.py` (zirah), `kael.py` (ringan), `toren.py` (penyihir api). Badan, kepala, dan gerakan dasar dari `manusia.py`.
@@ -19,16 +25,16 @@
 Model: `<nama>.py` dengan pembantu `monster.py`; animasi wajib `idle`, `walk`, `attack`, `special`, `death`. Tingkah: turunan `CaveMob` di `entity/monster/`, tick kena harus sama
 dengan animasinya. Angka dan pendaftaran: satu baris di `ModMonsters`, lalu nama di dua berkas lang, model telur spawn, drop di `MOBS` (`item.py`), dan daftar monster di `FloorTheme` atau `HydraZone`. Tes: `MonsterTests`. Foto: `alat/mob.sh`.
 
-## Racikan spell dan skill
+## Racikan skill senjata
 Semua di `magic/craft/`. Elemen, efek, atau penguat baru: tambah di AKHIR enum (`Extra`, `Boost`), perilakunya di `CraftCast.apply` atau `Formula`, ikon di `racik.py`, teks di dua berkas lang.
 Bentuk baru: satu baris di `Shape` (angka dan nama gerakan dari `client/anim/Moves`) dan satu metode di `CraftCast`. Nama yang sudah dirilis tersimpan di dunia pemain, jangan dihapus atau diganti.
 Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. Foto: `alat/racik.sh`.
 
-## Buku Jurus (skill per senjata, spell per elemen, rank)
-Semua di `magic/art/`. Satu jurus = bentuk (`Form`) x elemen, id-nya `bentuk/elemen` atau `bentuk/elemen1+elemen2`, tersimpan di dunia dan setelan pemain: boleh menambah, jangan mengganti atau menghapus.
+## Buku Jurus (skill per senjata, rank)
+Semua di `magic/art/`. Satu jurus = bentuk (`Form`) x elemen, id-nya `bentuk/elemen`, tersimpan di dunia dan setelan pemain: boleh menambah, jangan mengganti atau menghapus.
 Yang benar-benar berbeda adalah bentuknya; elemen mengganti warna, suara, efek, dan kelemahan. Menambah jurus sesungguhnya = menambah bentuk: satu baris ketukan di `Form.java`, lalu ikon dan teks di `FORMS` (`jurus.py`).
-Damage bentuk dihitung dari biaya dan jenis areanya (`Area`), dibagi ke ketukannya, jadi ketukan lebih banyak tidak lebih kuat. Elemen yang boleh untuk tiap senjata: `Form.allows`. Pasangan gabungan: `Art.FUSIONS` dan nama di `jurus.py`.
-Rank: `Rank` (angka) dan `Mastery` (aturan anti-farming). Tongkat: `Wands` (tingkat), gambar dan resepnya di `item.py` (`wand`, `wand_recipes`), nama legenda di `jurus.py`. Coba rank tanpa menunggu: `/jurus rank SSS meteor/fire`.
+Damage bentuk dihitung dari biaya dan jenis areanya (`Area`), dibagi ke ketukannya, jadi ketukan lebih banyak tidak lebih kuat. Elemen yang boleh untuk tiap senjata: `Form.allows`. Sihir ada di Grimoire (`magic/fuse/`), bukan di sini.
+Rank: `Rank` (angka) dan `Mastery` (aturan anti-farming). Tongkat: `Wands` (tingkat), gambar dan resepnya di `item.py` (`wand`, `wand_recipes`), nama legenda di `jurus.py`. Coba rank tanpa menunggu: `/jurus rank SSS twin_cut/holy`.
 Tangkis (`magic/Parry.java`) bukan jurus dan tidak naik rank, tapi mengadu rank senjata dengan rank musuh (`magic/Grade.java`; rank senjata di tag `mineadd:rank/...`, dibuat `item.py`): jendela 8 tick, angkanya `PARRY_*` di `Balance`. Klik kanannya didaftarkan di `VitalsHud.registerParry`; senjata yang punya klik kanan sendiri harus dikecualikan di sana.
 Tes `ArtTests`; foto semua layar dan bentuk: `alat/jurus.sh` (PENDEK=1 untuk layar dan tangkis saja).
 
@@ -39,8 +45,9 @@ Cerita dan dungeon memakai `LabBook.made(player, id)` dan `LabBook.teach(player,
 Tes `LabTests`. Foto: `alat/matriks.sh`.
 
 ## Masakan
-Masakan baru: satu baris di `Kitchen.java`, gambar di `DISHES` dan resep di `RECIPES` (`models/dapur.py`), nama di dua berkas lang, lalu jalankan `python3 models/dapur.py`. Ubah juga jumlah resep di `StationTests.everyDishHasItsRecipe`; tes itu menolak resep yang direbut resep lain.
+Masakan baru: satu baris di `Kitchen.java`, gambar di `DISHES` dan resep di `RECIPES` (`models/dapur.py`), nama di dua berkas lang, lalu jalankan `python3 models/dapur.py` dan `python3 port/data.py`. Paling banyak empat bahan dan satu alat api. Ubah juga jumlah resep di `StationTests.everyDishHasItsRecipe`; tes itu menolak resep yang direbut resep lain.
 Alat baru: tambah di AKHIR enum `Tool`. Nomor slot bahan bakar dan hasil bergeser kalau jumlah alat berubah, jadi stasiun yang sudah ada di dunia pemain harus dipindahkan isinya di `loadAdditional`.
+Bahan masak baru: tambahkan itemnya ke `FOOD` di `dapur.py` (satu golongan saja). Mob baru: `parts`, `color`, dan `toxic` di `data/mineadd/fuse/mob.json`; hidangannya langsung ada tanpa kode.
 Level stasiun: manfaat dan biaya di `Upgrade.java`, tulisannya `mineadd.station.level.<n>` di dua berkas lang, hiasannya `trim` di `dapur.py` (tinggi model paling jauh 32).
 Stasiun yang sudah lengkap alatnya untuk bangunan: `CookingStationBlockEntity.furnish()`. Peti dapur: `mineadd:chests/pantry`. Foto: `alat/dapur.sh`.
 
@@ -72,3 +79,10 @@ Gaya inventori baru: tambah di `InventoryStyle` (namanya tersimpan di config pem
 ## HUD pemain
 
 Gambarnya `models/hud.py`, letak dan angkanya `client/ui/StatusPanel.java`. Panel memakai piksel dua kali lebih rapat daripada tampilan, dan ukurannya selalu kelipatan bulat piksel layar. Angka di `hud.py` dan `StatusPanel` harus sama. Hati dan zirah bawaan dimatikan di `GuiMixin`. Apa pun yang ditaruh di kiri atas harus mulai dari `StatusPanel.bottom()`. Potret semua keadaan: `models/alat/hud.sh` (KECIL=1 untuk layar kecil).
+
+## Kamera blok dan animasi Stasiun Masak
+
+- `client/cutscene/WorldCamera.java`: tampilan F5 per world (`mineadd-kamera.txt` di folder world). World baru = orang ketiga dari belakang.
+- `client/cutscene/BlockCamera.java`: jauh di belakang saat memilih, bahu kanan saat proses. Layar bloknya memanggil `show(...)` tiap tick; menutup blok mengembalikan kamera sendiri. Angkanya di `config/mineadd-kamera-blok.json`.
+- `client/render/StationRenderer.java`: bahan dan alat yang bergerak, dihitung dari kemajuan memasak. Gerakan pemain `cook_*` ada di `Moves.java`.
+- Periksa dengan `models/alat/kamera.sh` (aturan kamera) dan `models/alat/dapur.sh` (foto lima cara masak).

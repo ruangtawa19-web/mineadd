@@ -4,10 +4,9 @@ import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.HydraPart;
 import com.mineadd.level.Levels;
-import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
-import com.mineadd.magic.craft.Formula;
 import com.mineadd.magic.craft.Power;
+import com.mineadd.magic.fuse.Practice;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
@@ -18,6 +17,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.DoubleStream;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -53,7 +53,7 @@ public final class Mastery {
 	}
 
 	/**
-	 * Pengali damage dari rank dan tongkat, rata-rata jurus terkuat yang bisa dipakai dengan barang bawaannya. Rata-rata beberapa jurus, karena satu
+	 * Pengali damage dari rank, level sihir, dan tongkat, rata-rata jurus terkuat yang bisa dipakai dengan barang bawaannya. Rata-rata beberapa jurus, karena satu
 	 * jurus SSS saja belum membuat seluruh serangannya sekuat itu. Paling kecil 1.
 	 */
 	public static double strength(ServerPlayer player) {
@@ -64,22 +64,12 @@ public final class Mastery {
 				weapons.add(weapon);
 			}
 		}
-		return Art.all().stream().mapToDouble(art -> {
-			float carried = art.form().spell() ? Wands.best(player, art.first(), art.second()) : weapons.contains(art.form().weapon) ? 1 : 0;
-			return Math.max(1, rank(player, art).damage * carried);
-		}).boxed().sorted(Comparator.reverseOrder()).limit(Balance.FOE_ARTS).mapToDouble(d -> d).average().orElse(1);
-	}
-
-	/** Racikan memakai rank jurus dengan bentuk dan elemen yang sama. Skill racikan belum punya pasangannya. */
-	public static Power power(ServerPlayer player, Formula formula) {
-		Form form = Form.of(formula.shape());
-		return form == null ? Power.PLAIN : power(player, new Art(form, formula.element()));
+		return DoubleStream.concat(Practice.strengths(player).map(d -> Math.max(1, d)), Art.all().stream().mapToDouble(art -> weapons.contains(art.form().weapon) ? rank(player, art).damage : 1)).boxed().sorted(Comparator.reverseOrder()).limit(Balance.FOE_ARTS).mapToDouble(d -> d).average().orElse(1);
 	}
 
 	static Power power(ServerPlayer player, Art art) {
 		Rank rank = rank(player, art);
-		float wand = art.form().spell() ? Wands.power(player, art.first(), art.second()) : 1;
-		return new Power(rank.damage * wand, rank.size, rank.ticks, art.second(), counter(player, art));
+		return new Power(rank.damage, rank.size, rank.ticks, null, counter(player, art));
 	}
 
 	/** Untuk satu pemakaian: hanya kena pertama yang bernilai. */
@@ -109,16 +99,20 @@ public final class Mastery {
 		}
 		set(player, art, uses + 1);
 		Rank now = Rank.of(uses + 1);
-		if (now == Rank.of(uses)) {
-			return;
+		if (now != Rank.of(uses)) {
+			announce(player, art.name(), now);
 		}
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.READY, 1, 0.7f + now.ordinal() * 0.1f);
-		Component text = Component.translatable("mineadd.art.up", art.name(), now.name()).withColor(now.color);
+	}
+
+	/** Satu jurus naik rank. */
+	public static void announce(ServerPlayer player, Component name, Rank now) {
+		Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 0.7f + now.ordinal() * 0.1f);
+		Component text = Component.translatable("mineadd.art.up", name, now.name()).withColor(now.color);
 		// Judul besar menutupi layar, jadi hanya untuk rank S ke atas
 		if (now.compareTo(Rank.S) >= 0 && ServerPlayNetworking.canSend(player, BannerPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.art.rank", now.name()), art.name(), now.color));
+			ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.art.rank", now.name()), name, now.color));
 		} else {
-			player.displayClientMessage(text, true);
+			player.sendOverlayMessage(text);
 		}
 	}
 

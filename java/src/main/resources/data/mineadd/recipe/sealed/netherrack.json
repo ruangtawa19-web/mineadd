@@ -7,12 +7,8 @@
 		"###"
 	],
 	"key": {
-		"#": {
-			"item": "minecraft:cobblestone"
-		},
-		"o": {
-			"item": "minecraft:magma_block"
-		}
+		"#": "minecraft:cobblestone",
+		"o": "minecraft:magma_block"
 	},
 	"result": {
 		"id": "minecraft:netherrack",

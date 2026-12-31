@@ -13,15 +13,9 @@
 		"S    "
 	],
 	"key": {
-		"U": {
-			"item": "mineadd:sun_bronze_ingot"
-		},
-		"G": {
-			"item": "minecraft:glowstone_dust"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		}
+		"U": "mineadd:sun_bronze_ingot",
+		"G": "minecraft:glowstone_dust",
+		"S": "minecraft:stick"
 	},
 	"result": {
 		"id": "mineadd:sun_spear"

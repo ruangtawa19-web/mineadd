@@ -2,6 +2,8 @@ package com.mineadd.magic;
 
 import com.mineadd.Balance;
 import com.mineadd.net.VitalsPayload;
+import com.mineadd.rune.RuneEffects;
+import com.mineadd.rune.Stat;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -42,7 +44,7 @@ public final class Vitals {
 	}
 
 	private void tick(ServerPlayer player) {
-		mana = Math.min(MAX, mana + Balance.MANA_REGEN / 20);
+		mana = Math.min(MAX, mana + (Balance.MANA_REGEN + RuneEffects.of(player, Stat.MANA)) / 20);
 		if (tired > 0) {
 			tired--;
 		} else {
@@ -118,6 +120,14 @@ public final class Vitals {
 		return attacking > 0;
 	}
 
+	/** Gerakan yang sedang berjalan jadi lebih panjang. */
+	public void busy(ServerPlayer player, int ticks) {
+		if (ticks > attacking) {
+			attacking = ticks;
+			sync(player);
+		}
+	}
+
 	/** Mulai jeda makan cepat. @return false kalau jeda sebelumnya belum habis */
 	public boolean eat(ServerPlayer player) {
 		if (meal > 0) {
@@ -174,6 +184,10 @@ public final class Vitals {
 
 	public void gainMana(float amount) {
 		mana = Math.min(MAX, mana + amount);
+	}
+
+	public void gainEnergy(float amount) {
+		energy = Math.min(MAX, energy + amount);
 	}
 
 	/** Habiskan sebagian mana, misalnya saat tumbang. */

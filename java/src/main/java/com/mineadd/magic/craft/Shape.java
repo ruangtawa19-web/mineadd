@@ -3,11 +3,13 @@ package com.mineadd.magic.craft;
 import java.util.Locale;
 
 /**
- * Bentuk serangan racikan, sekaligus angka dasarnya. Spell dirapal dengan tongkat dan dibayar mana; skill dipakai dengan senjata dan dibayar energi.
+ * Bentuk serangan racikan, sekaligus angka dasarnya. Skill dipakai dengan senjata dan dibayar energi. Sepuluh spell sudah diganti sihir Grimoire (magic/fuse)
+ * dan tidak bisa diracik atau dipakai lagi; namanya tinggal supaya gulungan dan slot di dunia lama tetap terbaca.
  * Namanya tersimpan di dunia pemain: boleh menambah di akhir, jangan menghapus atau mengganti nama yang sudah dirilis.
  */
 public enum Shape {
 	// gerakan pemain, biaya, damage sekali kena, berapa kali satu musuh bisa kena, ukuran dalam blok
+	// spell lama
 	SPEAR(true, "lance", 22, 18, 1, 1.2f),
 	NOVA(true, "nova", 28, 13, 1, 5),
 	RAIN(true, "storm", 34, 6, 3, 4),
@@ -19,6 +21,7 @@ public enum Shape {
 	METEOR(true, "meteor", 33, 22, 1, 3.8f),
 	TRAP(true, "quake", 24, 20, 1, 3),
 
+	// skill
 	SLASH(false, "greatsword2", 35, 9, 1, 3.6f),
 	DASH(false, "dagger3", 45, 10, 1, 1.7f),
 	SPIN(false, "sword4", 45, 5, 3, 3.4f),
@@ -26,7 +29,7 @@ public enum Shape {
 	THRUST(false, "spear3", 35, 4, 3, 1.1f),
 	RISE(false, "axe2", 40, 10, 1, 2.8f);
 
-	/** true: tongkat dan mana; false: senjata dan energi. */
+	/** Spell lama yang sudah tidak berlaku. */
 	public final boolean spell;
 	/** Nama gerakannya di client/anim/Moves. */
 	public final String move;

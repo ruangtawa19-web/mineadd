@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Vitals;
@@ -14,23 +15,23 @@ import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Tombol makan, minum ramuan, dan ganti senjata tanpa membuka tas, dan kotaknya di samping kotak skill. Berlaku di mana saja, bukan hanya di dungeon. */
 public final class QuickHud {
 	/** B sengaja dihindari: Ctrl+B menyalakan narator, dan Ctrl sering ditahan untuk lari. */
 	private static final Map<QuickItem, KeyMapping> KEYS = new EnumMap<>(Map.of(
-			QuickItem.FOOD, new KeyMapping("key.mineadd.eat", GLFW.GLFW_KEY_H, VitalsHud.CATEGORY),
-			QuickItem.BLOOD, new KeyMapping("key.mineadd.drink_blood", GLFW.GLFW_KEY_N, VitalsHud.CATEGORY),
-			QuickItem.MANA, new KeyMapping("key.mineadd.drink_mana", GLFW.GLFW_KEY_Y, VitalsHud.CATEGORY)));
-	private static final KeyMapping WEAPON = new KeyMapping("key.mineadd.weapon", GLFW.GLFW_KEY_GRAVE_ACCENT, VitalsHud.CATEGORY);
+			QuickItem.FOOD, new KeyMapping("key.mineadd.eat", InputConstants.KEY_H, VitalsHud.CATEGORY),
+			QuickItem.BLOOD, new KeyMapping("key.mineadd.drink_blood", InputConstants.KEY_N, VitalsHud.CATEGORY),
+			QuickItem.MANA, new KeyMapping("key.mineadd.drink_mana", InputConstants.KEY_Y, VitalsHud.CATEGORY)));
+	private static final KeyMapping WEAPON = new KeyMapping("key.mineadd.weapon", InputConstants.KEY_GRAVE, VitalsHud.CATEGORY);
 	private static final int SLOT = 22;
 
 	/** Lihat WeaponCycle.next. */
@@ -46,9 +47,9 @@ public final class QuickHud {
 
 	static void tick(Minecraft mc) {
 		LocalPlayer player = mc.player;
-		boolean free = player != null && mc.screen == null && player.isAlive() && !player.isSpectator();
+		boolean free = player != null && mc.gui.screen() == null && player.isAlive() && !player.isSpectator();
 		if (free && WeaponCycle.fights(player.getMainHandItem())) {
-			last = player.getInventory().selected;
+			last = player.getInventory().getSelectedSlot();
 		}
 		KEYS.forEach((item, key) -> {
 			while (key.consumeClick()) {
@@ -86,7 +87,7 @@ public final class QuickHud {
 
 	/** Bagian jeda yang tersisa, 0 sampai 1. */
 	private static float wait(LocalPlayer player, QuickItem item, ItemStack stack) {
-		return item == QuickItem.FOOD ? VitalsHud.meal() / (float) Balance.MEAL_REST : player.getCooldowns().getCooldownPercent(stack.getItem(), 0);
+		return item == QuickItem.FOOD ? VitalsHud.meal() / (float) Balance.MEAL_REST : player.getCooldowns().getCooldownPercent(stack, 0);
 	}
 
 	private static void switchWeapon(Minecraft mc, LocalPlayer player) {
@@ -95,16 +96,16 @@ public final class QuickHud {
 		if (slot < 0) {
 			refuse(player, Component.translatable("mineadd.quick.none.weapon"));
 		} else if (Inventory.isHotbarSlot(slot)) {
-			bag.selected = slot; // Minecraft sendiri yang mengabari server
+			bag.setSelectedSlot(slot); // Minecraft sendiri yang mengabari server
 		} else {
 			// Nomor tempat di tas sama dengan nomor slot di layar inventori pemain
-			mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, slot, bag.selected, ClickType.SWAP, player);
+			mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, slot, bag.getSelectedSlot(), ContainerInput.SWAP, player);
 			swapped = slot;
 		}
 	}
 
 	private static void refuse(LocalPlayer player, Component why) {
-		player.displayClientMessage(why, true);
+		player.sendOverlayMessage(why);
 		player.playSound(ModSounds.DENIED, 0.5f, 1);
 	}
 
@@ -113,7 +114,7 @@ public final class QuickHud {
 	}
 
 	/** x, y = tepat sesudah kotak skill terakhir. Hanya benda yang ada di tas yang punya kotak; layar sempit memakai baris di atas kotak skill. */
-	static void render(GuiGraphics g, Minecraft mc, int x, int y) {
+	static void render(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
 		List<QuickItem> shown = KEYS.keySet().stream().filter(item -> item.find(mc.player) >= 0).toList();
 		int width = shown.size() * (SLOT + 1);
 		if (x + width > g.guiWidth()) {
@@ -123,14 +124,13 @@ public final class QuickHud {
 		for (QuickItem item : shown) {
 			ItemStack stack = mc.player.getInventory().getItem(item.find(mc.player));
 			boolean usable = problem(mc.player, item, stack) == null;
-			g.blitSprite(Mineadd.id("skill/slot"), x, y, SLOT, SLOT);
-			g.renderItem(stack, x + 3, y + 3);
-			g.renderItemDecorations(mc.font, new ItemStack(stack.getItem()), x + 3, y + 3, String.valueOf(mc.player.getInventory().countItem(stack.getItem())));
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/slot"), x, y, SLOT, SLOT);
+			g.item(stack, x + 3, y + 3);
+			g.itemDecorations(mc.font, new ItemStack(stack.getItem()), x + 3, y + 3, String.valueOf(mc.player.getInventory().countItem(stack.getItem())));
 			if (item == QuickItem.FOOD) { // jeda ramuan sudah digambar renderItemDecorations
-				g.pose().pushPose();
-				g.pose().translate(0, 0, 200); // di atas gambar bendanya
+				g.pose().pushMatrix();
 				g.fill(x + 3, y + 19 - Mth.ceil(16 * wait(mc.player, item, stack)), x + 19, y + 19, 0xA0FFFFFF);
-				g.pose().popPose();
+				g.pose().popMatrix();
 			}
 			KeyMapping key = KEYS.get(item);
 			VitalsHud.label(g, mc.font, VitalsHud.shortName(key), x + 11, y - 9, usable);

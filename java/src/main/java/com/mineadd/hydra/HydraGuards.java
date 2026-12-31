@@ -97,14 +97,14 @@ final class HydraGuards {
 
 	private void wake(ServerLevel level, int floor, Guard g, HydraShape shape, List<ServerPlayer> players) {
 		EntityType<? extends HydraBoss> type = HydraFloors.zone(floor).guard;
-		HydraBoss boss = type.create(level);
+		HydraBoss boss = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (boss == null) {
 			return;
 		}
 		Vec3 at = Vec3.atBottomCenterOf(HydraFloors.world(floor, HydraGenerator.stand(shape, shape.exit.getX(), shape.exit.getZ())));
 		ServerPlayer first = players.stream().min((a, b) -> Double.compare(far(shape, floor, a), far(shape, floor, b))).orElseThrow();
 		Vec3 to = first.position().subtract(at);
-		boss.moveTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
+		boss.snapTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 0);
 		boss.setYBodyRot(boss.getYRot());
 		boss.setYHeadRot(boss.getYRot());
 		// Angka tiap bos sudah ditulis untuk lantainya sendiri, jadi tidak dikali kedalaman lagi seperti monster biasa
@@ -187,7 +187,7 @@ final class HydraGuards {
 		Vec3 at = Vec3.atBottomCenterOf(HydraFloors.world(floor, shape.exit));
 		Fx.debris(level, at, 120, 3);
 		Fx.boom(level, at, 2);
-		Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 3, 0.4f);
+		Fx.sound(level, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 3, 0.4f);
 	}
 
 	CompoundTag save() {
@@ -197,9 +197,9 @@ final class HydraGuards {
 	}
 
 	void load(CompoundTag tag) {
-		for (String floor : tag.getAllKeys()) {
+		for (String floor : tag.keySet()) {
 			Guard g = new Guard();
-			g.returns = tag.getLong(floor);
+			g.returns = tag.getLongOr(floor, 0);
 			guards.put(Integer.parseInt(floor), g);
 		}
 	}

@@ -22,7 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 
-public class AlloyMenu extends LabMenu<AlloyRecipe> {
+public class AlloyMenu extends LabMenu<AlloyRecipe.Input, AlloyRecipe> {
 	public static final int OUT_X = 62, OUT_Y = 118;
 
 	AlloyMenu(int id, Inventory bag) {
@@ -32,7 +32,7 @@ public class AlloyMenu extends LabMenu<AlloyRecipe> {
 	AlloyMenu(int id, Inventory bag, Container container, ContainerData data) {
 		super(Lab.ALLOY_MENU, id, bag, container, data);
 		for (int i = 0; i < INPUTS; i++) {
-			addSlot(new Slot(container, i, BAG_X + i % 9 * 18, SIDE_Y + i / 9 * 18));
+			addSlot(new Slot(container, i, BAG_X + i % 9 * 18, SIDE_Y + i / 9 * 18, Slot.Section.CONTAINER));
 		}
 		for (int i = FUEL; i <= SLAG; i++) {
 			addSlot(new Only(i, SIDE_X, SIDE_Y + (i - FUEL) * SIDE_STEP));

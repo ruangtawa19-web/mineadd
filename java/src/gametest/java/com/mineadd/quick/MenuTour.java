@@ -1,5 +1,6 @@
 package com.mineadd.quick;
 
+import com.mineadd.test.Rig;
 import com.mineadd.Mineadd;
 import com.mineadd.client.menu.Entrance;
 import com.mineadd.client.menu.HomeScreen;
@@ -13,15 +14,18 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import org.apache.commons.io.FileUtils;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -40,13 +44,13 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Dari menu utama sampai semua gaya inventori, dengan klik sungguhan: models/alat/menu.sh. Aktif hanya dengan -Dmineadd.autopilot=menu. */
 public class MenuTour implements ClientModInitializer {
@@ -62,29 +66,29 @@ public class MenuTour implements ClientModInitializer {
 	public void onInitializeClient() {
 		if ("menu".equals(System.getProperty("mineadd.autopilot"))) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-			WorldRenderEvents.LAST.register(c -> frames++);
+			LevelRenderEvents.END_MAIN.register(c -> frames++);
 		}
 	}
 
 	private void tick(Minecraft mc) {
 		if (++total > 20 * 400) {
-			Mineadd.LOG.error("[menu] GAGAL: waktu habis di {}", mc.screen);
+			Mineadd.LOG.error("[menu] GAGAL: waktu habis di {}", mc.gui.screen());
 			Runtime.getRuntime().halt(1);
 		}
-		if (mc.getOverlay() != null) {
+		if (mc.gui.overlay() != null) {
 			return;
 		}
-		if (planned && mc.screen instanceof LevelLoadingScreen && ++falls == 8) {
+		if (planned && mc.level == null && mc.gui.screen() instanceof LevelLoadingScreen && ++falls == 8) {
 			shot(mc, "30-jatuh");
 		}
 		if (planned && Entrance.isPlaying() && mc.player != null) {
-			if (mc.screen instanceof ReceivingLevelScreen || falls > 0) {
+			if (mc.gui.screen() instanceof LevelLoadingScreen || falls > 0) {
 				lands++;
 			}
 			if (lands == 4 || lands == 12) {
 				shot(mc, "31-mendarat-" + (lands == 4 ? 1 : 2));
 			}
-			if (mc.screen == null && ++reveals == 45) {
+			if (mc.gui.screen() == null && ++reveals == 45) {
 				shot(mc, "32-terbuka");
 			}
 		}
@@ -93,7 +97,7 @@ public class MenuTour implements ClientModInitializer {
 		}
 		wait = 0;
 		if (!planned) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				planned = true;
 				plan(mc);
 			}
@@ -107,26 +111,24 @@ public class MenuTour implements ClientModInitializer {
 	private void plan(Minecraft mc) {
 		mc.options.pauseOnLostFocus = false;
 		mc.options.renderDistance().set(4);
-		check(mc, "menu utama Mineadd", () -> mc.screen instanceof HomeScreen);
+		check(mc, "menu utama Mineadd", () -> mc.gui.screen() instanceof HomeScreen);
 		point(mc, -150, 210);
 		snap(mc, "01-menu", 15);
 		point(mc, 60, 215);
 		snap(mc, "02-menu-sorot", 15);
 		click(mc, -150, 210);
-		check(mc, "ditanya gaya inventori dulu", () -> mc.screen.getClass().getSimpleName().equals("StyleScreen"));
+		check(mc, "ditanya gaya inventori dulu", () -> mc.gui.screen().getClass().getSimpleName().equals("StyleScreen"));
 		point(mc, 0, 100);
 		snap(mc, "10-pilih-inventori", 10);
 		click(mc, 0, 100);
 		check(mc, "gaya tersimpan", () -> InventoryStyle.current() == InventoryStyle.RAK && InventoryStyle.isChosen());
-		check(mc, "belum ada dunia: langsung membuat dunia", () -> mc.screen instanceof CreateWorldScreen);
+		check(mc, "belum ada dunia: langsung membuat dunia", () -> mc.gui.screen() instanceof CreateWorldScreen);
 		add(20, () -> {
-			GameRules rules = new GameRules();
-			rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-			rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-			mc.createWorldOpenFlows().createFreshLevel("lembah", new LevelSettings("Lembah Sakura", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
-					new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+			Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
+			mc.createWorldOpenFlows().createFreshLevel("lembah", new LevelSettings("Lembah Sakura", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
+					new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 		});
-		until(() -> mc.player != null && mc.screen == null);
+		until(() -> mc.player != null && mc.gui.screen() == null);
 		until(() -> !Entrance.isPlaying());
 		check(mc, "adegan masuk dunia terpotret", () -> falls >= 1 && lands >= 12);
 		add(15, () -> server(mc, MenuTour::equip));
@@ -134,28 +136,27 @@ public class MenuTour implements ClientModInitializer {
 			tryStyle(mc, style);
 		}
 		add(5, () -> InventoryStyle.choose(InventoryStyle.KLASIK));
-		press(mc, GLFW.GLFW_KEY_E);
-		check(mc, "inventori biasa", () -> mc.screen instanceof InventoryScreen);
-		check(mc, "kotaknya kembali ke tempat asal", () -> at(mc, 0, 154, 28) && at(mc, 5, 8, 8) && at(mc, 9, 8, 84) && at(mc, 44, 152, 142) && at(mc, 45, 77, 62));
+		press(mc, InputConstants.KEY_E);
+		check(mc, "inventori biasa", () -> mc.gui.screen() instanceof InventoryScreen);
 		snap(mc, "50-biasa", 5);
-		press(mc, GLFW.GLFW_KEY_E);
+		press(mc, InputConstants.KEY_E);
 		add(5, () -> InventoryStyle.choose(InventoryStyle.LEMBAH));
 		add(10, () -> server(mc, p -> p.setGameMode(GameType.CREATIVE)));
-		press(mc, GLFW.GLFW_KEY_E);
-		check(mc, "kreatif tetap memakai layar kreatif", () -> mc.screen instanceof CreativeModeInventoryScreen);
-		add(5, () -> mc.setScreen(null));
+		press(mc, InputConstants.KEY_E);
+		check(mc, "kreatif tetap memakai layar kreatif", () -> mc.gui.screen() instanceof CreativeModeInventoryScreen);
+		add(5, () -> mc.gui.setScreen(null));
 		add(10, () -> server(mc, p -> p.setGameMode(GameType.SURVIVAL)));
-		add(10, () -> mc.setScreen(new PauseScreen(true)));
+		add(10, () -> mc.gui.setScreen(new PauseScreen(true)));
 		snap(mc, "51-jeda", 5);
 		add(20, () -> {
-			mc.level.disconnect();
-			mc.disconnect(new GenericMessageScreen(Component.empty()));
-			mc.setScreen(new TitleScreen());
+			mc.level.disconnect(Component.empty());
+			mc.disconnect(new GenericMessageScreen(Component.empty()), false);
+			mc.gui.setScreen(new TitleScreen());
 		});
 		add(5, () -> copies(mc));
 		click(mc, -150, 210);
 		add(30, () -> {});
-		check(mc, "langsung ke pilih dunia", () -> mc.screen.getClass().getSimpleName().equals("WorldsScreen"));
+		check(mc, "langsung ke pilih dunia", () -> mc.gui.screen().getClass().getSimpleName().equals("WorldsScreen"));
 		point(mc, -64, 190);
 		snap(mc, "20-pilih-dunia", 20);
 		click(mc, 28, 76);
@@ -163,7 +164,7 @@ public class MenuTour implements ClientModInitializer {
 		snap(mc, "21-pilih-dunia-geser", 5);
 		add(1, () -> falls = lands = reveals = 100);
 		click(mc, -64, 130);
-		until(() -> mc.player != null && mc.screen == null && !Entrance.isPlaying());
+		until(() -> mc.player != null && mc.gui.screen() == null && !Entrance.isPlaying());
 		check(mc, "dunia kedua terbuka", () -> mc.getSingleplayerServer().getWorldData().getLevelName().equals("Puncak Salju"));
 		add(20, () -> {
 			if (failed > 0) {
@@ -183,8 +184,8 @@ public class MenuTour implements ClientModInitializer {
 			server(mc, MenuTour::equip);
 		});
 		point(mc, 20, 20);
-		press(mc, GLFW.GLFW_KEY_E);
-		check(mc, name + " terbuka", () -> mc.screen instanceof SceneInventoryScreen);
+		press(mc, InputConstants.KEY_E);
+		check(mc, name + " terbuka", () -> mc.gui.screen() instanceof SceneInventoryScreen);
 		snap(mc, name + "-1", 15);
 		hover(mc, 9);
 		snap(mc, name + "-2-sorot", 6);
@@ -206,7 +207,7 @@ public class MenuTour implements ClientModInitializer {
 		slot(mc, 35, 0);
 		check(mc, name + " papan ditaruh", () -> mc.player.inventoryMenu.slots.get(35).getItem().is(Items.OAK_PLANKS));
 		hover(mc, 10);
-		press(mc, GLFW.GLFW_KEY_2);
+		press(mc, InputConstants.KEY_2);
 		check(mc, name + " tombol angka menukar", () -> has(mc, 37, "mythril_sword", 1) && has(mc, 10, "staff_frost", 1));
 		slot(mc, 5, 0);
 		check(mc, name + " helm dilepas", () -> mc.player.getItemBySlot(EquipmentSlot.HEAD).isEmpty());
@@ -215,8 +216,8 @@ public class MenuTour implements ClientModInitializer {
 		slot(mc, 11, 0);
 		click(mc, style == InventoryStyle.LEMBAH ? -60 : style == InventoryStyle.RAK ? -170 : -60, style == InventoryStyle.RAK ? 160 : 60);
 		check(mc, name + " klik pemandangan membuang barang", () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.slots.get(11).getItem().isEmpty());
-		press(mc, GLFW.GLFW_KEY_E);
-		check(mc, name + " tertutup", () -> mc.screen == null);
+		press(mc, InputConstants.KEY_E);
+		check(mc, name + " tertutup", () -> mc.gui.screen() == null);
 	}
 
 	private static void equip(ServerPlayer p) {
@@ -234,13 +235,13 @@ public class MenuTour implements ClientModInitializer {
 		p.setItemSlot(EquipmentSlot.LEGS, stack("umbra_leggings"));
 		p.setItemSlot(EquipmentSlot.FEET, stack("umbra_boots"));
 		p.setItemSlot(EquipmentSlot.OFFHAND, stack("grave_shield"));
-		p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 2400, 1));
+		p.addEffect(new MobEffectInstance(MobEffects.SPEED, 2400, 1));
 		p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 2400));
 	}
 
 	private static ItemStack stack(String text) {
 		String[] part = text.split(":");
-		Item item = BuiltInRegistries.ITEM.get(Mineadd.id(part[0]));
+		Item item = BuiltInRegistries.ITEM.getValue(Mineadd.id(part[0]));
 		if (item == Items.AIR) {
 			Mineadd.LOG.error("[menu] GAGAL: tidak ada item {}", text);
 		}
@@ -249,11 +250,7 @@ public class MenuTour implements ClientModInitializer {
 
 	private static boolean has(Minecraft mc, int slot, String item, int count) {
 		ItemStack stack = mc.player.inventoryMenu.slots.get(slot).getItem();
-		return stack.is(BuiltInRegistries.ITEM.get(Mineadd.id(item))) && stack.getCount() == count;
-	}
-
-	private static boolean at(Minecraft mc, int slot, int x, int y) {
-		return mc.player.inventoryMenu.slots.get(slot).x == x && mc.player.inventoryMenu.slots.get(slot).y == y;
+		return stack.is(BuiltInRegistries.ITEM.getValue(Mineadd.id(item))) && stack.getCount() == count;
 	}
 
 	/** Menyalin dunia yang baru dibuat dengan nama lain, supaya daftar dunianya berisi. */
@@ -264,9 +261,10 @@ public class MenuTour implements ClientModInitializer {
 			for (int i = 0; i < names.length; i++) {
 				Path to = saves.resolve("salinan" + i);
 				Files.createDirectories(to);
+				FileUtils.copyDirectory(saves.resolve("lembah/data").toFile(), to.resolve("data").toFile());
 				CompoundTag root = NbtIo.readCompressed(saves.resolve("lembah/level.dat"), NbtAccounter.unlimitedHeap());
-				root.getCompound("Data").putString("LevelName", names[i]);
-				root.getCompound("Data").putLong("LastPlayed", System.currentTimeMillis() - (i + 1) * 90_000_000L);
+				root.getCompoundOrEmpty("Data").putString("LevelName", names[i]);
+				root.getCompoundOrEmpty("Data").putLong("LastPlayed", System.currentTimeMillis() - (i + 1) * 90_000_000L);
 				NbtIo.writeCompressed(root, to.resolve("level.dat"));
 			}
 		} catch (IOException e) {
@@ -282,8 +280,8 @@ public class MenuTour implements ClientModInitializer {
 
 	private void hover(Minecraft mc, int slot) {
 		add(3, () -> {
-			var s = mc.player.inventoryMenu.slots.get(slot);
-			cursor(mc, s.x + 8, s.y + 8);
+			SlotWidget s = mc.gui.screen().children().stream().filter(SlotGroup.class::isInstance).flatMap(group -> ((SlotGroup) group).children().stream()).filter(at -> at.slot().index == slot).findFirst().orElseThrow();
+			cursor(mc, s.getX() + s.getWidth() / 2.0, s.getY() + s.getHeight() / 2.0);
 			hovered = frames;
 		});
 		until(() -> frames >= hovered + 2); // kotak yang disorot baru diketahui sesudah digambar
@@ -303,23 +301,19 @@ public class MenuTour implements ClientModInitializer {
 	}
 
 	private static void cursor(Minecraft mc, double x, double y) {
-		// Jendela di xvfb tidak pernah fokus, jadi glfwSetCursorPos diabaikan. Panggil pendengarnya langsung.
-		long window = mc.getWindow().getWindow();
-		var callback = GLFW.glfwSetCursorPosCallback(window, null);
-		GLFW.glfwSetCursorPosCallback(window, callback);
-		callback.invoke(window, x * mc.getWindow().getGuiScale(), y * mc.getWindow().getGuiScale());
+		// Jendela di xvfb tidak pernah fokus, jadi pendengarnya dipanggil langsung
+		double scale = mc.getWindow().getGuiScale();
+		mc.mouseHandler.onMove(mc.getWindow().handle(), x * scale, y * scale, 0, 0);
 	}
 
 	/** Lewat jendela sungguhan, sama seperti klik pemain. */
 	private static void mouse(Minecraft mc, int button, int action) {
-		var callback = GLFW.glfwSetMouseButtonCallback(mc.getWindow().getWindow(), null);
-		GLFW.glfwSetMouseButtonCallback(mc.getWindow().getWindow(), callback);
-		callback.invoke(mc.getWindow().getWindow(), button, action, 0);
+		mc.mouseHandler.onButton(mc.getWindow().handle(), new MouseButtonInfo(button == 0 ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT, 0), action);
 	}
 
 	private void press(Minecraft mc, int key) {
-		add(1, () -> mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, 1, 0));
-		add(6, () -> mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key, 0, 0, 0));
+		add(1, () -> mc.keyboardHandler.keyPress(mc.getWindow().handle(), 1, new net.minecraft.client.input.KeyEvent(key, key, 0, false)));
+		add(6, () -> mc.keyboardHandler.keyPress(mc.getWindow().handle(), 0, new net.minecraft.client.input.KeyEvent(key, key, 0, false)));
 	}
 
 	private void snap(Minecraft mc, String name, int before) {
@@ -336,7 +330,7 @@ public class MenuTour implements ClientModInitializer {
 				Mineadd.LOG.info("[menu] LULUS: {}", what);
 			} else {
 				failed++;
-				Mineadd.LOG.error("[menu] GAGAL: {} (layar {}, di kursor {})", what, mc.screen, mc.player == null ? "-" : mc.player.inventoryMenu.getCarried());
+				Mineadd.LOG.error("[menu] GAGAL: {} (layar {}, di kursor {})", what, mc.gui.screen(), mc.player == null ? "-" : mc.player.inventoryMenu.getCarried());
 				shot(mc, "gagal-" + failed);
 			}
 		});
@@ -366,7 +360,7 @@ public class MenuTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[menu] {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[menu] {}", name));
 	}
 }

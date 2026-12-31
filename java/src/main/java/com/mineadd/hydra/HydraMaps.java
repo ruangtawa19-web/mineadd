@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -72,10 +72,10 @@ final class HydraMaps {
 	}
 
 	void load(CompoundTag tag) {
-		for (String id : tag.getAllKeys()) {
-			CompoundTag t = tag.getCompound(id);
+		for (String id : tag.keySet()) {
+			CompoundTag t = tag.getCompoundOrEmpty(id);
 			Map<Integer, BitSet> floors = new HashMap<>();
-			t.getAllKeys().forEach(floor -> floors.put(Integer.parseInt(floor), BitSet.valueOf(t.getLongArray(floor))));
+			t.keySet().forEach(floor -> floors.put(Integer.parseInt(floor), BitSet.valueOf(t.getLongArray(floor).orElse(new long[0]))));
 			explored.put(UUID.fromString(id), floors);
 		}
 	}

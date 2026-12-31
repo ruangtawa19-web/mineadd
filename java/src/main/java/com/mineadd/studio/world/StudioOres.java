@@ -8,7 +8,7 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
@@ -19,7 +19,7 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 public final class StudioOres {
 	private StudioOres() {}
 
-	public static void register(ResourceLocation id, JsonObject o, StudioPack pack) {
+	public static void register(Identifier id, JsonObject o, StudioPack pack) {
 		String dimension = GsonHelper.getAsString(o, "dimension", "overworld");
 		String block = GsonHelper.getAsString(o, "block");
 		TagKey<Biome> biomes;
@@ -32,16 +32,19 @@ public final class StudioOres {
 				bottom = -64;
 				top = 319;
 				String deep = o.has("deepslate") && !o.get("deepslate").isJsonNull() ? GsonHelper.getAsString(o, "deepslate") : block;
-				targets = target("tag_match\",\"tag\":\"minecraft:stone_ore_replaceables", block) + ","
-						+ target("tag_match\",\"tag\":\"minecraft:deepslate_ore_replaceables", deep);
+				// Tuff punya tag sendiri sejak 26.4; di atas y 4 memakai bijih batu biasa, sama seperti bijih bawaan
+				String tuff = tag("height_specific_ore_replaceables");
+				String high = "{\"predicate_type\":\"minecraft:height_match\",\"min_inclusive\":4,\"max_inclusive\":2031}";
+				targets = String.join(",", target(tag("stone_ore_replaceables"), block), target(tag("deepslate_ore_replaceables"), deep),
+						target("{\"predicate_type\":\"minecraft:all_of\",\"rules\":[" + high + "," + tuff + "]}", block), target(tuff, deep));
 			}
 			case "nether" -> {
 				biomes = BiomeTags.IS_NETHER;
-				targets = target("tag_match\",\"tag\":\"minecraft:base_stone_nether", block);
+				targets = target(tag("base_stone_nether"), block);
 			}
 			case "end" -> {
 				biomes = BiomeTags.IS_END;
-				targets = target("block_match\",\"block\":\"minecraft:end_stone", block);
+				targets = target("{\"predicate_type\":\"minecraft:block_match\",\"block\":\"minecraft:end_stone\"}", block);
 			}
 			default -> throw new IllegalArgumentException("dimensi \"" + dimension + "\" tidak dikenal");
 		}
@@ -51,10 +54,10 @@ public final class StudioOres {
 		String amount = rarity > 1 ? "{\"type\":\"minecraft:rarity_filter\",\"chance\":" + rarity + "}"
 				: "{\"type\":\"minecraft:count\",\"count\":" + (int) number(o, "count", 8, 1, 100) + "}";
 
-		ResourceLocation feature = id.withPrefix("ore/");
-		pack.put("data/" + id.getNamespace() + "/worldgen/configured_feature/" + feature.getPath() + ".json",
+		Identifier feature = id.withPrefix("ore/");
+		pack.put("data/" + id.getNamespace() + "/worldgen/feature/" + feature.getPath() + ".json",
 				String.format(Locale.ROOT, """
-				{"type":"minecraft:ore","config":{"size":%d,"discard_chance_on_air_exposure":%.3f,"targets":[%s]}}""",
+				{"type":"minecraft:ore","size":%d,"discard_chance_on_air_exposure":%.3f,"targets":[%s]}""",
 				(int) number(o, "size", 6, 1, 64), number(o, "hidden", 0, 0, 1), targets));
 		pack.put("data/" + id.getNamespace() + "/worldgen/placed_feature/" + feature.getPath() + ".json", """
 				{"feature":"%s","placement":[%s,{"type":"minecraft:in_square"},{"type":"minecraft:height_range","height":\
@@ -65,7 +68,11 @@ public final class StudioOres {
 				ResourceKey.create(Registries.PLACED_FEATURE, feature));
 	}
 
+	private static String tag(String name) {
+		return "{\"predicate_type\":\"minecraft:tag_match\",\"tag\":\"minecraft:" + name + "\"}";
+	}
+
 	private static String target(String rule, String block) {
-		return "{\"target\":{\"predicate_type\":\"minecraft:" + rule + "\"},\"state\":" + WorldNames.state(block) + "}";
+		return "{\"target\":" + rule + ",\"state\":" + WorldNames.state(block) + "}";
 	}
 }

@@ -1,7 +1,9 @@
 package com.mineadd.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mineadd.registry.ModEntities;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -33,7 +35,9 @@ public class SkillFxEntity extends Entity {
 		/** Duri dari blok sungguhan yang menyembul dari tanah setinggi length; color = nomor bloknya. */
 		THORN,
 		/** Bongkahan blok yang berputar, dipindahkan server tiap tick; color = nomor bloknya. */
-		BOULDER
+		BOULDER,
+		/** Roh panggilan yang melayang, dipindahkan dan dihadapkan server tiap tick. */
+		SPIRIT
 	}
 
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(SkillFxEntity.class, EntityDataSerializers.INT);
@@ -45,7 +49,6 @@ public class SkillFxEntity extends Entity {
 	public SkillFxEntity(EntityType<? extends SkillFxEntity> type, Level level) {
 		super(type, level);
 		noPhysics = true;
-		noCulling = true;
 		setNoGravity(true);
 	}
 
@@ -111,7 +114,7 @@ public class SkillFxEntity extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide && tickCount > life()) {
+		if (!level().isClientSide() && tickCount > life()) {
 			discard();
 		}
 	}
@@ -122,8 +125,13 @@ public class SkillFxEntity extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {}
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		return false;
+	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {}
+	protected void readAdditionalSaveData(ValueInput tag) {}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput tag) {}
 }

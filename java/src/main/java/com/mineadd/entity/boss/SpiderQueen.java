@@ -158,8 +158,8 @@ public class SpiderQueen extends HydraBoss {
 	/** Bentangan jaring di lantai: melambat selama di atasnya. */
 	private void snare(ServerLevel server, Vec3 at) {
 		Fx.burst(server, at.add(0, 0.3, 0), ModParticles.MOTE, 24, 1.2, 0.05);
-		Fx.sound(server, at, SoundEvents.WOOL_PLACE, 1.6f, 0.6f);
-		MobZone.spawn(this, at, WEB_RADIUS, 120, WEB, ModParticles.MOTE, e -> e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 2), this));
+		Fx.sound(server, at, SoundEvents.WOOL.placeSound().orElseThrow().value(), 1.6f, 0.6f);
+		MobZone.spawn(this, at, WEB_RADIUS, 120, WEB, ModParticles.MOTE, e -> e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 2), this));
 	}
 
 	/** Tiga semburan; tiap semburan satu di kaki sasaran, sisanya acak di sekitarnya. */
@@ -289,13 +289,19 @@ public class SpiderQueen extends HydraBoss {
 	/** Anak-anaknya ikut mati atau pergi bersamanya. */
 	@Override
 	public void remove(Entity.RemovalReason reason) {
-		children.forEach(reason == RemovalReason.KILLED ? LivingEntity::kill : Entity::discard);
+		children.forEach(m -> {
+			if (reason == RemovalReason.KILLED && level() instanceof ServerLevel server) {
+				m.kill(server);
+			} else {
+				m.discard();
+			}
+		});
 		super.remove(reason);
 	}
 
 	/** Modelnya naik jauh di atas badannya saat bergantung. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().expandTowards(0, 30, 0);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).expandTowards(0, 30, 0);
 	}
 }

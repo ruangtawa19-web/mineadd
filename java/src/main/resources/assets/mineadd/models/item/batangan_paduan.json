@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "mineadd:item/batangan_paduan",
+		"layer1": "mineadd:item/batangan_paduan_kilau"
+	}
+}

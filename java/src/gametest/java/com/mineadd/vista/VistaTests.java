@@ -1,9 +1,9 @@
 package com.mineadd.vista;
 
+import com.mineadd.test.Cases;
 import java.util.List;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Server tes tidak memuat dimensi dari datapack, jadi di sini hanya rancangannya yang diperiksa. Yang di dunia sungguhan ada di {@link VistaTour}. */
-public class VistaTests implements FabricGameTest {
+public class VistaTests {
 	private static void assertOpen(GameTestHelper helper, Vec3 at, String what) {
 		BlockPos feet = BlockPos.containing(at);
 		helper.assertTrue(Relief.height(feet.getX(), feet.getZ()) == feet.getY() - 1, what + " tidak menapak tanah di " + feet);
@@ -21,7 +21,7 @@ public class VistaTests implements FabricGameTest {
 		}
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void hamletLeavesRoomForTheStory(GameTestHelper helper) {
 		assertOpen(helper, Vista.arrival().pos(), "titik muncul");
 		assertOpen(helper, Vista.exit().pos(), "pintu keluar");
@@ -43,13 +43,13 @@ public class VistaTests implements FabricGameTest {
 	}
 
 	/** Alur prolog harus tetap bisa selesai walau dunianya tidak ada: play menjawab false dan pemain tidak disentuh. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "desa_tanpa_dunia")
+	@GameTest(environment = Cases.BATCH + "desa_tanpa_dunia", maxTicks = 100)
 	public void endingRefusesWithoutItsWorld(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
-		boolean started = Ending.play(player.server, List.of(player), () -> {});
+		boolean started = Ending.play(player.level().getServer(), List.of(player), () -> {});
 		boolean same = player.level() == helper.getLevel() && player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL;
-		player.server.getPlayerList().remove(player);
+		player.level().getServer().getPlayerList().remove(player);
 		helper.assertTrue(!started && !Ending.isPlaying() && same, "penutup berjalan tanpa dunianya");
 		helper.succeed();
 	}

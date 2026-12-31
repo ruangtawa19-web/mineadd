@@ -36,11 +36,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -289,7 +288,7 @@ public final class Descent {
 		for (int i = 0; i < party.size(); i++) {
 			double x = Math.min(collapse < 0 ? DeepPlace.GORGE_END - 5 - i / 3 : DeepPlace.RIBCAGE, last + 5 + i / 2 * 2.4), side = (i % 2 == 0 ? -1 : 1) * (2 + i % 4);
 			boolean narrow = x > DeepPlace.EDGE - 12;
-			double z = narrow ? Mth.clamp(side, -2.6, 2.6) : Mth.clamp(lead, -14, 14) + side;
+			double z = narrow ? Math.clamp(side, -2.6, 2.6) : Math.clamp(lead, -14, 14) + side;
 			CompanionEntity c = party.get(i);
 			double behind = last - x(c);
 			c.flee(DeepPlace.at(x, 0, z + 0.5), behind > 2 ? 1.75 : behind > -6 ? 1.45 : 1.1);
@@ -379,7 +378,7 @@ public final class Descent {
 			CompanionEntity c = party.get(i);
 			double x = Math.min(DeepPlace.LENGTH - 20, last + 7 - i * 1.5), side = (i % 2 == 0 ? -1 : 1) * (2 + i % 3);
 			boolean door = Math.max(x, x(c)) > DeepPlace.DOOR - 7 && Math.min(x, x(c)) < DeepPlace.DARK + 1;
-			c.flee(DeepPlace.at(x, 0, door ? 0.5 : Mth.clamp(middle, -6, 6) + side), Math.abs(x - x(c)) > 6 ? 1.5 : 1);
+			c.flee(DeepPlace.at(x, 0, door ? 0.5 : Math.clamp(middle, -6, 6) + side), Math.abs(x - x(c)) > 6 ? 1.5 : 1);
 		}
 	}
 
@@ -425,14 +424,14 @@ public final class Descent {
 				players.forEach(p -> {
 					ServerPlayNetworking.send(p, Finale.black(200));
 					ServerPlayNetworking.send(p, new HudPayload("deep_none", -1, 0, 1, List.of()));
-					p.playNotifySound(ModSounds.CRUSH, SoundSource.HOSTILE, 1, 1);
+					Fx.whisper(p, ModSounds.CRUSH, 1, 1);
 					Vitals.of(p).protect(400);
 				});
 			}
 			default -> { }
 		}
 		if (age > 150 && age < 380 && age % (age > 300 ? 14 : 26) == 0) {
-			players.forEach(p -> p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, age > 300 ? 1.4f : 0.8f, 0.7f));
+			players.forEach(p -> Fx.whisper(p, SoundEvents.WARDEN_HEARTBEAT, age > 300 ? 1.4f : 0.8f, 0.7f));
 		}
 	}
 
@@ -498,7 +497,7 @@ public final class Descent {
 		for (EntityType<? extends CompanionEntity> type : DungeonRun.party()) {
 			double a = Math.PI * 2 * i++ / 10;
 			CompanionEntity c = add(level, type, DeepPlace.at(reached + Math.cos(a) * 3.2, 0, 0.5 + Math.sin(a) * 3.2), -90);
-			c.setInvulnerable(true); // tidak ada yang tumbang sebelum waktunya
+			c.setPermanentlyInvulnerable(true); // tidak ada yang tumbang sebelum waktunya
 			party.add(c);
 		}
 	}
@@ -515,7 +514,7 @@ public final class Descent {
 	/** Sisa dari sebelum world ditutup, yang baru terlihat saat chunk-nya dimuat. */
 	private void sweep(ServerLevel level) {
 		level.getEntitiesOfClass(Mob.class, new AABB(DeepPlace.at(-8, DeepPlace.LOW, -DeepPlace.SIDE), DeepPlace.at(DeepPlace.LENGTH, DeepPlace.HIGH, DeepPlace.SIDE)),
-				m -> m.getTags().contains(TAG) && m != victim && !party.contains(m) && !hunters.contains(m)).forEach(Entity::discard);
+				m -> m.entityTags().contains(TAG) && m != victim && !party.contains(m) && !hunters.contains(m)).forEach(Entity::discard);
 		hunters.removeIf(h -> {
 			if (h.getY() < DeepPlace.ORIGIN.getY() + DeepPlace.LOST) {
 				h.discard();
@@ -553,11 +552,11 @@ public final class Descent {
 	}
 
 	private static <T extends Mob> T add(ServerLevel level, EntityType<T> type, Vec3 at, float yaw) {
-		T mob = type.create(level);
-		mob.moveTo(at.x, at.y, at.z, yaw, 0);
+		T mob = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		mob.snapTo(at.x, at.y, at.z, yaw, 0);
 		mob.setYBodyRot(yaw);
 		mob.setYHeadRot(yaw);
-		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.EVENT, null);
+		mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
 		mob.setPersistenceRequired();
 		mob.addTag(TAG);
 		level.addFreshEntity(mob);
@@ -576,7 +575,7 @@ public final class Descent {
 		p.stopRiding();
 		p.setDeltaMovement(Vec3.ZERO);
 		p.resetFallDistance();
-		p.teleportTo(level, at.x, at.y, at.z, -90, 0);
+		p.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), -90, 0, true);
 	}
 
 	private void sendHud(List<ServerPlayer> players, boolean dead) {
@@ -610,11 +609,11 @@ public final class Descent {
 
 	public void load(CompoundTag tag) {
 		try {
-			stage = Stage.valueOf(tag.getString("stage"));
+			stage = Stage.valueOf(tag.getStringOr("stage", ""));
 		} catch (IllegalArgumentException e) {
 			stage = Stage.OFF;
 		}
-		reached = Math.max(ARRIVAL_X, tag.getInt("reached"));
-		built = tag.getInt("built");
+		reached = Math.max(ARRIVAL_X, tag.getIntOr("reached", 0));
+		built = tag.getIntOr("built", 0);
 	}
 }

@@ -33,10 +33,10 @@ public class GarranEntity extends CompanionEntity {
 		Fx.hit(level, at, Element.STEEL, 1.1);
 		Fx.shock(level, position().add(front.scale(1.2)), Element.STONE, 1.6);
 		Fx.burst(level, at, ModParticles.DUST, 6, 0.4, 0.08);
-		Fx.sound(level, position(), SoundEvents.SHIELD_BLOCK, 1.3f, 0.6f);
+		Fx.sound(level, position(), SoundEvents.SHIELD_BLOCK.value(), 1.3f, 0.6f);
 		Fx.sound(level, position(), SoundEvents.ANVIL_LAND, 0.35f, 1.2f);
-		target.hurt(damageSources().mobAttack(this), Balance.GARRAN_SKILL_DAMAGE);
-		target.knockback(1.3, -front.x, -front.z);
+		target.hurtOrSimulate(damageSources().mobAttack(this), Balance.GARRAN_SKILL_DAMAGE);
+		target.knockback(1.3, -front.x, -front.z, target.damageSources().generic(), 0);
 		for (Mob mob : level.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(8), m -> m instanceof Enemy && m.isAlive())) {
 			// Bos hanya kadang terpancing, supaya pemain tetap harus menghindar.
 			if (!(mob instanceof GravewardenEntity) || random.nextInt(3) == 0) {

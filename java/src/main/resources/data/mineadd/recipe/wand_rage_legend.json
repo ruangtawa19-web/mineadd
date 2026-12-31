@@ -2,24 +2,12 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"M": {
-			"item": "mineadd:mythril_ingot"
-		},
-		"b": {
-			"item": "mineadd:warden_bone"
-		},
-		"h": {
-			"item": "mineadd:crystal_heart"
-		},
-		"m": {
-			"tag": "mineadd:racik/rage"
-		},
-		"w": {
-			"item": "mineadd:wand_rage_rare"
-		}
+		"A": "mineadd:arcane_ingot",
+		"M": "mineadd:mythril_ingot",
+		"b": "mineadd:warden_bone",
+		"h": "mineadd:crystal_heart",
+		"m": "#mineadd:racik/rage",
+		"w": "mineadd:wand_rage_rare"
 	},
 	"pattern": [
 		"MhM",

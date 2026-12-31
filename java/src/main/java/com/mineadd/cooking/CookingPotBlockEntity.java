@@ -1,12 +1,16 @@
 package com.mineadd.cooking;
 
+import net.minecraft.util.Prediction;
+import com.mineadd.registry.Recipes;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.cooking.CookingPotBlock.Soup;
 import net.minecraft.core.particles.ParticleTypes;
 import com.mineadd.showcase.Fx;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -60,8 +64,8 @@ public class CookingPotBlockEntity extends BlockEntity {
 
 	/** Dipakai client dan server, supaya ayunan tangan sama. */
 	boolean accepts(ItemStack stack) {
-		return stack.is(Items.BOWL) || level.getRecipeManager().getAllRecipesFor(PotRecipe.TYPE).stream()
-				.anyMatch(r -> r.value().getIngredients().stream().anyMatch(i -> i.test(stack)));
+		return stack.is(Items.BOWL) || Recipes.all(level, PotRecipe.TYPE).stream()
+				.anyMatch(r -> r.value().parts().stream().anyMatch(i -> i.test(stack)));
 	}
 
 	void give(Player player, ItemStack stack) {
@@ -91,7 +95,7 @@ public class CookingPotBlockEntity extends BlockEntity {
 		ItemStack portion = dish.split(1);
 		bowl.consume(1, player);
 		if (!player.getInventory().add(portion)) {
-			player.drop(portion, false);
+			player.drop(portion, false, Prediction.SERVER_ONLY);
 		}
 		sound(SoundEvents.BOTTLE_FILL, 0.8f, 0.9f);
 		changed();
@@ -124,13 +128,13 @@ public class CookingPotBlockEntity extends BlockEntity {
 	}
 
 	private static void tell(Player player, String key, Object... values) {
-		player.displayClientMessage(Component.translatable("mineadd.pot." + key, values).withStyle(ChatFormatting.GOLD), true);
+		player.sendOverlayMessage(Component.translatable("mineadd.pot." + key, values).withStyle(ChatFormatting.GOLD));
 	}
 
 	private PotRecipe recipe() {
 		if (!searched) {
 			List<ItemStack> in = filled();
-			recipe = in.isEmpty() ? null : level.getRecipeManager().getRecipeFor(PotRecipe.TYPE, CraftingInput.of(in.size(), 1, in), level).map(r -> r.value()).orElse(null);
+			recipe = in.isEmpty() ? null : Recipes.find(level, PotRecipe.TYPE, CraftingInput.of(in.size(), 1, in)).orElse(null);
 			searched = true;
 		}
 		return recipe;
@@ -173,26 +177,32 @@ public class CookingPotBlockEntity extends BlockEntity {
 		level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, volume, pitch);
 	}
 
+	/** Masakan yang sudah jadi tumpah, bahannya tidak. */
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		ContainerHelper.saveAllItems(tag, contents, registries);
-		tag.put("dish", dish.saveOptional(registries));
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		net.minecraft.world.Containers.dropContents(level, pos, contents);
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput tag) {
+		super.saveAdditional(tag);
+		ContainerHelper.saveAllItems(tag, contents);
+		tag.store("dish", ItemStack.OPTIONAL_CODEC, dish);
 		tag.putInt("cooked", cooked);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput tag) {
+		super.loadAdditional(tag);
 		contents.clear();
-		ContainerHelper.loadAllItems(tag, contents, registries);
-		dish = ItemStack.parseOptional(registries, tag.getCompound("dish"));
-		cooked = tag.getInt("cooked");
+		ContainerHelper.loadAllItems(tag, contents);
+		dish = tag.read("dish", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+		cooked = tag.getIntOr("cooked", 0);
 		searched = false;
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
 		return saveCustomOnly(registries);
 	}
 

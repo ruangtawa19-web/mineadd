@@ -1,5 +1,6 @@
 package com.mineadd.client.mixin;
 
+import net.minecraft.client.Minecraft;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.serialization.Lifecycle;
 import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;

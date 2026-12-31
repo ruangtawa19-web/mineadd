@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -86,12 +86,12 @@ public final class Invitation {
 		List<Vista.Spot> spots = Vista.companions();
 		for (EntityType<? extends CompanionEntity> type : DungeonRun.party()) {
 			Vista.Spot spot = spots.get(party.size());
-			CompanionEntity c = type.create(level);
-			c.moveTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
+			CompanionEntity c = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			c.snapTo(spot.pos().x, spot.pos().y, spot.pos().z, spot.yaw(), 0);
 			c.setYBodyRot(spot.yaw());
 			c.setYHeadRot(spot.yaw());
-			c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
-			c.setInvulnerable(true);
+			c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), EntitySpawnReason.EVENT, null);
+			c.setPermanentlyInvulnerable(true);
 			c.addTag(TAG);
 			level.addFreshEntity(c);
 			party.add(c);
@@ -116,7 +116,7 @@ public final class Invitation {
 			}
 			double goal = Math.min(gate.x + 1 - i / 2 * 1.4, front + 9 - i / 2 * 1.6), z = gate.z + (i % 2 == 0 ? -1.4 : 1.4);
 			// Jalur sejauh gapura terlalu panjang untuk dicari sekaligus
-			double x = Mth.clamp(goal, c.getX() - 12, c.getX() + 12);
+			double x = Math.clamp(goal, c.getX() - 12, c.getX() + 12);
 			if (Math.abs(c.getX() - goal) < 1 && Math.abs(c.getZ() - z) < 1.2) {
 				c.stand();
 			} else {
@@ -141,7 +141,7 @@ public final class Invitation {
 
 	/** Pendamping dari kunjungan sebelumnya yang baru terlihat saat chunk-nya dimuat. */
 	private void sweep(ServerLevel level) {
-		level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 160, 60, 160), c -> c.getTags().contains(TAG) && !party.contains(c)).forEach(Entity::discard);
+		level.getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 160, 60, 160), c -> c.entityTags().contains(TAG) && !party.contains(c)).forEach(Entity::discard);
 	}
 
 	public void end() {

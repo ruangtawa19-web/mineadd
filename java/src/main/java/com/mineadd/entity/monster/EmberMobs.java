@@ -36,8 +36,8 @@ public final class EmberMobs {
 		}
 
 		@Override
-		protected void customServerAiStep() {
-			super.customServerAiStep();
+		protected void customServerAiStep(ServerLevel level) {
+			super.customServerAiStep(level);
 			if (!cracked && getHealth() < getMaxHealth() * 0.5 && level() instanceof ServerLevel server) {
 				cracked = true;
 				getAttribute(Attributes.ARMOR).setBaseValue(0);
@@ -112,13 +112,13 @@ public final class EmberMobs {
 
 		public EmberHound(EntityType<? extends EmberHound> type, Level level) {
 			super(type, level, new Move(9, 18, 0, 1.1, 8), new Move(14, 40, 0, 4, 130),
-					new Voice(SoundEvents.WOLF_GROWL, SoundEvents.WOLF_HURT, SoundEvents.WOLF_DEATH, 0.6f));
+					new Voice(Wolves.GROWL, Wolves.HURT, Wolves.DEATH, 0.6f));
 		}
 
 		@Override
 		protected void special(ServerLevel server, int tick) {
 			if (tick == 0) {
-				playSound(SoundEvents.WOLF_GROWL, 1.4f, 0.5f);
+				playSound(Wolves.GROWL, 1.4f, 0.5f);
 			} else if (tick >= special.hit() && tick <= END) {
 				for (int i = 0; i < 3; i++) {
 					Vec3 way = forward().yRot((random.nextFloat() - 0.5f) * 0.7f);

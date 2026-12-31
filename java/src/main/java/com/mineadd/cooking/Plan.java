@@ -1,66 +1,68 @@
 package com.mineadd.cooking;
 
+import com.mineadd.registry.Recipes;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Predicate;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.food.FoodProperties;
+import java.util.stream.Stream;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 
-/** Apa yang akan jadi dari isi stasiun sekarang. Dihitung sama persis di layar dan di server. */
-public record Plan(ItemStack dish, int heat, int time, int portions, List<Tool> missing) {
-	private static final int HOME_HEAT = 4, HOME_TIME = 160, HOME_PARTS = 2;
-
-	/** batch = porsi paling banyak sekali masak. null = bahannya belum bisa dimasak. */
-	public static Plan of(Level level, List<ItemStack> grid, int batch, Predicate<Tool> has) {
+/**
+ * Apa yang akan jadi dari isi stasiun sekarang. Dihitung sama persis di layar dan di server.
+ * formula = hidangan dari rumus, null = masakan beresep. problem = kenapa belum bisa dimasak, null = bisa. missing = alat yang belum terpasang.
+ */
+public record Plan(ItemStack dish, Dish formula, Method method, int time, int portions, List<Tool> missing, Component problem) {
+	/** batch = porsi paling banyak sekali masak. null = belum ada bahan. */
+	public static Plan of(Level level, List<ItemStack> grid, Method method, int batch, Predicate<Tool> has) {
 		List<ItemStack> parts = grid.stream().filter(s -> !s.isEmpty()).toList();
 		if (parts.isEmpty()) {
 			return null;
 		}
 		int portions = Math.min(batch, parts.stream().mapToInt(ItemStack::getCount).min().orElse(1));
-		StationRecipe recipe = level.getRecipeManager().getRecipeFor(StationRecipe.TYPE, CraftingInput.of(parts.size(), 1, parts), level).map(RecipeHolder::value).orElse(null);
-		if (recipe != null) {
-			return new Plan(recipe.result().copy(), recipe.heat(), recipe.time(), portions, recipe.tools().stream().filter(has.negate()).toList());
+		StationRecipe recipe = Recipes.find(level, StationRecipe.TYPE, CraftingInput.of(parts.size(), 1, parts)).orElse(null);
+		if (recipe != null && recipe.method() == method) {
+			return new Plan(recipe.result().copy(), null, method, recipe.time(), portions, recipe.tools().stream().filter(has.negate()).toList(), null);
 		}
-		if (parts.size() < HOME_PARTS || !parts.stream().allMatch(FoodTag::any)) {
-			return null;
+		List<Food> foods = new ArrayList<>();
+		List<Part> mobs = new ArrayList<>();
+		for (ItemStack stack : parts) {
+			Part part = stack.get(Kitchen.PART);
+			Food food = Food.of(stack);
+			if (stack.is(Food.TOXIC)) {
+				return wrong(method, portions, Component.translatable("mineadd.station.toxic", stack.getHoverName()));
+			}
+			if (part != null) {
+				mobs.add(part);
+			} else if (food != null) {
+				foods.add(food);
+			} else {
+				return wrong(method, portions, recipe != null ? Component.translatable("mineadd.station.use", recipe.method().tool.title()) : Component.translatable("mineadd.station.not_food", stack.getHoverName()));
+			}
 		}
-		boolean vessel = List.of(Tool.values()).stream().anyMatch(t -> t.vessel() && has.test(t));
-		return new Plan(home(parts), HOME_HEAT, HOME_TIME, portions, vessel ? List.of() : List.of(Tool.POT));
+		Dish dish = Dish.of(method, foods, mobs);
+		if (dish == null) {
+			return wrong(method, portions, Component.translatable("mineadd.station.two_parts"));
+		}
+		return new Plan(Kitchen.dish(dish, 1), dish, method, CookRules.time(dish), portions, Stream.of(method.tool).filter(has.negate()).toList(), null);
 	}
 
-	/** Masakan Rumahan: kenyangnya dari jumlah bahan, efeknya dari sifat yang muncul minimal dua kali. Sengaja kalah dari masakan beresep. */
-	private static ItemStack home(List<ItemStack> parts) {
-		int[] tags = FoodTag.count(parts);
-		FoodTag main = FoodTag.PROTEIN;
-		List<FoodProperties.PossibleEffect> effects = new ArrayList<>();
-		for (FoodTag tag : FoodTag.values()) {
-			int n = tags[tag.ordinal()];
-			if (n > tags[main.ordinal()]) {
-				main = tag;
-			}
-			if (n >= FoodTag.STRONG) {
-				effects.add(new FoodProperties.PossibleEffect(new MobEffectInstance(tag.effect, 20 * tag.seconds * Math.min(n, FoodTag.FULL) / FoodTag.STRONG, 0), 1));
-			}
-		}
-		ItemStack dish = new ItemStack(Kitchen.HOME_DISH);
-		int hunger = Math.min(10, 3 + parts.size());
-		dish.set(DataComponents.FOOD, new FoodProperties(hunger, hunger, false, 1.6f, Optional.empty(), effects));
-		dish.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(main.ordinal()));
-		return dish;
+	private static Plan wrong(Method method, int portions, Component problem) {
+		return new Plan(ItemStack.EMPTY, null, method, 1, portions, List.of(), problem);
 	}
 
 	public boolean ready() {
-		return missing.isEmpty();
+		return problem == null && missing.isEmpty();
+	}
+
+	/** Lamanya untuk semua porsi di stasiun level ini, sebelum dipercepat apinya. */
+	public int time(int level) {
+		return Upgrade.time(level, Math.round(time * (1 + CookRules.rules().stove().portion() * (portions - 1))));
 	}
 
 	boolean same(Plan other) {
-		return ItemStack.isSameItemSameComponents(dish, other.dish);
+		return method == other.method && ItemStack.isSameItemSameComponents(dish, other.dish);
 	}
 }

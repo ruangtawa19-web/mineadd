@@ -1,6 +1,6 @@
 # Mineadd (mod Java)
 
-Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
+Mod Fabric untuk **Minecraft Java 26.4.1**. Tahap 1: prolog dungeon.
 
 - **Tongkat Pemula**: klik kanan menembak Bola Arkana. Di world baru (mode bertahan hidup) prolog mulai sendiri dan tongkat ini diberikan. Jongkok + klik kanan memulai prolog lagi, ulangi dua kali untuk keluar.
 - **Dungeon** di dimensi sendiri, jadi world kamu tidak tertimpa. Delapan lantai gua 320x320 blok dengan bentuk baru tiap masuk, lalu aula dan arena bos. Ikuti kristal biru untuk turun. Monster lahir dari dinding, maksimal 18 hidup. Lantai 5 aman, dan sesudah dicapai batu pulang di pintu masuk langsung mengantar ke sana.
@@ -48,7 +48,7 @@ Di halaman Buat, tab **Shader**: pilih gaya, atur langit, bayangan, air, dan war
 
 Aplikasi yang terpasang memperbarui dirinya dari GitHub Releases. Rilis dibuat otomatis saat `AssemblyVersion` di `launcher/Window.cs` naik dan perubahannya masuk ke `main`; catatannya diambil dari `launcher/ui/notes.json`.
 
-**Manual:** pasang Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 1.21.1, Java 21, lalu taruh `mineadd-fabric-1.21.1-*.jar` dan Fabric API di folder `mods`. GeckoLib sudah ada di dalam jar.
+**Manual:** pasang Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 26.4.1, Java 25, lalu taruh `mineadd-fabric-26.4.1-*.jar` dan Fabric API di folder `mods`. GeckoLib sudah ada di dalam jar.
 
 Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, atau rakit dari 1 Amethyst Shard di atas 2 Stick.
 
@@ -69,11 +69,11 @@ Tungku biasa mengubah besi, emas, dan tembaga mentah menjadi logam kasar. Ingot 
 Semua angka, resep, dan tekstur dihasilkan `python3 models/logam.py`. Empat logam terakhir kira-kira satu urat kecil tiap beberapa chunk dan tidak digandakan Fortune. Bijih hanya muncul di chunk yang belum pernah didatangi.
 
 ## Stasiun masak
-Dibuat di meja kerja, dan butuh satu blok kosong di atasnya. Grid 3x3 untuk bahan; pisau, talenan, panci, wajan, kukusan, dan cobek punya slot sendiri dan tidak habis dipakai. Klik resep di kanan untuk mengisi bahan dari tas (Shift: porsi penuh).
-Api bergoyang sendiri. Klik api atau putar roda tetikus supaya jarumnya tetap di Perfect Zone: makin lama di zona hijau, makin bagus mutunya (Biasa, Lezat, Sempurna), dan terlalu panas membuatnya gosong. Bahan bakar sihir (Inti Bara, Api Jiwa) tidak bergoyang.
-39 masakan: 31 baru dan 8 yang sudah ada. Campuran tanpa resep menjadi Masakan Rumahan menurut sifat bahannya. Cabai, bawang putih, dan padi jatuh dari rumput; garam dari ember air dan pasir. Panci masak yang lama tetap berfungsi.
-Tombol Lv menaikkan stasiunnya sampai level 10 dengan logam dan kristal: porsi lebih banyak (4 sampai 16), api lebih tenang, memasak lebih cepat, tidak pernah gosong, dan efek lebih lama. Bloknya berhias emas di level 5 dan kristal di level 10. Levelnya ikut terbawa saat bloknya dibongkar.
-Semua gambar, model, dan resepnya dihasilkan `python3 models/dapur.py`.
+Dibuat di meja kerja, dan butuh satu blok kosong di atasnya. Satu sampai empat bahan di kotak 2x2, dan satu slot untuk tiap alat. Alat yang dipilih menentukan cara masaknya: panci (rebus), wajan (goreng), panggangan, kukusan, atau pisau (iris, tanpa api). Alat aus setiap dipakai.
+Suhu mengikuti bahan bakarnya, seperti Tungku Lanjutan. Di bawah garis kuning masakannya menunggu; di atas garis merah, atau hasil matang yang ditinggal 15 sampai 30 detik di atas api, gosong. Mulai level 7 tidak bisa gosong.
+Gabungan bahan yang tidak cocok dengan 39 resep bernama menjadi hidangan dari rumus: 9 golongan bahan, 8 rempah, dan bagian tubuh mob. Efeknya dihitung dari isinya, dan yang belum pernah dibuat tampil sebagai "???". Semua angkanya di `data/mineadd/masak/aturan.json`, golongannya di tag `mineadd:bahan_masak/*`, dan bagian tiap mob di `data/mineadd/fuse/mob.json`; ketiganya bisa dimuat ulang dengan `/reload`.
+Tombol Lv menaikkan stasiunnya sampai level 10 dengan logam dan kristal. Bloknya berhias emas di level 5 dan kristal di level 10. Levelnya ikut terbawa saat bloknya dibongkar.
+Semua gambar, model, dan resepnya dihasilkan `python3 models/dapur.py`, lalu `python3 port/data.py`.
 
 ## Desa dan kerajaan
 

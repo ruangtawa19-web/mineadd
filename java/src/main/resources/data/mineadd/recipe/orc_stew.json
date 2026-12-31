@@ -2,18 +2,10 @@
 	"type": "minecraft:crafting_shapeless",
 	"category": "misc",
 	"ingredients": [
-		{
-			"item": "mineadd:orc_steak"
-		},
-		{
-			"item": "minecraft:carrot"
-		},
-		{
-			"item": "minecraft:potato"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"mineadd:orc_steak",
+		"minecraft:carrot",
+		"minecraft:potato",
+		"minecraft:bowl"
 	],
 	"result": {
 		"id": "mineadd:orc_stew",

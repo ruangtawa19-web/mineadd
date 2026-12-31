@@ -1,5 +1,7 @@
 package com.mineadd.hydra;
 
+import net.minecraft.world.entity.EntityTypes;
+import com.mineadd.test.Cases;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.entity.boss.EmberKing;
@@ -25,12 +27,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,11 +47,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Rumus bentuk lantai dungeon Hydra. Server tes tidak punya dimensinya, jadi pembentukan di dunia asli diuji HydraTour. */
-public class HydraTests implements FabricGameTest {
+public class HydraTests {
 	private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
 	/** Tiap lantai harus bisa dijalani dari titik masuk sampai lubang turun dengan langkah biasa. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_route", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_route", maxTicks = 6000)
 	public void everyFloorCanBeWalked(GameTestHelper helper) {
 		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 3).parallel().mapToObj(i -> walk(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT)).filter(s -> s != null).toList();
 		helper.assertTrue(bad.isEmpty(), bad.size() + " lantai buntu: " + bad);
@@ -60,7 +59,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Dinding retak, monsternya keluar tanpa terjepit, lalu dindingnya kembali persis seperti semula. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_birth", timeoutTicks = 600)
+	@GameTest(environment = Cases.BATCH + "hydra_birth", maxTicks = 600)
 	public void monstersComeOutOfTheWall(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos center = helper.absolutePos(new BlockPos(0, 60, 0));
@@ -71,7 +70,7 @@ public class HydraTests implements FabricGameTest {
 			before.put(p.immutable(), level.getBlockState(p));
 		}
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		player.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
+		player.snapTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
 		HydraBirths births = new HydraBirths();
 		int count = births.crack(level, player, 98, 4);
 		helper.assertTrue(count == 4, "hanya " + count + " dinding yang retak");
@@ -99,7 +98,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Tiap serangan zona mengenai yang diam di tandanya, tidak yang sudah pindah, dan lantai yang runtuh pulih tanpa mengubur. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_hazard", timeoutTicks = 600)
+	@GameTest(environment = Cases.BATCH + "hydra_hazard", maxTicks = 600)
 	public void hazardsCanBeDodged(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos center = helper.absolutePos(new BlockPos(0, 90, 0));
@@ -110,10 +109,10 @@ public class HydraTests implements FabricGameTest {
 			ServerPlayer still = helper.makeMockServerPlayerInLevel(), moved = helper.makeMockServerPlayerInLevel();
 			for (ServerPlayer p : List.of(still, moved)) {
 				p.setGameMode(GameType.SURVIVAL);
-				p.setInvulnerable(false);
+				p.setPermanentlyInvulnerable(false);
 			}
-			still.moveTo(at);
-			moved.moveTo(at.add(4, 0, 0));
+			still.snapTo(at);
+			moved.snapTo(at.add(4, 0, 0));
 			HydraHazards hazards = new HydraHazards();
 			hazards.warn(at, strike, 50);
 			for (int i = 0; i < Balance.HYDRA_WARNING; i++) {
@@ -122,7 +121,7 @@ public class HydraTests implements FabricGameTest {
 			helper.assertTrue(still.getActiveEffects().isEmpty() && level.getBlockState(center.below()).is(ModBlocks.TERRA_ROCK), strike + " menyambar sebelum tandanya habis");
 			hazards.tick(level);
 			boolean felt = switch (strike) {
-				case SNARE -> still.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				case SNARE -> still.hasEffect(MobEffects.SLOWNESS);
 				case COLLAPSE -> level.getBlockState(center.below(3)).isAir() && !level.getBlockState(center.below(4)).isAir();
 				case GEYSER -> still.getDeltaMovement().y > 0.8;
 				case LIGHTNING -> true;
@@ -131,7 +130,7 @@ public class HydraTests implements FabricGameTest {
 			helper.assertTrue(felt, strike + " tidak terasa");
 			helper.assertTrue(moved.getActiveEffects().isEmpty() && !moved.isOnFire() && moved.getDeltaMovement().y < 0.5, strike + " mengenai yang sudah pindah");
 			if (strike == HydraHazards.Strike.COLLAPSE) {
-				still.moveTo(at.add(0, -3, 0));
+				still.snapTo(at.add(0, -3, 0));
 			}
 			hazards.healAll(level);
 			helper.assertTrue(still.getY() >= center.getY(), strike + " mengubur pemain");
@@ -143,7 +142,7 @@ public class HydraTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_chest", timeoutTicks = 600)
+	@GameTest(environment = Cases.BATCH + "hydra_chest", maxTicks = 600)
 	public void everyFloorHidesTreasure(GameTestHelper helper) {
 		for (int floor = 0; floor < HydraFloors.COUNT; floor++) {
 			HydraShape shape = HydraShape.of(5, floor);
@@ -162,19 +161,18 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Tiap jurus bos harus kena yang diam dan meleset dari yang pergi begitu tandanya muncul. */
-	@GameTestGenerator
-	public Collection<TestFunction> everyBossSkill() {
-		List<TestFunction> tests = new ArrayList<>();
+	public static Collection<Cases.Case> everyBossSkill() {
+		List<Cases.Case> tests = new ArrayList<>();
 		ModMonsters.BOSSES.forEach((name, type) -> {
 			for (int i = 0; i < SKILLS; i++) {
 				int index = i;
-				tests.add(new TestFunction("hydra_boss_" + name + "_" + i, "hydra_boss_" + name + "_" + i, EMPTY_STRUCTURE, 6000, 0, true, helper -> bossSkill(helper, type, index, false)));
+				tests.add(new Cases.Case("hydra_boss_" + name + "_" + i, "hydra_boss_" + name + "_" + i, 6000, helper -> bossSkill(helper, type, index, false)));
 			}
 		});
 		// Gurita bertarung di laut: jurusnya juga harus kena, dan bisa dihindari, di tengah air
 		for (int i = 0; i < SKILLS; i++) {
 			int index = i;
-			tests.add(new TestFunction("hydra_sea_" + i, "hydra_sea_" + i, EMPTY_STRUCTURE, 6000, 0, true, helper -> bossSkill(helper, ModMonsters.ABYSS_KRAKEN, index, true)));
+			tests.add(new Cases.Case("hydra_sea_" + i, "hydra_sea_" + i, 6000, helper -> bossSkill(helper, ModMonsters.ABYSS_KRAKEN, index, true)));
 		}
 		return tests;
 	}
@@ -184,15 +182,15 @@ public class HydraTests implements FabricGameTest {
 	private static void bossSkill(GameTestHelper helper, EntityType<? extends HydraBoss> type, int index, boolean sea) {
 		ServerLevel level = helper.getLevel();
 		BlockPos center = helper.absolutePos(new BlockPos(0, 40, 0));
-		HydraBoss boss = type.create(level);
+		HydraBoss boss = type.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		List<HydraBoss.Skill> skills = boss.skills().stream().filter(s -> s.phase() > 0 && s.hurts()).toList();
 		if (index >= skills.size()) {
 			helper.succeed();
 			return;
 		}
 		HydraBoss.Skill skill = skills.get(index);
-		ChunkPos from = new ChunkPos(center.offset(-22, 0, -22)), to = new ChunkPos(center.offset(22, 0, 22));
-		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
+		ChunkPos from = ChunkPos.containing(center.offset(-22, 0, -22)), to = ChunkPos.containing(center.offset(22, 0, 22));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		List<BlockPos> slab = BlockPos.betweenClosedStream(center.offset(-22, -1, -22), center.offset(22, -1, 22)).map(BlockPos::immutable).toList();
 		slab.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
 		boss.setPersistenceRequired();
@@ -201,16 +199,16 @@ public class HydraTests implements FabricGameTest {
 		tank.forEach(p -> level.setBlock(p, (Math.max(Math.abs(p.getX() - center.getX()), Math.abs(p.getZ() - center.getZ())) == 22 ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), 2 | 16));
 		Vec3 at = Vec3.atBottomCenterOf(center).add(0, sea ? 5 : 0, 0);
 		double height = at.y + (sea ? 1.6 : 0);
-		boss.moveTo(at.x, at.y, at.z, 0, 0);
-		double far = Mth.clamp(9, skill.move().min() + 1, skill.move().max() - 1) + boss.getBbWidth() / 2;
-		Mob pig = EntityType.PIG.create(level);
+		boss.snapTo(at.x, at.y, at.z, 0, 0);
+		double far = Math.clamp(9, skill.move().min() + 1, skill.move().max() - 1) + boss.getBbWidth() / 2;
+		Mob pig = EntityTypes.PIG.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		pig.setNoAi(true);
 		pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 		pig.setHealth(1000);
-		pig.moveTo(at.x, height, at.z + far, 180, 0);
+		pig.snapTo(at.x, height, at.z + far, 180, 0);
 		int length = skill.move().length() + 30;
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					level.addFreshEntity(boss);
 					level.addFreshEntity(pig);
@@ -230,9 +228,9 @@ public class HydraTests implements FabricGameTest {
 					Mineadd.LOG.info("[hydra] {}.{} melukai {}", type.toShortString(), skill.name(), lost);
 					slab.forEach(p -> helper.assertTrue(level.getBlockState(p).is(Blocks.STONE), "lantai arena rusak di " + p));
 					pig.setHealth(1000);
-					pig.moveTo(at.x, height, at.z + far, 180, 0);
+					pig.snapTo(at.x, height, at.z + far, 180, 0);
 					pig.setDeltaMovement(Vec3.ZERO);
-					boss.moveTo(at.x, at.y, at.z, 0, 0);
+					boss.snapTo(at.x, at.y, at.z, 0, 0);
 					boss.setNoAi(false);
 					boss.setTarget(pig);
 					boss.start(skill);
@@ -253,27 +251,26 @@ public class HydraTests implements FabricGameTest {
 					pig.discard();
 					tank.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
 					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
 				.thenSucceed();
 	}
 
 	/** Ratu bertelur, terhuyung kalau perutnya dipukul, dan anaknya ikut mati bersamanya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_queen_brood", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_queen_brood", maxTicks = 6000)
 	public void queenLaysAndFalls(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		SpiderQueen queen = ModMonsters.SPIDER_QUEEN.create(level);
+		SpiderQueen queen = ModMonsters.SPIDER_QUEEN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
 		HydraBoss.Skill brood = queen.skills().stream().filter(s -> s.name().equals("brood")).findFirst().orElseThrow();
 		List<BlockPos> slab = BlockPos.betweenClosedStream(at.offset(-9, -1, -9), at.offset(9, -1, 9)).map(BlockPos::immutable).toList();
 		List<CaveMob> children = new ArrayList<>();
-		ChunkPos from = new ChunkPos(at.offset(-9, 0, -9)), to = new ChunkPos(at.offset(9, 0, 9));
-		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
+		ChunkPos from = ChunkPos.containing(at.offset(-9, 0, -9)), to = ChunkPos.containing(at.offset(9, 0, 9));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					slab.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 2));
-					queen.moveTo(at.getX(), at.getY(), at.getZ());
+					queen.snapTo(at.getX(), at.getY(), at.getZ());
 					level.addFreshEntity(queen);
 					queen.start(brood);
 				})
@@ -281,35 +278,34 @@ public class HydraTests implements FabricGameTest {
 					helper.assertTrue(queen.children().size() == 3, "baru menetas " + queen.children().size());
 					children.addAll(queen.children());
 					float before = queen.getHealth();
-					queen.hurt(queen.damageSources().generic(), queen.getMaxHealth() * 0.06f);
+					queen.hurtOrSimulate(queen.damageSources().generic(), queen.getMaxHealth() * 0.06f);
 					helper.assertTrue(before - queen.getHealth() > queen.getMaxHealth() * 0.08, "perutnya bukan titik lemah: " + (before - queen.getHealth()));
 				})
 				.thenExecuteAfter(3, () -> {
 					helper.assertTrue(queen.skill() != null && queen.skill().name().equals("stagger"), "tidak terhuyung");
-					queen.kill();
+					queen.kill(helper.getLevel());
 				})
 				.thenExecuteAfter(90, () -> {
 					helper.assertTrue(queen.isRemoved() && children.stream().noneMatch(CaveMob::isAlive), "anaknya masih hidup");
 					slab.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
 				.thenSucceed();
 	}
 
 	/** Taman jamur memulihkan Ratu Spora; kalau semuanya dicabut ia terhuyung. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_garden", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_garden", maxTicks = 6000)
 	public void gardenFeedsTheQueen(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		SporeQueen queen = ModMonsters.SPORE_QUEEN.create(level);
+		SporeQueen queen = ModMonsters.SPORE_QUEEN.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
-		ChunkPos from = new ChunkPos(at.offset(-9, 0, -9)), to = new ChunkPos(at.offset(9, 0, 9));
-		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
+		ChunkPos from = ChunkPos.containing(at.offset(-9, 0, -9)), to = ChunkPos.containing(at.offset(9, 0, 9));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		float[] before = new float[1];
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					queen.setNoGravity(true);
-					queen.moveTo(at.getX(), at.getY(), at.getZ());
+					queen.snapTo(at.getX(), at.getY(), at.getZ());
 					queen.setHealth(queen.getMaxHealth() * 0.7f);
 					level.addFreshEntity(queen);
 					queen.start(queen.skills().stream().filter(s -> s.name().equals("garden")).findFirst().orElseThrow());
@@ -318,47 +314,45 @@ public class HydraTests implements FabricGameTest {
 				.thenExecuteAfter(70, () -> {
 					helper.assertTrue(queen.pods().size() == 4, "jamurnya " + queen.pods().size());
 					helper.assertTrue(queen.getHealth() > before[0], "nyawanya tidak pulih");
-					List.copyOf(queen.pods()).forEach(CaveMob::kill);
+					List.copyOf(queen.pods()).forEach(pod -> pod.kill(helper.getLevel()));
 				})
 				.thenExecuteAfter(3, () -> {
 					helper.assertTrue(queen.skill() != null && queen.skill().name().equals("stagger"), "tidak terhuyung");
 					queen.discard();
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
 				.thenSucceed();
 	}
 
 	/** Kepala kedua tumbuh di fase dua, berbagi nyawa dengan yang pertama, dan rebah bersamanya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_twin", timeoutTicks = 400)
+	@GameTest(environment = Cases.BATCH + "hydra_twin", maxTicks = 400)
 	public void secondHeadSharesOneLife(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
-		List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(at), 2).toList();
-		chunks.forEach(c -> level.setChunkForced(c.x, c.z, true));
-		HydraHead head = ModMonsters.HYDRA_HEAD.create(level);
+		List<ChunkPos> chunks = ChunkPos.rangeClosed(ChunkPos.containing(at), 2).toList();
+		chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), true));
+		HydraHead head = ModMonsters.HYDRA_HEAD.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		head.setNoGravity(true);
-		head.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+		head.snapTo(at.getX(), at.getY(), at.getZ(), 0, 0);
 		level.addFreshEntity(head);
 		float[] before = new float[1];
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
-				.thenExecute(() -> head.hurt(head.damageSources().generic(), head.getMaxHealth() * 0.55f))
+				.thenWaitUntil(() -> Cases.active(helper, chunks.stream()))
+				.thenExecute(() -> head.hurtOrSimulate(head.damageSources().generic(), head.getMaxHealth() * 0.55f))
 				.thenExecuteAfter(100, () -> {
 					helper.assertTrue(head.twin() != null && head.twin().isAlive(), "kepala kedua tidak tumbuh");
 					before[0] = head.getHealth();
-					head.twin().hurt(head.damageSources().generic(), 50);
+					head.twin().hurtOrSimulate(head.damageSources().generic(), 50);
 					helper.assertTrue(head.getHealth() < before[0] && head.twin().getHealth() == head.twin().getMaxHealth(), "nyawanya tidak berbagi");
-					head.kill();
+					head.kill(helper.getLevel());
 				})
 				.thenExecuteAfter(70, () -> {
 					helper.assertTrue(head.isRemoved() && head.twin().isRemoved(), "kepala kedua tidak ikut rebah");
-					chunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
 				.thenSucceed();
 	}
 
 	/** Tatapan Bayangan Tanpa Wajah hanya melukai yang menatapnya, dan sesudahnya ia terbuka. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_gaze", timeoutTicks = 200)
+	@GameTest(environment = Cases.BATCH + "hydra_gaze", maxTicks = 200)
 	public void gazeSparesWhoLooksAway(GameTestHelper helper) {
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
 		FacelessShade shade = shade(helper, at);
@@ -366,7 +360,7 @@ public class HydraTests implements FabricGameTest {
 		for (float yaw : new float[] {180, 0}) {
 			Player p = helper.makeMockPlayer(GameType.SURVIVAL);
 			p.setNoGravity(true);
-			p.moveTo(at.getX(), at.getY(), at.getZ() + 8, yaw, 0);
+			p.snapTo(at.getX(), at.getY(), at.getZ() + 8, yaw, 0);
 			helper.getLevel().addFreshEntity(p);
 			players.add(p);
 		}
@@ -377,7 +371,7 @@ public class HydraTests implements FabricGameTest {
 					helper.assertTrue(players.get(1).getHealth() == 20, "yang berpaling ikut terluka");
 				})
 				.thenExecuteAfter(15, () -> {
-					shade.hurt(shade.damageSources().generic(), 50);
+					shade.hurtOrSimulate(shade.damageSources().generic(), 50);
 					helper.assertTrue(shade.getMaxHealth() - shade.getHealth() > 60, "tidak padam: " + (shade.getMaxHealth() - shade.getHealth()));
 					shade.discard();
 					players.forEach(Entity::discard);
@@ -386,38 +380,37 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Gema pecah sekali pukul, dan memukul yang asli membubarkan semuanya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_mirror", timeoutTicks = 200)
+	@GameTest(environment = Cases.BATCH + "hydra_mirror", maxTicks = 200)
 	public void strikingTheTrueShadeScattersItsEchoes(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
 		// Ia berpindah ke lingkaran di sekitar sasarannya, jadi chunk sekelilingnya harus aktif juga
-		List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(at), 1).toList();
-		chunks.forEach(c -> level.setChunkForced(c.x, c.z, true));
+		List<ChunkPos> chunks = ChunkPos.rangeClosed(ChunkPos.containing(at), 1).toList();
+		chunks.forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		FacelessShade shade = shade(helper, at);
 		List<FacelessShade> echoes = new ArrayList<>();
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, chunks.stream()))
 				.thenExecute(() -> act(shade, "mirror"))
 				.thenExecuteAfter(16, () -> {
 					echoes.addAll(shade.echoes());
 					helper.assertTrue(echoes.size() == 4, "gema: " + echoes.size());
-					echoes.get(0).hurt(shade.damageSources().generic(), 1);
+					echoes.get(0).hurtOrSimulate(shade.damageSources().generic(), 1);
 					helper.assertTrue(echoes.get(0).isRemoved() && !echoes.get(1).isRemoved(), "gema tidak pecah satu per satu");
-					shade.hurt(shade.damageSources().generic(), 200);
+					shade.hurtOrSimulate(shade.damageSources().generic(), 200);
 				})
 				.thenExecuteAfter(4, () -> {
 					helper.assertTrue(echoes.stream().allMatch(Entity::isRemoved), "gemanya masih ada");
 					helper.assertTrue(shade.skill() != null && shade.skill().name().equals("stagger"), "tidak terhuyung");
 					shade.discard();
-					chunks.forEach(c -> level.setChunkForced(c.x, c.z, false));
 				})
 				.thenSucceed();
 	}
 
 	private static FacelessShade shade(GameTestHelper helper, BlockPos at) {
-		FacelessShade shade = ModMonsters.FACELESS_SHADE.create(helper.getLevel());
+		FacelessShade shade = ModMonsters.FACELESS_SHADE.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		shade.setNoGravity(true);
-		shade.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
+		shade.snapTo(at.getX(), at.getY(), at.getZ(), 0, 0);
 		helper.getLevel().addFreshEntity(shade);
 		return shade;
 	}
@@ -427,12 +420,12 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Pengawal Raja Bara ikut padam bersamanya, dan ia terbuka saat mendingin sesudah tanurnya meledak. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_ember", timeoutTicks = 300)
+	@GameTest(environment = Cases.BATCH + "hydra_ember", maxTicks = 300)
 	public void kingCoolsAndHisCourtFalls(GameTestHelper helper) {
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
-		EmberKing king = ModMonsters.EMBER_KING.create(helper.getLevel());
+		EmberKing king = ModMonsters.EMBER_KING.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		king.setNoGravity(true);
-		king.moveTo(at.getX(), at.getY(), at.getZ());
+		king.snapTo(at.getX(), at.getY(), at.getZ());
 		helper.getLevel().addFreshEntity(king);
 		act(king, "court");
 		helper.startSequence()
@@ -441,23 +434,23 @@ public class HydraTests implements FabricGameTest {
 					act(king, "kiln");
 				})
 				.thenExecuteAfter(80, () -> {
-					king.hurt(king.damageSources().generic(), 50);
+					king.hurtOrSimulate(king.damageSources().generic(), 50);
 					helper.assertTrue(king.getMaxHealth() - king.getHealth() > 60, "tidak mendingin: " + (king.getMaxHealth() - king.getHealth()));
-					king.kill();
+					king.kill(helper.getLevel());
 				})
 				.thenExecuteAfter(70, () -> helper.assertTrue(king.isRemoved() && king.hounds().stream().noneMatch(Entity::isAlive), "pengawalnya masih hidup"))
 				.thenSucceed();
 	}
 
 	/** Penunggang Badai tidak bisa dipukul selama terbang melintas, dan terbuka lebar setelah badainya habis. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_storm", timeoutTicks = 200)
+	@GameTest(environment = Cases.BATCH + "hydra_storm", maxTicks = 200)
 	public void riderTiresAfterTheStorm(GameTestHelper helper) {
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
 		List<HydraBoss> riders = new ArrayList<>();
 		for (String name : List.of("strafe", "tempest")) {
-			HydraBoss rider = ModMonsters.STORM_RIDER.create(helper.getLevel());
+			HydraBoss rider = ModMonsters.STORM_RIDER.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			rider.setNoGravity(true);
-			rider.moveTo(at.getX(), at.getY(), at.getZ());
+			rider.snapTo(at.getX(), at.getY(), at.getZ());
 			helper.getLevel().addFreshEntity(rider);
 			rider.start(rider.skills().stream().filter(s -> s.name().equals(name)).findFirst().orElseThrow());
 			riders.add(rider);
@@ -465,11 +458,11 @@ public class HydraTests implements FabricGameTest {
 		HydraBoss flying = riders.get(0), calling = riders.get(1);
 		helper.startSequence()
 				.thenExecuteAfter(40, () -> {
-					flying.hurt(flying.damageSources().generic(), 50);
+					flying.hurtOrSimulate(flying.damageSources().generic(), 50);
 					helper.assertTrue(flying.getHealth() == flying.getMaxHealth(), "terpukul saat terbang");
 				})
 				.thenExecuteAfter(85, () -> {
-					calling.hurt(calling.damageSources().generic(), 50);
+					calling.hurtOrSimulate(calling.damageSources().generic(), 50);
 					helper.assertTrue(calling.getMaxHealth() - calling.getHealth() > 60, "tidak kelelahan: " + (calling.getMaxHealth() - calling.getHealth()));
 					riders.forEach(Entity::discard);
 				})
@@ -477,29 +470,29 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Memukul Ksatria Beku saat kuda-kudanya terpasang tidak melukainya dan memicu balasan; sesudah kuda-kuda ia terbuka. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_counter", timeoutTicks = 400)
+	@GameTest(environment = Cases.BATCH + "hydra_counter", maxTicks = 400)
 	public void knightCounters(GameTestHelper helper) {
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
 		List<HydraBoss> knights = new ArrayList<>();
 		for (int i = 0; i < 2; i++) {
-			HydraBoss knight = ModMonsters.FROST_KNIGHT.create(helper.getLevel());
+			HydraBoss knight = ModMonsters.FROST_KNIGHT.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			knight.setNoGravity(true);
-			knight.moveTo(at.getX(), at.getY(), at.getZ());
+			knight.snapTo(at.getX(), at.getY(), at.getZ());
 			helper.getLevel().addFreshEntity(knight);
 			knights.add(knight);
 		}
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-		player.moveTo(at.getX() + 3, at.getY(), at.getZ());
+		player.snapTo(at.getX() + 3, at.getY(), at.getZ());
 		HydraBoss hasty = knights.get(0), patient = knights.get(1);
 		knights.forEach(k -> k.start(k.skills().stream().filter(s -> s.name().equals("counter")).findFirst().orElseThrow()));
 		helper.startSequence()
 				.thenExecuteAfter(20, () -> {
-					hasty.hurt(hasty.damageSources().playerAttack(player), 50);
+					hasty.hurtOrSimulate(hasty.damageSources().playerAttack(player), 50);
 					helper.assertTrue(hasty.getHealth() == hasty.getMaxHealth(), "tidak menangkis");
 					helper.assertTrue(hasty.skill() != null && hasty.skill().name().equals("riposte"), "tidak membalas");
 				})
 				.thenExecuteAfter(35, () -> {
-					patient.hurt(patient.damageSources().generic(), 50);
+					patient.hurtOrSimulate(patient.damageSources().generic(), 50);
 					helper.assertTrue(patient.getMaxHealth() - patient.getHealth() > 60, "tidak terbuka: " + (patient.getMaxHealth() - patient.getHealth()));
 					knights.forEach(Entity::discard);
 				})
@@ -507,14 +500,14 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Setengah nyawa: meraung, kebal selama itu, lalu jurus fase dua ikut dipakai. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_boss_phase", timeoutTicks = 200)
+	@GameTest(environment = Cases.BATCH + "hydra_boss_phase", maxTicks = 200)
 	public void bossesRageAtHalf(GameTestHelper helper) {
 		List<HydraBoss> all = new ArrayList<>();
 		BlockPos at = helper.absolutePos(new BlockPos(0, 40, 0));
 		ModMonsters.BOSSES.values().forEach(type -> {
-			HydraBoss boss = type.create(helper.getLevel());
+			HydraBoss boss = type.create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			boss.setNoGravity(true);
-			boss.moveTo(at.getX(), at.getY(), at.getZ()); // bertumpuk, karena hanya chunk ini yang pasti aktif
+			boss.snapTo(at.getX(), at.getY(), at.getZ()); // bertumpuk, karena hanya chunk ini yang pasti aktif
 			helper.getLevel().addFreshEntity(boss);
 			boss.setHealth(boss.getMaxHealth() * 0.45f);
 			all.add(boss);
@@ -522,13 +515,13 @@ public class HydraTests implements FabricGameTest {
 		helper.runAfterDelay(5, () -> all.forEach(b -> {
 			helper.assertTrue(b.phase() == 2 && b.skill() != null && b.skill().name().equals("roar"), b.getType() + " tidak meraung di setengah nyawa");
 			float before = b.getHealth();
-			b.hurt(b.damageSources().generic(), 50);
+			b.hurtOrSimulate(b.damageSources().generic(), 50);
 			helper.assertTrue(b.getHealth() == before, b.getType() + " terluka saat meraung");
 		}));
 		helper.runAfterDelay(60, () -> {
 			all.forEach(b -> {
 				float before = b.getHealth();
-				b.hurt(b.damageSources().generic(), 50);
+				b.hurtOrSimulate(b.damageSources().generic(), 50);
 				helper.assertTrue(b.getHealth() < before, b.getType() + " masih kebal sesudah meraung");
 				b.discard();
 			});
@@ -537,7 +530,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Arena bos lega dan rata, lubangnya tertutup rapat, dan yang tumbang bangkit di luar arena. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_arena", timeoutTicks = 1200)
+	@GameTest(environment = Cases.BATCH + "hydra_arena", maxTicks = 1200)
 	public void arenasAreReady(GameTestHelper helper) {
 		for (int i = 0; i < 30; i++) {
 			int floor = Math.min(i % 10 * 10 + 9, HydraFloors.LAIR - 1);
@@ -555,7 +548,7 @@ public class HydraTests implements FabricGameTest {
 					if (Math.hypot(x - cx, z - cz) < r && !c.hole) {
 						all++;
 						for (int y = c.floor; c.floor > 0 && y < c.floor + 6; y++) {
-							if (blocks[y << 8 | (z & 15) << 4 | x & 15].blocksMotion()) {
+							if (blocks[y << 8 | (z & 15) << 4 | x & 15].isSolid()) {
 								closed++;
 								break;
 							}
@@ -579,7 +572,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Arena gurita terendam dari dasar sampai langit-langit, dan lautnya berhenti tepat di selaput gerbangnya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_sea", timeoutTicks = 1200)
+	@GameTest(environment = Cases.BATCH + "hydra_sea", maxTicks = 1200)
 	public void krakenLivesInTheSea(GameTestHelper helper) {
 		for (int seed = 0; seed < 6; seed++) {
 			HydraShape shape = HydraShape.of(seed * 977 + 3, 39);
@@ -603,7 +596,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Penunjuk arah di peta selalu menemukan jalan dari titik masuk ke tujuan, di setiap lantai. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_map", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_map", maxTicks = 6000)
 	public void mapsShowTheWay(GameTestHelper helper) {
 		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 2).parallel().mapToObj(i -> {
 			HydraShape shape = HydraShape.of(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT);
@@ -628,7 +621,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Tanpa gambar bagian menyala, GeckoLib menggambar seluruh badannya hitam pekat. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everyMonsterHasItsGlow(GameTestHelper helper) {
 		List<String> missing = Stream.concat(Stream.of("hydra"), Stream.concat(ModMonsters.ALL.keySet().stream(), ModMonsters.BOSSES.keySet().stream()))
 				.filter(name -> getClass().getResource("/assets/mineadd/textures/entity/" + name + "_glowmask.png") == null).toList();
@@ -637,7 +630,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Gerbang bos: tertutup rapat selama pintunya turun, dan bisa dilewati dari lorong sampai ke arena begitu terbuka. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_gates", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_gates", maxTicks = 6000)
 	public void gatesLeadToTheBoss(GameTestHelper helper) {
 		List<String> bad = IntStream.range(0, 33).parallel().mapToObj(i -> gate(i / 11 * 977 + 3, i % 11 == 10 ? HydraFloors.LAIR : Math.min(i % 11 * 10 + 9, HydraFloors.LAIR - 1))).filter(s -> s != null).toList();
 		helper.assertTrue(bad.isEmpty(), bad.size() + " gerbang rusak: " + bad);
@@ -703,11 +696,11 @@ public class HydraTests implements FabricGameTest {
 
 	private static boolean free(HydraShape shape, Map<Long, BlockState[]> chunks, BlockPos p, boolean doors) {
 		BlockState state = block(shape, chunks, p);
-		return !state.blocksMotion() || doors && (state.is(ModBlocks.BOSS_DOOR) || state.is(ModBlocks.BOSS_DOOR_EYE));
+		return !state.isSolid() || doors && (state.is(ModBlocks.BOSS_DOOR) || state.is(ModBlocks.BOSS_DOOR_EYE));
 	}
 
 	/** Tidak ada celah ke kehampaan: di keliling tiap lantai, juga di dasar dan atapnya, semuanya batu utuh. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_shell", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_shell", maxTicks = 6000)
 	public void noFloorLeaksIntoTheVoid(GameTestHelper helper) {
 		List<String> bad = IntStream.range(0, HydraFloors.COUNT * 2).parallel().mapToObj(i -> {
 			HydraShape shape = HydraShape.of(i / HydraFloors.COUNT * 7717L + 5, i % HydraFloors.COUNT);
@@ -783,7 +776,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Potongan yang bersebelahan harus bersambung, cairan tidak boleh bocor, dan jalan masuknya tidak tertutup hiasan. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_paint", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_paint", maxTicks = 6000)
 	public void chunksFitTogether(GameTestHelper helper) {
 		long started = System.nanoTime();
 		// Lantai berkolam diperiksa di lebih banyak tempat, karena hanya di sana bisa bocor
@@ -857,7 +850,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Mitril hanya di dinding lantai dalam yang bermonster, terjangkau, sangat jarang, dan batunya sama dengan dinding zonanya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "hydra_mythril", timeoutTicks = 6000)
+	@GameTest(environment = Cases.BATCH + "hydra_mythril", maxTicks = 6000)
 	public void mythrilIsRareAndDeep(GameTestHelper helper) {
 		int[] floors = {5, 25, 29, 30, 34, 45, 55, 65, 75, 85, 95, HydraFloors.LAIR};
 		int span = 24; // 24x24 potongan di tengah lantai
@@ -892,7 +885,7 @@ public class HydraTests implements FabricGameTest {
 	}
 
 	/** Lantai atas kecil lalu membesar, dan kemajuan pemain tidak hilang saat world ditutup. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void floorsGrowAndProgressIsKept(GameTestHelper helper) {
 		helper.assertTrue(HydraFloors.size(0) == 240 && HydraFloors.size(98) == 1500 && HydraFloors.size(99) == 3000, "ukuran lantai pertama, 99, dan 100");
 		int last = 0;
@@ -907,8 +900,8 @@ public class HydraTests implements FabricGameTest {
 		visit.putString("level", "minecraft:overworld");
 		visit.putInt("checkpoint", 34);
 		all.put("00000000-0000-0000-0000-000000000001", visit);
-		CompoundTag again = HydraRun.load(all, helper.getLevel().registryAccess()).save(new CompoundTag(), helper.getLevel().registryAccess());
-		helper.assertTrue(again.getCompound("00000000-0000-0000-0000-000000000001").getInt("checkpoint") == 34, "lantai mulai hilang: " + again);
+		CompoundTag again = HydraRun.load(all).save(new CompoundTag());
+		helper.assertTrue(again.getCompoundOrEmpty("00000000-0000-0000-0000-000000000001").getIntOr("checkpoint", 0) == 34, "lantai mulai hilang: " + again);
 		helper.succeed();
 	}
 

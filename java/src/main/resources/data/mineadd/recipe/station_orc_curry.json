@@ -2,25 +2,12 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "mineadd:orc_meat"
-			},
-			{
-				"item": "mineadd:orc_steak"
-			}
+			"mineadd:orc_meat",
+			"mineadd:orc_steak"
 		],
-		{
-			"item": "minecraft:carrot"
-		},
-		{
-			"item": "minecraft:potato"
-		},
-		{
-			"item": "minecraft:blaze_powder"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"minecraft:potato",
+		"minecraft:blaze_powder",
+		"minecraft:bowl"
 	],
 	"tools": [
 		"knife",
@@ -31,6 +18,5 @@
 		"id": "mineadd:orc_curry",
 		"count": 1
 	},
-	"heat": 5,
 	"time": 280
 }

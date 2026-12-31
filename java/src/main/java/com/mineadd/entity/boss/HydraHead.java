@@ -174,7 +174,7 @@ public class HydraHead extends HydraBoss {
 			warn(server, spot, RISE_RADIUS, RISE - MARK, SIGN);
 		} else if (tick > MARK && tick < RISE && tick % 3 == 0) {
 			Fx.debris(server, spot, 16, 1.6);
-			Fx.sound(server, spot, SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+			Fx.sound(server, spot, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		} else if (tick == RISE) {
 			blast(server, spot, RISE_RADIUS, 2, 1);
 			Fx.boom(server, spot, 2);
@@ -262,14 +262,14 @@ public class HydraHead extends HydraBoss {
 	}
 
 	private void grow(ServerLevel server, Vec3 at, Vec3 center) {
-		HydraHead head = (HydraHead) getType().create(server);
+		HydraHead head = (HydraHead) getType().create(server, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (head == null) {
 			return;
 		}
 		head.owner = this;
 		head.xpReward = 0;
 		head.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getAttributeBaseValue(Attributes.ATTACK_DAMAGE) * TWIN_DAMAGE);
-		head.moveTo(at.x, at.y, at.z, 0, 0);
+		head.snapTo(at.x, at.y, at.z, 0, 0);
 		head.face(center);
 		head.setTarget(getTarget());
 		server.addFreshEntity(head);
@@ -287,16 +287,16 @@ public class HydraHead extends HydraBoss {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (owner == null || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
-		return !guarded() && owner.hurt(source, amount * weakness());
+		return !guarded() && owner.hurtOrSimulate(source, amount * weakness());
 	}
 
 	@Override
-	protected boolean shouldDropLoot() {
-		return owner == null && super.shouldDropLoot();
+	protected boolean shouldDropLoot(ServerLevel level) {
+		return owner == null && super.shouldDropLoot(level);
 	}
 
 	/** Kedua leher rebah bersama. */
@@ -304,7 +304,7 @@ public class HydraHead extends HydraBoss {
 	public void die(DamageSource source) {
 		super.die(source);
 		if (twin != null && twin.isAlive()) {
-			twin.kill();
+			twin.kill((ServerLevel) level());
 		}
 	}
 
@@ -329,7 +329,7 @@ public class HydraHead extends HydraBoss {
 
 	/** Lehernya menjangkau jauh dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(16, 6, 16);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(16, 6, 16);
 	}
 }

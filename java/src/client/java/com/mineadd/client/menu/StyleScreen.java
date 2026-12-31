@@ -1,16 +1,17 @@
 package com.mineadd.client.menu;
 
-import net.minecraft.client.gui.GuiGraphics;
+import com.mineadd.client.cutscene.BlockCamera;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /** Pilih gaya inventori. Muncul sekali sebelum masuk dunia, dan bisa dibuka lagi dari pilih dunia, jeda, atau inventorinya sendiri. */
 class StyleScreen extends Screen {
-	private static final ResourceLocation ABYSS = Stage.picture("menu/jurang");
+	private static final Identifier ABYSS = Stage.picture("menu/jurang");
 	private static final float WIDE = 132, TALL = 68;
 
 	private final class Choice extends Plate {
@@ -23,8 +24,8 @@ class StyleScreen extends Screen {
 		}
 
 		@Override
-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
-			boolean lit = isHoveredOrFocused(), now = InventoryStyle.isChosen() && InventoryStyle.current() == style;
+		protected void extractContents(GuiGraphicsExtractor g) {
+			boolean lit = isHighlighted(), now = InventoryStyle.isChosen() && InventoryStyle.current() == style;
 			raised = Mth.lerp(0.3f, raised, lit ? 5 : 0);
 			float y = top - raised;
 			stage.frame(g, left, y, wide, tall, 1, lit ? 0xFFFFFFFF : now ? 0xFFF7DC84 : 0xFF4A5A98);
@@ -57,6 +58,10 @@ class StyleScreen extends Screen {
 			InventoryStyle.helmet(!InventoryStyle.showsHelmet());
 			rebuildWidgets();
 		}));
+		addRenderableWidget(new Plate(stage, -66, 231, 132, 13, 0.65f, Component.translatable(BlockCamera.isOn() ? "mineadd.camera.block.on" : "mineadd.camera.block.off"), () -> {
+			BlockCamera.turn(!BlockCamera.isOn());
+			rebuildWidgets();
+		}));
 	}
 
 	private void choose(InventoryStyle style) {
@@ -67,9 +72,9 @@ class StyleScreen extends Screen {
 	/** Inventorinya dibuat ulang supaya gaya yang baru langsung terlihat. */
 	private void open(Screen screen) {
 		if (screen instanceof SceneInventoryScreen || screen instanceof Menus.ClassicInventory) {
-			minecraft.setScreen(new InventoryScreen(minecraft.player));
+			minecraft.gui.setScreen(new InventoryScreen(minecraft.player));
 		} else {
-			minecraft.setScreen(screen);
+			minecraft.gui.setScreen(screen);
 		}
 	}
 
@@ -79,7 +84,7 @@ class StyleScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void extractBackground(GuiGraphicsExtractor g) {
 		float seconds = Stage.seconds();
 		stage.backdrop(g, ABYSS, Mth.sin(seconds * 0.2f) * 8, 1);
 		stage.rect(g, -300, 0, 600, Stage.HEIGHT, 0x60060818);

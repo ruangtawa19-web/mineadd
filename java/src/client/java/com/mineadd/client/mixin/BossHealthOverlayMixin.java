@@ -4,7 +4,7 @@ import com.mineadd.client.ui.BossBarView;
 import com.mineadd.entity.BossBars;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import org.spongepowered.asm.mixin.Final;
@@ -20,8 +20,8 @@ abstract class BossHealthOverlayMixin {
 	@Shadow @Final
 	Map<UUID, LerpingBossEvent> events;
 
-	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
-	private void mineadd$bossBars(GuiGraphics graphics, CallbackInfo ci) {
+	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+	private void mineadd$bossBars(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (events.values().stream().anyMatch(event -> BossBars.isOurs(event.getName()))) {
 			BossBarView.render(graphics, events);
 			ci.cancel();

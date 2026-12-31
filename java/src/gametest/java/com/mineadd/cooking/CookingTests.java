@@ -1,12 +1,12 @@
 package com.mineadd.cooking;
 
+import com.mineadd.test.Cases;
 import com.mineadd.cooking.CookingPotBlock.Soup;
 import com.mineadd.item.gear.Gear;
 import java.util.List;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -20,14 +20,14 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Panci masak: dipakai lewat klik kanan sungguhan, dari bahan mentah sampai mangkuk terisi. */
-public class CookingTests implements FabricGameTest {
+public class CookingTests {
 	private static final BlockPos FIRE = new BlockPos(1, 1, 1), POT = FIRE.above();
 
 	private static CookingPotBlockEntity place(GameTestHelper helper, boolean lit) {
 		helper.setBlock(FIRE, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, lit));
 		helper.setBlock(POT, Cooking.POT.defaultBlockState());
 		helper.assertTrue(helper.getBlockState(POT).getValue(CookingPotBlock.HANGING), "tiang tidak muncul");
-		return helper.getBlockEntity(POT);
+		return helper.getBlockEntity(POT, CookingPotBlockEntity.class);
 	}
 
 	private static void click(GameTestHelper helper, Player player, ItemStack held) {
@@ -67,33 +67,33 @@ public class CookingTests implements FabricGameTest {
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260)
+	@GameTest(maxTicks = 260)
 	public void potStew(GameTestHelper helper) {
 		cooks(helper, Gear.ORC_STEW, Items.POTATO, Gear.ORC_MEAT, Items.CARROT);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260)
+	@GameTest(maxTicks = 260)
 	public void potCurry(GameTestHelper helper) {
 		cooks(helper, Gear.ORC_CURRY, Gear.ORC_MEAT, Items.CARROT, Items.POTATO, Items.BLAZE_POWDER);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260)
+	@GameTest(maxTicks = 260)
 	public void potRabbit(GameTestHelper helper) {
 		cooks(helper, Gear.RABBIT_SOUP, Items.RABBIT, Gear.AZURE_SHARD, Items.BROWN_MUSHROOM);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260)
+	@GameTest(maxTicks = 260)
 	public void potCaveSoup(GameTestHelper helper) {
 		cooks(helper, Gear.CAVE_SOUP, Items.RED_MUSHROOM, Gear.VENOM_FANG, Items.BROWN_MUSHROOM);
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 260)
+	@GameTest(maxTicks = 260)
 	public void potFeast(GameTestHelper helper) {
 		cooks(helper, Gear.HERO_FEAST, Gear.ORC_STEAK, Items.COOKED_RABBIT, Items.GOLDEN_CARROT, Items.POTATO);
 	}
 
 	/** Tanpa api tidak matang; begitu api menyala baru mendidih. Bahan yang ditambah mengulang waktu masak. */
-	@GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 700)
+	@GameTest(maxTicks = 700)
 	public void potNeedsFire(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		CookingPotBlockEntity pot = place(helper, false);
@@ -111,7 +111,7 @@ public class CookingTests implements FabricGameTest {
 	}
 
 	/** Bahan tidak hilang: ditolak saat penuh, bisa diambil lagi, dan jatuh saat panci dibongkar. Isi panci selamat sesudah dunia ditutup. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void potKeepsItems(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		CookingPotBlockEntity pot = place(helper, true);
@@ -127,7 +127,7 @@ public class CookingTests implements FabricGameTest {
 		helper.assertTrue(player.getMainHandItem().is(Items.CARROT) && player.getMainHandItem().getCount() == 1, "bahan tidak kembali");
 		var registries = helper.getLevel().registryAccess();
 		CookingPotBlockEntity copy = new CookingPotBlockEntity(pot.getBlockPos(), pot.getBlockState());
-		copy.loadWithComponents(pot.saveWithoutMetadata(registries), registries);
+		Cases.load(helper.getLevel(), copy, pot.saveWithoutMetadata(registries));
 		helper.assertTrue(copy.contents().stream().filter(s -> s.is(Items.CARROT)).count() == 4, "isi hilang sesudah disimpan");
 		helper.getLevel().destroyBlock(helper.absolutePos(POT), true);
 		helper.succeedWhen(() -> {

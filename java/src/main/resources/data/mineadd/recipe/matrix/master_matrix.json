@@ -13,24 +13,12 @@
 		"PUAUP"
 	],
 	"key": {
-		"P": {
-			"item": "mineadd:azure_shard"
-		},
-		"U": {
-			"item": "mineadd:sun_bronze_ingot"
-		},
-		"A": {
-			"item": "minecraft:amethyst_shard"
-		},
-		"D": {
-			"item": "minecraft:polished_deepslate"
-		},
-		"R": {
-			"item": "mineadd:rune_steel_ingot"
-		},
-		"M": {
-			"item": "mineadd:mega_matrix"
-		}
+		"P": "mineadd:azure_shard",
+		"U": "mineadd:sun_bronze_ingot",
+		"A": "minecraft:amethyst_shard",
+		"D": "minecraft:polished_deepslate",
+		"R": "mineadd:rune_steel_ingot",
+		"M": "mineadd:mega_matrix"
 	},
 	"result": {
 		"id": "mineadd:master_matrix"

@@ -1,8 +1,10 @@
 package com.mineadd.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mineadd.registry.ModEntities;
 import com.mineadd.registry.ModParticles.Element;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -55,7 +57,6 @@ public class ArcaneFxEntity extends Entity {
 	public ArcaneFxEntity(EntityType<? extends ArcaneFxEntity> type, Level level) {
 		super(type, level);
 		noPhysics = true;
-		noCulling = true;
 		setNoGravity(true);
 	}
 
@@ -102,7 +103,7 @@ public class ArcaneFxEntity extends Entity {
 	}
 
 	private ArcaneFxEntity place(ServerLevel level, Vec3 pos, float yaw, float pitch) {
-		moveTo(pos.x, pos.y, pos.z, yaw, pitch);
+		snapTo(pos.x, pos.y, pos.z, yaw, pitch);
 		level.addFreshEntity(this);
 		return this;
 	}
@@ -149,11 +150,11 @@ public class ArcaneFxEntity extends Entity {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!level().isClientSide && charging && (owner() == null || !owner().isUsingItem())) {
+		if (!level().isClientSide() && charging && (owner() == null || !owner().isUsingItem())) {
 			charging = false;
 			entityData.set(LIFE, Math.min(life(), tickCount + 6));
 		}
-		if (!level().isClientSide && tickCount > life()) {
+		if (!level().isClientSide() && tickCount > life()) {
 			discard();
 		}
 	}
@@ -164,8 +165,13 @@ public class ArcaneFxEntity extends Entity {
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {}
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		return false;
+	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {}
+	protected void readAdditionalSaveData(ValueInput tag) {}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput tag) {}
 }

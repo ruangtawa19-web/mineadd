@@ -164,7 +164,7 @@ class Model:
 		geo = json.loads((bundle / f"models/entity/entity/{n}.geo.json").read_text())
 		moves = json.loads((bundle / f"animations/entity/{n}.animation.json").read_text())
 		moves["animations"] = {k.rsplit(".", 1)[-1]: v for k, v in moves["animations"].items()}
-		for path, data in ((f"geo/{n}.geo.json", geo), (f"animations/{n}.animation.json", moves)):
+		for path, data in ((f"geckolib/models/{n}.geo.json", geo), (f"geckolib/animations/{n}.animation.json", moves)):
 			(ASSETS / path).parent.mkdir(exist_ok=True)
 			(ASSETS / path).write_text(json.dumps(data, separators=(",", ":")))
 		skin = Image.open(bundle / f"textures/entity/entity/{n}.png").convert("RGBA")

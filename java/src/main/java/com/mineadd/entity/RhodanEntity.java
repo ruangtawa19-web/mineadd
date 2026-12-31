@@ -6,7 +6,7 @@ import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.RhodanRampage;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Rhodan, berserker. "Ayunan Kapak" lambat, tapi menyapu semua musuh di depannya dan mementalkan mereka. */
 public class RhodanEntity extends CompanionEntity {
-	private static final ResourceLocation RAMPAGE = Mineadd.id("rampage");
+	private static final Identifier RAMPAGE = Mineadd.id("rampage");
 
 	public RhodanEntity(EntityType<? extends RhodanEntity> type, Level level) {
 		super(type, level, new Skill(3.6, Balance.RHODAN_SKILL_INTERVAL, 8));
@@ -44,7 +44,7 @@ public class RhodanEntity extends CompanionEntity {
 	public void tick() {
 		super.tick();
 		// Kalau adegannya dibatalkan di tengah jalan, dia tidak boleh tetap jadi raksasa.
-		if (!level().isClientSide && !performing() && getAttribute(Attributes.SCALE).hasModifier(RAMPAGE)) {
+		if (!level().isClientSide() && !performing() && getAttribute(Attributes.SCALE).hasModifier(RAMPAGE)) {
 			grow(0);
 		}
 	}
@@ -62,8 +62,8 @@ public class RhodanEntity extends CompanionEntity {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.4, 1, 3.4),
 				e -> e instanceof Enemy && e.isAlive())) {
 			if (e == target || e.position().subtract(position()).normalize().dot(front) > 0.2) {
-				e.hurt(damageSources().mobAttack(this), Balance.RHODAN_SKILL_DAMAGE);
-				e.knockback(0.9, -front.x, -front.z);
+				e.hurtOrSimulate(damageSources().mobAttack(this), Balance.RHODAN_SKILL_DAMAGE);
+				e.knockback(0.9, -front.x, -front.z, e.damageSources().generic(), 0);
 			}
 		}
 	}

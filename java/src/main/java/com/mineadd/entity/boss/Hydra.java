@@ -33,7 +33,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -256,7 +255,7 @@ public class Hydra extends HydraBoss {
 			return;
 		}
 		quiet = 10;
-		Fx.sound(server, part.position(), SoundEvents.SHIELD_BLOCK, 1.5f, 0.6f);
+		Fx.sound(server, part.position(), SoundEvents.SHIELD_BLOCK.value(), 1.5f, 0.6f);
 		Fx.hit(server, part.getBoundingBox().getCenter(), Element.STEEL, 1);
 		if (part.kind() == HydraPart.Kind.HEAD && part.index() == KING && !guarded()) {
 			tell("mineadd.hydra.king");
@@ -266,7 +265,7 @@ public class Hydra extends HydraBoss {
 	private void tell(String key) {
 		for (LivingEntity e : victims(position(), 130)) {
 			if (e instanceof ServerPlayer player) {
-				player.displayClientMessage(Component.translatable(key), true);
+				player.sendOverlayMessage(Component.translatable(key));
 			}
 		}
 	}
@@ -274,7 +273,7 @@ public class Hydra extends HydraBoss {
 	/** Dipanggil tiap satu bagian terluka: bar-nya jumlah semua kepala, dan pembunuhnya dicatat untuk hadiah. */
 	void wounded(Entity by) {
 		if (by instanceof Player player) {
-			setLastHurtByPlayer(player);
+			setLastHurtByPlayer(player, 100);
 		}
 		measure();
 	}
@@ -321,7 +320,7 @@ public class Hydra extends HydraBoss {
 			}
 			case HEAD -> {
 				if (i == KING) {
-					kill();
+					kill((ServerLevel) level());
 				} else {
 					sever(server, i);
 				}
@@ -386,15 +385,15 @@ public class Hydra extends HydraBoss {
 
 	/** Memukul badannya mengenai kaki terdekat, setengah kuat. */
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
 		Entity by = source.getEntity();
 		if (by == null || legs[0] == null || legs[1] == null) {
 			return false;
 		}
-		return legs[by.distanceToSqr(legs[0]) < by.distanceToSqr(legs[1]) ? 0 : 1].hurt(source, amount / 2);
+		return legs[by.distanceToSqr(legs[0]) < by.distanceToSqr(legs[1]) ? 0 : 1].hurtOrSimulate(source, amount / 2);
 	}
 
 	@Override
@@ -431,8 +430,8 @@ public class Hydra extends HydraBoss {
 	// ---- Gerak ----
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (!(level() instanceof ServerLevel server) || isDeadOrDying()) {
 			return;
 		}
@@ -452,7 +451,7 @@ public class Hydra extends HydraBoss {
 			if (e.getY() < getY() + 8) {
 				Vec3 away = e.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.25);
 				e.push(away.x, 0, away.z);
-				e.hurtMarked = true;
+				e.syncVelocity = true;
 			}
 		}
 	}
@@ -662,9 +661,9 @@ public class Hydra extends HydraBoss {
 				SkillFxEntity.spawn(server, SkillFxEntity.Kind.METEOR, at, COLORS[FROST], 1.4f, 22, 18);
 				plant(server, at, tick, tick + 18, 2.4, 0.8, FROST, e -> {
 					e.setTicksFrozen(e.getTicksRequiredToFreeze() + 60);
-					e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1), this);
+					e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1), this);
 				});
-				cue(tick + 18, () -> Fx.sound(server, at, SoundEvents.GLASS_BREAK, 2, 0.6f));
+				cue(tick + 18, () -> Fx.sound(server, at, SoundEvents.GLASS.breakSound().orElseThrow().value(), 2, 0.6f));
 			}
 		}
 	}
@@ -760,7 +759,7 @@ public class Hydra extends HydraBoss {
 				if (way.length() > 1.5) {
 					way = way.normalize().scale(0.055);
 					e.push(way.x, 0, way.z);
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		} else if (tick == SPIT_END) {
@@ -822,7 +821,7 @@ public class Hydra extends HydraBoss {
 		if (tick != 6) {
 			return;
 		}
-		spot = forward();
+		Vec3 ahead = spot = forward();
 		playSound(SoundEvents.ENDER_DRAGON_GROWL, 8, 0.4f);
 		for (int beat = 0; beat < CHORUS_BEATS; beat++) {
 			int at = 28 + beat * CHORUS_GAP;
@@ -831,7 +830,8 @@ public class Hydra extends HydraBoss {
 				int neck = LANES[w % LANES.length];
 				Vec3 near = position().add(way.scale(CHORUS_NEAR)), far = position().add(way.scale(CHORUS_FAR));
 				cue(Math.max(7, at - 22), () -> ray(server, near.add(0, 0.15, 0), far.add(0, 0.15, 0), neck, 2, at - Math.max(7, at - 22)));
-				cue(at, () -> wedge(server, way, neck));
+				int number = w;
+				cue(at, () -> wedge(server, ahead, way, number, neck));
 			}
 			cue(at, () -> {
 				Fx.shake(server, position(), 60, 0.6f, 8);
@@ -842,17 +842,18 @@ public class Hydra extends HydraBoss {
 
 	private static final int[] LANES = {VENOM, STORM, EMBER, KING, FROST, TIDE, UMBRA};
 
-	private void wedge(ServerLevel server, Vec3 way, int neck) {
+	private void wedge(ServerLevel server, Vec3 ahead, Vec3 way, int number, int neck) {
 		if (lives(neck)) {
 			ray(server, mouth(neck), position().add(way.scale(CHORUS_NEAR + 20)), neck, 1.8f, 7);
 		}
 		for (double d = CHORUS_NEAR + 3; d < CHORUS_FAR; d += 6) {
 			SkillFxEntity.spawn(server, SkillFxEntity.Kind.PILLAR, position().add(way.scale(d)), COLORS[neck], (float) (d * 0.1), 3, 7);
 		}
-		double cos = Math.cos(Math.toRadians(WEDGE / 2));
 		for (LivingEntity e : victims(position(), CHORUS_FAR)) {
 			Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
-			if (to.length() > CHORUS_NEAR && to.normalize().dot(way) > cos) {
+			// Dihitung sebagai nomor juring, supaya yang berdiri tepat di garis batas tidak lolos dari kedua sisinya
+			double turn = Mth.wrapDegrees(Math.toDegrees(Mth.atan2(to.x, to.z) - Mth.atan2(ahead.x, ahead.z)));
+			if (to.length() > CHORUS_NEAR && Mth.floor(turn / WEDGE + WEDGES / 2.0) == number) {
 				harm(e, 0.9);
 			}
 		}
@@ -927,7 +928,7 @@ public class Hydra extends HydraBoss {
 	protected void emerge(ServerLevel server, int tick) {
 		if (tick < RISEN && tick % 5 == 0) {
 			Fx.shake(server, position(), 130, 0.12f + tick * 0.003f, 6);
-			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 5, 0.3f + tick * 0.002f);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 5, 0.3f + tick * 0.002f);
 			Fx.debris(server, position(), 40, 4 + tick * 0.08);
 		}
 		if (tick % 24 == 2 && tick < BREACH[KING]) {
@@ -972,7 +973,7 @@ public class Hydra extends HydraBoss {
 				double a = random.nextDouble() * Math.PI * 2;
 				Vec3 at = position().add(Math.cos(a) * 6, 14 + random.nextInt(10), Math.sin(a) * 6);
 				ray(server, at, at.add(Math.cos(a) * 30, 10 + random.nextInt(30), Math.sin(a) * 30), KING, 0.8f, 14);
-				Fx.sound(server, at, SoundEvents.GLASS_BREAK, 6, 0.4f);
+				Fx.sound(server, at, SoundEvents.GLASS.breakSound().orElseThrow().value(), 6, 0.4f);
 				Fx.shake(server, position(), 130, 0.3f, 8);
 			}
 			if (t == 68) {
@@ -1004,7 +1005,7 @@ public class Hydra extends HydraBoss {
 	}
 
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(56, 60, 56);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(56, 60, 56);
 	}
 }

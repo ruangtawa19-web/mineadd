@@ -1,5 +1,7 @@
 package com.mineadd.item.gear;
 
+import net.minecraft.world.entity.EntityTypes;
+import com.mineadd.test.Cases;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.dungeon.DungeonDrops;
@@ -9,11 +11,10 @@ import com.mineadd.registry.ModEntities;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +28,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -41,11 +42,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Perlengkapan baru: berkas data terbaca, dan tiap efek khas memberi angka yang dijanjikan. */
-public class GearTests implements FabricGameTest {
+public class GearTests {
 	private static ServerPlayer player(GameTestHelper helper, int high, Item held) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, high, 0));
-		player.moveTo(at.x, at.y, at.z, -90, 0); // menghadap +x
+		player.snapTo(at.x, at.y, at.z, -90, 0); // menghadap +x
 		player.setYHeadRot(-90);
 		player.getAbilities().instabuild = false;
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
@@ -53,13 +54,13 @@ public class GearTests implements FabricGameTest {
 	}
 
 	private static Husk husk(ServerLevel level, Vec3 at, float yaw) {
-		Husk husk = EntityType.HUSK.create(level);
+		Husk husk = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
 		husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
 		husk.setHealth(200);
 		husk.setNoAi(true);
 		husk.setNoGravity(true);
-		husk.moveTo(at.x, at.y, at.z, yaw, 0);
+		husk.snapTo(at.x, at.y, at.z, yaw, 0);
 		husk.setYBodyRot(yaw);
 		husk.setYHeadRot(yaw);
 		level.addFreshEntity(husk);
@@ -74,7 +75,7 @@ public class GearTests implements FabricGameTest {
 		return Math.abs(a - b) < 0.1f;
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void everythingLoads(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		List<Item> raw = List.of(Gear.AZURE_SHARD, Gear.VENOM_FANG, Gear.CRYSTAL_HEART, Gear.EMBER_CORE, Gear.UMBRA_ESSENCE, Gear.WARDEN_BONE,
@@ -82,33 +83,33 @@ public class GearTests implements FabricGameTest {
 		for (Item item : Gear.all()) {
 			var id = BuiltInRegistries.ITEM.getKey(item);
 			// Masakan khusus panci tidak punya resep meja kerja
-			var recipe = level.getRecipeManager().byKey(id).or(() -> level.getRecipeManager().byKey(id.withPrefix("pot_")));
+			var recipe = level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id)).or(() -> level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, id.withPrefix("pot_"))));
 			helper.assertTrue(raw.contains(item) == recipe.isEmpty(), "resep " + id);
-			recipe.ifPresent(r -> helper.assertTrue(r.value().getResultItem(level.registryAccess()).is(item), "hasil resep " + id));
+			recipe.ifPresent(r -> helper.assertTrue(Cases.result(r.value(), helper.getLevel()).is(item), "hasil resep " + id));
 		}
 		for (String name : List.of("dungeon/azure", "dungeon/verdant", "dungeon/crystal", "dungeon/ember", "dungeon/umbra", "dungeon/warden", "chests/gear_upper", "chests/gear_deep")) {
 			helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, Mineadd.id(name))) != LootTable.EMPTY, "tabel drop " + name);
 		}
 		// Tiap bahan yang jatuh harus terpakai di resep
 		for (Item item : raw) {
-			helper.assertTrue(level.getRecipeManager().getRecipes().stream().anyMatch(r -> r.value().getIngredients().stream().anyMatch(i -> i.test(new ItemStack(item)))), item + " tidak terpakai di resep mana pun");
+			helper.assertTrue(level.recipeAccess().getRecipes().stream().anyMatch(r -> Cases.parts(r.value()).stream().anyMatch(i -> i.test(new ItemStack(item)))), item + " tidak terpakai di resep mana pun");
 		}
 		// Tiap monster Mineadd punya drop sendiri; bos memakai dungeon/warden
 		for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
 			if (type.getCategory() == MobCategory.MONSTER && EntityType.getKey(type).getNamespace().equals(Mineadd.ID) && type != ModEntities.GRAVEWARDEN) {
-				helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(type.getDefaultLootTable()) != LootTable.EMPTY, "tidak ada drop untuk " + type);
+				helper.assertTrue(level.getServer().reloadableRegistries().getLootTable(type.getDefaultLootTable().orElseThrow()) != LootTable.EMPTY, "tidak ada drop untuk " + type);
 			}
 		}
 		int tagged = 0;
 		for (String move : List.of("dagger", "spear", "greatsword", "scythe", "hammer", "bow", "staff")) {
-			tagged += BuiltInRegistries.ITEM.getOrCreateTag(TagKey.create(Registries.ITEM, Mineadd.id("gerak/" + move))).size();
+			tagged += com.google.common.collect.Iterables.size(BuiltInRegistries.ITEM.getTagOrEmpty(TagKey.create(Registries.ITEM, Mineadd.id("gerak/" + move))));
 		}
 		helper.assertTrue(tagged == 51, "tag gerak berisi " + tagged);
 		helper.assertTrue(level.getServer().getAdvancements().get(Mineadd.id("recipes/gear")) != null, "resep tidak akan muncul di buku resep");
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_melee")
+	@GameTest(environment = Cases.BATCH + "gear_melee", maxTicks = 100)
 	public void meleeWeapons(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 40, Gear.AZURE_DAGGER);
@@ -118,19 +119,21 @@ public class GearTests implements FabricGameTest {
 		for (int i = 0; i < 30; i++) {
 			player.doTick();
 		}
-		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.snapTo(at.x, at.y, at.z, -90, 0);
 		player.attack(back);
 		float stabbed = lost(back);
 		for (int i = 0; i < 30; i++) {
 			player.doTick();
 		}
-		player.moveTo(at.x - 2, at.y, at.z + 20, -90, 0);
+		player.snapTo(at.x - 2, at.y, at.z + 20, -90, 0);
+		Streak.of(player).lose();
 		player.attack(front);
 		float plain = lost(front);
-		player.moveTo(at.x, at.y, at.z, -90, 0);
+		player.snapTo(at.x, at.y, at.z, -90, 0);
 
 		// Pedang besar: pukulan pertama membakar, pukulan berikutnya meledak ke tetangga dan memadamkan
 		Husk next = husk(level, at.add(3.5, 0, 0), 90);
+		Streak.of(player).lose();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.EMBER_GREATSWORD));
 		Gear.EMBER_GREATSWORD.hurtEnemy(player.getMainHandItem(), back, player);
 		boolean lit = back.isOnFire() && lost(next) == 0;
@@ -139,15 +142,16 @@ public class GearTests implements FabricGameTest {
 		boolean out = !back.isOnFire();
 
 		// Sabit: tetangga di depan ikut kena, nyawa pulih sebanyak yang kena
-		next.invulnerableTime = 0;
+		next.damageCooldownTime = 0;
 		player.setHealth(10);
 		Vitals.of(player).refill();
+		Streak.of(player).lose();
 		Gear.UMBRA_SCYTHE.hurtEnemy(new ItemStack(Gear.UMBRA_SCYTHE), back, player);
 		float swept = lost(next) - burst, healed = player.getHealth() - 10;
 
 		Gear.THORN_SPEAR.hurtEnemy(new ItemStack(Gear.THORN_SPEAR), back, player);
-		boolean slowed = back.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
-		next.invulnerableTime = back.invulnerableTime = 0;
+		boolean slowed = back.hasEffect(MobEffects.SLOWNESS);
+		next.damageCooldownTime = back.damageCooldownTime = 0;
 		int slammed = HammerItem.slam(player);
 		List.of(back, front, next).forEach(Husk::discard);
 		player.discard();
@@ -159,7 +163,7 @@ public class GearTests implements FabricGameTest {
 	}
 
 	/** Tiap pukulan memotong energi. Kalau habis, damagenya separuh dan efek khasnya tidak keluar. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_energy")
+	@GameTest(environment = Cases.BATCH + "gear_energy", maxTicks = 100)
 	public void meleeSpendsEnergy(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 140, Gear.THORN_SPEAR);
 		Vec3 at = player.position();
@@ -172,18 +176,19 @@ public class GearTests implements FabricGameTest {
 			for (int i = 0; i < 30; i++) {
 				player.doTick();
 			}
-			player.moveTo(at.x, at.y, at.z, -90, 0);
+			player.snapTo(at.x, at.y, at.z, -90, 0);
 			foe.setHealth(200);
-			foe.invulnerableTime = 0;
+			foe.damageCooldownTime = 0;
 			foe.removeAllEffects();
+			Streak.of(player).lose();
 			boolean enough = vitals.energy() >= cost;
 			player.attack(foe);
 			if (enough) {
 				full = lost(foe);
-				poisoned = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				poisoned = foe.hasEffect(MobEffects.SLOWNESS);
 			} else {
 				tired = lost(foe);
-				still = foe.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+				still = foe.hasEffect(MobEffects.SLOWNESS);
 			}
 		}
 		foe.discard();
@@ -194,7 +199,7 @@ public class GearTests implements FabricGameTest {
 	}
 
 	/** Enam pukulan sungguhan membentuk satu rantai: penutup keluar di yang ketiga dan keenam, dan klik yang terlalu cepat tidak memajukannya. */
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_chain", timeoutTicks = 200)
+	@GameTest(environment = Cases.BATCH + "gear_chain", maxTicks = 200)
 	public void meleeChain(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 160, Gear.CINDER_SPEAR);
 		Vec3 at = player.position();
@@ -204,13 +209,14 @@ public class GearTests implements FabricGameTest {
 		for (int hit = 0; hit < 6; hit++) {
 			chain = chain.thenExecuteAfter(18, () -> {
 				Vitals.of(player).refill();
-				player.moveTo(at.x, at.y, at.z, -90, 0);
+				player.snapTo(at.x, at.y, at.z, -90, 0);
 				for (int i = 0; i < 20; i++) {
 					player.doTick();
 				}
-				player.moveTo(at.x, at.y, at.z, -90, 0);
+				player.snapTo(at.x, at.y, at.z, -90, 0);
 				beside.setHealth(200);
-				foe.invulnerableTime = 0;
+				foe.damageCooldownTime = 0;
+				Streak.of(player).lose();
 				player.attack(foe);
 				player.attack(foe); // klik kedua di tick yang sama
 				steps.append(Math.round(lost(beside))).append(' ');
@@ -220,12 +226,12 @@ public class GearTests implements FabricGameTest {
 			foe.discard();
 			beside.discard();
 			player.discard();
-			int small = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_SMALL), big = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_BIG);
+			int small = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_SMALL * (1 + Balance.STREAK_STEP)), big = Math.round(GearBalance.CINDER_DAMAGE * Balance.FINISH_BIG * (1 + Balance.STREAK_STEP));
 			helper.assertTrue(steps.toString().equals("0 0 " + small + " 0 0 " + big + " "), "damage penutup ke musuh sebelah: " + steps);
 		}).thenSucceed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_staff")
+	@GameTest(environment = Cases.BATCH + "gear_staff", maxTicks = 100)
 	public void staffsSpendMana(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 60, Gear.STAFF_STORM);
@@ -243,13 +249,11 @@ public class GearTests implements FabricGameTest {
 		for (int i = 0; i < staffs.length; i++) {
 			near.setHealth(200);
 			beside.setHealth(200);
-			near.invulnerableTime = beside.invulnerableTime = 0;
+			near.damageCooldownTime = beside.damageCooldownTime = 0;
 			vitals.refill();
-			for (int n = 0; n < 4; n++) {
-				Streak.of(player).hurt(); // tanpa tambahan damage dari kombo tongkat sebelumnya
-			}
+			Streak.of(player).lose(); // tanpa tambahan damage dari kombo tongkat sebelumnya
 			boolean cast = staffs[i].cast(player), again = staffs[i].cast(player);
-			if (!cast || again || !near(lost(near), first[i]) || !near(lost(beside), second[i]) || !near(100 - vitals.mana(), cost[i])) {
+			if (!cast || again || !near(lost(near), first[i]) || !near(lost(beside), second[i] * (1 + Balance.STREAK_STEP)) || !near(100 - vitals.mana(), cost[i])) {
 				wrong.append(staffs[i]).append(' ').append(cast).append(again).append(' ').append(lost(near)).append('/').append(lost(beside)).append(" mana ").append(vitals.mana()).append("; ");
 			}
 		}
@@ -265,7 +269,7 @@ public class GearTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_armor", timeoutTicks = 200)
+	@GameTest(environment = Cases.BATCH + "gear_armor", maxTicks = 200)
 	public void setBonuses(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 80, Items.STICK);
 		EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -275,30 +279,30 @@ public class GearTests implements FabricGameTest {
 		player.setHealth(20);
 		boolean three = GearArmorItem.wears(player, "ember");
 		player.setItemSlot(slots[3], new ItemStack(Gear.EMBER_SET.get(3)));
-		player.hurt(player.damageSources().lava(), 4);
+		player.hurtOrSimulate(player.damageSources().lava(), 4);
 		boolean immune = player.getHealth() == 20;
 		for (int i = 0; i < 4; i++) {
 			player.setItemSlot(slots[i], new ItemStack(Gear.UMBRA_SET.get(i)));
 		}
 		helper.assertTrue(!three && immune, "set bara: tiga bagian " + three + ", kebal lava " + immune);
 		helper.runAfterDelay(45, () -> {
-			boolean swift = player.hasEffect(MobEffects.MOVEMENT_SPEED);
+			boolean swift = player.hasEffect(MobEffects.SPEED);
 			player.discard();
 			helper.assertTrue(swift, "set umbra harus mempercepat");
 			helper.succeed();
 		});
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_bow", timeoutTicks = 400)
+	@GameTest(environment = Cases.BATCH + "gear_bow", maxTicks = 400)
 	public void bowShatters(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 100, Gear.CRYSTAL_BOW);
 		// Letak tes acak: sasaran bisa jatuh di chunk sebelah yang belum berjalan, dan panah di sana diam. Tunggu sampai aktif.
-		ChunkPos from = new ChunkPos(player.blockPosition().offset(-3, 0, -3)), to = new ChunkPos(player.blockPosition().offset(9, 0, 4));
-		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, true));
+		ChunkPos from = ChunkPos.containing(player.blockPosition().offset(-3, 0, -3)), to = ChunkPos.containing(player.blockPosition().offset(9, 0, 4));
+		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
 		Husk hit = husk(level, player.position().add(5, 0, 0), 90), beside = husk(level, player.position().add(6, 0, 1.8), 90);
 		helper.startSequence()
-				.thenWaitUntil(() -> helper.assertTrue(ChunkPos.rangeClosed(from, to).allMatch(c -> level.isPositionEntityTicking(c.getWorldPosition())), "chunk belum aktif"))
+				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenExecute(() -> {
 					player.getInventory().add(new ItemStack(Items.ARROW, 4));
 					ItemStack bow = player.getMainHandItem();
@@ -309,13 +313,12 @@ public class GearTests implements FabricGameTest {
 					hit.discard();
 					beside.discard();
 					player.discard();
-					ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x, c.z, false));
 					helper.assertTrue(direct > 6 && near(splash, GearBalance.BOW_SPLASH_DAMAGE), "panah " + direct + ", serpihan " + splash);
 				})
 				.thenSucceed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_drops")
+	@GameTest(environment = Cases.BATCH + "gear_drops", maxTicks = 100)
 	public void monstersDropMaterials(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, 120, 0));
@@ -351,7 +354,7 @@ public class GearTests implements FabricGameTest {
 		return found;
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_mob_drops")
+	@GameTest(environment = Cases.BATCH + "gear_mob_drops", maxTicks = 100)
 	public void mobsDropWhatTheyCarry(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 140, Items.STICK);
@@ -374,7 +377,7 @@ public class GearTests implements FabricGameTest {
 		helper.succeed();
 	}
 
-	@GameTest(template = EMPTY_STRUCTURE, batch = "gear_food", timeoutTicks = 200)
+	@GameTest(environment = Cases.BATCH + "gear_food", maxTicks = 200)
 	public void dishesAndHelmet(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 160, Items.STICK);
@@ -387,7 +390,7 @@ public class GearTests implements FabricGameTest {
 		float health = player.getMaxHealth();
 		player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Gear.MINER_HELMET));
 		helper.assertTrue(near(mana, 60) && hunger == 11 && left.is(Items.BOWL), "sup: mana " + mana + ", lapar " + hunger + ", sisa " + left);
-		helper.assertTrue(health == 28 && player.hasEffect(MobEffects.DAMAGE_BOOST), "jamuan: nyawa penuh " + health);
+		helper.assertTrue(health == 28 && player.hasEffect(MobEffects.STRENGTH), "jamuan: nyawa penuh " + health);
 		helper.runAfterDelay(25, () -> {
 			boolean sees = player.hasEffect(MobEffects.NIGHT_VISION);
 			for (int i = 0; i < 4; i++) {
@@ -395,7 +398,7 @@ public class GearTests implements FabricGameTest {
 			}
 			player.setHealth(6);
 			helper.runAfterDelay(25, () -> {
-				boolean stands = player.hasEffect(MobEffects.DAMAGE_RESISTANCE);
+				boolean stands = player.hasEffect(MobEffects.RESISTANCE);
 				player.discard();
 				helper.assertTrue(sees && stands, "helm penambang " + sees + ", set makam " + stands);
 				helper.succeed();

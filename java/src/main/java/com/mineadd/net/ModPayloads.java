@@ -6,20 +6,20 @@ public final class ModPayloads {
 	private ModPayloads() {}
 
 	public static void register() {
-		PayloadTypeRegistry.playS2C().register(CutscenePayload.TYPE, CutscenePayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(DamagePayload.TYPE, DamagePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(CutscenePayload.TYPE, CutscenePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DamagePayload.TYPE, DamagePayload.CODEC);
 		GradePayload.register();
-		PayloadTypeRegistry.playS2C().register(HitPayload.TYPE, HitPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(HudPayload.TYPE, HudPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(LevelPayload.TYPE, LevelPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(VitalsPayload.TYPE, VitalsPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(MapPayload.TYPE, MapPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(MovePayload.TYPE, MovePayload.CODEC);
-		PayloadTypeRegistry.playC2S().register(SkillPayload.TYPE, SkillPayload.CODEC);
-		PayloadTypeRegistry.playC2S().register(VistaReadyPayload.TYPE, VistaReadyPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(StreakPayload.TYPE, StreakPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(TalkPayload.TYPE, TalkPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(BannerPayload.TYPE, BannerPayload.CODEC);
-		PayloadTypeRegistry.playS2C().register(ShakePayload.TYPE, ShakePayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(HitPayload.TYPE, HitPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(HudPayload.TYPE, HudPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(LevelPayload.TYPE, LevelPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(VitalsPayload.TYPE, VitalsPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MapPayload.TYPE, MapPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(MovePayload.TYPE, MovePayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SkillPayload.TYPE, SkillPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(VistaReadyPayload.TYPE, VistaReadyPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(StreakPayload.TYPE, StreakPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(TalkPayload.TYPE, TalkPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(BannerPayload.TYPE, BannerPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShakePayload.TYPE, ShakePayload.CODEC);
 	}
 }

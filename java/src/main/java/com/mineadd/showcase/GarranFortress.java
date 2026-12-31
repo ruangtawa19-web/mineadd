@@ -46,7 +46,7 @@ public final class GarranFortress {
 			stage.at(start, () -> {
 				ArcaneFxEntity.spawn(level, Kind.SPIKE, at, size, SHATTER - start);
 				Fx.debris(level, at, 8, 0.3);
-				Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 1.6f, 0.6f);
+				Fx.sound(level, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.6f, 0.6f);
 			});
 		}
 		stage.at(DOME, () -> {
@@ -75,9 +75,9 @@ public final class GarranFortress {
 		int left = LENGTH - SHATTER + Balance.FORTRESS_SHIELD;
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(home, 60, 30, 60))) {
 			if (e instanceof Player || e instanceof CompanionEntity) {
-				e.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, left, 4, false, false, true));
+				e.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, left, 4, false, false, true));
 			} else if (e instanceof Enemy) {
-				e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, left, 1, false, false));
+				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, left, 1, false, false));
 			}
 		}
 	}

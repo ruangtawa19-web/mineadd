@@ -63,17 +63,17 @@ final class LabStrikes {
 		if (target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) < 1 && target.distanceTo(player) > 2.5) {
 			Vec3 pull = player.position().subtract(target.position()).normalize().scale(0.6);
 			target.push(pull.x, 0.1, pull.z);
-			target.hurtMarked = true;
+			target.syncVelocity = true;
 		}
 		MetalStrikes.cut(level, target, Element.SHADOW);
 	}
 
 	/** Bergiliran acak: membakar, membekukan, atau melemahkan. */
 	static void prism(ServerLevel level, LivingEntity target, Player player, ItemStack stack) {
-		Element element = List.of(Element.FIRE, Element.FROST, Element.HOLY).get(level.random.nextInt(3));
+		Element element = List.of(Element.FIRE, Element.FROST, Element.HOLY).get(level.getRandom().nextInt(3));
 		switch (element) {
 			case FIRE -> target.igniteForTicks(80);
-			case FROST -> target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), player);
+			case FROST -> target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2), player);
 			default -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 1), player);
 		}
 		MetalStrikes.cut(level, target, element);
@@ -96,6 +96,6 @@ final class LabStrikes {
 	}
 
 	private static void hurt(ServerLevel level, LivingEntity foe, Player player, float amount) {
-		foe.hurt(level.damageSources().indirectMagic(player, player), amount);
+		foe.hurtOrSimulate(level.damageSources().indirectMagic(player, player), amount);
 	}
 }

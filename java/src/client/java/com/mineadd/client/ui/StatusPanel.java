@@ -1,20 +1,20 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.Vitals;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 
 /** Panel kristal di kiri atas: nyawa, zirah, mana, dan energi. Menggantikan hati dan zirah bawaan. Gambarnya dari models/hud.py. */
 public final class StatusPanel {
-	private static final ResourceLocation PANEL = Mineadd.id("vital/panel");
+	private static final Identifier PANEL = Mineadd.id("vital/panel");
 	/** Semua ukuran di dalam panel memakai piksel gambarnya sendiri, dua kali lebih rapat daripada tampilan. */
 	private static final int WIDTH = 214, HEIGHT = 100, TOP = 5, ROW = 19, BAR = 72, RIGHT = 200, MARGIN = 3, FULL_ARMOR = 20;
 	/** Enam warna dari baris atas sampai bawah bar. */
@@ -41,13 +41,13 @@ public final class StatusPanel {
 		if (player == null) {
 			return;
 		}
-		float now = Mth.clamp(player.getHealth() / player.getMaxHealth(), 0, 1);
+		float now = Math.clamp(player.getHealth() / player.getMaxHealth(), 0, 1);
 		health = health < 0 ? now : Mth.lerp(0.5f, health, now);
 		trail = Math.max(health, trail - DRAIN);
 	}
 
 	private static boolean shown(Minecraft mc) {
-		return !mc.options.hideGui && mc.player != null && mc.gameMode != null && mc.gameMode.canHurtPlayer() && !mc.getDebugOverlay().showDebugScreen();
+		return !mc.gui.hud.isHidden() && mc.player != null && mc.gameMode != null && mc.gameMode.canHurtPlayer() && !mc.getDebugOverlay().showDebugScreen();
 	}
 
 	/** Satu piksel gambar = bilangan bulat piksel layar, supaya tetap tajam di semua ukuran tampilan. */
@@ -67,18 +67,16 @@ public final class StatusPanel {
 		return shown(mc) ? top(mc) + Mth.ceil(HEIGHT * scale(mc)) + 2 : 5;
 	}
 
-	static void render(GuiGraphics g, float mana, float energy, boolean noMana, boolean noEnergy) {
+	static void render(GuiGraphicsExtractor g, float mana, float energy, boolean noMana, boolean noEnergy) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!shown(mc)) {
 			return;
 		}
 		LocalPlayer player = mc.player;
-		g.pose().pushPose();
-		g.pose().translate(MARGIN, top(mc), 0);
-		g.pose().scale(scale(mc), scale(mc), 1);
-		RenderSystem.enableBlend(); // papannya tembus pandang, dan keadaan sebelumnya tidak tentu
-		RenderSystem.defaultBlendFunc();
-		g.blitSprite(PANEL, 0, 0, WIDTH, HEIGHT);
+		g.pose().pushMatrix();
+		g.pose().translate(MARGIN, top(mc));
+		g.pose().scale(scale(mc), scale(mc));
+		g.blitSprite(GuiPipeline.TEXTURED, PANEL, 0, 0, WIDTH, HEIGHT);
 
 		int[] blood = player.hasEffect(MobEffects.POISON) ? POISON : player.hasEffect(MobEffects.WITHER) ? WITHER : player.isFullyFrozen() ? FROZEN : RED;
 		int now = Mth.ceil(player.getHealth()), most = Mth.ceil(player.getMaxHealth()), extra = Mth.ceil(player.getAbsorptionAmount());
@@ -90,11 +88,11 @@ public final class StatusPanel {
 		total = " / " + number(Vitals.MAX);
 		gauge(g, mc.font, 2, MANA, mana / Vitals.MAX, 0, 0, number(Mth.floor(VitalsHud.mana())) + total, number(Vitals.MAX) + total, 0xFFFFFFFF, noMana);
 		gauge(g, mc.font, 3, ENERGY, energy / Vitals.MAX, 0, 0, number(Mth.floor(VitalsHud.energy())) + total, number(Vitals.MAX) + total, 0xFFFFFFFF, noEnergy);
-		g.pose().popPose();
+		g.pose().popMatrix();
 	}
 
 	/** Bar berujung lancip dan angkanya. widest = tulisan terpanjang yang wajar, supaya panjang bar tidak berubah tiap angkanya berganti. */
-	private static void gauge(GuiGraphics g, Font font, int row, int[] colors, float amount, float ghost, float shield, String text, String widest, int ink, boolean alarm) {
+	private static void gauge(GuiGraphicsExtractor g, Font font, int row, int[] colors, float amount, float ghost, float shield, String text, String widest, int ink, boolean alarm) {
 		int y = TOP + row * ROW + 6, length = RIGHT - Math.max(font.width(text), font.width(widest)) - 6 - BAR;
 		int full = amount <= 0 ? 0 : Math.max(1, Math.round(length * Math.min(1, amount))), pale = Math.round(length * Math.min(1, ghost)), gold = Math.round(length * Math.min(1, shield));
 		g.fill(BAR - 1, y - 1, BAR + length - 2, y + 7, alarm ? 0xFFFF5A4A : 0xFF0B0910);
@@ -108,7 +106,7 @@ public final class StatusPanel {
 				g.fill(BAR, line, Math.min(end, BAR + gold), line + 1, GOLD[i - 3]);
 			}
 		}
-		g.drawString(font, text, RIGHT - font.width(text), y - 1, ink, true);
+		g.text(font, text, RIGHT - font.width(text), y - 1, ink, true);
 	}
 
 	/** 9999 apa adanya, lalu 12.5K, 840K, 1.2M. Dibulatkan ke bawah supaya tidak pernah menjanjikan lebih. */

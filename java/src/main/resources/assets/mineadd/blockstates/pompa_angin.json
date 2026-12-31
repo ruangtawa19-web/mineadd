@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"blowing=false,facing=north": {
+			"model": "mineadd:block/pompa_angin"
+		},
+		"blowing=true,facing=north": {
+			"model": "mineadd:block/pompa_angin_on"
+		},
+		"blowing=false,facing=east": {
+			"model": "mineadd:block/pompa_angin",
+			"y": 90
+		},
+		"blowing=true,facing=east": {
+			"model": "mineadd:block/pompa_angin_on",
+			"y": 90
+		},
+		"blowing=false,facing=south": {
+			"model": "mineadd:block/pompa_angin",
+			"y": 180
+		},
+		"blowing=true,facing=south": {
+			"model": "mineadd:block/pompa_angin_on",
+			"y": 180
+		},
+		"blowing=false,facing=west": {
+			"model": "mineadd:block/pompa_angin",
+			"y": 270
+		},
+		"blowing=true,facing=west": {
+			"model": "mineadd:block/pompa_angin_on",
+			"y": 270
+		}
+	}
+}

@@ -80,7 +80,7 @@ public class GraveDragon extends HydraBoss {
 				Fx.burst(server, at.add(0, 0.4, 0), ModParticles.EMBER, 10, 0.7, 0.1);
 			}
 			if (tick % 5 == 0) {
-				Fx.sound(server, at, SoundEvents.BLAZE_SHOOT, 1.6f, 0.5f);
+				Fx.sound(server, at, SoundEvents.BLAZE_SHOOT.value(), 1.6f, 0.5f);
 			}
 			if (tick % 3 == 0) {
 				plant(server, at, FESTER, 2, 0.9, SIGN, burst -> rib(server, burst));
@@ -212,7 +212,7 @@ public class GraveDragon extends HydraBoss {
 						SkillFxEntity.thorn(server, k % 4 == 0 ? rock : bone, position().add(Math.cos(a) * r, 0, Math.sin(a) * r), 0.4f, 1.4f, 9);
 					}
 				}
-				Fx.sound(server, position(), SoundEvents.BONE_BLOCK_BREAK, 3, 0.5f);
+				Fx.sound(server, position(), SoundEvents.BONE_BLOCK.breakSound().orElseThrow().value(), 3, 0.5f);
 			}
 			for (LivingEntity e : victims(position(), r + 1)) {
 				Vec3 to = e.position().subtract(position());
@@ -256,7 +256,7 @@ public class GraveDragon extends HydraBoss {
 
 	/** Sayap dan lompatannya jauh melebihi kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(16, 40, 16);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(16, 40, 16);
 	}
 }

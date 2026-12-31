@@ -2,7 +2,7 @@ package com.mineadd.client.ui;
 
 import com.mineadd.net.LevelPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -47,16 +47,16 @@ public final class LevelHud {
 		}
 	}
 
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (now == null || mc.options.hideGui || mc.player == null || mc.player.isSpectator() || !mc.gameMode.canHurtPlayer() || mc.screen instanceof ChatScreen) {
+		if (now == null || mc.gui.hud.isHidden() || mc.player == null || mc.player.isSpectator() || !mc.gameMode.canHurtPlayer() || mc.gui.screen() instanceof ChatScreen) {
 			return;
 		}
 		int x = 6, y = g.guiHeight() - 11;
 		Fonts.outlined(g, mc.font, Fonts.name(Component.translatable("mineadd.level.short", now.level())), x, y - 4, GOLD);
 		g.fill(x - 1, y - 1, x + BAR + 1, y + 6, 0xFF0B0C12);
 		g.fill(x, y, x + BAR, y + 5, 0xFF262A39);
-		int width = Mth.ceil(BAR * Mth.clamp(shown, 0, 1));
+		int width = Mth.ceil(BAR * Math.clamp(shown, 0, 1));
 		g.fill(x, y, x + width, y + 5, 0xFFC98F2C);
 		g.fill(x, y, x + width, y + 2, 0xFFF0C558);
 		if (age < NOTE) {
@@ -66,7 +66,7 @@ public final class LevelHud {
 				case LevelPayload.DRAINED -> Component.translatable("mineadd.level.drained");
 				default -> Component.literal("+" + gained + " XP");
 			};
-			g.drawString(mc.font, text, x, y - 24, note == LevelPayload.WEAK || note == LevelPayload.DRAINED ? DIM : GOLD, true);
+			g.text(mc.font, text, x, y - 24, note == LevelPayload.WEAK || note == LevelPayload.DRAINED ? DIM : GOLD, true);
 		}
 	}
 }

@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"stage=0": {
+			"model": "mineadd:block/trace_crown_0"
+		},
+		"stage=1": {
+			"model": "mineadd:block/trace_crown_1"
+		},
+		"stage=2": {
+			"model": "mineadd:block/trace_crown_2"
+		}
+	}
+}

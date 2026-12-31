@@ -1,10 +1,11 @@
 package com.mineadd.vista;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import com.mineadd.Mineadd;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -17,12 +18,12 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
@@ -39,7 +40,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Vista {
 	public static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registries.DIMENSION, Mineadd.id("horizon"));
 	/** Dilepas sendiri kalau tidak diperbarui selama 30 detik. */
-	private static final TicketType<ChunkPos> TICKET = TicketType.create("mineadd_horizon", Comparator.comparingLong(ChunkPos::toLong), 600);
+	private static final TicketType TICKET = Registry.register(BuiltInRegistries.TICKET_TYPE, Mineadd.id("horizon"),
+			new TicketType(600, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE));
 	private static final int HAMLET_CHUNKS = 4;
 
 	/** Tempat berdiri dan arah hadapnya. */
@@ -58,10 +60,10 @@ public final class Vista {
 			return mayChange(level, player) || opens && !player.isSecondaryUseActive() || !(player.getItemInHand(hand).getItem() instanceof BlockItem) ? InteractionResult.PASS : InteractionResult.FAIL;
 		});
 		UseItemCallback.EVENT.register((player, level, hand) -> mayChange(level, player) || !(player.getItemInHand(hand).getItem() instanceof BucketItem)
-				? InteractionResultHolder.pass(player.getItemInHand(hand)) : InteractionResultHolder.fail(player.getItemInHand(hand)));
+				? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa memainkan prolog
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("desa")
-				.requires(s -> s.hasPermission(2))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("awal").executes(c -> visit(c, arrival())))
 				.then(Commands.literal("pertama").executes(c -> visit(c, ground(Relief.VILLAGE.getX() - 50, Relief.VILLAGE.getZ(), -90))))
 				.then(Commands.literal("kerajaan").executes(c -> visit(c, ground(-215, 0, -90))))
@@ -83,12 +85,12 @@ public final class Vista {
 
 	private static int visit(CommandContext<CommandSourceStack> context, Spot spot) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
-		ServerLevel level = level(player.server);
+		ServerLevel level = level(player.level().getServer());
 		if (level == null) {
 			return 0;
 		}
 		Ending.remember(player);
-		player.teleportTo(level, spot.pos.x, spot.pos.y, spot.pos.z, spot.yaw, 0);
+		player.teleportTo(level, spot.pos.x, spot.pos.y, spot.pos.z, java.util.Set.of(), spot.yaw, 0, true);
 		return 1;
 	}
 
@@ -104,12 +106,12 @@ public final class Vista {
 	}
 
 	static void hold(ServerLevel level, BlockPos at, int chunks) {
-		ChunkPos c = new ChunkPos(at);
-		level.getChunkSource().addRegionTicket(TICKET, c, chunks, c);
+		ChunkPos c = ChunkPos.containing(at);
+		level.getChunkSource().addTicketWithRadius(TICKET, c, chunks);
 	}
 
 	static boolean isLoaded(ServerLevel level, BlockPos at, int chunks) {
-		return ChunkPos.rangeClosed(new ChunkPos(at), chunks - 1).allMatch(c -> level.getChunkSource().getChunkNow(c.x, c.z) != null);
+		return ChunkPos.rangeClosed(ChunkPos.containing(at), chunks - 1).allMatch(c -> level.getChunkSource().getChunkNow(c.x(), c.z()) != null);
 	}
 
 	/** Titik muncul pemain di desa awal: di sisi barat api unggun, menghadap ke arah teman-temannya dan pintu keluar. */

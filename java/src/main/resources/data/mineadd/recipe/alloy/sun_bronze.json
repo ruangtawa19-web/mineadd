@@ -8,21 +8,15 @@
 	"known": true,
 	"ingredients": [
 		{
-			"ingredient": {
-				"item": "minecraft:copper_ingot"
-			},
+			"ingredient": "minecraft:copper_ingot",
 			"count": 3
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:gold_ingot"
-			},
+			"ingredient": "minecraft:gold_ingot",
 			"count": 1
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:glowstone_dust"
-			},
+			"ingredient": "minecraft:glowstone_dust",
 			"count": 2
 		}
 	],

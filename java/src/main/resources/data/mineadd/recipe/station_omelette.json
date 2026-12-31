@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "minecraft:brown_mushroom"
-		},
-		{
-			"item": "mineadd:chili"
-		}
+		"minecraft:egg",
+		"minecraft:brown_mushroom",
+		"mineadd:chili"
 	],
 	"tools": [
 		"wok"
@@ -18,6 +12,5 @@
 		"id": "mineadd:omelette",
 		"count": 1
 	},
-	"heat": 4,
 	"time": 160
 }

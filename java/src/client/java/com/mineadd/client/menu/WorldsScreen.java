@@ -1,29 +1,33 @@
 package com.mineadd.client.menu;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import com.mineadd.Mineadd;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource.LevelCandidates;
 import net.minecraft.world.level.storage.LevelSummary;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /** Pilih dunia: tiap dunia satu pulau yang melayang di jurang. Mengubah nama dan menghapus tetap di daftar bawaan. */
 class WorldsScreen extends Screen {
-	private static final ResourceLocation ABYSS = Stage.picture("menu/jurang"), RUBBLE = Stage.picture("menu/puing");
+	private static final Identifier ABYSS = Stage.picture("menu/jurang"), RUBBLE = Stage.picture("menu/puing");
 	private static final String[] ISLANDS = {"cherry", "snow", "sand", "moss", "crypt"};
 	private final Screen parent;
 	private Stage stage;
@@ -53,14 +57,14 @@ class WorldsScreen extends Screen {
 		stage = new Stage(width, height);
 		if (loading == null) {
 			load();
-			if (minecraft.screen != this) {
+			if (minecraft.gui.screen() != this) {
 				return;
 			}
 		}
 		addRenderableWidget(new Plate(stage, -208, 222, 62, 15, 0.75f, CommonComponents.GUI_BACK, this::onClose));
-		addRenderableWidget(new Plate(stage, -140, 222, 68, 15, 0.75f, Component.translatable("mineadd.worlds.new"), () -> CreateWorldScreen.openFresh(minecraft, this)));
-		addRenderableWidget(new Plate(stage, -66, 222, 62, 15, 0.75f, Component.translatable("mineadd.worlds.list"), () -> minecraft.setScreen(new Menus.WorldList(this))));
-		addRenderableWidget(Plate.endingAt(stage, 208, 222, 15, 0.75f, Menus.label(), () -> minecraft.setScreen(new StyleScreen(this, this))));
+		addRenderableWidget(new Plate(stage, -140, 222, 68, 15, 0.75f, Component.translatable("mineadd.worlds.new"), () -> CreateWorldScreen.openFresh(minecraft, () -> minecraft.gui.setScreen(this))));
+		addRenderableWidget(new Plate(stage, -66, 222, 62, 15, 0.75f, Component.translatable("mineadd.worlds.list"), () -> minecraft.gui.setScreen(new Menus.WorldList(this))));
+		addRenderableWidget(Plate.endingAt(stage, 208, 222, 15, 0.75f, Menus.label(), () -> minecraft.gui.setScreen(new StyleScreen(this, this))));
 	}
 
 	private void load() {
@@ -68,7 +72,7 @@ class WorldsScreen extends Screen {
 			LevelCandidates found = minecraft.getLevelSource().findLevelCandidates();
 			if (found.isEmpty()) {
 				loading = CompletableFuture.completedFuture(List.of());
-				CreateWorldScreen.openFresh(minecraft, parent);
+				CreateWorldScreen.openFresh(minecraft, this::onClose);
 				return;
 			}
 			loading = minecraft.getLevelSource().loadLevelSummaries(found);
@@ -91,14 +95,14 @@ class WorldsScreen extends Screen {
 	public void tick() {
 		if (worlds == null && loading != null && loading.isDone()) {
 			worlds = loading.isCompletedExceptionally() ? List.of() : loading.join().stream().sorted().toList();
-			picked = Mth.clamp(picked, 0, Math.max(0, worlds.size() - 1));
+			picked = Math.clamp(picked, 0, Math.max(0, worlds.size() - 1));
 			shown = picked;
 		}
 	}
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent == null ? new HomeScreen() : parent);
+		minecraft.gui.setScreen(parent == null ? new HomeScreen() : parent);
 	}
 
 	private void pick(int index) {
@@ -109,7 +113,7 @@ class WorldsScreen extends Screen {
 	}
 
 	private void click() {
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1, 0.25f));
 	}
 
 	private void join() {
@@ -120,18 +124,19 @@ class WorldsScreen extends Screen {
 		LevelSummary world = worlds.get(picked);
 		// Dunia yang rusak, terkunci, atau perlu diubah dulu ditangani daftar bawaan, lengkap dengan peringatannya
 		if (world.isDisabled() || !world.primaryActionActive() || world instanceof LevelSummary.SymlinkLevelSummary || world.requiresManualConversion()) {
-			minecraft.setScreen(new Menus.WorldList(this));
+			minecraft.gui.setScreen(new Menus.WorldList(this));
 			return;
 		}
-		minecraft.createWorldOpenFlows().openWorld(world.getLevelId(), () -> minecraft.setScreen(this));
+		minecraft.createWorldOpenFlows().openWorld(world.getLevelId(), () -> minecraft.gui.setScreen(this));
 	}
 
 	@Override
-	public boolean mouseClicked(double x, double y, int button) {
-		if (super.mouseClicked(x, y, button)) {
+	public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+		double x = event.x(), y = event.y();
+		if (super.mouseClicked(event, twice)) {
 			return true;
 		}
-		int at = button == 0 ? under(x, y) : -1;
+		int at = event.button() == InputConstants.MOUSE_BUTTON_LEFT ? under(x, y) : -1;
 		if (at < 0) {
 			return false;
 		}
@@ -165,25 +170,26 @@ class WorldsScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(int key, int scan, int modifiers) {
-		if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
-			pick(picked + (key == GLFW.GLFW_KEY_LEFT ? -1 : 1));
+	public boolean keyPressed(KeyEvent event) {
+		if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT) {
+			pick(picked + (event.key() == InputConstants.KEY_LEFT ? -1 : 1));
 			return true;
 		}
-		if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && getFocused() == null) {
+		if (event.isConfirmation() && getFocused() == null) {
 			join();
 			return true;
 		}
-		return super.keyPressed(key, scan, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		long now = Util.getMillis();
 		float passed = Math.min(0.1f, (now - last) / 1000f), seconds = Stage.seconds();
 		last = now;
 		shown = Mth.lerp(1 - (float) Math.exp(-passed * 9), shown, picked);
-		stage.backdrop(g, ABYSS, Mth.clamp(-shown * 6, -50, 50), 1);
+		stage.backdrop(g, ABYSS, Math.clamp(-shown * 6, -50, 50), 1);
 		rubble(g, stage, seconds, 14, 9);
 		if (worlds != null) {
 			// Yang dipilih digambar terakhir
@@ -206,7 +212,7 @@ class WorldsScreen extends Screen {
 	}
 
 	/** Puing yang terlewati saat jatuh. */
-	static void rubble(GuiGraphics g, Stage stage, float seconds, int count, float speed) {
+	static void rubble(GuiGraphicsExtractor g, Stage stage, float seconds, int count, float speed) {
 		for (int i = 0; i < count; i++) {
 			float size = 6 + 16 * Mth.frac(i * 0.443f), pace = speed * (0.5f + size / 16);
 			float y = 260 - Mth.frac(i * 0.618f + seconds * pace / 280) * 280, x = Mth.frac(i * 0.381f + 0.2f) * 500 - 250;
@@ -214,7 +220,7 @@ class WorldsScreen extends Screen {
 		}
 	}
 
-	private void island(GuiGraphics g, int i, float seconds, int mouseX, int mouseY) {
+	private void island(GuiGraphicsExtractor g, int i, float seconds, int mouseX, int mouseY) {
 		Spot spot = Spot.at(i - shown);
 		if (spot.size < 0.05f) {
 			return;
@@ -239,7 +245,7 @@ class WorldsScreen extends Screen {
 		stage.write(g, name, spot.x, y + tall * 0.45f, size, 0.5f, 0xFFFFFFFF);
 		Component info = world.isHardcore() ? Component.translatable("gameMode.hardcore") : world.getGameMode().getShortDisplayName();
 		if (world.getLastPlayed() > 0) {
-			info = info.copy().append(", " + WorldSelectionList.DATE_FORMAT.format(Instant.ofEpochMilli(world.getLastPlayed())));
+			info = info.copy().append(", " + WorldSelectionList.DATE_FORMAT.format(ZonedDateTime.ofInstant(Instant.ofEpochMilli(world.getLastPlayed()), ZoneId.systemDefault())));
 		}
 		stage.write(g, info, spot.x, y + tall - 4, 0.5f, 0.5f, main ? 0xFFE0FFF8 : 0xFFA8B4E8);
 	}

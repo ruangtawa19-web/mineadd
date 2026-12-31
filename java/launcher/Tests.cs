@@ -167,11 +167,19 @@ namespace Mineadd {
 				nbt.AddRange(Encoding.ASCII.GetBytes("LevelName"));
 				nbt.AddRange(new byte[] { 0, 5 });
 				nbt.AddRange(Encoding.ASCII.GetBytes("Istan"));
+				nbt.AddRange(new byte[] { 10, 0, 19 });
+				nbt.AddRange(Encoding.ASCII.GetBytes("difficulty_settings"));
+				nbt.AddRange(new byte[] { 1, 0, 8 });
+				nbt.AddRange(Encoding.ASCII.GetBytes("hardcore"));
+				nbt.AddRange(new byte[] { 1, 0 });
 				nbt.AddRange(new byte[] { 0, 0 });
 				gzip.Write(nbt.ToArray(), 0, nbt.Count);
 			}
 			World found = library.Worlds().Single();
-			Check(found.Name == "Istan" && found.Mode == "Creative" && found.PlaySeconds == 3600 && found.Size > 0, "world terbaca");
+			Check(found.Name == "Istan" && found.Mode == "Creative" && found.PlaySeconds == 3600 && found.Size > 0 && found.Hardcore, "world terbaca");
+			Directory.CreateDirectory(Path.Combine(world, "players"));
+			Directory.Move(Path.Combine(world, "stats"), Path.Combine(world, "players", "stats"));
+			Check(new Library(game).Worlds().Single().PlaySeconds == 3600, "waktu main terbaca di susunan world 26.4.1");
 			string backup = library.Backup("Dunia Baru");
 			Check(library.BackupFiles().Single().Name == backup, "world dicadangkan");
 			Check(library.Restore(backup) == "Dunia Baru (2)" && library.Worlds().Count == 2 && Directory.GetDirectories(library.Saves).Length == 2, "cadangan jadi world baru, yang lama tidak tertimpa");

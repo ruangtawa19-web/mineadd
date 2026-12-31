@@ -1,5 +1,6 @@
 package com.mineadd.dungeon;
 
+import com.mineadd.test.Rig;
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.entity.CompanionEntity;
@@ -19,7 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
@@ -51,21 +52,20 @@ public class PrologueTour implements ClientModInitializer {
 		if (failure != null) {
 			finish(mc, failure);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen && state != -3) {
+			if (mc.gui.screen() instanceof TitleScreen && state != -3) {
 				mc.createWorldOpenFlows().openWorld("prolog", () -> failure = "world tidak bisa dibuka lagi");
 				wait = 60;
-			} else if (mc.screen instanceof TitleScreen) {
+			} else if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(10);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("prolog", new LevelSettings("prolog", GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(1, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.SPAWN_MOBS);
+				mc.createWorldOpenFlows().createFreshLevel("prolog", new LevelSettings("prolog", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
 			return;
@@ -74,8 +74,8 @@ public class PrologueTour implements ClientModInitializer {
 			return;
 		}
 		server(mc, p -> {
-			phase = Prologue.get(p.server).run().phase();
-			stage = Prologue.get(p.server).descent().stage();
+			phase = Prologue.get(p.level().getServer()).run().phase();
+			stage = Prologue.get(p.level().getServer()).descent().stage();
 		});
 		age++;
 		switch (state) {
@@ -84,7 +84,7 @@ public class PrologueTour implements ClientModInitializer {
 					shot(mc, "pembuka");
 				}
 				// Tidak menekan apa pun: di world baru ceritanya mulai sendiri
-				if (Vista.isInside(mc.level) && mc.screen == null && !CutsceneCamera.isActive()) {
+				if (Vista.isInside(mc.level) && mc.gui.screen() == null && !CutsceneCamera.isActive()) {
 					Mineadd.LOG.info("[prolog] di desa {} tick sesudah masuk world", age);
 					shot(mc, "mulai-sendiri");
 					server(mc, p -> {
@@ -109,9 +109,9 @@ public class PrologueTour implements ClientModInitializer {
 			case -1 -> {
 				if (age > 100) {
 					server(mc, p -> {
-						int friends = p.serverLevel().getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 200, 80, 200)).size();
+						int friends = p.level().getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 200, 80, 200)).size();
 						if (!Vista.isInside(p.level()) || friends != 10 || p.getInventory().countItem(ModItems.WAND_BEGINNER) != 1) {
-							failure = "masuk lagi di tengah ajakan: " + p.level().dimension().location() + ", " + friends + " pendamping, " + p.getInventory().countItem(ModItems.WAND_BEGINNER) + " tongkat";
+							failure = "masuk lagi di tengah ajakan: " + p.level().dimension().identifier() + ", " + friends + " pendamping, " + p.getInventory().countItem(ModItems.WAND_BEGINNER) + " tongkat";
 						}
 					});
 					shot(mc, "masuk-lagi");
@@ -147,34 +147,34 @@ public class PrologueTour implements ClientModInitializer {
 			case 3 -> {
 				shot(mc, "masuk-gua");
 				server(mc, p -> {
-					int left = Vista.level(p.server).getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 200, 80, 200)).size();
+					int left = Vista.level(p.level().getServer()).getEntitiesOfClass(CompanionEntity.class, AABB.ofSize(Vista.arrival().pos(), 200, 80, 200)).size();
 					if (left > 0) {
 						failure = left + " pendamping tertinggal di desa";
 					}
 					// Guanya dikelilingi CaveTour; dari sini langsung ke aula
-					Prologue.get(p.server).leave(p);
+					Prologue.get(p.level().getServer()).leave(p);
 					if (p.level().dimension() != Level.OVERWORLD) {
-						failure = "pulang ke " + p.level().dimension().location();
+						failure = "pulang ke " + p.level().dimension().identifier();
 					}
-					Prologue.get(p.server).enter(p, false);
+					Prologue.get(p.level().getServer()).enter(p, false);
 				});
 				next(60);
 			}
 			case 4 -> {
 				if (phase == DungeonRun.Phase.EXPLORE) {
-					server(mc, p -> Prologue.get(p.server).run().debugSpawnBoss(p.serverLevel()));
+					server(mc, p -> Prologue.get(p.level().getServer()).run().debugSpawnBoss(p.level()));
 					next(10);
 				}
 			}
 			case 5 -> {
 				server(mc, p -> {
-					var boss = Prologue.get(p.server).run().boss(p.serverLevel());
+					var boss = Prologue.get(p.level().getServer()).run().boss(p.level());
 					if (boss != null) {
-						boss.kill();
+						boss.kill(p.level());
 					}
 				});
 				if (phase == DungeonRun.Phase.TREASURE) {
-					server(mc, p -> p.teleportTo(p.serverLevel(), 74.5, 64, 2.5, -90, 0));
+					server(mc, p -> p.teleportTo(p.level(), 74.5, 64, 2.5, java.util.Set.of(), -90, 0, true));
 					next(50);
 				}
 			}
@@ -183,11 +183,11 @@ public class PrologueTour implements ClientModInitializer {
 				double[][] desks = {{75.5, -1.5, 180}, {79.5, -1.5, 180}, {75.5, 2.5, 0}, {79.5, 2.5, 0}};
 				if (age % 250 == 1 && age / 250 < desks.length) {
 					double[] d = desks[age / 250];
-					server(mc, p -> p.teleportTo(p.serverLevel(), d[0], 64, d[1], (float) d[2], 8));
+					server(mc, p -> p.teleportTo(p.level(), d[0], 64, d[1], java.util.Set.of(), (float) d[2], 8, true));
 				} else if (age % 250 == 60 || age % 250 == 190) {
 					shot(mc, "pelajaran");
 				} else if (age > desks.length * 250) {
-					server(mc, p -> p.teleportTo(p.serverLevel(), 88.5, 64, 0.5, -90, 0));
+					server(mc, p -> p.teleportTo(p.level(), 88.5, 64, 0.5, java.util.Set.of(), -90, 0, true));
 					next(40);
 				}
 			}
@@ -195,7 +195,7 @@ public class PrologueTour implements ClientModInitializer {
 				shot(mc, "lorong");
 				server(mc, p -> {
 					p.getAbilities().invulnerable = true;
-					p.teleportTo(p.serverLevel(), 98.5, 64, 0.5, -90, 0);
+					p.teleportTo(p.level(), 98.5, 64, 0.5, java.util.Set.of(), -90, 0, true);
 				});
 				next(1);
 			}
@@ -232,7 +232,7 @@ public class PrologueTour implements ClientModInitializer {
 				}
 				if (age % 40 == 1) {
 					server(mc, p -> {
-						Mob near = p.serverLevel().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(120), m -> m.getTags().contains(Descent.TAG) && m.getMaxHealth() > 10000)
+						Mob near = p.level().getEntitiesOfClass(Mob.class, new AABB(p.blockPosition()).inflate(120), m -> m.entityTags().contains(Descent.TAG) && m.getMaxHealth() > 10000)
 								.stream().min((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p))).orElse(null);
 						Mineadd.LOG.info("[prolog] {} x {} y {} nyawa {} lapar {}, pengejar terdekat {} blok", stage, (int) p.getX() - DeepPlace.ORIGIN.getX(), (int) p.getY() - DeepPlace.ORIGIN.getY(), p.getHealth(),
 								p.getFoodData().getFoodLevel(), near == null ? "-" : (int) near.distanceTo(p) + " (" + near.getType().toShortString() + ")");
@@ -287,9 +287,9 @@ public class PrologueTour implements ClientModInitializer {
 	}
 
 	private static void quit(Minecraft mc) {
-		mc.level.disconnect();
-		mc.disconnect(new GenericMessageScreen(Component.empty()));
-		mc.setScreen(new TitleScreen());
+		mc.level.disconnect(Component.empty());
+		mc.disconnect(new GenericMessageScreen(Component.empty()), false);
+		mc.gui.setScreen(new TitleScreen());
 	}
 
 	private void next(int after) {
@@ -309,6 +309,6 @@ public class PrologueTour implements ClientModInitializer {
 	}
 
 	private void shot(Minecraft mc, String name) {
-		Screenshot.grab(mc.gameDirectory, "%02d-%s.png".formatted(shots++, name), mc.getMainRenderTarget(), text -> {});
+		Screenshot.grab(mc.gameDirectory, "%02d-%s.png".formatted(shots++, name), mc.gameRenderer.mainRenderTarget(), 1, text -> {});
 	}
 }

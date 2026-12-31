@@ -1,6 +1,6 @@
 package com.mineadd.cooking;
 
-import com.mojang.serialization.MapCodec;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -36,10 +36,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Meja dapur satu blok; tiang gantungannya menjulang ke blok di atasnya. Alat yang terpasang terlihat di modelnya. */
 public class CookingStationBlock extends BaseEntityBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
-	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 	/** Hiasan menurut levelnya: 0 polos, 1 emas, 2 emas dan kristal. */
 	public static final IntegerProperty LOOK = IntegerProperty.create("look", 0, 2);
-	private static final MapCodec<CookingStationBlock> CODEC = simpleCodec(CookingStationBlock::new);
 	private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
 
 	CookingStationBlock(Properties properties) {
@@ -49,11 +48,6 @@ public class CookingStationBlock extends BaseEntityBlock {
 			state = state.setValue(tool.placed, false);
 		}
 		registerDefaultState(state);
-	}
-
-	@Override
-	protected MapCodec<CookingStationBlock> codec() {
-		return CODEC;
 	}
 
 	@Override
@@ -96,21 +90,21 @@ public class CookingStationBlock extends BaseEntityBlock {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level.isClientSide ? null : createTickerHelper(type, Kitchen.STATION_ENTITY, (l, pos, s, station) -> station.tick());
+		return level.isClientSide() ? null : createTickerHelper(type, Kitchen.STATION_ENTITY, (l, pos, s, station) -> station.tick());
 	}
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (!level.isClientSide && level.getBlockEntity(pos) instanceof CookingStationBlockEntity station) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CookingStationBlockEntity station) {
 			player.openMenu(station);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
+	/** Isinya dijatuhkan block entity-nya sendiri; di sini hanya pembanding di sebelahnya yang dikabari. */
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-		Containers.dropContentsOnDestroy(state, next, level, pos);
-		super.onRemove(state, level, pos, next, moved);
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+		Containers.updateNeighboursAfterDestroy(state, level, pos);
 	}
 
 	@Override
@@ -119,7 +113,7 @@ public class CookingStationBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction side) {
 		return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
 	}
 
@@ -130,13 +124,13 @@ public class CookingStationBlock extends BaseEntityBlock {
 		}
 		Direction front = state.getValue(FACING);
 		// Tungkunya di sisi kiri kalau dilihat dari depan
-		Vec3 stove = Vec3.atBottomCenterOf(pos).add(Vec3.atLowerCornerOf(front.getClockWise().getNormal()).scale(0.2));
+		Vec3 stove = Vec3.atBottomCenterOf(pos).add(Vec3.atLowerCornerOf(front.getClockWise().getUnitVec3i()).scale(0.2));
 		if (random.nextInt(10) == 0) {
 			level.playLocalSound(stove.x, stove.y, stove.z, SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.8f, 1, false);
 		}
 		level.addParticle(ParticleTypes.WHITE_SMOKE, stove.x + random.nextDouble() * 0.3 - 0.15, stove.y + 1.25, stove.z + random.nextDouble() * 0.3 - 0.15, 0, 0.05, 0);
 		if (random.nextInt(3) == 0) {
-			Vec3 mouth = stove.add(Vec3.atLowerCornerOf(front.getNormal()).scale(0.52));
+			Vec3 mouth = stove.add(Vec3.atLowerCornerOf(front.getUnitVec3i()).scale(0.52));
 			level.addParticle(ParticleTypes.SMALL_FLAME, mouth.x, mouth.y + 0.25 + random.nextDouble() * 0.2, mouth.z, 0, 0.01, 0);
 		}
 	}

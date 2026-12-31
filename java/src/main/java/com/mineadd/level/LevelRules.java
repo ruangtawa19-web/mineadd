@@ -4,7 +4,6 @@ import com.mineadd.entity.GravewardenEntity;
 import com.mineadd.entity.boss.HydraBoss;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.core.Holder;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -64,7 +63,7 @@ public final class LevelRules {
 	}
 
 	static boolean isBoss(EntityType<?> type, LivingEntity mob) {
-		return mob instanceof HydraBoss || mob instanceof GravewardenEntity || type.is(ConventionalEntityTypeTags.BOSSES);
+		return mob instanceof HydraBoss || mob instanceof GravewardenEntity || type.builtInRegistryHolder().is(ConventionalEntityTypeTags.BOSSES);
 	}
 
 	/** Setara level berapa monster ini, dari nyawa dan damage-nya, jadi mob dari mod lain dan dari Studio ikut terhitung. */
@@ -74,13 +73,13 @@ public final class LevelRules {
 		}
 		if (mob instanceof HydraBoss) {
 			// Angka bawaannya, bukan yang sudah ditambah karena pemainnya banyak
-			return Mth.clamp((int) ((Math.sqrt(base(mob, Attributes.MAX_HEALTH) * base(mob, Attributes.ATTACK_DAMAGE)) - 50) * 0.58), 1, MAX);
+			return Math.clamp((int) ((Math.sqrt(base(mob, Attributes.MAX_HEALTH) * base(mob, Attributes.ATTACK_DAMAGE)) - 50) * 0.58), 1, MAX);
 		}
 		if (isBoss(mob.getType(), mob)) {
 			return OTHER_BOSS;
 		}
 		double damage = mob.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE) ? mob.getAttributeValue(Attributes.ATTACK_DAMAGE) : 1;
-		return Mth.clamp((int) ((Math.sqrt(mob.getMaxHealth() * damage) - 6) * 1.7), 1, MAX);
+		return Math.clamp((int) ((Math.sqrt(mob.getMaxHealth() * damage) - 6) * 1.7), 1, MAX);
 	}
 
 	@SuppressWarnings("unchecked") // semua LivingEntity punya atribut bawaan
@@ -90,12 +89,12 @@ public final class LevelRules {
 
 	static double gap(int level, int rank) {
 		int over = level - rank;
-		return over <= 0 ? Math.min(BRAVE, 1 - over * 0.02) : 1 - Mth.clamp((over - EASY) / (double) (WORTHLESS - EASY), 0, 1);
+		return over <= 0 ? Math.min(BRAVE, 1 - over * 0.02) : 1 - Math.clamp((over - EASY) / (double) (WORTHLESS - EASY), 0, 1);
 	}
 
 	/** kills = kill sebelumnya di tempat ini yang belum pulih. */
 	static double freshness(double kills) {
-		return 1 - Mth.clamp((kills - FRESH) / (DRAINED - FRESH), 0, 1);
+		return 1 - Math.clamp((kills - FRESH) / (DRAINED - FRESH), 0, 1);
 	}
 
 	/** share = bagian pertarungan milik pemain ini, 0 sampai 1. */

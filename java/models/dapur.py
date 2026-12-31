@@ -1,4 +1,5 @@
-"""Stasiun masak 3x3: blok, alat, bahan, tanaman, masakan, resep, tag, dan isi peti latihan. Jalankan: python3 java/models/dapur.py [lembar.png]
+"""Stasiun masak 2x2: blok, alat, bahan, tanaman, masakan, hidangan dari rumus, resep, tag, dan isi peti latihan.
+Jalankan: python3 java/models/dapur.py [lembar.png], lalu python3 java/port/data.py
 
 Referensi: gambar konsep dari Zero (meja batu dan kayu, tungku di satu sisi, alat bergantung di palang), dan masakan aslinya. Ide slot alat terpisah umum di
 mod masak seperti Farmer's Delight; tidak ada gambar yang disalin. Aturan ikon: tiap masakan punya siluet sendiri (mangkuk, piring, daun, tusuk, kerucut),
@@ -30,6 +31,12 @@ GARLIC = hexes("5a4a50 948088 c8b8b8 e6dcd6 f6f0ea ffffff")
 ANT = hexes("2c080c 5e1218 8f1c22 b83430 e06a4c ffb890")
 TOAD = hexes("28301a 4a5a2a 6e8440 94aa5a bcce84 e2eebc")
 JELLY = hexes("0e3058 1a5a96 2f8fd0 5cbcf0 a0e2ff e8fbff")
+PEPPER = hexes("0c0a0a 1e1a18 38302a 584c40 80705e b0a088")
+SHALLOT = hexes("38102a 64204a 94386c bc5c8c dc90b0 f8ccdc")
+GINGER = hexes("4a3014 7c5a2a ae8848 d0ae6c e8d096 fbf0c8")
+TURMERIC = hexes("4a2408 84440e c26a14 ea9422 ffbc48 ffe29a")
+CINNAMON = hexes("2a1008 502214 7c3c20 a45a34 c88254 ecb68a")
+GRAY = hexes("2a2a2e 5c5c62 8e8e94 b8b8bc dcdce0 ffffff") # diwarnai game
 ASH = hexes("0c0a0c 1c181a 302a2c 463e3e 605654 847872")
 
 # ---- Potongan yang dipakai banyak masakan. Angka = palet utama, a-f = palet kedua ----
@@ -158,8 +165,79 @@ ITEMS = {
 	"wok": lambda: one([".............d", "............dc", "...........dc.", "..........dc..", "...555555dc...", ".5533333344...", "55322222233...", "533211111333..", "532111112233..", "532111122233..", ".4322222233...", ".44332222332..", "..443333322...", "....22222....."], IRON, WOOD),
 	"steamer": lambda: one(["......dd......", "...55555554...", ".555a5a5a5443.", "555a5a5a544433", ".444444433332.", "eeeeeeeeeeeeed", "ecbdcbdcbdcbdc", "dcbccbccbccbcb", "eeeeeeeeeeeedd", "ecbdcbdcbdcbdc", "dcbccbccbccbcb", "ddddddddddddcc", ".bbbbbbbbbbbb.", ".............."], BAMBOO, BAMBOO),
 	"mortar": lambda: one([".........ff...", ".........fed..", "........fed...", "........ed....", ".......fed....", "555555feed5554", "54333ffed33343", ".5444eed44433.", ".54444444433..", "..5444444332..", "..544443332...", "...5443332....", "..554444332...", "..22222222...."], STONE, WOOD),
+	"grill": lambda: one([".............d.", "............dc.", "...........dcb.", "..5555555.dcb..", ".55444444554b..", ".545434543454..", ".544444444443..", ".545434543453..", ".544444444443..", ".545434543453..", ".544444444433..", ".543434343433..", "..3333333333...", "..............."], IRON, WOOD),
+	"pepper": lambda: one(["......yz......", ".....yz.......", "....55y.55....", "...5443544....", "...4332433.55.", ".55.32y.32543.", "5443.y.55.433.", "4332y.5443.32.", ".32y55.433....", "..y5443.32....", "..y4332y......", ".zy.32.yz.....", ".y......y.....", ".............."], PEPPER, None, 1, 1, LEAF),
+	"shallot": lambda: one([".......5......", "......54......", "......53......", ".....554......", ".....543......", "....55443.....", "...5544443....", "..554345443...", "..543445443...", "..543445433...", "..543444433...", "...44344332...", "....433332....", ".....a2a......"], SHALLOT, GINGER),
+	"ginger": lambda: one(["..............", ".........55...", "........5443..", "...55...5443..", "..5443.54433..", "..54435544332.", "...4444443332.", "..5544443332..", ".554344433....", "5543.443443...", "5443..3.5443..", ".433....4433..", "..2......332..", ".............."], GINGER),
+	"turmeric": lambda: one(["..............", "..........55..", ".........5443.", "..55....54433.", ".5443..54433..", ".544355443ba..", "..4433443cdb..", "...554443bb...", "..5443343.....", ".5443..4443...", ".443....4443..", "..2......433..", "..........2...", ".............."], TURMERIC, CHILI),
+	"cinnamon": lambda: one(["...........55.", "..........5443", ".........54432", "....55..54432.", "...5443544322.", "..5443544322..", ".5443544322...", "54434443225...", "443444322543..", "3234432254432.", ".2333225443...", "...22.54432...", ".....54432....", "......222....."], CINNAMON),
 	"burnt_dish": lambda: plate([(HILL(ASH), 2, 5), ((["..5..", ".4.4.", "..5..", ".4..."], STONE, None), 5, 0), ((["54", "3."], LAVA + [LAVA[-1]], None), 5, 7), ((["4"], LAVA, None), 10, 6)], WOOD),
 }
+
+
+# ---- Hidangan dari rumus: satu item per cara masak, gambarnya lapis demi lapis. Isinya sama untuk semua wadah (baris 2-8), wadahnya di baris 7-14 ----
+VESSELS = {
+	"rebus": lambda: (CLAY, [".5..........4.", "55444444444433", "54443333333332", ".444333333322.", "..4333333322..", "...22222222...", "....111111...."]),
+	"goreng": lambda: (IRON, ["5............4", "55444444444433", ".444333333332.", "..3333333322..", "....222222....", "..............", ".............."]),
+	"panggang": lambda: (WOOD, ["5444444444444b", "43332333323332", ".222222222222.", "..32......32..", "..21......21..", "..............", ".............."]),
+	"kukus": lambda: (BAMBOO, ["55555555555554", "43a43a43a43a42", "33a33a33a33a32", "55555555555443", "43333333333322", ".222222222221.", ".............."]),
+	"iris": lambda: (CHINA, ["..............", ".555555555555.", "55444444444443", ".433333333332.", "...22222222...", "..............", ".............."]),
+}
+PILE = ["....55555.....", "..555444554...", ".55444444443..", ".5444434444332"]
+# Bahan utama di kiri, bahan kedua di kanan
+PIECES = {
+	"meat": (["..555..", ".54443.", "544a432", "44aa332", ".33322."], COOKED, CRUST), "fish": ([".5554.5", "5a44354", "5444432", ".33322."], SALMON, ASH),
+	"vegetable": ([".b.b...", "..b.55.", ".54554.", "5445443", "4334332"], CARROT, LEAF), "fruit": (["...b...", ".55b55.", "5545443", "5444432", ".33322."], CHILI, LEAF),
+	"grain": (["...5...", ".55455.", "5455454", "4544543", "3434332"], RICE, None), "mushroom": ([".5555..", "5445443", "4334332", "..ba...", "..ba..."], MUSHROOM, GARLIC),
+	"milk": (["...55..", "..5544.", ".554443", "5544433", "4333332"], CREAM, None), "egg": ([".5555..", "55dd55.", "5deed54", "55dd544", ".44443."], RICE, YOLK),
+	"sweet": (["..5.5..", ".55455.", "5445443", "4434332", ".332.2."], YOLK, None),
+}
+KINDS = {
+	"meat": [".5555..", "5444433", "5443332", "4333322", ".22221."], "liver": [".555...", "5444455", "4443443", ".333332", "...221."], "heart": [".55.55.", "5445443", "5444432", ".44332.", "..321.."],
+	"bone": ["55...55", "5444443", ".43332.", "44...33", "3.....2"], "fat": ["..555..", ".55454.", "5455543", "4544433", ".33332."],
+}
+SPRINKLES = {
+	"salt": (["5...5..5", "..5....."], RICE), "pepper": (["2..2...2", "..1..2.."], PEPPER), "chili": (["54...5..", ".32.43.."], CHILI), "shallot": (["454..45.", ".3....3."], SHALLOT),
+	"garlic": (["54..54..", "43...3.."], GARLIC), "ginger": (["543..54.", "......3."], GINGER), "turmeric": (["5.4.5..4", "..5..4.."], TURMERIC), "cinnamon": (["5555554.", "3333332."], CINNAMON),
+}
+BIG = {"meat": ["....5555......", "..55444455....", ".5544444443...", ".54443344443..", "554434444433..", "544444444332..", "544443333322..", ".4443333222...", "..333222......"],
+	"liver": ["...5555.......", ".55444455.....", "5544444445555.", "54444444444443", "54434444444432", ".4444333344332", "..33322.33322.", "...22....222..", ".............."],
+	"heart": [".......55.....", "...55.54.55...", "..54455454443.", ".5544444444432", ".5444444444332", ".444444443332.", "..4444433332..", "...44333322...", ".....3322.....", "......2......."],
+	"bone": ["..........55..", ".........5443.", ".........54435", "........554443", ".......55443..", "......55443...", ".....55443....", "....55443.....", ".5555443......", "5444443.......", "44334432......", ".3..433.......", "....32........"],
+	"fat": ["....5555......", "..555444555...", ".55454444443..", ".54555444543..", "5545444455433.", "5444445444332.", ".44554443333..", "..333333322...", "....2222......"]}
+
+
+def layer(name, art):
+	art.outline().image().save(ASSETS / f"textures/item/{name}.png")
+	write(ASSETS / f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"mineadd:item/{name}"}})
+
+
+def dishes():
+	mob = {"type": "mineadd:hidangan", "part": "mob"}
+	flat = lambda name, *tints: {"type": "minecraft:model", "model": f"mineadd:item/{name}", **({"tints": list(tints)} if tints else {})}
+	pick = lambda part, cases: {"type": "minecraft:select", "property": "mineadd:hidangan", "part": part, "cases": [{"when": k, "model": m} for k, m in cases.items()], "fallback": {"type": "minecraft:empty"}}
+	for name, make in VESSELS.items():
+		pal, rows = make()
+		layer(f"hidangan/{name}", one(rows, pal, pal, 1, 8))
+	layer("hidangan/isi", one(PILE, GRAY, None, 1, 5))
+	for name, (rows, pal, second) in PIECES.items():
+		layer(f"hidangan/{name}", one(rows, pal, second, 1, 2))
+		layer(f"hidangan/{name}_2", one(rows, pal, second, 8, 3))
+	for name, rows in KINDS.items():
+		layer(f"hidangan/mob_{name}", one(rows, GRAY, None, 5, 1))
+		layer(f"bagian_mob/{name}", one(BIG[name], GRAY, None, 1, 2))
+	for name, (rows, pal) in SPRINKLES.items():
+		a = Art(16)
+		stamp(a, (rows, pal, None), 4, 7)
+		a.image().save(ASSETS / f"textures/item/hidangan/r_{name}.png")
+		write(ASSETS / f"models/item/hidangan/r_{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"mineadd:item/hidangan/r_{name}"}})
+	effect = Art(18) # ikon efek: mangkuk beruap
+	stamp(effect, ([".....d...d....", "......d...d...", ".....d...d....", "..............", "..555c55b554..", ".55b5544445c4.", "eeeeeeeeeeeeee", "eddddddddddddc", ".dccccccccccb.", ".dccccccccccb.", "..cccccccccb..", "...cbbbbbbb...", ".....aaaa....."], COOKED, CHINA), 2, 3)
+	effect.outline().image().save(ASSETS / "textures/mob_effect/hidangan.png")
+	for name in VESSELS:
+		write(ASSETS / f"items/hidangan_{name}.json", {"model": {"type": "minecraft:composite", "models": [flat("hidangan/isi", {"type": "mineadd:hidangan", "part": "fill"}), pick("second", {k: flat(f"hidangan/{k}_2") for k in PIECES}),
+			pick("main", {k: flat(f"hidangan/{k}") for k in PIECES}), pick("mob", {k: flat(f"hidangan/mob_{k}", mob) for k in KINDS}), flat(f"hidangan/{name}"), pick("spice", {k: flat(f"hidangan/r_{k}") for k in SPRINKLES})]}})
+	write(ASSETS / "items/bagian_mob.json", {"model": {**pick("mob", {k: flat(f"bagian_mob/{k}", mob) for k in KINDS}), "fallback": flat("bagian_mob/meat", mob)}})
 
 
 def icons():
@@ -184,6 +262,42 @@ def icons():
 
 
 # ---- Tanaman ----
+
+
+CROPS = ["chili", "garlic", "rice", "pepper", "shallot", "ginger", "turmeric", "cinnamon"]
+# nama: palet hasil, palet daun, hasil tumbuh di tanah atau di batang
+HERBS = {"pepper": (PEPPER, LEAF, False), "shallot": (SHALLOT, GREEN, True), "ginger": (GINGER, GREEN, True), "turmeric": (TURMERIC, LEAF, True), "cinnamon": (CINNAMON, LEAF, False)}
+
+
+def herb(name, stage, tall):
+	"""Lada merambat, bawang merah berdaun pipa, jahe berdaun runcing, kunyit berdaun lebar, kayu manis semak berbatang coklat."""
+	fruit, leaf, ground = HERBS[name]
+	t = Tile(510 + list(HERBS).index(name))
+	for i, x in enumerate((3, 8, 12)):
+		top = 16 - tall + (i * 2) % 3
+		for y in range(top, 16):
+			wave = (0, 1, 1, 0, -1, -1)[(y + i) % 6] if name == "pepper" else 0
+			t.put(x + wave, y, (CINNAMON if name == "cinnamon" else leaf)[3 if (x + y) % 3 else 2])
+		step = {"pepper": 2, "shallot": 9, "ginger": 2, "turmeric": 4, "cinnamon": 2}[name]
+		for k, y in enumerate(range(top, 14 if ground else 15, step)):
+			side = 1 if (k + i) % 2 else -1
+			reach = {"pepper": 1, "shallot": 1, "ginger": 3, "turmeric": 3, "cinnamon": 2}[name]
+			for d in range(1, reach + 1):
+				t.put(x + side * d, y - (d // 2 if name == "ginger" else 0), leaf[5 - d])
+				if name == "turmeric" and d < 3 or name == "cinnamon":
+					t.put(x + side * d, y + 1, leaf[4 - d])
+			if not ground and stage >= 2 and k % 2 == (1 if stage == 2 else k % 2) and name == "pepper":
+				t.put(x - side, y + 1, fruit[4 if stage == 3 else 3] if stage == 3 else GREEN[4])
+				t.put(x - side, y + 2, fruit[2] if stage == 3 else GREEN[3])
+		if stage >= 2 and ground:
+			for dx, dy, c in ((-1, 0, 5), (0, 0, 4), (1, 0, 4), (-1, 1, 4), (0, 1, 3), (1, 1, 2)):
+				if stage == 3 or dy:
+					t.put(x + dx, 14 + dy, fruit[c])
+		if stage == 3 and name == "cinnamon":
+			for y in range(9, 16):
+				t.put(x, y, fruit[5 if y % 3 == 0 else 4])
+				t.put(x + 1, y, fruit[2])
+	return t
 
 
 def crops():
@@ -223,10 +337,11 @@ def crops():
 					rice.put(x + 1 + (k > 1), top - 1 + k, (YOLK if stage == 3 else GREEN)[5 if k % 2 else 4])
 					if stage == 3:
 						rice.put(x + 2 + (k > 1), top + k, YOLK[3])
-		for name, t in (("chili", chili), ("garlic", garlic), ("rice", rice)):
+		grown = {"chili": chili, "garlic": garlic, "rice": rice, **{name: herb(name, stage, tall) for name in HERBS}}
+		for name, t in grown.items():
 			save(f"{name}_crop_{stage}", t)
 			write(ASSETS / f"models/block/{name}_crop_{stage}.json", {"parent": "minecraft:block/crop", "textures": {"crop": tex(f"{name}_crop_{stage}")}})
-	for name in ("chili", "garlic", "rice"):
+	for name in CROPS:
 		write(ASSETS / f"blockstates/{name}_crop.json", {"variants": {f"age={age}": {"model": tex(f"{name}_crop_{stage}")} for age, stage in enumerate((0, 0, 1, 1, 2, 2, 2, 3))}})
 		write(DATA / f"mineadd/loot_table/blocks/{name}_crop.json", {"type": "minecraft:block", "functions": [{"function": "minecraft:explosion_decay"}], "pools": [
 			{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"mineadd:{name}"}]},
@@ -311,7 +426,12 @@ def station():
 		"board": [box([1, 13, 2], [7, 13.7, 8], "c"), box([3.4, 13, .9], [4.6, 13.7, 2], "c")],
 		"pot": [box([9.5, 13.4, 4], [14.5, 17.5, 9.5], "i", at=(2, 7)), box([9.2, 17, 3.7], [14.8, 17.8, 9.8], "r"), box([10, 17.81, 4.5], [14, 17.82, 9], "o", "up", at=(4, 4)), box([8.4, 15.5, 5.8], [9.5, 16.5, 7.8], "i"), box([14.5, 15.5, 5.8], [15.6, 16.5, 7.8], "i")],
 		"wok": [box([9.6, 19, 12.4], [13.6, 25, 13], "i", at=(2, 7)), box([8.6, 20, 12.4], [9.6, 24, 13], "r"), box([13.6, 20, 12.4], [14.6, 24, 13], "r"), box([10.4, 20.5, 11.7], [12.8, 23.5, 12.4], "r"), box([11.2, 25, 12.5], [12, 28, 13], "p")],
-		"steamer": [box([1.6, 3, 3.5], [7.4, 5.4, 9.3], "b"), box([1.6, 5.6, 3.5], [7.4, 8, 9.3], "b"), box([1.3, 5.3, 3.2], [7.7, 5.7, 9.6], "p"), box([1.3, 8, 3.2], [7.7, 8.6, 9.6], "b"), box([4, 8.6, 5.9], [5, 9.2, 6.9], "p")],
+		"steamer": [box([1.6, 3, 3.5], [7.4, 5.4, 9.3], "b"), box([1.6, 5.6, 3.5], [7.4, 8, 9.3], "b"), box([1.3, 5.3, 3.2], [7.7, 5.7, 9.6], "p")],
+		"lid": [box([1.3, 8, 3.2], [7.7, 8.6, 9.6], "b"), box([4, 8.6, 5.9], [5, 9.2, 6.9], "p")],
+		# Wajan yang sudah diturunkan ke api
+		"wok_on": [box([10, 14.1, 4.6], [14, 14.7, 9], "i"), box([9.4, 14.5, 4.4], [10, 16, 9.2], "i"), box([14, 14.5, 4.4], [14.6, 16, 9.2], "i"), box([9.4, 14.5, 3.8], [14.6, 16, 4.4], "r"), box([9.4, 14.5, 9.2], [14.6, 16, 9.8], "r"), box([11.5, 15, .2], [12.5, 15.8, 3.8], "p")],
+		"grill": [box([8.6, 13.4, 2.4], [9.2, 14.1, 11.4], "i"), box([14.8, 13.4, 2.4], [15.4, 14.1, 11.4], "i"), box([9.2, 13.4, 2.4], [14.8, 14.1, 3], "i"), box([9.2, 13.4, 10.8], [14.8, 14.1, 11.4], "i"),
+			*[box([x, 13.6, 3], [x + .5, 14, 10.8], "r") for x in (10, 11.3, 12.6, 13.9)], box([11.4, 13.5, .2], [12.6, 14, 2.4], "p")],
 		"mortar": [box([2, 13, 9], [5, 14, 12], "s"), box([1.6, 14, 8.6], [5.4, 16, 12.4], "s"), box([3, 14.5, 10], [3.9, 18.5, 10.9], "p", rot=(22.5, "z", [3.5, 15, 10.5]))],
 	}
 	# Hiasan level (Upgrade.java): emas dari level 5, kristal di level 10
@@ -335,14 +455,14 @@ def station():
 		model(f"block/cooking_station_{name}", elements)
 	# Di tas: lengkap dengan semua alatnya, dikecilkan karena tingginya hampir dua blok
 	small = lambda rotation, scale, move: {"rotation": rotation, "translation": move, "scale": [scale] * 3}
-	model("item/cooking_station", body(True) + [e for elements in gear.values() for e in elements], display={"gui": small([30, 225, 0], .44, [0, -2.6, 0]), "ground": small([0, 0, 0], .22, [0, 2, 0]),
+	model("item/cooking_station", body(True) + [e for name, elements in gear.items() if name != "wok_on" for e in elements], display={"gui": small([30, 225, 0], .44, [0, -2.6, 0]), "ground": small([0, 0, 0], .22, [0, 2, 0]),
 		"fixed": small([0, 180, 0], .42, [0, -3, 0]), "thirdperson_righthand": small([75, 45, 0], .3, [0, 1.5, 0]), "firstperson_righthand": small([0, 45, 0], .32, [0, 0, 0]), "firstperson_lefthand": small([0, 225, 0], .32, [0, 0, 0])})
 	parts = []
 	for i, side in enumerate(("north", "east", "south", "west")):
 		turn = {"y": i * 90} if i else {}
 		for lit in ("false", "true"):
 			parts.append({"when": {"facing": side, "lit": lit}, "apply": {"model": tex("cooking_station" + ("_lit" if lit == "true" else "")), **turn}})
-		for name in gear:
+		for name in ("board", "grill", "mortar"): # alat lainnya berpindah tempat saat dipakai: StationRenderer.java
 			parts.append({"when": {"facing": side, name: "true"}, "apply": {"model": tex(f"cooking_station_{name}"), **turn}})
 		for name, look in (("gold", "1|2"), ("crystal", "2")):
 			parts.append({"when": {"facing": side, "look": look}, "apply": {"model": tex(f"cooking_station_{name}"), **turn}})
@@ -359,69 +479,76 @@ BEEF, PORK, LAMB = MC("beef", "cooked_beef"), MC("porkchop", "cooked_porkchop"),
 COD, FISH = MC("cod", "cooked_cod"), MC("salmon", "cooked_salmon")
 BOWL, EGGS, WHEAT, KELP, SUGAR = "minecraft:bowl", "minecraft:egg", "minecraft:wheat", "minecraft:dried_kelp", "minecraft:sugar"
 CH, GA, RI, SA = M("chili", "garlic", "rice", "salt")
-# nama: (bahan, alat, panas 1-8, detik, jumlah)
+# nama: (bahan paling banyak empat, alat, detik, jumlah). Alat pertama yang kena api menentukan cara masaknya.
 RECIPES = {
-	"onigiri": ([RI, KELP, SA], "pot", 3, 8, 2),
-	"perkedel": (["minecraft:potato", EGGS, GA], "wok mortar", 5, 9, 2),
-	"omelette": ([EGGS, "minecraft:brown_mushroom", CH], "wok", 4, 8, 1),
-	"chicken_satay": ([CHICKEN, "minecraft:stick", GA], "knife", 6, 9, 2),
-	"layer_cake": ([RI, SUGAR, "minecraft:cocoa_beans"], "steamer mortar", 4, 12, 2),
-	"ant_crackers": ([M("ant_carapace")[0], RI, SA], "wok mortar", 7, 9, 2),
-	"toad_fry": ([M("toad_leg")[0], GA, SA], "knife wok", 6, 10, 1),
-	"herbal_tonic": (["minecraft:honey_bottle", "minecraft:sweet_berries", GA], "pot mortar", 2, 12, 1),
-	"azure_pudding": ([M("azure_shard")[0], EGGS, SUGAR], "steamer mortar", 3, 10, 2),
-	"mushroom_porridge": ([RI, "minecraft:brown_mushroom", SA, BOWL], "pot", 3, 11, 1),
-	"steamed_fish": ([FISH, GA, CH, SA], "knife steamer", 5, 11, 1),
-	"sushi": ([RI, FISH, KELP, SUGAR], "knife board pot", 2, 10, 2),
-	"meat_bun": ([WHEAT, WHEAT, PORK, SUGAR], "board steamer", 5, 12, 2),
-	"siomay": ([WHEAT, COD, GA, EGGS], "knife steamer", 4, 11, 2),
-	"fish_fry": ([COD, "minecraft:potato", WHEAT, SA], "knife wok", 7, 10, 1),
-	"honey_roast": ([PORK, "minecraft:honey_bottle", GA, SA], "knife wok", 4, 14, 1),
-	"horn_roast": ([RABBIT, M("glow_horn")[0], SA, "minecraft:carrot"], "knife wok", 6, 14, 1),
-	"rendang": ([BEEF, CH, GA, SUGAR], "pot mortar", 2, 20, 1),
-	"fried_rice": ([RI, EGGS, CH, GA], "wok", 7, 9, 1),
-	"martabak": ([WHEAT, EGGS, EGGS, BEEF, GA], "knife board wok", 6, 11, 1),
-	"spicy_soup": ([BEEF, CH, CH, GA, BOWL], "pot", 6, 11, 1),
-	"chicken_soto": ([CHICKEN, GA, RI, EGGS, BOWL], "pot mortar", 5, 13, 1),
-	"bakso": ([BEEF, WHEAT, GA, SA, BOWL], "pot mortar", 5, 13, 1),
-	"pumpkin_curry": (["minecraft:pumpkin", CH, GA, RI, BOWL], "knife pot", 4, 13, 1),
-	"lamb_gulai": ([LAMB, CH, GA, "minecraft:carrot", BOWL], "knife pot mortar", 4, 15, 1),
-	"ember_soup": ([BEEF, M("ember_core")[0], CH, SA, BOWL], "pot", 7, 13, 1),
-	"seafood_stew": ([COD, FISH, "minecraft:kelp", CH, BOWL], "knife pot", 5, 14, 1),
-	"chili_crab": ([M("crab_meat")[0], CH, CH, GA, SUGAR], "wok mortar", 6, 13, 1),
-	"gado_gado": (["minecraft:potato", "minecraft:carrot", EGGS, CH, "minecraft:beetroot"], "board pot mortar", 3, 11, 1),
-	"ramen": ([WHEAT, WHEAT, PORK, EGGS, KELP, BOWL], "knife board pot", 6, 14, 1),
-	"tumpeng": ([RI, RI, CHICKEN, EGGS, CH, GA, "minecraft:carrot", "minecraft:golden_carrot"], "knife board wok steamer", 5, 24, 1),
+	"onigiri": ([RI, KELP, SA], "pot", 8, 2),
+	"perkedel": (["minecraft:potato", EGGS, GA], "wok mortar", 9, 2),
+	"omelette": ([EGGS, "minecraft:brown_mushroom", CH], "wok", 8, 1),
+	"chicken_satay": ([CHICKEN, "minecraft:stick", GA], "knife grill", 9, 2),
+	"layer_cake": ([RI, SUGAR, "minecraft:cocoa_beans"], "steamer mortar", 12, 2),
+	"ant_crackers": ([M("ant_carapace")[0], RI, SA], "wok mortar", 9, 2),
+	"toad_fry": ([M("toad_leg")[0], GA, SA], "knife wok", 10, 1),
+	"herbal_tonic": (["minecraft:honey_bottle", "minecraft:sweet_berries", GA], "pot mortar", 12, 1),
+	"azure_pudding": ([M("azure_shard")[0], EGGS, SUGAR], "steamer mortar", 10, 2),
+	"mushroom_porridge": ([RI, "minecraft:brown_mushroom", SA, BOWL], "pot", 11, 1),
+	"steamed_fish": ([FISH, GA, CH, SA], "knife steamer", 11, 1),
+	"sushi": ([RI, FISH, KELP, SUGAR], "knife board pot", 10, 2),
+	"meat_bun": ([WHEAT, WHEAT, PORK, SUGAR], "board steamer", 12, 2),
+	"siomay": ([WHEAT, COD, GA, EGGS], "knife steamer", 11, 2),
+	"fish_fry": ([COD, "minecraft:potato", WHEAT, SA], "knife wok", 10, 1),
+	"honey_roast": ([PORK, "minecraft:honey_bottle", GA, SA], "knife grill", 14, 1),
+	"horn_roast": ([RABBIT, M("glow_horn")[0], SA, "minecraft:carrot"], "knife grill", 14, 1),
+	"rendang": ([BEEF, CH, GA, SUGAR], "pot mortar", 20, 1),
+	"fried_rice": ([RI, EGGS, CH, GA], "wok", 9, 1),
+	"martabak": ([WHEAT, EGGS, BEEF, GA], "knife board wok", 11, 1),
+	"spicy_soup": ([BEEF, CH, GA, BOWL], "pot", 11, 1),
+	"chicken_soto": ([CHICKEN, GA, EGGS, BOWL], "pot mortar", 13, 1),
+	"bakso": ([BEEF, WHEAT, GA, BOWL], "pot mortar", 13, 1),
+	"pumpkin_curry": (["minecraft:pumpkin", CH, GA, BOWL], "knife pot", 13, 1),
+	"lamb_gulai": ([LAMB, CH, GA, BOWL], "knife pot mortar", 15, 1),
+	"ember_soup": ([BEEF, M("ember_core")[0], CH, BOWL], "pot", 13, 1),
+	"seafood_stew": ([COD, FISH, "minecraft:kelp", BOWL], "knife pot", 14, 1),
+	"chili_crab": ([M("crab_meat")[0], CH, GA, SUGAR], "wok mortar", 13, 1),
+	"gado_gado": (["minecraft:potato", "minecraft:carrot", EGGS, CH], "board pot mortar", 11, 1),
+	"ramen": ([WHEAT, PORK, EGGS, BOWL], "knife board pot", 14, 1),
+	"tumpeng": ([RI, CHICKEN, EGGS, "minecraft:golden_carrot"], "knife board steamer", 24, 1),
 	# Masakan lama, sekarang bisa bermutu lebih tinggi. Resep meja kerja dan pancinya tetap ada.
-	"orc_skewer": ([ORC, "minecraft:stick", "minecraft:stick"], "knife", 6, 9, 2),
-	"orc_stew": ([ORC, "minecraft:carrot", "minecraft:potato", BOWL], "knife pot", 4, 13, 1),
-	"orc_katsu": ([ORC, WHEAT, EGGS], "board wok", 6, 11, 1),
-	"orc_burger": ([ORC, "minecraft:bread", KELP], "knife wok", 5, 11, 1),
-	"rabbit_soup": ([RABBIT, M("azure_shard")[0], "minecraft:brown_mushroom", BOWL], "knife pot", 4, 13, 1),
-	"orc_curry": ([ORC, "minecraft:carrot", "minecraft:potato", "minecraft:blaze_powder", BOWL], "knife pot mortar", 5, 14, 1),
-	"cave_soup": (["minecraft:brown_mushroom", "minecraft:red_mushroom", M("venom_fang")[0], BOWL], "pot mortar", 3, 13, 1),
-	"hero_feast": ([ORC, RABBIT, "minecraft:golden_carrot", MC("potato", "baked_potato"), BOWL], "knife board pot", 5, 18, 1),
+	"orc_skewer": ([ORC, "minecraft:stick", "minecraft:stick"], "knife grill", 9, 2),
+	"orc_stew": ([ORC, "minecraft:carrot", "minecraft:potato", BOWL], "knife pot", 13, 1),
+	"orc_katsu": ([ORC, WHEAT, EGGS], "board wok", 11, 1),
+	"orc_burger": ([ORC, "minecraft:bread", KELP], "knife wok", 11, 1),
+	"rabbit_soup": ([RABBIT, M("azure_shard")[0], "minecraft:brown_mushroom", BOWL], "knife pot", 13, 1),
+	"orc_curry": ([ORC, "minecraft:potato", "minecraft:blaze_powder", BOWL], "knife pot mortar", 14, 1),
+	"cave_soup": (["minecraft:brown_mushroom", "minecraft:red_mushroom", M("venom_fang")[0], BOWL], "pot mortar", 13, 1),
+	"hero_feast": ([ORC, RABBIT, "minecraft:golden_carrot", BOWL], "knife board pot", 18, 1),
 }
+# Golongan bahan dan rempah, seurut dengan cooking/Food.java; toxic ditolak
 FOOD = {
-	"protein": [*ORC, *RABBIT, *CHICKEN, *BEEF, *PORK, *LAMB, *COD, *FISH, *MC("tropical_fish", "egg"), *M("crab_meat", "toad_leg")],
-	"spice": [CH, GA, SA, SUGAR, *MC("blaze_powder", "cocoa_beans")],
-	"liquid": [*MC("honey_bottle", "milk_bucket", "melon_slice", "snowball", "kelp", "sea_pickle")],
-	"carb": [RI, WHEAT, *MC("potato", "baked_potato", "bread", "carrot", "beetroot", "pumpkin")],
-	"herb": [GA, KELP, *MC("brown_mushroom", "sweet_berries", "glow_berries", "apple", "golden_carrot", "glistering_melon_slice")],
+	"meat": [*BEEF, *PORK, *CHICKEN, *LAMB, *RABBIT, *ORC, *M("toad_leg")],
+	"fish": [*COD, *FISH, *MC("tropical_fish"), *M("crab_meat")],
+	"vegetable": MC("carrot", "potato", "baked_potato", "beetroot", "pumpkin", "kelp", "dried_kelp"),
+	"fruit": MC("apple", "sweet_berries", "glow_berries", "melon_slice"),
+	"grain": [*MC("wheat", "bread", "pumpkin_seeds", "melon_seeds", "beetroot_seeds"), RI],
+	"mushroom": MC("red_mushroom", "brown_mushroom"),
+	"milk": MC("milk_bucket"),
+	"egg": MC("egg", "brown_egg", "blue_egg"),
+	"sweet": MC("sugar", "honey_bottle", "cocoa_beans"),
+	**{name: M(name) for name in ("salt", "pepper", "chili", "shallot", "garlic", "ginger", "turmeric", "cinnamon")},
+	"toxic": MC("rotten_flesh", "spider_eye", "poisonous_potato", "pufferfish"),
 }
-TOOLS = {"knife": ["cooking_knife", "goblin_knife"], "board": ["cutting_board"], "pot": ["cooking_pot"], "wok": ["wok"], "steamer": ["steamer"], "mortar": ["mortar"]}
+TOOLS = {"knife": ["cooking_knife", "goblin_knife"], "board": ["cutting_board"], "pot": ["cooking_pot"], "wok": ["wok"], "steamer": ["steamer"], "mortar": ["mortar"], "grill": ["grill"]}
 
 
 def recipes():
 	some = lambda n: [{"item": k} for k in n] if isinstance(n, list) else {"item": n}
-	for name, (parts, tools, heat, seconds, count) in RECIPES.items():
-		write(DATA / f"mineadd/recipe/station_{name}.json", {"type": "mineadd:cooking_station", "ingredients": [some(p) for p in parts], "tools": tools.split(), "result": {"id": f"mineadd:{name}", "count": count},
-			"heat": heat, "time": seconds * 20})
+	for name, (parts, tools, seconds, count) in RECIPES.items():
+		write(DATA / f"mineadd/recipe/station_{name}.json", {"type": "mineadd:cooking_station", "ingredients": [some(p) for p in parts], "tools": tools.split(), "result": {"id": f"mineadd:{name}", "count": count}, "time": seconds * 20})
 	made = {
 		"cooking_station": (["SIS", "PFP", "BBB"], {"S": {"item": "minecraft:stick"}, "I": {"item": "minecraft:iron_ingot"}, "P": {"tag": "minecraft:planks"}, "F": {"item": "minecraft:furnace"}, "B": {"item": "minecraft:stone_bricks"}}),
 		"cooking_knife": (["I", "S"], {"I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:stick"}}),
 		"cutting_board": (["SPP"], {"S": {"item": "minecraft:stick"}, "P": {"tag": "minecraft:planks"}}),
 		"wok": (["I I", " IS"], {"I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:stick"}}),
+		"grill": (["III", " S "], {"I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:stick"}}),
 		"steamer": (["BBB", "B B", "BBB"], {"B": {"item": "minecraft:bamboo"}}),
 		"mortar": ([" K ", "S S", " S "], {"K": {"item": "minecraft:stick"}, "S": {"item": "minecraft:stone"}}),
 	}
@@ -433,21 +560,21 @@ def recipes():
 		"conditions": {"items": [{"items": ["minecraft:furnace", *M("orc_meat", "chili", "garlic", "rice")]}]}}}, "rewards": {"recipes": M(*made, "salt")}})
 	tag = lambda path, names, space="mineadd": write(DATA / f"{space}/tags/{path}.json", {"values": names})
 	for name, items in FOOD.items():
-		tag(f"item/food/{name}", items)
+		tag(f"item/bahan_masak/{name}", items)
 	for name, items in TOOLS.items():
 		tag(f"item/tool/{name}", M(*items))
 	tag("item/magic_fuel", M("ember_core", "soul_flame"))
-	crops = M("chili_crop", "garlic_crop", "rice_crop")
-	tag("block/crops", crops, "minecraft")
-	tag("item/villager_plantable_seeds", M("chili", "garlic", "rice"), "minecraft")
+	tag("block/crops", [f"mineadd:{name}_crop" for name in CROPS], "minecraft")
+	tag("item/villager_plantable_seeds", M(*CROPS), "minecraft")
 	# Peti latihan: bahan untuk beberapa masakan pertama
 	drop = lambda name, low, high: {"rolls": 1, "entries": [{"type": "minecraft:item", "name": name, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": low, "max": high}}]}]}
-	write(DATA / "mineadd/loot_table/chests/pantry.json", {"type": "minecraft:chest", "pools": [drop(n, a, b) for n, a, b in ((RI, 6, 10), (EGGS, 4, 6), (CH, 6, 10), (GA, 6, 10), (SA, 4, 6), (BOWL, 4, 6), ("minecraft:beef", 4, 6),
+	write(DATA / "mineadd/loot_table/chests/pantry.json", {"type": "minecraft:chest", "pools": [drop(n, a, b) for n, a, b in ((RI, 6, 10), (EGGS, 4, 6), (CH, 6, 10), (GA, 6, 10), (SA, 4, 6), *((n, 1, 3) for n in M("pepper", "shallot", "ginger", "turmeric", "cinnamon")), (BOWL, 4, 6), ("minecraft:beef", 4, 6),
 		(M("orc_meat")[0], 3, 5), ("minecraft:carrot", 3, 5), ("minecraft:potato", 3, 5), (KELP, 3, 5), ("minecraft:coal", 8, 12), (M("ember_core")[0], 1, 1))]})
 
 
 if __name__ == "__main__":
 	icons()
+	dishes()
 	crops()
 	station()
 	recipes()

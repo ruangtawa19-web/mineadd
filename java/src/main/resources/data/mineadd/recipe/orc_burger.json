@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shapeless",
 	"category": "misc",
 	"ingredients": [
-		{
-			"item": "mineadd:orc_steak"
-		},
-		{
-			"item": "minecraft:bread"
-		},
-		{
-			"item": "minecraft:kelp"
-		}
+		"mineadd:orc_steak",
+		"minecraft:bread",
+		"minecraft:kelp"
 	],
 	"result": {
 		"id": "mineadd:orc_burger",

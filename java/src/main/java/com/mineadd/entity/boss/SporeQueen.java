@@ -54,7 +54,7 @@ public class SporeQueen extends HydraBoss {
 	private Vec3 spot = Vec3.ZERO;
 
 	public SporeQueen(EntityType<? extends SporeQueen> type, Level level) {
-		super(type, level, new Move(12, 25, 0, 3.4, 15), new Voice(SoundEvents.WARDEN_AMBIENT, SoundEvents.FUNGUS_BREAK, SoundEvents.WARDEN_DEATH, 1.3f));
+		super(type, level, new Move(12, 25, 0, 3.4, 15), new Voice(SoundEvents.WARDEN_AMBIENT, SoundEvents.FUNGUS.breakSound().orElseThrow().value(), SoundEvents.WARDEN_DEATH, 1.3f));
 		skill("lash", 1, 6, 52, 0, 8, this::lash);
 		skill("bloom", 1, 6, 64, 0, 13, true, true, this::bloom);
 		skill("waltz", 1, 8, 68, 4, 18, true, true, this::waltz);
@@ -82,7 +82,7 @@ public class SporeQueen extends HydraBoss {
 		if (tick == 6) {
 			spot = forward();
 			whip(30, at -> warn(server, at, 2, LEFT - 6, WHIP));
-			playSound(SoundEvents.WEEPING_VINES_BREAK, 3, 0.4f);
+			playSound(SoundEvents.WEEPING_VINES.breakSound().orElseThrow().value(), 3, 0.4f);
 		} else if (tick == LEFT) {
 			whip(30, at -> crack(server, at, 2, 1));
 			whip(-30, at -> warn(server, at, 2, RIGHT - LEFT, WHIP));
@@ -197,7 +197,7 @@ public class SporeQueen extends HydraBoss {
 				}
 				spot = targetSpot(8);
 				warn(server, spot, STAB_RADIUS, hit - tick, SIGN);
-				Fx.sound(server, spot, SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5f);
+				Fx.sound(server, spot, SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(), 2, 0.5f);
 			}
 		}
 		if (tick == STAB + STABS * STAB_GAP - STAB_GAP) {
@@ -225,7 +225,7 @@ public class SporeQueen extends HydraBoss {
 					Fx.shock(server, pod.position(), element(), 2);
 				}
 			}
-			playSound(SoundEvents.ROOTED_DIRT_BREAK, 3, 0.4f);
+			playSound(SoundEvents.ROOTED_DIRT.breakSound().orElseThrow().value(), 3, 0.4f);
 		}
 		if (tick <= SOW || tick >= HARVEST) {
 			if (tick == HARVEST) {
@@ -250,8 +250,8 @@ public class SporeQueen extends HydraBoss {
 
 	/** Taman yang terputus di tengah jalan, misalnya oleh cutscene, tidak boleh tertinggal. */
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (!pods.isEmpty() && skill() != garden) {
 			wither((ServerLevel) level());
 		}
@@ -329,7 +329,7 @@ public class SporeQueen extends HydraBoss {
 	}
 
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(3);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(3);
 	}
 }

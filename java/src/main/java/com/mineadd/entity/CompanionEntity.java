@@ -22,19 +22,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 /**
  * Pendamping pemain: mengikuti, menyerang monster di sekitarnya, dan punya satu ultimate.
  * Tiap tokoh hanya mengisi skill dan ultimate-nya; model dan animasinya dari java/models.
  */
-public abstract class CompanionEntity extends PathfinderMob implements GeoEntity {
+public abstract class CompanionEntity extends PathfinderMob implements Drawn, GeoEntity {
 	private static final String ACTION = "action", CAST = "cast", ULTIMATE = "ultimate";
 
 	/** Jangkauan skill, jeda antar skill, dan tick animasi "cast" saat pukulannya mengenai. */
@@ -131,8 +131,8 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (tickCount % 20 == 0) {
 			heal(1);
 		}
@@ -171,12 +171,12 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 	/** Selama menyerang, badan di client ikut arah serangan. Aslinya badan hanya mengekor kepala, sampai 75 derajat meleset. */
 	@Override
-	protected float tickHeadTurn(float yaw, float step) {
-		if (!isAggressive()) {
-			return super.tickHeadTurn(yaw, step);
+	protected void tickHeadTurn(float yaw) {
+		if (isAggressive()) {
+			yBodyRot = yHeadRot = getYRot();
+		} else {
+			super.tickHeadTurn(yaw);
 		}
-		yBodyRot = yHeadRot = getYRot();
-		return step;
 	}
 
 	private LivingEntity nearestEnemy(double range) {
@@ -208,9 +208,9 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 		RawAnimation idle = RawAnimation.begin().thenLoop("idle"), walk = RawAnimation.begin().thenLoop("walk");
-		controllers.add(new AnimationController<>(this, "move", 4, state ->
-				state.setAndContinue(state.getLimbSwingAmount() > 0.05f ? walk : idle)));
-		controllers.add(new AnimationController<>(this, ACTION, 2, state -> PlayState.STOP)
+		controllers.add(new AnimationController<>("move", 4, state ->
+				state.setAndContinue(walkAnimation.speed() > 0.05f ? walk : idle)));
+		controllers.add(new AnimationController<>(ACTION, 2, state -> PlayState.STOP)
 				.triggerableAnim(CAST, RawAnimation.begin().thenPlay(CAST))
 				.triggerableAnim(ULTIMATE, RawAnimation.begin().thenPlay(ULTIMATE)));
 	}
@@ -222,8 +222,8 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 
 	/** Topi, perisai, dan pedang keluar dari hitbox. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(1.5);
+	public AABB drawnBox(AABB body) {
+		return body.inflate(1.5);
 	}
 
 	/** Sedang menampilkan ultimate-nya sendiri. Pendamping lain tetap bertarung. */
@@ -242,15 +242,15 @@ public abstract class CompanionEntity extends PathfinderMob implements GeoEntity
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (source.getEntity() instanceof Player || level() instanceof ServerLevel server && Showcase.isRunning(server)) {
 			return false;
 		}
-		return super.hurt(source, amount);
+		return super.hurtServer(level, source, amount);
 	}
 
 	@Override
-	public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+	public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
 		return false;
 	}
 

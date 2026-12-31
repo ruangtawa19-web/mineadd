@@ -1,5 +1,6 @@
 package com.mineadd.entity.boss;
 
+import com.mineadd.entity.monster.Wolves;
 import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.entity.monster.CaveMob;
 import com.mineadd.registry.ModBlocks;
@@ -145,7 +146,7 @@ public class EmberKing extends HydraBoss {
 			for (LivingEntity e : victims(at, COLUMN_RADIUS)) {
 				if (Math.abs(e.getY() - at.y) < 3 && struck.add(e) && harm(e, 1.7)) {
 					e.setDeltaMovement(e.getDeltaMovement().add(0, 0.7, 0));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		}
@@ -158,9 +159,9 @@ public class EmberKing extends HydraBoss {
 		do {
 			gaps[0] = random.nextInt(COLUMNS);
 			for (int i = 1; i < ROWS; i++) {
-				gaps[i] = Mth.clamp(gaps[i - 1] + (random.nextBoolean() ? 1 : -1), 0, COLUMNS - 1);
+				gaps[i] = Math.clamp(gaps[i - 1] + (random.nextBoolean() ? 1 : -1), 0, COLUMNS - 1);
 			}
-		} while (gaps[Mth.clamp(near, 0, ROWS - 1)] == COLUMNS / 2);
+		} while (gaps[Math.clamp(near, 0, ROWS - 1)] == COLUMNS / 2);
 		return gaps;
 	}
 
@@ -227,7 +228,7 @@ public class EmberKing extends HydraBoss {
 			}
 		} else if (tick == ORDER) {
 			Fx.shake(server, position(), 24, 0.4f, 8);
-			playSound(SoundEvents.WOLF_HOWL, 4, 0.5f);
+			playSound(Wolves.HOWL, 4, 0.5f);
 			for (int i = 0; i < HOUNDS && hounds.size() < MOST_HOUNDS; i++) {
 				Vec3 at = den(i);
 				Fx.debris(server, at, 20, 0.6);
@@ -275,7 +276,7 @@ public class EmberKing extends HydraBoss {
 			for (LivingEntity e : victims(from, OUTER_RADIUS)) {
 				if (e.position().subtract(from).horizontalDistance() > INNER_RADIUS && Math.abs(e.getY() - from.y) < 3 && harm(e, 2)) {
 					e.setDeltaMovement(e.getDeltaMovement().add(0, 0.6, 0));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		} else if (tick == COLD) {
@@ -286,8 +287,8 @@ public class EmberKing extends HydraBoss {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		pools.removeIf(p -> tickCount > p.until);
 		if (tickCount % 5 != 0 || !(level() instanceof ServerLevel server)) {
 			return;
@@ -318,7 +319,13 @@ public class EmberKing extends HydraBoss {
 	/** Pengawalnya ikut padam atau pergi bersamanya. */
 	@Override
 	public void remove(Entity.RemovalReason reason) {
-		hounds.forEach(reason == RemovalReason.KILLED ? LivingEntity::kill : Entity::discard);
+		hounds.forEach(m -> {
+			if (reason == RemovalReason.KILLED && level() instanceof ServerLevel server) {
+				m.kill(server);
+			} else {
+				m.discard();
+			}
+		});
 		super.remove(reason);
 	}
 }

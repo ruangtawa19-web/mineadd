@@ -8,7 +8,7 @@ import com.mineadd.client.ui.Banner;
 import com.mineadd.client.ui.Fonts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -87,7 +87,7 @@ public final class CutsceneCamera {
 		Vec3 pos = shot.pos();
 		Vec3 look = shot.lookAt();
 		if (shot.ease() != 0 && index > 0) {
-			float t = Mth.clamp((now - shot.tick()) / Math.abs(shot.ease()), 0, 1);
+			float t = Math.clamp((now - shot.tick()) / Math.abs(shot.ease()), 0, 1);
 			t = shot.ease() < 0 ? t : t * t * (3 - 2 * t);
 			pos = shots.get(index - 1).pos().lerp(pos, t);
 			look = shots.get(index - 1).lookAt().lerp(look, t);
@@ -108,7 +108,7 @@ public final class CutsceneCamera {
 		return distance < LENS_CLEAR && distance < focus - 0.9;
 	}
 
-	public static void render(GuiGraphics g, float partial) {
+	public static void render(GuiGraphicsExtractor g, float partial) {
 		if (active == null) {
 			return;
 		}
@@ -116,7 +116,7 @@ public final class CutsceneCamera {
 		int w = g.guiWidth();
 		int h = g.guiHeight();
 
-		float open = Math.min(Mth.clamp(now / BAR_TICKS, 0, 1), Mth.clamp((active.length() - now) / BAR_TICKS, 0, 1));
+		float open = Math.min(Math.clamp(now / BAR_TICKS, 0, 1), Math.clamp((active.length() - now) / BAR_TICKS, 0, 1));
 		int bar = Math.round(h * 0.11f * open);
 		g.fill(0, 0, w, bar, 0xFF000000);
 		g.fill(0, h - bar, w, h, 0xFF000000);
@@ -137,18 +137,18 @@ public final class CutsceneCamera {
 		}
 	}
 
-	private static void renderTitle(GuiGraphics g, float now, int w, int h) {
+	private static void renderTitle(GuiGraphicsExtractor g, float now, int w, int h) {
 		float age = now - active.caption().tick();
 		Font font = Minecraft.getInstance().font;
 		if (active.caption().grand()) {
 			Banner.render(g, font, active.title(), active.subtitle(), 0x86F2E6, age, h * (active.shots().getFirst().tick() > active.length() ? 0.48f : 0.72f));
 			return;
 		}
-		int a = Math.round(255 * Math.min(Mth.clamp(age / 6, 0, 1), Mth.clamp((52 - age) / 8, 0, 1)));
+		int a = Math.round(255 * Math.min(Math.clamp(age / 6, 0, 1), Math.clamp((52 - age) / 8, 0, 1)));
 		if (a < 8) {
 			return; // font Minecraft menganggap alpha sangat kecil sebagai penuh
 		}
-		float slide = 1 - Mth.clamp(age / 8, 0, 1);
+		float slide = 1 - Math.clamp(age / 8, 0, 1);
 		float x = w * 0.06f - slide * slide * 40;
 		int base = Math.round(h * 0.78f);
 		Component name = Fonts.title(active.title()), skill = Fonts.name(active.subtitle());

@@ -1,13 +1,14 @@
 package com.mineadd.client.ui;
 
+import com.mineadd.registry.Recipes;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.metal.SmelterBlockEntity;
 import com.mineadd.metal.SmelterMenu;
 import com.mineadd.metal.SmelterRecipe;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,23 +23,23 @@ public final class SmelterScreen extends AbstractContainerScreen<SmelterMenu> {
 	private List<SmelterRecipe> recipes = List.of();
 
 	public SmelterScreen(SmelterMenu menu, Inventory inventory, Component title) {
-		super(menu, inventory, title);
-		imageWidth = 272;
-		imageHeight = 196;
+		super(menu, inventory, title, 272, 196);
 	}
 
 	@Override
 	protected void init() {
 		super.init();
 		// Yang paling cepat dilebur di atas: besi, emas, tembaga, lalu logam langka
-		recipes = minecraft.level.getRecipeManager().getAllRecipesFor(SmelterRecipe.TYPE).stream()
-				.sorted(Comparator.<RecipeHolder<SmelterRecipe>>comparingInt(r -> r.value().time()).thenComparing(RecipeHolder::id)).map(RecipeHolder::value).toList();
+		recipes = Recipes.all(minecraft.level, SmelterRecipe.TYPE).stream()
+				.sorted(Comparator.<RecipeHolder<SmelterRecipe>>comparingInt(r -> r.value().time()).thenComparing(r -> r.id().identifier())).map(RecipeHolder::value).toList();
 	}
 
 	@Override
-	protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		int x = leftPos, y = topPos;
-		g.blitSprite(Mineadd.id("panel"), x, y, imageWidth, imageHeight);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), x, y, imageWidth, imageHeight);
 		g.fill(x + LIST - 4, y + 18, x + LIST - 3, y + imageHeight - 8, 0xFF343A4D);
 		for (Slot slot : menu.slots) {
 			boolean out = slot.index == SmelterBlockEntity.OUT;
@@ -56,41 +57,40 @@ public final class SmelterScreen extends AbstractContainerScreen<SmelterMenu> {
 			SmelterRecipe r = recipes.get(i);
 			int row = y + 20 + i * ROW;
 			icon(g, shown(r.metal(), r.metalCount()), x + LIST + 2, row);
-			g.drawString(font, "+", x + LIST + 22, row + 4, DIM);
+			g.text(font, "+", x + LIST + 22, row + 4, DIM);
 			icon(g, shown(r.mix(), r.mixCount()), x + LIST + 30, row);
-			g.drawString(font, ">", x + LIST + 52, row + 4, GOLD);
+			g.text(font, ">", x + LIST + 52, row + 4, GOLD);
 			icon(g, r.result(), x + LIST + 62, row);
 		}
 	}
 
 	/** Bahan yang boleh diganti (batu bara atau arang) ditampilkan bergantian. */
 	private static ItemStack shown(Ingredient ingredient, int count) {
-		ItemStack[] all = ingredient.getItems();
-		return all.length == 0 ? ItemStack.EMPTY : all[(int) (Util.getMillis() / 1200 % all.length)].copyWithCount(count);
+		return Shown.of(ingredient).copyWithCount(count);
 	}
 
-	private void icon(GuiGraphics g, ItemStack stack, int x, int y) {
-		g.renderItem(stack, x, y);
-		g.renderItemDecorations(font, stack, x, y);
-	}
-
-	@Override
-	protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-		g.drawString(font, Fonts.name(title), 8, 7, GOLD);
-		g.drawString(font, playerInventoryTitle, 8, 79, DIM);
-		g.drawString(font, Component.translatable("mineadd.smelter.recipes"), LIST + 2, 7, DIM);
+	private void icon(GuiGraphicsExtractor g, ItemStack stack, int x, int y) {
+		g.item(stack, x, y);
+		g.itemDecorations(font, stack, x, y);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
-		renderTooltip(g, mouseX, mouseY);
+	protected void extractLabels(GuiGraphicsExtractor g) {
+		g.text(font, Fonts.name(title), 8, 7, GOLD);
+		g.text(font, playerInventoryTitle, 8, 79, DIM);
+		g.text(font, Component.translatable("mineadd.smelter.recipes"), LIST + 2, 7, DIM);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractRenderState(g);
 		int row = (mouseY - topPos - 20) / ROW, left = mouseX - leftPos - LIST;
 		if (mouseY >= topPos + 20 && row < recipes.size() && left >= 2 && left < 78) {
 			SmelterRecipe r = recipes.get(row);
 			ItemStack over = left < 20 ? shown(r.metal(), 1) : left >= 30 && left < 48 ? shown(r.mix(), 1) : left >= 62 ? r.result() : ItemStack.EMPTY;
 			if (!over.isEmpty()) {
-				g.renderTooltip(font, over, mouseX, mouseY);
+				g.setTooltipForNextFrame(font, over, mouseX, mouseY);
 			}
 		}
 	}

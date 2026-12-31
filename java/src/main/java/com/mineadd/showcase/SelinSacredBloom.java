@@ -39,7 +39,7 @@ public final class SelinSacredBloom {
 		stage.at(Stage.CUT, () -> {
 			ArcaneFxEntity.spawn(level, Kind.HOLY_CIRCLE, ground.add(0, 0.06, 0), 7, LENGTH - 50);
 			ArcaneFxEntity.spawn(level, Kind.LOTUS, ground, 4.5f, LENGTH - 48);
-			Fx.sound(level, ground, SoundEvents.FLOWERING_AZALEA_PLACE, 3, 0.5f);
+			Fx.sound(level, ground, SoundEvents.FLOWERING_AZALEA.placeSound().orElseThrow().value(), 3, 0.5f);
 		});
 		for (int t = Stage.CUT + 4; t < DESCEND; t += 6) {
 			int step = (t - Stage.CUT) / 6;

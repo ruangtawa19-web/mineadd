@@ -13,18 +13,10 @@
 		"SG   "
 	],
 	"key": {
-		"T": {
-			"item": "mineadd:storm_silver_ingot"
-		},
-		"C": {
-			"item": "minecraft:copper_ingot"
-		},
-		"G": {
-			"item": "minecraft:gold_ingot"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		}
+		"T": "mineadd:storm_silver_ingot",
+		"C": "minecraft:copper_ingot",
+		"G": "minecraft:gold_ingot",
+		"S": "minecraft:stick"
 	},
 	"result": {
 		"id": "mineadd:storm_saber"

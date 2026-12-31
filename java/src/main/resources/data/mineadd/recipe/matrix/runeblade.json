@@ -13,18 +13,10 @@
 		"S B  "
 	],
 	"key": {
-		"R": {
-			"item": "mineadd:rune_steel_ingot"
-		},
-		"L": {
-			"item": "minecraft:lapis_lazuli"
-		},
-		"B": {
-			"item": "mineadd:sun_bronze_ingot"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		}
+		"R": "mineadd:rune_steel_ingot",
+		"L": "minecraft:lapis_lazuli",
+		"B": "mineadd:sun_bronze_ingot",
+		"S": "minecraft:stick"
 	},
 	"result": {
 		"id": "mineadd:runeblade"

@@ -1,12 +1,8 @@
 {
 	"type": "mineadd:smelter",
-	"metal": {
-		"item": "mineadd:raw_viridium"
-	},
+	"metal": "mineadd:raw_viridium",
 	"metal_count": 2,
-	"mix": {
-		"item": "minecraft:copper_ingot"
-	},
+	"mix": "minecraft:copper_ingot",
 	"mix_count": 2,
 	"result": {
 		"id": "mineadd:viridium_ingot"

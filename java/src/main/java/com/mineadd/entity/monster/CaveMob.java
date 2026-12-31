@@ -1,5 +1,6 @@
 package com.mineadd.entity.monster;
 
+import com.mineadd.entity.Drawn;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.entity.GuardianEntity;
 import com.mineadd.entity.SkillFxEntity;
@@ -29,20 +30,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 /**
  * Dasar semua monster gua: mengejar, satu serangan biasa, dan satu jurus dengan aba-aba. Damage baru kena di tick
  * tertentu dari animasinya dan arahnya dikunci sedikit sebelum itu, jadi semuanya bisa dihindari.
  * Tidak ada yang merusak blok. Angka HP dan damage ada di ModMonsters, animasinya di java/models.
  */
-public abstract class CaveMob extends Monster implements GeoEntity {
+public abstract class CaveMob extends Monster implements Drawn, GeoEntity {
 	/** hit dan length dalam tick dan mengikuti animasinya; min dan max jarak ke sasaran; rest jeda sebelum bisa dipakai lagi. */
 	public record Move(int hit, int length, double min, double max, int rest) {}
 
@@ -149,8 +150,8 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (!(level() instanceof ServerLevel server)) {
 			return;
 		}
@@ -268,7 +269,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 
 	/** factor dikali atribut damage, jadi jurus ikut menguat di lantai yang lebih dalam. */
 	protected boolean harm(LivingEntity e, double factor) {
-		return e.hurt(damageSources().mobAttack(this), (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * factor));
+		return e.hurtOrSimulate(damageSources().mobAttack(this), (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * factor));
 	}
 
 	/** Mengenai semua yang di depan dalam jangkauan; facing 1 = lurus di depan, -1 = sekeliling. */
@@ -285,8 +286,8 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 
 	protected static void push(LivingEntity e, Vec3 from, double strength) {
 		Vec3 away = e.position().subtract(from);
-		e.knockback(strength, -away.x, -away.z);
-		e.hurtMarked = true;
+		e.knockback(strength, -away.x, -away.z, e.damageSources().generic(), 0);
+		e.syncVelocity = true;
 	}
 
 	/** Lingkaran di lantai: tanda serangan akan jatuh di situ. */
@@ -297,7 +298,7 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 	@Override
 	public void die(DamageSource source) {
 		move = null;
-		if (!level().isClientSide) {
+		if (!level().isClientSide()) {
 			stopTriggeredAnim(ACT, null);
 		}
 		super.die(source);
@@ -306,11 +307,11 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 		RawAnimation death = RawAnimation.begin().thenPlayAndHold("death");
-		controllers.add(new AnimationController<>(this, "move", 4, state -> {
-			state.getController().setAnimationSpeed(frozen() && !isDeadOrDying() ? 0 : 1);
-			return state.setAndContinue(isDeadOrDying() ? death : RawAnimation.begin().thenLoop(stance(state.getLimbSwingAmount() > 0.05f)));
+		controllers.add(new AnimationController<>("move", 4, state -> {
+			state.controller().setAnimationSpeed(frozen() && !isDeadOrDying() ? 0 : 1);
+			return state.setAndContinue(isDeadOrDying() ? death : RawAnimation.begin().thenLoop(stance(walkAnimation.speed() > 0.05f)));
 		}));
-		AnimationController<CaveMob> acts = new AnimationController<>(this, ACT, 2, state -> PlayState.STOP);
+		AnimationController<CaveMob> acts = new AnimationController<>(ACT, 2, state -> PlayState.STOP);
 		animations().forEach(name -> acts.triggerableAnim(name, RawAnimation.begin().thenPlay(name)));
 		controllers.add(acts);
 	}
@@ -327,8 +328,8 @@ public abstract class CaveMob extends Monster implements GeoEntity {
 
 	/** Senjata dan sayapnya keluar dari hitbox. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(1.5);
+	public AABB drawnBox(AABB body) {
+		return body.inflate(1.5);
 	}
 
 	@Override

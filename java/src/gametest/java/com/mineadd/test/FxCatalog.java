@@ -1,5 +1,6 @@
 package com.mineadd.test;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.entity.CompanionEntity;
 import com.mineadd.net.CutscenePayload;
@@ -34,14 +35,14 @@ final class FxCatalog {
 		}
 		EntityType<? extends CompanionEntity> type = CAST.get(index % CAST.size());
 		String name = EntityType.getKey(type).getPath();
-		mc.getToasts().clear();
+		mc.gui.toastManager().clear();
 		age++;
 		if (index < CAST.size()) {
 			double range = type == ModEntities.KAEL || type == ModEntities.GARRAN || type == ModEntities.RHODAN || type == ModEntities.LIO ? 1.9 : 4.5;
 			if (age == 0) {
 				server(mc, p -> {
 					clear(p);
-					Mob husk = put(p, EntityType.HUSK, HALL.add(range, 0, 0), 90);
+					Mob husk = put(p, EntityTypes.HUSK, HALL.add(range, 0, 0), 90);
 					husk.setNoAi(true);
 					husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
 					husk.setHealth(500);
@@ -63,7 +64,7 @@ final class FxCatalog {
 			// Masuk arena pertama kali memicu kemunculan bos; tunggu adegannya lewat
 			if (age == 0) {
 				CutsceneCamera.stop();
-				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 43.5, 64, 7.5, -140, 0));
+				server(mc, p -> p.teleportTo((ServerLevel) p.level(), 43.5, 64, 7.5, java.util.Set.of(), -140, 0, true));
 			}
 			if (age > 60 && !CutsceneCamera.isActive()) {
 				arrived = true;
@@ -77,13 +78,13 @@ final class FxCatalog {
 				clear(p);
 				Mob boss = put(p, ModEntities.GRAVEWARDEN, ARENA, 90);
 				boss.setNoAi(true);
-				p.teleportTo((ServerLevel) p.level(), 43.5, 64, 7.5, -140, 0);
+				p.teleportTo((ServerLevel) p.level(), 43.5, 64, 7.5, java.util.Set.of(), -140, 0, true);
 				put(p, type, ARENA.add(-6, 0, 0), -90);
 			});
 		}
 		if (age == 12) {
 			server(mc, p -> {
-				ServerLevel level = p.serverLevel();
+				ServerLevel level = p.level();
 				level.getEntities(type, Entity::isAlive).getFirst().castUltimate(level, level.getEntities(ModEntities.GRAVEWARDEN, Entity::isAlive).getFirst());
 			});
 		}
@@ -112,15 +113,15 @@ final class FxCatalog {
 	}
 
 	private static void clear(ServerPlayer p) {
-		p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Entity::discard);
+		p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80)).forEach(Entity::discard);
 	}
 
 	private static <T extends Mob> T put(ServerPlayer p, EntityType<T> type, Vec3 at, float yaw) {
-		T mob = type.create(p.serverLevel());
-		mob.moveTo(at.x, at.y, at.z, yaw, 0);
+		T mob = type.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		mob.snapTo(at.x, at.y, at.z, yaw, 0);
 		mob.setYBodyRot(yaw);
 		mob.setYHeadRot(yaw);
-		p.serverLevel().addFreshEntity(mob);
+		p.level().addFreshEntity(mob);
 		return mob;
 	}
 
@@ -130,6 +131,6 @@ final class FxCatalog {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		Screenshot.grab(mc.gameDirectory, "katalog-" + name + ".png", mc.getMainRenderTarget(), m -> {});
+		Screenshot.grab(mc.gameDirectory, "katalog-" + name + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> {});
 	}
 }

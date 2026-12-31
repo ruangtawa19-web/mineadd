@@ -2,14 +2,13 @@ package com.mineadd.story;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 
 /** Bentuk dungeon kedua di prolog, dihitung tanpa menyentuh world. */
-public class StoryTests implements FabricGameTest {
+public class StoryTests {
 	/** Dari tempat tiba sampai ruang gelap: jalan tengahnya rata, padat, dan setinggi lima blok kosong. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void theWayThroughIsClear(GameTestHelper helper) {
 		List<String> bad = new ArrayList<>();
 		for (int x = 10; x < DeepPlace.LENGTH - 20; x++) {
@@ -30,7 +29,7 @@ public class StoryTests implements FabricGameTest {
 	}
 
 	/** Tidak ada ruang terbuka yang bersentuhan dengan kehampaan di luar batas yang dipasang. */
-	@GameTest(template = EMPTY_STRUCTURE)
+	@GameTest(maxTicks = 100)
 	public void nothingOpensToTheVoid(GameTestHelper helper) {
 		List<String> bad = new ArrayList<>();
 		int side = DeepPlace.SIDE;

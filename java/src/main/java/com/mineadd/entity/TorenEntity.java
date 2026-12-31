@@ -40,7 +40,7 @@ public class TorenEntity extends CompanionEntity {
 		Fx.sound(level, at, ModSounds.BOOM, 0.6f, 1.5f);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(1.8),
 				e -> e instanceof Enemy && e.isAlive())) {
-			e.hurt(damageSources().indirectMagic(this, this), Balance.TOREN_SKILL_DAMAGE);
+			e.hurtOrSimulate(damageSources().indirectMagic(this, this), Balance.TOREN_SKILL_DAMAGE);
 			e.igniteForSeconds(3);
 		}
 	}

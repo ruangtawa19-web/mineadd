@@ -51,7 +51,7 @@ public class GuardianEntity extends CompanionEntity {
 		Fx.shake(level, at, 16, 0.25f, 6);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(2),
 				e -> e instanceof Enemy && e.isAlive())) {
-			e.hurt(damageSources().mobAttack(this), Balance.GUARDIAN_SKILL_DAMAGE);
+			e.hurtOrSimulate(damageSources().mobAttack(this), Balance.GUARDIAN_SKILL_DAMAGE);
 		}
 	}
 

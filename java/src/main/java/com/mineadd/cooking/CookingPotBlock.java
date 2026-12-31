@@ -1,30 +1,23 @@
 package com.mineadd.cooking;
 
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.core.particles.ParticleTypes;
-import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.Locale;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -58,7 +51,6 @@ public class CookingPotBlock extends BaseEntityBlock {
 	public static final EnumProperty<Soup> SOUP = EnumProperty.create("soup", Soup.class);
 	/** Panci digantung di tiang karena di bawahnya api, walaupun apinya sedang padam. */
 	public static final BooleanProperty HANGING = BooleanProperty.create("hanging");
-	private static final MapCodec<CookingPotBlock> CODEC = simpleCodec(CookingPotBlock::new);
 	private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 10, 15);
 
 	public CookingPotBlock(Properties properties) {
@@ -86,7 +78,7 @@ public class CookingPotBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
 		return side == Direction.DOWN ? state.setValue(HANGING, hangs(neighbor)) : state;
 	}
 
@@ -100,14 +92,14 @@ public class CookingPotBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		if (stack.isEmpty() || !(level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) || !pot.accepts(stack)) {
-			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+			return InteractionResult.TRY_WITH_EMPTY_HAND;
 		}
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			pot.give(player, stack);
 		}
-		return ItemInteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -116,18 +108,10 @@ public class CookingPotBlock extends BaseEntityBlock {
 		if (!player.getMainHandItem().isEmpty()) {
 			return InteractionResult.PASS;
 		}
-		if (!level.isClientSide && level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) {
 			pot.takeBack(player);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
-	}
-
-	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-		if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) {
-			Containers.dropContents(level, pos, pot.contents()); // masakan yang sudah jadi tumpah, bahannya tidak
-		}
-		super.onRemove(state, level, pos, next, moved);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -144,14 +128,6 @@ public class CookingPotBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		lines.add(Component.translatable("block.mineadd.cooking_pot.tip").withStyle(ChatFormatting.LIGHT_PURPLE));
-		for (String dish : List.of("orc_stew", "orc_curry", "rabbit_soup", "cave_soup", "hero_feast")) {
-			lines.add(Component.translatable("item.mineadd." + dish).append(": ").append(Component.translatable("mineadd.pot." + dish)).withStyle(ChatFormatting.GRAY));
-		}
-	}
-
-	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return SHAPE;
 	}
@@ -162,17 +138,12 @@ public class CookingPotBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected MapCodec<CookingPotBlock> codec() {
-		return CODEC;
-	}
-
-	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new CookingPotBlockEntity(pos, state);
 	}
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level.isClientSide ? null : createTickerHelper(type, Cooking.POT_ENTITY, (world, pos, now, pot) -> pot.cook());
+		return level.isClientSide() ? null : createTickerHelper(type, Cooking.POT_ENTITY, (world, pos, now, pot) -> pot.cook());
 	}
 }

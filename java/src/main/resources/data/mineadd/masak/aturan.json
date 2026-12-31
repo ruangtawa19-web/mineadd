@@ -1,0 +1,52 @@
+{
+	"stove": {"rise": 4, "fall": 1, "hotter": 1, "scorch": 50, "time": 120, "time_each": 40, "portion": 0.1},
+	"methods": {
+		"boil": {"min": 300, "max": 1300, "burn": 400, "time": 1.2, "saturation": 1.4, "restore": 1.4, "over": 600, "buff": 1},
+		"fry": {"min": 800, "max": 1300, "burn": 300, "time": 0.8, "saturation": 0.6, "restore": 0.9, "over": 100, "buff": 1.5},
+		"grill": {"min": 500, "max": 1100, "burn": 400, "time": 1, "saturation": 1.1, "restore": 1, "over": 0, "buff": 1},
+		"steam": {"min": 300, "max": 1500, "burn": 600, "time": 1.2, "saturation": 1.2, "restore": 1.1, "over": 200, "buff": 1.1},
+		"cut": {"time": 0.6, "saturation": 0.8, "restore": 0.7, "over": 0, "buff": 0.8}
+	},
+	"foods": {
+		"meat": {"hunger": 7, "health": 10},
+		"fish": {"hunger": 5, "health": 8},
+		"vegetable": {"hunger": 4, "health": 4},
+		"fruit": {"hunger": 3, "energy": 12},
+		"grain": {"hunger": 4, "energy": 5},
+		"mushroom": {"hunger": 3, "mana": 10},
+		"milk": {"hunger": 2, "health": 4, "mana": 4},
+		"egg": {"hunger": 4, "energy": 6},
+		"sweet": {"hunger": 2, "energy": 18},
+		"salt": {},
+		"pepper": {"buff": {"crit": 0.05}},
+		"chili": {"buff": {"fire_damage": 0.12}},
+		"shallot": {"buff": {"armor": 1.5}},
+		"garlic": {"buff": {"smite": 0.15}},
+		"ginger": {"buff": {"regen": 0.08}},
+		"turmeric": {"health": 3},
+		"cinnamon": {"buff": {"mana": 0.4}}
+	},
+	"parts": {
+		"meat": {"hunger": 7, "health": 12},
+		"liver": {"hunger": 4, "health": 20},
+		"heart": {"hunger": 3, "mana": 20},
+		"bone": {"hunger": 1, "health": 4, "buff": {"armor": 1}},
+		"fat": {"hunger": 4, "energy": 15}
+	},
+	"mobs": {
+		"chance": {"meat": 0.3, "liver": 0.08, "heart": 0.05, "bone": 0.2, "fat": 0.15},
+		"element": {
+			"fire": {"fire_ward": 0.3},
+			"water": {"breath": 2, "water_regen": 0.3},
+			"earth": {"power": 0.08},
+			"wind": {"speed": 0.06},
+			"light": {"regen": 0.1},
+			"dark": {"leech": 0.03}
+		},
+		"rare": 2,
+		"rare_buff": {"loot": 0.2, "crit": 0.1},
+		"poison": 160
+	},
+	"repeat": [1, 0.6, 0.4, 0.3],
+	"table": {"buff": 1200, "longer": 0.5, "cleanse": 0.5, "risk": 0.3}
+}

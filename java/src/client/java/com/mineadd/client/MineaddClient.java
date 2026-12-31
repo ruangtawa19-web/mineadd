@@ -1,10 +1,29 @@
 package com.mineadd.client;
 
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import com.mineadd.item.gear.WandItem;
+import com.mineadd.Mineadd;
 import com.mineadd.client.anim.PlayerMoves;
+import com.mineadd.client.cutscene.BlockCamera;
+import com.mineadd.client.cutscene.WorldCamera;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
 import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.menu.Entrance;
+import com.mineadd.client.menu.Figure;
 import com.mineadd.client.menu.Menus;
 import com.mineadd.client.render.ArcaneFxRenderer;
 import com.mineadd.client.render.PixelParticle;
@@ -13,6 +32,7 @@ import com.mineadd.client.render.CompanionRenderer;
 import com.mineadd.client.render.DamageNumbers;
 import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.render.CookingPotRenderer;
+import com.mineadd.client.render.StationRenderer;
 import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.render.HydraRenderer;
@@ -23,7 +43,10 @@ import com.mineadd.client.render.SkillParticle;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.client.studio.StudioFallbackRenderer;
 import com.mineadd.client.studio.StudioMobRenderer;
+import com.mineadd.client.anim.Glide;
 import com.mineadd.client.ui.Arts;
+import com.mineadd.client.ui.Casts;
+import com.mineadd.client.ui.Finds;
 import com.mineadd.client.ui.AlloyScreen;
 import com.mineadd.client.ui.CraftHud;
 import com.mineadd.client.ui.DungeonHud;
@@ -31,6 +54,11 @@ import com.mineadd.client.ui.DungeonMap;
 import com.mineadd.client.ui.LabScreen;
 import com.mineadd.client.ui.MatrixScreen;
 import com.mineadd.client.ui.CookingStationScreen;
+import com.mineadd.client.render.AlloyTint;
+import com.mineadd.client.render.DishLook;
+import com.mineadd.client.render.RuneTint;
+import com.mineadd.client.ui.FurnaceScreen;
+import com.mineadd.client.ui.RuneScreen;
 import com.mineadd.client.ui.SmelterScreen;
 import com.mineadd.client.ui.LevelHud;
 import com.mineadd.client.ui.VitalsHud;
@@ -39,6 +67,10 @@ import com.mineadd.lab.Lab;
 import com.mineadd.lab.LabBook;
 import com.mineadd.cooking.Kitchen;
 import com.mineadd.client.vista.Horizon;
+import com.mineadd.furnace.Furnaces;
+import com.mineadd.cooking.CookRules;
+import com.mineadd.rune.RuneRules;
+import com.mineadd.rune.Runes;
 import com.mineadd.metal.Metals;
 import com.mineadd.net.BannerPayload;
 import com.mineadd.net.CutscenePayload;
@@ -61,62 +93,61 @@ import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.StudioMob;
 import com.mineadd.studio.StudioMobDef;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.client.gui.screens.MenuScreens;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.entity.EntityType;
 
 public final class MineaddClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		EntityRendererRegistry.register(ModEntities.ARIA, context -> new CompanionRenderer<>(context, "aria"));
-		EntityRendererRegistry.register(ModEntities.GARRAN, context -> new CompanionRenderer<>(context, "garran"));
-		EntityRendererRegistry.register(ModEntities.KAEL, context -> new CompanionRenderer<>(context, "kael"));
-		EntityRendererRegistry.register(ModEntities.TOREN, context -> new CompanionRenderer<>(context, "toren"));
-		EntityRendererRegistry.register(ModEntities.SELIN, context -> new CompanionRenderer<>(context, "selin"));
-		EntityRendererRegistry.register(ModEntities.MIRA, context -> new CompanionRenderer<>(context, "mira"));
-		EntityRendererRegistry.register(ModEntities.NESHA, context -> new CompanionRenderer<>(context, "nesha"));
-		EntityRendererRegistry.register(ModEntities.RHODAN, context -> new CompanionRenderer<>(context, "rhodan"));
-		EntityRendererRegistry.register(ModEntities.LIO, context -> new CompanionRenderer<>(context, "lio"));
-		EntityRendererRegistry.register(ModEntities.ELDWYN, context -> new CompanionRenderer<>(context, "eldwyn"));
-		EntityRendererRegistry.register(ModEntities.LIO_SHADOW, LioShadowRenderer::new);
-		EntityRendererRegistry.register(ModEntities.GUARDIAN, context -> new CompanionRenderer<>(context, "guardian"));
-		EntityRendererRegistry.register(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
-		ModMonsters.ALL.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
-		ModMonsters.BOSSES.forEach((name, type) -> EntityRendererRegistry.register(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
-		EntityRendererRegistry.register(ModMonsters.HYDRA, HydraRenderer::new);
-		EntityRendererRegistry.register(ModEntities.HYDRA_PART, NoopRenderer::new);
-		EntityRendererRegistry.register(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
-		EntityRendererRegistry.register(ModEntities.SKILL_FX, SkillFxRenderer::new);
-		BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.TIDE_VEIL, RenderType.translucent());
-		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.SOUL_BRAZIER, ModBlocks.CRYSTAL_CLUSTER, ModBlocks.GLOW_FERN, ModBlocks.HANGING_MOSS, ModBlocks.SILK_STRAND, ModBlocks.ABYSS_KELP, ModBlocks.LUMA_LEAVES, ModBlocks.ROYAL_BANNER, ModBlocks.ROYAL_BANNER_TAIL);
-		// Ore dari Studio adalah gambar tembus pandang di atas batu vanilla.
-		StudioContent.blocks().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
-		// Bijih langka juga tembus pandang di atas batu vanilla.
-		Metals.ores().forEach(block -> BlockRenderLayerMap.INSTANCE.putBlock(block, RenderType.cutoutMipped()));
-		MenuScreens.register(Metals.SMELTER_MENU, SmelterScreen::new);
-		MenuScreens.register(Lab.MEGA_MENU, MatrixScreen::new);
-		MenuScreens.register(Lab.MASTER_MENU, MatrixScreen::new);
-		MenuScreens.register(Lab.ALLOY_MENU, AlloyScreen::new);
-		MenuScreens.register(Kitchen.STATION_MENU, CookingStationScreen::new);
-		BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), Kitchen.STATION, Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP);
+		render(ModEntities.ARIA, context -> new CompanionRenderer<>(context, "aria"));
+		render(ModEntities.GARRAN, context -> new CompanionRenderer<>(context, "garran"));
+		render(ModEntities.KAEL, context -> new CompanionRenderer<>(context, "kael"));
+		render(ModEntities.TOREN, context -> new CompanionRenderer<>(context, "toren"));
+		render(ModEntities.SELIN, context -> new CompanionRenderer<>(context, "selin"));
+		render(ModEntities.MIRA, context -> new CompanionRenderer<>(context, "mira"));
+		render(ModEntities.NESHA, context -> new CompanionRenderer<>(context, "nesha"));
+		render(ModEntities.RHODAN, context -> new CompanionRenderer<>(context, "rhodan"));
+		render(ModEntities.LIO, context -> new CompanionRenderer<>(context, "lio"));
+		render(ModEntities.ELDWYN, context -> new CompanionRenderer<>(context, "eldwyn"));
+		render(ModEntities.LIO_SHADOW, LioShadowRenderer::new);
+		render(ModEntities.GUARDIAN, context -> new CompanionRenderer<>(context, "guardian"));
+		render(ModEntities.GRAVEWARDEN, GravewardenRenderer::new);
+		ModMonsters.ALL.forEach((name, type) -> render(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		ModMonsters.BOSSES.forEach((name, type) -> render(type, context -> new CaveMobRenderer<>(context, name, type.getWidth() * 0.6f)));
+		render(ModMonsters.HYDRA, HydraRenderer::new);
+		render(ModEntities.HYDRA_PART, NoopRenderer::new);
+		render(ModEntities.ARCANE_FX, ArcaneFxRenderer::new);
+		render(ModEntities.SKILL_FX, SkillFxRenderer::new);
+		menu(Metals.SMELTER_MENU, SmelterScreen::new);
+		menu(Furnaces.MENU, FurnaceScreen::new);
+		AlloyTint.register();
+		menu(Runes.MENU, RuneScreen::new);
+		RuneTint.register();
+		DishLook.register();
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> Runes.describe(stack, lines));
+		ClientPlayNetworking.registerGlobalReceiver(RuneRules.type(), (payload, context) -> RuneRules.accept(payload));
+		ClientPlayNetworking.registerGlobalReceiver(CookRules.type(), (payload, context) -> CookRules.accept(payload));
+		menu(Lab.MEGA_MENU, MatrixScreen::new);
+		menu(Lab.MASTER_MENU, MatrixScreen::new);
+		menu(Lab.ALLOY_MENU, AlloyScreen::new);
+		menu(Kitchen.STATION_MENU, CookingStationScreen::new);
 		Menus.register();
+		Figure.register();
+		StudioMobRenderer.registerQueries();
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
 		CookingPotRenderer.register();
+		StationRenderer.register();
 		MatrixRenderer.register();
 		PixelParticle.registerAll();
-		ParticleFactoryRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
+		ParticleProviderRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
 
 		ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.TYPE, (payload, context) -> CutsceneCamera.play(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ShakePayload.TYPE, (payload, context) -> ScreenShake.add(payload));
@@ -139,25 +170,34 @@ public final class MineaddClient implements ClientModInitializer {
 		CraftHud.register();
 		Horizon.register();
 		Arts.register();
+		Finds.register();
+		Glide.register();
+		Casts.register();
+		WandHud.register();
 		VitalsHud.registerParry();
-		WorldRenderEvents.LAST.register(DamageNumbers::renderWorld);
-		WorldRenderEvents.LAST.register(GradeTag::render);
-		KeyBindingHelper.registerKeyBinding(ShoulderCamera.SWITCH);
-		KeyBindingHelper.registerKeyBinding(DungeonMap.OPEN);
-		VitalsHud.keys().forEach(KeyBindingHelper::registerKeyBinding);
-		HudRenderCallback.EVENT.register((graphics, delta) -> {
-			DungeonMap.render(graphics, delta.getGameTimeDeltaPartialTick(true));
+		LevelRenderEvents.COLLECT_SUBMITS.register(DamageNumbers::renderWorld);
+		LevelRenderEvents.COLLECT_SUBMITS.register(GradeTag::render);
+		KeyMappingHelper.registerKeyMapping(ShoulderCamera.SWITCH);
+		KeyMappingHelper.registerKeyMapping(DungeonMap.OPEN);
+		VitalsHud.keys().forEach(KeyMappingHelper::registerKeyMapping);
+		// Bukan addLast: subtitle dan semua yang menempel padanya ditunda sampai sesudah layar, jadi HUD akan menutupi inventori
+		HudElementRegistry.attachElementAfter(VanillaHudElements.PLAYER_LIST, Mineadd.id("hud"), graphics -> {
+			float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+			DungeonMap.render(graphics, partial);
 			WandHud.render(graphics);
+			Casts.render(graphics, partial);
 			VitalsHud.render(graphics);
 			LevelHud.render(graphics);
-			DamageNumbers.renderSelf(graphics, delta.getGameTimeDeltaPartialTick(true));
-			DungeonHud.render(graphics, delta.getGameTimeDeltaPartialTick(true));
+			DamageNumbers.renderSelf(graphics, partial);
+			DungeonHud.render(graphics, partial);
 			Entrance.overlay(graphics);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> Entrance.tick());
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			Entrance.reset();
 			CutsceneCamera.stop();
+			ShoulderCamera.clear();
+			BlockCamera.clear();
 			ScreenShake.clear();
 			DungeonHud.clear();
 			DungeonMap.clear();
@@ -166,6 +206,9 @@ public final class MineaddClient implements ClientModInitializer {
 			LevelHud.clear();
 			CraftHud.clear();
 			Arts.clear();
+			Finds.clear();
+			Glide.clear();
+			Casts.clear();
 			LabScreen.clear();
 			DamageNumbers.clear();
 			GradeTag.clear();
@@ -187,14 +230,27 @@ public final class MineaddClient implements ClientModInitializer {
 			GradeTag.tick(client);
 			VitalsHud.tick(client);
 			LevelHud.tick();
+			WorldCamera.tick(client);
 			ShoulderCamera.tick(client);
+			BlockCamera.tick(client);
 			Horizon.tick(client);
+			if (client.player != null && client.player.getMainHandItem().getItem() instanceof WandItem wand) {
+				wand.glow(client.level, client.player);
+			}
 		});
+	}
+
+	private static <T extends Entity> void render(EntityType<? extends T> type, EntityRendererProvider<T> renderer) {
+		Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, BuiltInRegistries.ENTITY_TYPE.getKey(type), renderer);
+	}
+
+	private static <M extends AbstractContainerMenu, U extends Screen & MenuAccess<M>> void menu(MenuType<M> type, MenuScreens.ScreenConstructor<M, U> screen) {
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(type), screen);
 	}
 
 	@SuppressWarnings("unchecked") // StudioContent hanya mendaftarkan StudioMob
 	private static void registerStudioMob(EntityType<?> type, StudioMobDef def) {
-		EntityRendererRegistry.register((EntityType<StudioMob>) type, context ->
+		render((EntityType<StudioMob>) type, context ->
 				def.model() == null ? new StudioFallbackRenderer(context, def) : new StudioMobRenderer(context, def));
 	}
 }

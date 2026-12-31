@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.registry.Saves;
 import com.mineadd.dungeon.DungeonEvents;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.level.Levels;
@@ -10,7 +11,7 @@ import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEffects;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +26,12 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.Commands;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Perjalanan pemain di dungeon Hydra: masuk, terjun ke lantai berikutnya, bangkit, dan kemajuan tiap pemain. Disimpan bersama world. */
 public final class HydraRun extends SavedData {
+	private static final Saves.Kind<HydraRun> SAVE = Saves.kind("hydra", HydraRun::new, HydraRun::load, run -> run.save(new CompoundTag()));
 	/** Sedalam ini di lubang turun, pemain pindah ke lantai berikutnya. */
 	private static final int DROP = 14;
 	/** Sejauh ini dari lubang turun, lantai berikutnya mulai dibentuk. */
@@ -79,7 +81,7 @@ public final class HydraRun extends SavedData {
 	final HydraLair lair = new HydraLair(this::setDirty);
 
 	public static HydraRun get(MinecraftServer server) {
-		return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(HydraRun::new, HydraRun::load, null), "mineadd_hydra");
+		return SAVE.of(server);
 	}
 
 	public static void register() {
@@ -109,7 +111,7 @@ public final class HydraRun extends SavedData {
 			if (!(entity instanceof ServerPlayer player) || !isInside(player.level()) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 				return true;
 			}
-			get(player.server).fall(player);
+			get(player.level().getServer()).fall(player);
 			return false;
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> mayBreak(level, player, state));
@@ -117,11 +119,11 @@ public final class HydraRun extends SavedData {
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> mayBreak(level, player, level.getBlockState(pos)) ? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa mencari gerbangnya
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurang")
-				.requires(s -> s.hasPermission(2))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), -1))
 				.then(Commands.literal("keluar").executes(c -> get(c.getSource().getServer()).leave(c.getSource().getPlayerOrException())))
-				.then(Commands.argument("lantai", IntegerArgumentType.integer(1, HydraFloors.COUNT))
-						.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "lantai") - 1)))));
+				.then(Commands.argument("lantai", IntegerArgument.integer(1, HydraFloors.COUNT))
+						.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), IntegerArgument.getInteger(c, "lantai") - 1)))));
 	}
 
 	public static boolean isInside(Level level) {
@@ -134,7 +136,7 @@ public final class HydraRun extends SavedData {
 
 	/** @param floor -1 = lanjut dari lantai mulai terdalam yang sudah dicapai */
 	int enter(ServerPlayer player, int floor) {
-		ServerLevel level = player.server.getLevel(HydraFloors.DIMENSION);
+		ServerLevel level = player.level().getServer().getLevel(HydraFloors.DIMENSION);
 		if (level == null) {
 			player.sendSystemMessage(Component.translatable("mineadd.error.no_dimension"));
 			return 0;
@@ -152,7 +154,7 @@ public final class HydraRun extends SavedData {
 
 	/** Masuk lewat lubang gerbang. Pulangnya ke tanah di samping gerbang, bukan kembali ke dalam lubangnya. */
 	public void enterGate(ServerPlayer player, BlockPos portal) {
-		ServerLevel from = player.serverLevel();
+		ServerLevel from = player.level();
 		enter(player, -1);
 		if (!isInside(player.level())) {
 			return;
@@ -170,15 +172,15 @@ public final class HydraRun extends SavedData {
 			return 0;
 		}
 		Visit v = visits.computeIfAbsent(player.getUUID(), id -> new Visit());
-		ServerLevel back = player.server.getLevel(v.level);
+		ServerLevel back = player.level().getServer().getLevel(v.level);
 		Vec3 at = v.pos;
 		if (back == null || at.equals(Vec3.ZERO)) {
-			back = player.server.overworld();
-			at = Vec3.atBottomCenterOf(back.getSharedSpawnPos());
+			back = player.level().getServer().overworld();
+			at = Vec3.atBottomCenterOf(back.getRespawnData().pos());
 		}
 		v.shown = -1;
 		player.resetFallDistance();
-		player.teleportTo(back, at.x, at.y, at.z, player.getYRot(), 0);
+		player.teleportTo(back, at.x, at.y, at.z, java.util.Set.of(), player.getYRot(), 0, true);
 		return 1;
 	}
 
@@ -209,7 +211,7 @@ public final class HydraRun extends SavedData {
 		}
 		if (level.getGameTime() % 10 == 0 && HydraFloors.shape(level, floor).isSea(player.getBlockX() - HydraFloors.centerX(floor), player.getBlockY(), player.getBlockZ())) {
 			if (!player.hasEffect(ModEffects.SEA_BREATH)) {
-				player.displayClientMessage(Component.translatable("mineadd.hydra.sea").withStyle(ChatFormatting.AQUA), true);
+				player.sendOverlayMessage(Component.translatable("mineadd.hydra.sea").withStyle(ChatFormatting.AQUA));
 			}
 			player.addEffect(new MobEffectInstance(ModEffects.SEA_BREATH, 60, 0, true, false, true));
 		}
@@ -220,7 +222,7 @@ public final class HydraRun extends SavedData {
 		double far = Math.hypot(player.getX() - HydraFloors.centerX(floor) - exit.getX(), player.getZ() - exit.getZ());
 		if (far < PREPARE && level.getGameTime() % 20 == 0) {
 			BlockPos next = HydraFloors.world(floor + 1, HydraFloors.shape(level, floor + 1).start);
-			level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(next), 4, next); // lepas sendiri sesudah 15 detik
+			level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, ChunkPos.containing(next), 4); // lepas sendiri sesudah 15 detik
 		}
 		if (far < HydraShape.HOLE + 2 && player.getY() < exit.getY() - DROP) {
 			arrive(level, player, floor + 1);
@@ -236,8 +238,8 @@ public final class HydraRun extends SavedData {
 		player.stopRiding();
 		player.setDeltaMovement(Vec3.ZERO);
 		player.resetFallDistance();
-		player.teleportTo(level, at.x, at.y, at.z, -90, 0);
-		Fx.sound(level, at, SoundEvents.DEEPSLATE_BREAK, 1.5f, 0.6f);
+		player.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), -90, 0, true);
+		Fx.sound(level, at, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.5f, 0.6f);
 		Fx.debris(level, at.add(0, 0.3, 0), 30, 0.8);
 	}
 
@@ -249,12 +251,12 @@ public final class HydraRun extends SavedData {
 		}
 		ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.floor.title", floor + 1), name, zone.color));
 		if (HydraFloors.isCheckpoint(floor)) {
-			player.displayClientMessage(Component.translatable("mineadd.hydra.start"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.hydra.start"));
 		}
 	}
 
 	private void fall(ServerPlayer player) {
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		Fx.burst(level, player.position().add(0, 1, 0), ModParticles.WISP, 24, 0.4, 0.08);
 		player.setHealth(player.getMaxHealth());
 		player.clearFire();
@@ -271,14 +273,13 @@ public final class HydraRun extends SavedData {
 		ServerPlayNetworking.send(player, new BannerPayload(Component.translatable("mineadd.title.fallen"), Component.translatable("mineadd.title.fallen.floor"), 0xF4715C));
 	}
 
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+	public CompoundTag save(CompoundTag tag) {
 		tag.put(GUARDS, guards.save());
 		tag.putLong(LAIR, lair.returns);
 		tag.put(MAPS, maps.save());
 		visits.forEach((id, v) -> {
 			CompoundTag t = new CompoundTag();
-			t.putString("level", v.level.location().toString());
+			t.putString("level", v.level.identifier().toString());
 			t.putDouble("x", v.pos.x);
 			t.putDouble("y", v.pos.y);
 			t.putDouble("z", v.pos.z);
@@ -288,20 +289,20 @@ public final class HydraRun extends SavedData {
 		return tag;
 	}
 
-	static HydraRun load(CompoundTag tag, HolderLookup.Provider registries) {
+	static HydraRun load(CompoundTag tag) {
 		HydraRun run = new HydraRun();
-		run.guards.load(tag.getCompound(GUARDS));
-		run.lair.returns = tag.getLong(LAIR);
-		run.maps.load(tag.getCompound(MAPS));
-		for (String id : tag.getAllKeys()) {
+		run.guards.load(tag.getCompoundOrEmpty(GUARDS));
+		run.lair.returns = tag.getLongOr(LAIR, 0);
+		run.maps.load(tag.getCompoundOrEmpty(MAPS));
+		for (String id : tag.keySet()) {
 			if (id.equals(GUARDS) || id.equals(LAIR) || id.equals(MAPS)) {
 				continue;
 			}
-			CompoundTag t = tag.getCompound(id);
+			CompoundTag t = tag.getCompoundOrEmpty(id);
 			Visit v = new Visit();
-			v.level = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.getString("level")));
-			v.pos = new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"));
-			v.checkpoint = Math.clamp(t.getInt("checkpoint"), 0, HydraFloors.LAIR);
+			v.level = ResourceKey.create(Registries.DIMENSION, Identifier.parse(t.getStringOr("level", "")));
+			v.pos = new Vec3(t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0));
+			v.checkpoint = Math.clamp(t.getIntOr("checkpoint", 0), 0, HydraFloors.LAIR);
 			run.visits.put(UUID.fromString(id), v);
 		}
 		return run;

@@ -1,7 +1,6 @@
 package com.mineadd.lab;
 
 import com.mineadd.registry.ModParticles;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,21 +19,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 public class AlloyBlock extends StationBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
-	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-	private static final MapCodec<AlloyBlock> CODEC = simpleCodec(AlloyBlock::new);
+	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
 	AlloyBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
-	}
-
-	@Override
-	protected MapCodec<AlloyBlock> codec() {
-		return CODEC;
 	}
 
 	@Override
@@ -64,7 +57,7 @@ public class AlloyBlock extends StationBlock {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level.isClientSide ? null : createTickerHelper(type, Lab.ALLOY_ENTITY, (l, pos, s, smelter) -> smelter.tick());
+		return level.isClientSide() ? null : createTickerHelper(type, Lab.ALLOY_ENTITY, (l, pos, s, smelter) -> smelter.tick());
 	}
 
 	@Override

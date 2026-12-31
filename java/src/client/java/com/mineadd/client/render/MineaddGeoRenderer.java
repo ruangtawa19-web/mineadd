@@ -1,64 +1,74 @@
 package com.mineadd.client.render;
 
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 import com.mineadd.Mineadd;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** Menggambar model buatan java/models: geo, animasi, tekstur, dan bagian menyala dengan nama yang sama. */
-public class MineaddGeoRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityRenderer<T> {
+public class MineaddGeoRenderer<T extends LivingEntity & GeoEntity> extends GeoEntityRenderer<T, LivingEntityRenderState> {
 	public MineaddGeoRenderer(EntityRendererProvider.Context context, String name, float shadow) {
-		this(context, new Model<>(name), shadow);
-	}
-
-	protected MineaddGeoRenderer(EntityRendererProvider.Context context, GeoModel<T> model, float shadow) {
-		super(context, model);
+		super(context, new Model<>(name));
 		shadowRadius = shadow;
-		addRenderLayer(new AutoGlowingGeoLayer<>(this));
+		withRenderLayer(new AutoGlowingGeoLayer<>(this) {
+			@Override
+			public void submitRenderTask(RenderPassInfo<LivingEntityRenderState> pass, SubmitNodeCollector out) {
+				LivingEntityRenderState state = pass.renderState();
+				int body = pass.renderColor();
+				state.addGeckolibData(DataTickets.RENDER_COLOR, glowColor(state, body));
+				super.submitRenderTask(pass, out);
+				state.addGeckolibData(DataTickets.RENDER_COLOR, body);
+			}
+		});
 	}
 
-	protected static class Model<T extends LivingEntity & GeoEntity> extends GeoModel<T> {
-		private final ResourceLocation geo, animations, texture;
+	/** Warna lapisan yang menyala; bawaannya sama dengan badannya. */
+	protected int glowColor(LivingEntityRenderState state, int body) {
+		return body;
+	}
+
+	/** Kepala menoleh ke arah pandang, ditambahkan di atas gerakan animasinya. */
+	@Override
+	public void adjustModelBonesForRender(RenderPassInfo<LivingEntityRenderState> pass, BoneSnapshots bones) {
+		LivingEntityRenderState state = pass.renderState();
+		if (!state.getOrDefaultGeckolibData(DataTickets.IS_DEAD_OR_DYING, false)) {
+			bones.ifPresent("head", head -> head.setRotX(head.getRotX() - state.xRot * Mth.DEG_TO_RAD)
+					.setRotY(head.getRotY() - Math.clamp(state.yRot, -60, 60) * Mth.DEG_TO_RAD));
+		}
+	}
+
+	private static final class Model<T extends LivingEntity & GeoEntity> extends GeoModel<T> {
+		private final Identifier model, texture;
 
 		Model(String name) {
-			geo = Mineadd.id("geo/" + name + ".geo.json");
-			animations = Mineadd.id("animations/" + name + ".animation.json");
+			model = Mineadd.id(name);
 			texture = Mineadd.id("textures/entity/" + name + ".png");
 		}
 
 		@Override
-		public ResourceLocation getModelResource(T entity) {
-			return geo;
+		public Identifier getModelResource(GeoRenderState state) {
+			return model;
 		}
 
 		@Override
-		public ResourceLocation getTextureResource(T entity) {
+		public Identifier getTextureResource(GeoRenderState state) {
 			return texture;
 		}
 
 		@Override
-		public ResourceLocation getAnimationResource(T entity) {
-			return animations;
-		}
-
-		/** Kepala menoleh ke arah pandang, ditambahkan di atas gerakan animasinya. */
-		@Override
-		public void setCustomAnimations(T entity, long id, AnimationState<T> state) {
-			GeoBone head = getAnimationProcessor().getBone("head");
-			EntityModelData look = state.getData(DataTickets.ENTITY_MODEL_DATA);
-			if (head != null && look != null && entity.isAlive()) {
-				head.setRotX(head.getRotX() + look.headPitch() * Mth.DEG_TO_RAD);
-				head.setRotY(head.getRotY() + Mth.clamp(look.netHeadYaw(), -60, 60) * Mth.DEG_TO_RAD);
-			}
+		public Identifier getAnimationResource(T entity) {
+			return model;
 		}
 	}
 }

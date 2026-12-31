@@ -1,8 +1,11 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.net.MapPayload;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -30,30 +33,31 @@ final class MapScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractRenderState(g);
 		if (!DungeonMap.isReady(minecraft.player)) {
 			onClose();
 			return;
 		}
 		MapPayload map = DungeonMap.map();
-		g.blitSprite(Mineadd.id("panel"), 8, 8, width - 16, height - 16);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), 8, 8, width - 16, height - 16);
 		Component title = Component.translatable("mineadd.floor.title", map.floor() + 1).append(" · ").append(Component.translatable(map.name()));
 		Fonts.centered(g, font, Fonts.name(title), width / 2f, 23, GOLD);
-		DungeonMap.draw(g, 16, 29, width - 32, height - 62, centerX, centerZ, zoom, partial);
+		DungeonMap.draw(g, 16, 29, width - 32, height - 62, centerX, centerZ, zoom, g.partialTicks());
 		Component goal = DungeonMap.length() == 0 ? Component.empty() : Component.empty().append(DungeonMap.goal()).append(": ").append(Component.translatable("mineadd.map.far", DungeonMap.length()));
-		g.drawString(font, goal, 18, height - 26, GOLD, true);
+		g.text(font, goal, 18, height - 26, GOLD, true);
 		Component help = Component.translatable("mineadd.map.help");
-		g.drawString(font, help, Math.max(24 + font.width(goal), width - 18 - font.width(help)), height - 26, DIM, true);
+		g.text(font, help, Math.max(24 + font.width(goal), width - 18 - font.width(help)), height - 26, DIM, true);
 	}
 
 	@Override
-	public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		MapPayload map = DungeonMap.map();
 		if (map != null) {
 			double half = map.size() / 2.0;
-			centerX = Mth.clamp(centerX - dx / zoom, map.centerX() - half, map.centerX() + half);
-			centerZ = Mth.clamp(centerZ - dy / zoom, -half, half);
+			centerX = Math.clamp(centerX - dx / zoom, map.centerX() - half, map.centerX() + half);
+			centerZ = Math.clamp(centerZ - dy / zoom, -half, half);
 		}
 		return true;
 	}
@@ -62,7 +66,7 @@ final class MapScreen extends Screen {
 	public boolean mouseScrolled(double x, double y, double sideways, double by) {
 		if (DungeonMap.map() != null) {
 			float before = zoom;
-			zoom = Mth.clamp(zoom * (by > 0 ? 1.25f : 0.8f), least(), Math.max(least(), 3));
+			zoom = Math.clamp(zoom * (by > 0 ? 1.25f : 0.8f), least(), Math.max(least(), 3));
 			// Titik di bawah kursor tetap di tempatnya
 			double left = x - width / 2.0, top = y - (29 + (height - 62) / 2.0);
 			centerX += left / before - left / zoom;
@@ -72,12 +76,12 @@ final class MapScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(int key, int scan, int modifiers) {
-		if (DungeonMap.OPEN.matches(key, scan)) {
+	public boolean keyPressed(KeyEvent event) {
+		if (DungeonMap.OPEN.matches(event)) {
 			onClose();
 			return true;
 		}
-		return super.keyPressed(key, scan, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override

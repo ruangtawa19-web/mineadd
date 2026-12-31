@@ -24,7 +24,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -62,7 +62,7 @@ public final class Parry {
 
 	/** @return true kalau serangan ini tertangkis dan tidak melukai */
 	private static boolean stops(ServerPlayer player, DamageSource source) {
-		ServerLevel level = player.serverLevel();
+		ServerLevel level = player.level();
 		if (level.getGameTime() > OPEN.getOrDefault(player, Long.MIN_VALUE) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return false;
 		}
@@ -109,8 +109,8 @@ public final class Parry {
 			stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
 			return;
 		}
-		player.displayClientMessage(Component.translatable(stack.isDamageableItem() ? "mineadd.parry.worn" : "mineadd.parry.strained", other.name(), own.name()).withColor(0xF4715C), true);
-		Fx.sound(level, player.position(), SoundEvents.ITEM_BREAK, 0.6f, 0.7f);
+		player.sendOverlayMessage(Component.translatable(stack.isDamageableItem() ? "mineadd.parry.worn" : "mineadd.parry.strained", other.name(), own.name()).withColor(0xF4715C));
+		Fx.sound(level, player.position(), SoundEvents.ITEM_BREAK.value(), 0.6f, 0.7f);
 		if (stack.isDamageableItem()) {
 			stack.hurtAndBreak(Mth.ceil(stack.getMaxDamage() * Balance.PARRY_WEAR[over - 1]), player, EquipmentSlot.MAINHAND);
 		} else {
@@ -128,7 +128,7 @@ public final class Parry {
 		shot.setPos(from);
 		// Sedikit ke atas menurut jaraknya, supaya panah yang jatuh tetap sampai
 		shot.shoot(to.x, to.y + to.horizontalDistance() * 0.06, to.z, 2.4f, 0);
-		shot.hurtMarked = true;
+		shot.syncVelocity = true;
 	}
 
 	private static void stagger(ServerPlayer player, LivingEntity foe) {
@@ -137,13 +137,13 @@ public final class Parry {
 		}
 		if (!Levels.isBoss(foe)) {
 			Vec3 away = foe.position().subtract(player.position());
-			foe.knockback(0.9, -away.x, -away.z);
-			foe.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, Balance.PARRY_STAGGER, 3), player);
+			foe.knockback(0.9, -away.x, -away.z, foe.damageSources().generic(), 0);
+			foe.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, Balance.PARRY_STAGGER, 3), player);
 			foe.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, Balance.PARRY_STAGGER, 1), player);
 		}
 		if (!(foe instanceof Player)) {
-			foe.invulnerableTime = 0;
-			foe.hurt(player.damageSources().indirectMagic(player, player), Balance.PARRY_COUNTER * Blow.weapon(player));
+			foe.damageCooldownTime = 0;
+			foe.hurtOrSimulate(player.damageSources().indirectMagic(player, player), Balance.PARRY_COUNTER * Blow.weapon(player));
 		}
 	}
 }

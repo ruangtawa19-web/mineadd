@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"P": "#minecraft:planks",
+		"L": "minecraft:leather",
+		"C": "minecraft:copper_ingot"
+	},
+	"pattern": [
+		"PPP",
+		"LCL",
+		"PPP"
+	],
+	"result": {
+		"id": "mineadd:pompa_angin"
+	}
+}

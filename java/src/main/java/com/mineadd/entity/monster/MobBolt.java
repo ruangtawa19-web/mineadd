@@ -100,7 +100,7 @@ public final class MobBolt extends SkillFxEntity {
 			LivingEntity victim = hit == null ? null : (LivingEntity) hit.getEntity();
 			setPos(hit == null ? end : hit.getLocation());
 			if (victim != null && factor > 0) {
-				victim.hurt(damageSources().mobProjectile(this, owner), (float) (owner.getAttributeValue(Attributes.ATTACK_DAMAGE) * factor));
+				victim.hurtOrSimulate(damageSources().mobProjectile(this, owner), (float) (owner.getAttributeValue(Attributes.ATTACK_DAMAGE) * factor));
 			}
 			Fx.hit(server, position(), element, 0.6);
 			effect.accept(server, victim);

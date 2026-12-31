@@ -7,12 +7,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:iron_ingot",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 9
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 9
+					}
 				}
 			]
 		},
@@ -22,12 +20,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:coal",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 12
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 12
+					}
 				}
 			]
 		},
@@ -37,12 +33,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:lapis_lazuli",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 8
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 8
+					}
 				}
 			]
 		},
@@ -52,12 +46,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:copper_ingot",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 3
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 3
+					}
 				}
 			]
 		},
@@ -67,12 +59,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:gold_ingot",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 1
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 1
+					}
 				}
 			]
 		},
@@ -82,12 +72,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:glowstone_dust",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 2
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 2
+					}
 				}
 			]
 		},
@@ -97,12 +85,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:stick",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 1
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 1
+					}
 				}
 			]
 		},
@@ -112,12 +98,10 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:amethyst_shard",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": 2
-						}
-					]
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": 2
+					}
 				}
 			]
 		}

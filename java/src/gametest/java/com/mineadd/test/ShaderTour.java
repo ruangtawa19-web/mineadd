@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -31,7 +31,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
  */
 public class ShaderTour implements ClientModInitializer {
 	private static final String[] SCENE = {
-		"gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "gamemode spectator",
+		"gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false", "gamemode spectator",
 		"fill 4 -62 6 24 -61 26 water", "fill 6 -63 8 22 -63 24 sand",
 		"fill -12 -60 14 -6 -57 20 oak_planks hollow", "fill -9 -60 14 -8 -59 14 air", "fill -11 -59 14 -11 -58 14 magenta_stained_glass",
 		"setblock -9 -60 18 lantern", "setblock -5 -60 13 torch", "setblock 2 -60 12 glowstone", "setblock 3 -60 16 stone_bricks", "setblock 3 -59 16 lantern",
@@ -48,6 +48,7 @@ public class ShaderTour implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if (Boolean.getBoolean("mineadd.shadertour")) {
+			Rig.eyes();
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}
@@ -62,7 +63,7 @@ public class ShaderTour implements ClientModInitializer {
 		if (wait-- > 0) {
 			return;
 		}
-		if (total < 6000 && mc.level == null && !(mc.screen instanceof TitleScreen) && steps.size() > 1) {
+		if (total < 6000 && mc.level == null && !(mc.gui.screen() instanceof TitleScreen) && steps.size() > 1) {
 			return; // masih memuat
 		}
 		try {
@@ -76,12 +77,12 @@ public class ShaderTour implements ClientModInitializer {
 	private void plan(Minecraft mc) {
 		add(80, () -> {
 			mc.options.pauseOnLostFocus = false;
-			mc.options.hideGui = true;
+			Rig.hide(true);
 			mc.options.renderDistance().set(8);
 			mc.createWorldOpenFlows().createFreshLevel("tur",
-					new LevelSettings("tur", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+					new LevelSettings("tur", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
 					new WorldOptions(1, false, false),
-					access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+					access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 		});
 		add(60, () -> commands(mc, SCENE));
 		List<String> packs;
@@ -99,15 +100,15 @@ public class ShaderTour implements ClientModInitializer {
 			look(mc, name + "-4-ruang", 6000, "-38 -58 -28 -40 8");
 			if (name.equals("cerah") || name.equals("horor")) {
 				look(mc, name + "-5-bawah-air", 4000, "6 -62.6 8 -40 0");
-				add(200, () -> commands(mc, "gamerule mineaddNetherEnd true", "execute in minecraft:the_nether run tp @s 0 66 -8 0 10"));
+				add(200, () -> commands(mc, "gamerule mineadd:nether_end true", "execute in minecraft:the_nether run tp @s 0 66 -8 0 10"));
 				add(60, () -> commands(mc, "fill -9 60 -9 9 74 14 air", "fill -9 60 -9 9 60 14 netherrack", "fill -4 60 4 0 60 9 lava", "setblock 4 61 6 glowstone", "setblock 6 61 9 shroomlight"));
 				shot(mc, name + "-6-nether");
 				add(300, () -> commands(mc, "execute in minecraft:the_end run tp @s 30 72 30 135 15"));
 				shot(mc, name + "-7-end");
 				add(20, () -> commands(mc, "execute in minecraft:overworld run tp @s -3 -56 0 0 0", "gamemode creative"));
-				add(120, () -> server(mc, p -> Prologue.get(p.server).enter(p, false)));
+				add(120, () -> server(mc, p -> Prologue.get(p.level().getServer()).enter(p, false)));
 				shot(mc, name + "-8-dungeon");
-				add(60, () -> server(mc, p -> Prologue.get(p.server).leave(p)));
+				add(60, () -> server(mc, p -> Prologue.get(p.level().getServer()).leave(p)));
 				add(20, () -> commands(mc, "gamemode spectator"));
 			}
 		}
@@ -132,14 +133,14 @@ public class ShaderTour implements ClientModInitializer {
 	private void shot(Minecraft mc, String name) {
 		add(2, () -> {
 			check(name);
-			Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[tur] {} ({} fps)", text.getString(), mc.getFps()));
+			Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[tur] {} ({} fps)", text.getString(), mc.getFps()));
 		});
 	}
 
 	private static void commands(Minecraft mc, String... commands) {
 		server(mc, p -> {
 			for (String command : commands) {
-				p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), command);
+				p.level().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), command);
 			}
 		});
 	}

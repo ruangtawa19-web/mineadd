@@ -5,11 +5,11 @@ import com.mineadd.dungeon.Prologue;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Menukar gambar tampilan Minecraft dengan milik Mineadd: tombol di semua menu, bar tombol, bar XP, dan makanan. */
 public final class Skin {
-	private static final Map<ResourceLocation, ResourceLocation> OURS = map("widget/button", "widget/button_highlighted", "widget/button_disabled",
+	private static final Map<Identifier, Identifier> OURS = map("widget/button", "widget/button_highlighted", "widget/button_disabled",
 			"widget/slider", "widget/slider_highlighted", "widget/slider_handle", "widget/slider_handle_highlighted",
 			"widget/text_field", "widget/text_field_highlighted", "widget/scroller", "widget/scroller_background",
 			"widget/tab", "widget/tab_highlighted", "widget/tab_selected", "widget/tab_selected_highlighted",
@@ -23,15 +23,15 @@ public final class Skin {
 
 	private Skin() {}
 
-	private static Map<ResourceLocation, ResourceLocation> map(String... paths) {
-		Map<ResourceLocation, ResourceLocation> out = new HashMap<>();
+	private static Map<Identifier, Identifier> map(String... paths) {
+		Map<Identifier, Identifier> out = new HashMap<>();
 		for (String path : paths) {
-			out.put(ResourceLocation.withDefaultNamespace(path), Mineadd.id(path));
+			out.put(Identifier.withDefaultNamespace(path), Mineadd.id(path));
 		}
 		return out;
 	}
 
-	public static ResourceLocation swap(ResourceLocation sprite) {
+	public static Identifier swap(Identifier sprite) {
 		return OURS.getOrDefault(sprite, sprite);
 	}
 

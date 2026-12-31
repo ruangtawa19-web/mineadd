@@ -1,0 +1,10 @@
+{
+	"levels": {
+		"easy": {"worst": 1, "best": 1, "ticks": 0, "at": 0, "window": 0, "points": 1},
+		"medium": {"worst": 0.85, "best": 1.25, "ticks": 24, "at": 16, "window": 3, "points": 1.2},
+		"hard": {"worst": 0.75, "best": 1.6, "ticks": 22, "at": 15, "window": 2, "points": 1.5},
+		"expert": {"worst": 0.5, "best": 2, "ticks": 20, "at": 14, "window": 1, "points": 2}
+	},
+	"casts": {},
+	"link": {"ticks": 30, "damage": 1.2, "size": 1.25}
+}

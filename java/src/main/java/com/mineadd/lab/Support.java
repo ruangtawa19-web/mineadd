@@ -1,36 +1,32 @@
 package com.mineadd.lab;
 
+import com.mineadd.registry.Fuels;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.craft.CraftContent;
 import com.mineadd.magic.craft.Formula;
 import com.mineadd.registry.ModParticles.Element;
+import com.mineadd.rune.Carved;
+import com.mineadd.rune.Rune;
+import com.mineadd.rune.RuneRules;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 
 /** Benda yang diterima slot pendukung, dan angkanya. Semua angka tebakan awal. */
 public final class Support {
 	/** Tambahan kestabilan: unsurnya sama dengan resepnya, atau berbeda. */
 	public static final int TOOL = 10, RUNE = 15, RUNE_OTHER = 5, CATALYST = 15, CATALYST_OTHER = 5, SPELL = 10, SPELL_OTHER = 3, MOST = TOOL + RUNE + CATALYST + SPELL;
 
-	public record Enchant(ResourceKey<Enchantment> key, int level) {}
-
 	/** Bahan bakar: berapa tick, dan sepanas apa. */
 	public record Fuel(int ticks, int heat) {}
 
 	/** Energi meja racik dari satu benda. */
 	private static final Map<Item, Integer> ENERGY = Map.of(Items.GLOWSTONE_DUST, 4, Items.LAPIS_LAZULI, 2, Items.AMETHYST_SHARD, 8, Gear.ARCANE_INGOT, 20, Gear.SOUL_FLAME, 30, Gear.CRYSTAL_HEART, 60);
-	private static final Map<Item, Enchant> MODIFIERS = Map.of(Gear.EMBER_CORE, new Enchant(Enchantments.FIRE_ASPECT, 1), Gear.CRYSTAL_HEART, new Enchant(Enchantments.UNBREAKING, 3),
-			Gear.VENOM_FANG, new Enchant(Enchantments.SHARPNESS, 2), Gear.UMBRA_ESSENCE, new Enchant(Enchantments.LOOTING, 2), Gear.AZURE_SHARD, new Enchant(Enchantments.KNOCKBACK, 1));
 	/** Tekanan yang diserap satu benda. */
 	private static final Map<Item, Integer> COOLING = Map.of(Items.SNOWBALL, 5, Items.SNOW_BLOCK, 20, Items.ICE, 25, Items.WATER_BUCKET, 35, Items.PACKED_ICE, 45, Items.BLUE_ICE, 80, Gear.AZURE_SHARD, 40);
 	/** Polusi yang disaring satu benda. */
@@ -53,8 +49,10 @@ public final class Support {
 		return ENERGY.getOrDefault(stack.getItem(), 0);
 	}
 
-	public static Enchant modifier(ItemStack stack) {
-		return MODIFIERS.get(stack.getItem());
+	/** Rune dari slot Pengubah: katalis rune mana saja, tingkat II. @return null kalau bukan katalis */
+	public static Carved modifier(ItemStack stack) {
+		Rune rune = RuneRules.alone(stack);
+		return rune == null ? null : new Carved(rune, 2);
 	}
 
 	public static int cooling(ItemStack stack) {
@@ -82,7 +80,7 @@ public final class Support {
 	/** null kalau bukan bahan bakar. */
 	public static Fuel fuel(ItemStack stack) {
 		Fuel hot = HOT.get(stack.getItem());
-		int ticks = hot == null ? AbstractFurnaceBlockEntity.getFuel().getOrDefault(stack.getItem(), 0) : 0;
+		int ticks = hot == null ? Fuels.ticks(stack) : 0;
 		return hot != null ? hot : ticks == 0 ? null : new Fuel(Math.min(ticks, 30000), ticks >= 1600 ? COAL_HEAT : WOOD_HEAT);
 	}
 

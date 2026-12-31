@@ -1,5 +1,6 @@
 package com.mineadd.studio.world;
 
+import net.minecraft.core.HolderSet;
 import static com.mineadd.studio.StudioJson.number;
 
 import com.google.gson.JsonArray;
@@ -20,20 +21,23 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.levelgen.SurfaceRules;
+import net.minecraft.world.level.levelgen.material.MaterialRules;
+import net.minecraft.world.level.levelgen.material.condition.BiomeCondition;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.placement.CaveSurface;
 
 /**
  * Bioma permukaan overworld. Bioma vanilla pertama yang ditumpangi menjadi dasar (gua, ore, mob), lalu warna, tanah,
  * pohon, dan tanaman diganti sesuai Studio. Tempatnya diambil dari sebagian wilayah bioma yang ditumpangi.
  */
 public final class StudioBiomes {
-	private record Entry(ResourceKey<Biome> key, Set<ResourceKey<Biome>> hosts, double share, SurfaceRules.RuleSource ground) {}
+	private record Entry(ResourceKey<Biome> key, Set<ResourceKey<Biome>> hosts, double share, MaterialRule ground) {}
 
 	private static final int VEGETATION = 9;
 	/** Sebaran kelembapan di dunia kira-kira lonceng dengan lebar ini, dipakai supaya luas bioma mendekati permintaan. */
@@ -42,11 +46,11 @@ public final class StudioBiomes {
 
 	private StudioBiomes() {}
 
-	public static void register(ResourceLocation id, JsonObject o, StudioPack pack, Consumer<String> problem) {
+	public static void register(Identifier id, JsonObject o, StudioPack pack, Consumer<String> problem) {
 		Set<ResourceKey<Biome>> hosts = new LinkedHashSet<>();
 		JsonObject biome = null;
 		for (String name : StudioJson.strings(o, "hosts")) {
-			ResourceLocation host = ResourceLocation.parse(name);
+			Identifier host = Identifier.parse(name);
 			JsonObject json = WorldNames.vanillaBiome(host);
 			if (json == null) {
 				problem.accept(id.getPath() + ": bioma \"" + name + "\" tidak dikenal");
@@ -70,7 +74,7 @@ public final class StudioBiomes {
 			steps.set(VEGETATION, cleared);
 		}
 		String soil = "minecraft:dirt";
-		SurfaceRules.RuleSource rule = null;
+		MaterialRule rule = null;
 		if (o.get("ground") instanceof JsonObject g) {
 			String top = GsonHelper.getAsString(g, "top", "minecraft:grass_block");
 			String under = GsonHelper.getAsString(g, "under", "minecraft:dirt");
@@ -105,42 +109,44 @@ public final class StudioBiomes {
 		biome.addProperty("has_precipitation", GsonHelper.getAsBoolean(o, "rain", biome.get("has_precipitation").getAsBoolean()));
 		biome.remove("temperature_modifier");
 		JsonObject effects = biome.getAsJsonObject("effects");
+		JsonObject attributes = biome.getAsJsonObject("attributes");
 		JsonObject colors = GsonHelper.getAsJsonObject(o, "colors", new JsonObject());
 		for (String name : List.of("sky", "fog", "water", "water_fog", "grass", "foliage")) {
 			int color = StudioJson.color(colors, name, -1);
 			if (color >= 0) {
-				effects.addProperty(name + "_color", color);
+				// Warna langit dan kabut sekarang bagian dari suasana, bukan efek bioma
+				boolean mood = List.of("sky", "fog", "water_fog").contains(name);
+				(mood ? attributes : effects).addProperty((mood ? "minecraft:visual/" : "") + name + "_color", "#%06x".formatted(color));
 				if (name.equals("grass")) {
 					effects.remove("grass_color_modifier");
 				}
 			}
 		}
 		if (o.get("particle") instanceof JsonObject p) {
-			effects.add("particle", JsonParser.parseString(String.format(Locale.ROOT, """
-					{"probability":%.5f,"options":{"type":"mineadd:skill","color":%d,"scale":%.2f,"gravity":%.3f}}""",
+			attributes.add("minecraft:visual/ambient_particles", JsonParser.parseString(String.format(Locale.ROOT, """
+					{"argument":[{"probability":%.5f,"particle":{"type":"mineadd:skill","color":%d,"scale":%.2f,"gravity":%.3f}}],"modifier":"append"}""",
 					number(p, "amount", 0.005, 0, 0.05), StudioJson.color(p, "color", 0xffffff), number(p, "scale", 0.7, 0.2, 3),
 					number(p, "gravity", 0, -0.5, 0.5))));
 		}
 	}
 
-	@SuppressWarnings("unchecked") // isBiome memakai varargs generik
-	private static SurfaceRules.RuleSource ground(String top, String under, String rock) {
-		SurfaceRules.RuleSource topRule = SurfaceRules.state(WorldNames.block(top).defaultBlockState());
-		SurfaceRules.RuleSource underRule = SurfaceRules.state(WorldNames.block(under).defaultBlockState());
-		List<SurfaceRules.RuleSource> rules = new ArrayList<>(List.of(
-				SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, SurfaceRules.sequence(
-						SurfaceRules.ifTrue(SurfaceRules.waterBlockCheck(-1, 0), topRule), underRule)),
-				SurfaceRules.ifTrue(SurfaceRules.waterStartCheck(-6, -1), SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, underRule))));
+	private static MaterialRule ground(String top, String under, String rock) {
+		MaterialRule topRule = MaterialRules.state(WorldNames.block(top).defaultBlockState());
+		MaterialRule underRule = MaterialRules.state(WorldNames.block(under).defaultBlockState());
+		List<MaterialRule> rules = new ArrayList<>(List.of(
+				MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, false, CaveSurface.FLOOR), MaterialRules.sequence(
+						MaterialRules.ifTrue(MaterialRules.waterBlockCheck(-1, 0), topRule), underRule)),
+				MaterialRules.ifTrue(MaterialRules.waterStartCheck(-6, -1), MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, true, CaveSurface.FLOOR), underRule))));
 		if (rock != null) {
-			rules.add(SurfaceRules.ifTrue(SurfaceRules.VERY_DEEP_UNDER_FLOOR,
-					SurfaceRules.state(WorldNames.block(rock).defaultBlockState())));
+			rules.add(MaterialRules.ifTrue(MaterialRules.stoneDepthCheck(0, true, 30, CaveSurface.FLOOR),
+					MaterialRules.state(WorldNames.block(rock).defaultBlockState())));
 		}
-		return SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(),
-				SurfaceRules.sequence(rules.toArray(SurfaceRules.RuleSource[]::new)));
+		return MaterialRules.ifTrue(MaterialRules.abovePreliminarySurface(),
+				MaterialRules.sequence(rules.toArray(MaterialRule[]::new)));
 	}
 
-	private static void mobs(JsonObject biome, JsonObject o, ResourceLocation id, Consumer<String> problem) {
-		JsonObject spawners = biome.getAsJsonObject("spawners");
+	private static void mobs(JsonObject biome, JsonObject o, Identifier id, Consumer<String> problem) {
+		JsonObject spawners = biome.getAsJsonObject("attributes").getAsJsonObject("minecraft:gameplay/natural_mob_spawns").getAsJsonObject("argument").getAsJsonObject("spawns_by_category");
 		if (!GsonHelper.getAsBoolean(o, "keepAnimals", true)) {
 			spawners.add("creature", new JsonArray());
 		}
@@ -149,7 +155,7 @@ public final class StudioBiomes {
 		}
 		each(o, "mobs", id, problem, x -> {
 			String name = GsonHelper.getAsString(x, "mob");
-			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(name))
+			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(name))
 					.orElseThrow(() -> new IllegalArgumentException("mob \"" + name + "\" tidak ada"));
 			if (type.getCategory() == MobCategory.MISC) {
 				throw new IllegalArgumentException("mob \"" + name + "\" tidak bisa muncul alami");
@@ -160,13 +166,13 @@ public final class StudioBiomes {
 				spawners.add(category, new JsonArray());
 			}
 			spawners.getAsJsonArray(category).add(JsonParser.parseString("""
-					{"type":"%s","weight":%d,"minCount":%d,"maxCount":%d}""".formatted(BuiltInRegistries.ENTITY_TYPE.getKey(type),
+					{"type":"%s","weight":%d,"count":{"type":"minecraft:uniform","min_inclusive":%d,"max_inclusive":%d}}""".formatted(BuiltInRegistries.ENTITY_TYPE.getKey(type),
 					(int) number(x, "weight", 30, 1, 1000), min, (int) number(x, "max", 3, min, 10))));
 		});
 	}
 
 	/** Satu isi yang salah dilaporkan dan dilewati, biomanya tetap jadi. */
-	private static void each(JsonObject o, String key, ResourceLocation id, Consumer<String> problem, Consumer<JsonObject> action) {
+	private static void each(JsonObject o, String key, Identifier id, Consumer<String> problem, Consumer<JsonObject> action) {
 		for (JsonElement e : GsonHelper.getAsJsonArray(o, key, new JsonArray())) {
 			try {
 				action.accept(e.getAsJsonObject());
@@ -178,48 +184,52 @@ public final class StudioBiomes {
 
 	/** Pohon, tanaman, dan batu. Selalu ditaruh sesudah isi vanilla supaya urutannya tidak bentrok antar bioma. */
 	private static final class Plants {
-		private final ResourceLocation biome;
+		private final Identifier biome;
 		private final StudioPack pack;
 		private final JsonArray step;
 		private int next;
 
-		Plants(ResourceLocation biome, StudioPack pack, JsonArray step) {
+		Plants(Identifier biome, StudioPack pack, JsonArray step) {
 			this.biome = biome;
 			this.pack = pack;
 			this.step = step;
 		}
 
 		private void add(String configured, double count, String placement) {
-			ResourceLocation id = biome.withPath(p -> "biome/" + p + "/" + next);
+			add(configured, count, placement, "");
+		}
+
+		/** @param spread sebaran di sekitar tiap titik, sesudah bioma diperiksa */
+		private void add(String configured, double count, String placement, String spread) {
+			Identifier id = biome.withPath(p -> "biome/" + p + "/" + next);
 			next++;
 			String world = "data/" + id.getNamespace() + "/worldgen/";
-			pack.put(world + "configured_feature/" + id.getPath() + ".json", configured);
+			pack.put(world + "feature/" + id.getPath() + ".json", configured);
 			// Kurang dari satu per chunk berarti muncul tiap beberapa chunk.
 			String amount = count >= 1 ? "{\"type\":\"minecraft:count\",\"count\":" + Math.round(count) + "}"
 					: "{\"type\":\"minecraft:rarity_filter\",\"chance\":" + Math.max(1, Math.round(1 / count)) + "}";
 			pack.put(world + "placed_feature/" + id.getPath() + ".json", "{\"feature\":\"" + id + "\",\"placement\":[" + amount
-					+ ",{\"type\":\"minecraft:in_square\"}," + placement + ",{\"type\":\"minecraft:biome\"}]}");
+					+ ",{\"type\":\"minecraft:in_square\"}," + placement + ",{\"type\":\"minecraft:biome\"}" + spread + "]}");
 			step.add(id.toString());
 		}
 
 		void rock(JsonObject o) {
-			add("{\"type\":\"minecraft:forest_rock\",\"config\":{\"state\":" + WorldNames.state(GsonHelper.getAsString(o, "block")) + "}}",
+			add("{\"type\":\"minecraft:block_blob\",\"can_place_on\":{\"type\":\"minecraft:matching_block_tag\",\"tag\":\"minecraft:forest_rock_can_place_on\"},\"state\":" + WorldNames.state(GsonHelper.getAsString(o, "block")) + "}",
 					number(o, "count", 1, 0.01, 20), "{\"type\":\"minecraft:heightmap\",\"heightmap\":\"MOTION_BLOCKING\"}");
 		}
 
 		void plant(JsonObject o) {
-			String state = WorldNames.provider(GsonHelper.getAsString(o, "block"));
-			add("""
-					{"type":"minecraft:random_patch","config":{"tries":%d,"xz_spread":7,"y_spread":3,"feature":{"feature":\
-					{"type":"minecraft:simple_block","config":{"to_place":%s}},"placement":[{"type":"minecraft:block_predicate_filter",\
-					"predicate":{"type":"minecraft:matching_blocks","blocks":"minecraft:air"}}]}}}"""
-					.formatted((int) number(o, "tries", 32, 1, 128), state), number(o, "count", 2, 0.01, 30),
-					"{\"type\":\"minecraft:heightmap\",\"heightmap\":\"MOTION_BLOCKING\"}");
+			String around = "{\"type\":\"minecraft:trapezoid\",\"min\":-%1$d,\"max\":%1$d,\"plateau\":0}";
+			String wide = around.formatted(7);
+			add("{\"type\":\"minecraft:simple_block\",\"to_place\":" + WorldNames.state(GsonHelper.getAsString(o, "block")) + "}", number(o, "count", 2, 0.01, 30),
+					"{\"type\":\"minecraft:heightmap\",\"heightmap\":\"MOTION_BLOCKING\"}", """
+					,{"type":"minecraft:count","count":%d},{"type":"minecraft:offset","x":%s,"y":%s,"z":%s},{"type":"minecraft:block_predicate_filter",\
+					"predicate":{"type":"minecraft:matching_blocks","blocks":"minecraft:air"}}""".formatted((int) number(o, "tries", 32, 1, 128), wide, around.formatted(3), wide));
 		}
 
 		void tree(JsonObject o, String soil) {
-			String trunk = WorldNames.provider(GsonHelper.getAsString(o, "trunk", "minecraft:oak_log"));
-			String leaves = WorldNames.provider(GsonHelper.getAsString(o, "leaves", "minecraft:oak_leaves"));
+			String trunk = WorldNames.state(GsonHelper.getAsString(o, "trunk", "minecraft:oak_log"));
+			String leaves = WorldNames.state(GsonHelper.getAsString(o, "leaves", "minecraft:oak_leaves"));
 			String shape = GsonHelper.getAsString(o, "shape", "bulat");
 			int height = (int) number(o, "height", 5, 2, 30);
 			int radius = (int) number(o, "radius", 2, 1, 4);
@@ -234,8 +244,8 @@ public final class StudioBiomes {
 					block(o, "leaves", "minecraft:oak_leaves")); // jangan tumbuh di atas pohon lain
 			double count = number(o, "count", 3, 0.01, 60);
 			if (shape.equals("jamur")) {
-				add("{\"type\":\"minecraft:huge_red_mushroom\",\"config\":{\"foliage_radius\":" + radius + ",\"cap_provider\":" + leaves
-						+ ",\"stem_provider\":" + trunk + "}}", count, placement);
+				add("{\"type\":\"minecraft:huge_red_mushroom\",\"can_place_on\":{\"type\":\"minecraft:matching_block_tag\",\"tag\":\"minecraft:huge_red_mushroom_can_place_on\"},\"foliage_radius\":" + radius + ",\"cap_provider\":" + leaves
+						+ ",\"stem_provider\":" + trunk + "}", count, placement);
 				return;
 			}
 			String two = "\"minimum_size\":{\"type\":\"minecraft:two_layers_feature_size\",\"limit\":1,\"lower_size\":0,\"upper_size\":1}";
@@ -254,13 +264,14 @@ public final class StudioBiomes {
 				case "mati" -> trunk("forking", height, 2, 2) + foliage("acacia", 0, 0, null) + two;
 				default -> throw new IllegalArgumentException("bentuk pohon \"" + shape + "\" tidak dikenal");
 			};
-			add("{\"type\":\"minecraft:tree\",\"config\":{\"decorators\":[],\"force_dirt\":false,\"ignore_vines\":true,\"dirt_provider\":"
-					+ WorldNames.provider(soil) + ",\"trunk_provider\":" + trunk + ",\"foliage_provider\":"
-					+ (shape.equals("mati") ? WorldNames.provider("minecraft:air") : leaves) + "," + parts + "}}", count, placement);
+			add("{\"type\":\"minecraft:tree\",\"decorators\":[],\"ignore_vines\":true,\"below_trunk_provider\":{\"type\":\"minecraft:rule_based\",\"rules\":[{\"if_true\":"
+					+ "{\"type\":\"minecraft:not\",\"predicate\":{\"type\":\"minecraft:matching_block_tag\",\"tag\":\"minecraft:cannot_replace_below_tree_trunk\"}},\"then\":"
+					+ WorldNames.state(soil) + "}]},\"trunk_provider\":" + trunk + ",\"foliage_provider\":"
+					+ (shape.equals("mati") ? WorldNames.state("minecraft:air") : leaves) + "," + parts + "}", count, placement);
 		}
 
-		private static ResourceLocation block(JsonObject o, String key, String fallback) {
-			return ResourceLocation.parse(GsonHelper.getAsString(o, key, fallback).replaceFirst("\\[.*", ""));
+		private static Identifier block(JsonObject o, String key, String fallback) {
+			return Identifier.parse(GsonHelper.getAsString(o, key, fallback).replaceFirst("\\[.*", ""));
 		}
 
 		private static String trunk(String type, int height, int a, int b) {
@@ -322,19 +333,18 @@ public final class StudioBiomes {
 		return new Climate.ParameterPoint(p.temperature(), humidity, p.continentalness(), p.erosion(), p.depth(), p.weirdness(), p.offset());
 	}
 
-	/** Tanah bioma Studio diperiksa lebih dulu, sisanya aturan asli. */
-	@SuppressWarnings("unchecked") // isBiome memakai varargs generik
-	public static SurfaceRules.RuleSource ground(SurfaceRules.RuleSource original) {
-		List<SurfaceRules.RuleSource> rules = new ArrayList<>();
+	/** Tanah bioma Studio diperiksa lebih dulu, sisanya aturan asli. @param present bioma yang ada di chunk ini */
+	public static MaterialRule ground(MaterialRule original, Set<Holder<Biome>> present) {
+		List<MaterialRule> rules = new ArrayList<>();
 		for (Entry entry : ENTRIES) {
 			if (entry.ground != null) {
-				rules.add(SurfaceRules.ifTrue(SurfaceRules.isBiome(entry.key), entry.ground));
+				present.stream().filter(b -> b.is(entry.key)).forEach(b -> rules.add(MaterialRules.ifTrue(new BiomeCondition(HolderSet.direct(b)), entry.ground)));
 			}
 		}
 		if (rules.isEmpty()) {
 			return original;
 		}
 		rules.add(original);
-		return SurfaceRules.sequence(rules.toArray(SurfaceRules.RuleSource[]::new));
+		return MaterialRules.sequence(rules.toArray(MaterialRule[]::new));
 	}
 }

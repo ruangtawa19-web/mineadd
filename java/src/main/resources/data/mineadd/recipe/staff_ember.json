@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"B": {
-			"item": "minecraft:blaze_rod"
-		},
-		"e": {
-			"item": "mineadd:ember_core"
-		}
+		"A": "mineadd:arcane_ingot",
+		"B": "minecraft:blaze_rod",
+		"e": "mineadd:ember_core"
 	},
 	"pattern": [
 		" ee",

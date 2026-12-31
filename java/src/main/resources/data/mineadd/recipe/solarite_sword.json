@@ -2,12 +2,8 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"I": {
-			"item": "mineadd:solarite_ingot"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		}
+		"I": "mineadd:solarite_ingot",
+		"S": "minecraft:stick"
 	},
 	"pattern": [
 		"I",

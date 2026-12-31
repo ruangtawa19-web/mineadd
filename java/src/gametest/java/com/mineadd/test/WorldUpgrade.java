@@ -11,7 +11,12 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.KeyEvent;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -19,7 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -67,21 +72,35 @@ public class WorldUpgrade implements ClientModInitializer {
 		}
 		wait = 0;
 		if (step == 0) {
-			if (mc.getOverlay() != null || !(mc.screen instanceof TitleScreen)) {
+			if (mc.gui.overlay() != null || !(mc.gui.screen() instanceof TitleScreen)) {
 				return;
 			}
 			mc.options.pauseOnLostFocus = false;
 			mc.options.renderDistance().set(6);
 			if (create) {
-				mc.createWorldOpenFlows().createFreshLevel(WORLD, new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-						new WorldOptions(7, true, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.screen);
+				mc.createWorldOpenFlows().createFreshLevel(WORLD, new LevelSettings(WORLD, GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(7, true, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(), mc.gui.screen());
 			} else {
 				mc.createWorldOpenFlows().openWorld(WORLD, () -> failure = "world lama tidak bisa dibuka");
 			}
 			next(100);
 			return;
 		}
-		if (mc.player == null || mc.screen != null) {
+		if (mc.player == null && !create && (mc.gui.screen() instanceof BackupConfirmScreen || mc.gui.screen() instanceof ConfirmScreen)) {
+			// Layar bawaan untuk world dari versi Minecraft lama: buat cadangan dulu, lalu masuk. Tombol pertama selalu yang setuju
+			var screen = mc.gui.screen();
+			Mineadd.LOG.info("[naik] layar {}: {}", screen.getClass().getSimpleName(), screen.getTitle().getString());
+			shot(mc, "0-" + screen.getClass().getSimpleName());
+			for (var child : screen.children()) {
+				if (child instanceof Button button) {
+					button.onPress(new KeyEvent(InputConstants.KEY_RETURN, InputConstants.KEY_RETURN, 0, false));
+					break;
+				}
+			}
+			wait = 20;
+			return;
+		}
+		if (mc.player == null || mc.gui.screen() != null) {
 			return;
 		}
 		if (create) {
@@ -93,7 +112,7 @@ public class WorldUpgrade implements ClientModInitializer {
 				case 2 -> {
 					server(mc, p -> {
 						if (away == null) {
-							Prologue.get(p.server).toggle(p);
+							Prologue.get(p.level().getServer()).enter(p);
 							return;
 						}
 						ServerLevel level = away(p);
@@ -101,11 +120,11 @@ public class WorldUpgrade implements ClientModInitializer {
 							level.setBlockAndUpdate(at, at.getY() == FLOOR ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.AIR.defaultBlockState());
 						}
 						level.setBlockAndUpdate(MARK, Blocks.GOLD_BLOCK.defaultBlockState());
-						p.teleportTo(level, 40.5, FLOOR + 1, 40.5, 0, 0);
+						p.teleportTo(level, 40.5, FLOOR + 1, 40.5, java.util.Set.of(), 0, 0, true);
 					});
-					next(260);
+					next(700);
 				}
-				default -> finish(mc, away != null ? mc.player.level().dimension().location().getPath().equals(away) ? null : "tidak masuk " + away : mc.player.level().dimension() == Prologue.DIMENSION ? null : "tidak masuk dungeon");
+				default -> finish(mc, away != null ? mc.player.level().dimension().identifier().getPath().equals(away) ? null : "tidak masuk " + away : mc.player.level().dimension() == Prologue.DIMENSION ? null : "tidak masuk dungeon");
 			}
 			return;
 		}
@@ -114,8 +133,8 @@ public class WorldUpgrade implements ClientModInitializer {
 				shot(mc, "pulang-dari-" + away);
 				server(mc, p -> {
 					boolean kept = away(p).getBlockState(MARK).is(Blocks.GOLD_BLOCK);
-					Mineadd.LOG.info("[naik] disimpan di {}, sekarang di {} {}, nyawa {}, isi dimensi utuh {}", away, p.serverLevel().dimension().location(), p.blockPosition().toShortString(), p.getHealth(), kept);
-					if (p.serverLevel() != p.server.overworld() || p.isInWall() || !p.isAlive() || !kept || p.getInventory().isEmpty()) {
+					Mineadd.LOG.info("[naik] disimpan di {}, sekarang di {} {}, nyawa {}, isi dimensi utuh {}, terjepit {}, jenis barang {}", away, p.level().dimension().identifier(), p.blockPosition().toShortString(), p.getHealth(), kept, p.isInWall(), p.getInventory().getNonEquipmentItems().stream().filter(i -> !i.isEmpty()).count());
+					if (p.level() != p.level().getServer().overworld() || p.isInWall() || !p.isAlive() || !kept || p.getInventory().isEmpty()) {
 						failure = "tidak pulang dengan selamat dari " + away;
 					}
 				});
@@ -129,18 +148,18 @@ public class WorldUpgrade implements ClientModInitializer {
 			case 1 -> {
 				shot(mc, "1-dibuka-di-dungeon");
 				server(mc, p -> {
-					int friends = p.serverLevel().getEntitiesOfClass(CompanionEntity.class, p.getBoundingBox().inflate(60)).size();
-					Mineadd.LOG.info("[naik] dibuka di {} {}, nyawa {}, pendamping {}, item di tangan {}", p.serverLevel().dimension().location(), p.blockPosition().toShortString(), p.getHealth(), friends, p.getMainHandItem());
-					if (p.serverLevel().dimension() != Prologue.DIMENSION || friends < 10 || p.isInWall()) {
-						failure = "dungeon lama: " + p.serverLevel().dimension().location() + ", pendamping " + friends + ", terjepit " + p.isInWall();
+					int friends = p.level().getEntitiesOfClass(CompanionEntity.class, p.getBoundingBox().inflate(60)).size();
+					Mineadd.LOG.info("[naik] dibuka di {} {}, nyawa {}, pendamping {}, item di tangan {}", p.level().dimension().identifier(), p.blockPosition().toShortString(), p.getHealth(), friends, p.getMainHandItem());
+					if (p.level().dimension() != Prologue.DIMENSION || friends < 10 || p.isInWall()) {
+						failure = "dungeon lama: " + p.level().dimension().identifier() + ", pendamping " + friends + ", terjepit " + p.isInWall();
 					}
 				});
 				next(60);
 			}
 			case 2 -> {
 				server(mc, p -> {
-					Prologue.get(p.server).leave(p);
-					p.teleportTo(p.server.overworld(), 0.5, FLOOR + 3, 0.5, 0, 40);
+					Prologue.get(p.level().getServer()).leave(p);
+					p.teleportTo(p.level().getServer().overworld(), 0.5, FLOOR + 3, 0.5, java.util.Set.of(), 0, 40, true);
 				});
 				next(100);
 			}
@@ -150,13 +169,13 @@ public class WorldUpgrade implements ClientModInitializer {
 				next(40);
 			}
 			case 4 -> {
-				server(mc, p -> Prologue.get(p.server).enter(p));
+				server(mc, p -> Prologue.get(p.level().getServer()).enter(p));
 				next(300);
 			}
 			case 5 -> {
 				shot(mc, "3-dungeon-baru");
 				server(mc, p -> {
-					if (p.serverLevel().dimension() != Prologue.DIMENSION || p.isInWall() || p.getY() < 1) {
+					if (p.level().dimension() != Prologue.DIMENSION || p.isInWall() || p.getY() < 1) {
 						failure = "tidak bisa masuk dungeon baru: " + p.position();
 					}
 				});
@@ -167,7 +186,7 @@ public class WorldUpgrade implements ClientModInitializer {
 	}
 
 	private ServerLevel away(ServerPlayer p) {
-		return p.server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION, net.minecraft.resources.ResourceLocation.withDefaultNamespace(away)));
+		return p.level().getServer().getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION, net.minecraft.resources.Identifier.withDefaultNamespace(away)));
 	}
 
 	private static BlockPos spot(int i) {
@@ -176,12 +195,12 @@ public class WorldUpgrade implements ClientModInitializer {
 
 	/** Semua blok Mineadd berjajar di lantai batu, semua itemnya di peti. */
 	private void fill(ServerPlayer p) {
-		ServerLevel level = p.serverLevel();
+		ServerLevel level = p.level();
 		List<String> out = new ArrayList<>();
 		for (BlockPos at : BlockPos.betweenClosed(-10, FLOOR, -10, 10, FLOOR, 24)) {
 			level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState());
 		}
-		p.teleportTo(level, 0.5, FLOOR + 1, 0.5, 0, 0);
+		p.teleportTo(level, 0.5, FLOOR + 1, 0.5, java.util.Set.of(), 0, 0, true);
 		int i = 0;
 		for (Block block : BuiltInRegistries.BLOCK) {
 			if (BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Mineadd.ID)) {
@@ -200,7 +219,7 @@ public class WorldUpgrade implements ClientModInitializer {
 				out.add("item " + n++ + " " + BuiltInRegistries.ITEM.getKey(item));
 			}
 		}
-		p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(Mineadd.id("wand_beginner"))));
+		p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.getValue(Mineadd.id("wand_beginner"))));
 		try {
 			Files.write(LIST, out);
 		} catch (java.io.IOException e) {
@@ -209,7 +228,7 @@ public class WorldUpgrade implements ClientModInitializer {
 	}
 
 	private void compare(ServerPlayer p) {
-		ServerLevel level = p.serverLevel();
+		ServerLevel level = p.level();
 		List<String> wrong = new ArrayList<>();
 		int blocks = 0, items = 0;
 		try {
@@ -250,7 +269,7 @@ public class WorldUpgrade implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), m -> {});
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, m -> {});
 	}
 
 	private void finish(Minecraft mc, String error) {

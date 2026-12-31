@@ -1,5 +1,9 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.magic.craft.Boost;
 import com.mineadd.magic.craft.Cost;
@@ -19,8 +23,8 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -37,7 +41,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CraftScreen extends Screen {
 	private static final int CELL = 19, WIDE = 398, TALL = 226, PICKS = 8 * CELL + 58, GOLD = 0xFFF7DC84, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, BAD = 0xFFF4715C, GOOD = 0xFF8BE08A;
 	/** Pilihan terakhir tetap ada kalau layarnya dibuka lagi. */
-	private static Shape shape = Shape.SPEAR;
+	private static Shape shape = Shape.SLASH;
 	private static Element element = Element.ARCANE;
 	private static List<Extra> extras = new ArrayList<>();
 	private static List<Boost> boosts = new ArrayList<>();
@@ -65,18 +69,15 @@ public final class CraftScreen extends Screen {
 
 	/** Baris judul tiap kelompok pilihan. */
 	private int row(int group) {
-		return top() + new int[] {20, 74, 130, 164}[group];
+		return top() + new int[] {24, 62, 122, 160}[group];
 	}
 
 	@Override
 	protected void init() {
 		int x = left() + 8;
-		List<Shape> spells = List.of(Shape.values()).stream().filter(s -> s.spell).toList(), skills = List.of(Shape.values()).stream().filter(s -> !s.spell).toList();
-		for (int i = 0; i < spells.size(); i++) {
-			shape(spells.get(i), x + i * CELL, row(0) + 11);
-		}
+		List<Shape> skills = List.of(Shape.values()).stream().filter(s -> !s.spell).toList();
 		for (int i = 0; i < skills.size(); i++) {
-			shape(skills.get(i), x + i * CELL, row(0) + 11 + CELL);
+			shape(skills.get(i), x + i * CELL, row(0) + 11);
 		}
 		for (int i = 0; i < Formula.ELEMENTS.size(); i++) {
 			Element e = Formula.ELEMENTS.get(i);
@@ -144,53 +145,55 @@ public final class CraftScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		super.renderBackground(g, mouseX, mouseY, partial);
-		g.blitSprite(Mineadd.id("panel"), left(), top(), WIDE, TALL);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractBackground(g);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), left(), top(), WIDE, TALL);
 		g.fill(left() + PICKS + 2, top() + 20, left() + PICKS + 3, top() + TALL - 8, 0xFF343A4D);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-		super.render(g, mouseX, mouseY, partial);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
+		super.extractRenderState(g);
 		int x = left() + 8;
-		g.drawCenteredString(font, Fonts.name(title), left() + WIDE / 2, top() + 7, GOLD);
-		g.drawString(font, Component.translatable("mineadd.craft.shapes"), x, row(0), DIM);
-		g.drawString(font, Component.translatable("mineadd.craft.elements"), x, row(1), DIM);
-		g.drawString(font, Component.translatable("mineadd.craft.extras", extras.size(), Formula.EXTRAS), x, row(2), DIM);
-		g.drawString(font, Component.translatable("mineadd.craft.boosts", boosts.size(), Formula.BOOSTS), x, row(3), DIM);
-		g.drawString(font, Component.translatable("mineadd.craft.boosts.help"), x, row(3) + 11 + CELL + 3, 0xFF6A7090);
+		g.centeredText(font, Fonts.name(title), left() + WIDE / 2, top() + 7, GOLD);
+		g.text(font, Component.translatable("mineadd.craft.shapes"), x, row(0), DIM);
+		g.text(font, Component.translatable("mineadd.craft.elements"), x, row(1), DIM);
+		g.text(font, Component.translatable("mineadd.craft.extras", extras.size(), Formula.EXTRAS), x, row(2), DIM);
+		g.text(font, Component.translatable("mineadd.craft.boosts", boosts.size(), Formula.BOOSTS), x, row(3), DIM);
+		g.text(font, Component.translatable("mineadd.craft.boosts.help"), x, row(3) + 11 + CELL + 3, 0xFF6A7090);
 		result(g, left() + PICKS + 10, top() + 22, mouseX, mouseY);
 	}
 
-	private void result(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+	private void result(GuiGraphicsExtractor g, int x, int y, int mouseX, int mouseY) {
 		Formula f = formula();
 		int room = WIDE - PICKS - 18;
-		g.blitSprite(Mineadd.id("skill/slot_ready"), x, y, 22, 22);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/slot_ready"), x, y, 22, 22);
 		CraftHud.icon(g, f, x + 3, y + 3);
-		g.drawString(font, f.name(), x + 27, y + 2, ElementFx.of(element).color | 0xFF000000);
-		g.drawString(font, Component.translatable(shape.spell ? "mineadd.craft.kind.spell" : "mineadd.craft.kind.skill"), x + 27, y + 13, DIM);
+		g.text(font, f.name(), x + 27, y + 2, ElementFx.of(element).color | 0xFF000000);
+		g.text(font, Component.translatable("mineadd.craft.kind.skill"), x + 27, y + 13, DIM);
 		int line = y + 27;
 		for (FormattedCharSequence text : font.split(Component.translatable("mineadd.shape." + shape.id() + ".desc"), room).stream().limit(3).toList()) {
-			g.drawString(font, text, x, line, TEXT);
+			g.text(font, text, x, line, TEXT);
 			line += 10;
 		}
 		line = y + 59;
 		boolean heavy = f.cost() > 100;
-		g.drawString(font, Component.translatable(shape.spell ? "mineadd.craft.mana" : "mineadd.craft.energy", f.cost()), x, line, heavy ? BAD : TEXT);
-		g.drawString(font, Component.translatable("mineadd.craft.damage", CraftContent.number(f.total())), x, line + 11, TEXT);
-		g.drawString(font, Component.translatable("mineadd.craft.size", CraftContent.number(f.size())), x + room / 2, line + 11, TEXT);
+		g.text(font, Component.translatable("mineadd.craft.energy", f.cost()), x, line, heavy ? BAD : TEXT);
+		g.text(font, Component.translatable("mineadd.craft.damage", CraftContent.number(f.total())), x, line + 11, TEXT);
+		g.text(font, Component.translatable("mineadd.craft.size", CraftContent.number(f.size())), x + room / 2, line + 11, TEXT);
 		String problem = f.problem();
 		if (problem != null) {
 			int at = line + 25;
 			for (FormattedCharSequence text : font.split(Component.translatable(problem), room)) {
-				g.drawString(font, text, x, at, BAD);
+				g.text(font, text, x, at, BAD);
 				at += 10;
 			}
 		} else {
 			materials(g, f, x, line + 25, mouseX, mouseY);
 		}
-		g.drawString(font, Component.translatable("mineadd.craft.slot", key(slot)), x, top() + TALL - 63, DIM);
+		g.text(font, Component.translatable("mineadd.craft.slot", key(slot)), x, top() + TALL - 63, DIM);
 	}
 
 	static String key(int slot) {
@@ -198,8 +201,8 @@ public final class CraftScreen extends Screen {
 	}
 
 	/** Tiap bahan bergantian menampilkan item yang boleh dipakai. */
-	private void materials(GuiGraphics g, Formula f, int x, int y, int mouseX, int mouseY) {
-		g.drawString(font, Component.translatable("mineadd.craft.materials"), x, y, DIM);
+	private void materials(GuiGraphicsExtractor g, Formula f, int x, int y, int mouseX, int mouseY) {
+		g.text(font, Component.translatable("mineadd.craft.materials"), x, y, DIM);
 		List<Cost> costs = Cost.of(f);
 		for (int i = 0; i < costs.size(); i++) {
 			Cost cost = costs.get(i);
@@ -210,12 +213,12 @@ public final class CraftScreen extends Screen {
 			int left = x + i * 42, top = y + 10;
 			boolean enough = minecraft.player.getAbilities().instabuild || cost.owned(minecraft.player) >= cost.count();
 			ItemStack shown = new ItemStack(items.get((int) (Util.getMillis() / 1200 % items.size())));
-			g.renderItem(shown, left, top);
-			g.drawString(font, "x" + cost.count(), left + 18, top + 5, enough ? GOOD : BAD);
+			g.item(shown, left, top);
+			g.text(font, "x" + cost.count(), left + 18, top + 5, enough ? GOOD : BAD);
 			if (mouseX >= left && mouseX < left + 40 && mouseY >= top && mouseY < top + 16) {
 				List<Component> lines = new ArrayList<>(List.of(Component.translatable("mineadd.craft.any").withColor(DIM)));
-				items.forEach(item -> lines.add(item.getDescription()));
-				g.renderComponentTooltip(font, lines, mouseX, mouseY);
+				items.forEach(item -> lines.add(item.getName(ItemStack.EMPTY)));
+				g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
 			}
 		}
 	}
@@ -242,22 +245,22 @@ public final class CraftScreen extends Screen {
 		}
 
 		@Override
-		protected boolean isValidClickButton(int button) {
-			return button == 0 || button == 1;
+		protected boolean isValidClickButton(MouseButtonInfo button) {
+			return button.isLeftMouse() || button.isRightMouse();
 		}
 
 		@Override
-		public boolean mouseClicked(double x, double y, int button) {
-			if (!active || !visible || !isValidClickButton(button) || !clicked(x, y)) {
+		public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+			if (!active || !visible || !isValidClickButton(event.buttonInfo()) || !isMouseOver(event.x(), event.y())) {
 				return false;
 			}
-			choose(button);
+			choose(event.isRightMouse() ? 1 : 0);
 			return true;
 		}
 
 		@Override
-		public boolean keyPressed(int key, int scan, int modifiers) {
-			if (key == 257 || key == 32 || key == 335) { // Enter, spasi, Enter angka
+		public boolean keyPressed(KeyEvent event) {
+			if (event.isSelection()) { // Enter, spasi, Enter angka
 				choose(0);
 				return true;
 			}
@@ -270,16 +273,16 @@ public final class CraftScreen extends Screen {
 		}
 
 		@Override
-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+			int mouseX = g.mouseX(), mouseY = g.mouseY();
 			int x = getX(), y = getY(), size = CELL - 1;
-			g.fill(x, y, x + size, y + size, on.getAsBoolean() ? 0xFFE0B04E : isHoveredOrFocused() ? 0xFF7A8098 : 0xFF0B0C12);
+			g.fill(x, y, x + size, y + size, on.getAsBoolean() ? 0xFFE0B04E : isHighlighted() ? 0xFF7A8098 : 0xFF0B0C12);
 			g.fill(x + 1, y + 1, x + size - 1, y + size - 1, on.getAsBoolean() ? 0xFF3A2F4E : 0xFF1C1F2B);
 			CraftHud.tinted(g, icon, color.getAsInt(), x + 1, y + 1);
 			if (count.getAsInt() > 1) {
-				g.pose().pushPose();
-				g.pose().translate(0, 0, 200);
-				g.drawString(font, String.valueOf(count.getAsInt()), x + 12, y + 10, 0xFFFFFFFF);
-				g.pose().popPose();
+				g.pose().pushMatrix();
+				g.text(font, String.valueOf(count.getAsInt()), x + 12, y + 10, 0xFFFFFFFF);
+				g.pose().popMatrix();
 			}
 		}
 
@@ -299,17 +302,18 @@ public final class CraftScreen extends Screen {
 		}
 
 		@Override
-		public void onClick(double x, double y) {
+		public void onClick(MouseButtonEvent event, boolean twice) {
 			slot = index;
 		}
 
 		@Override
-		protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+			int mouseX = g.mouseX(), mouseY = g.mouseY();
 			CraftHud.slot(g, minecraft, index, getX(), getY(), slot == index, true);
 			Formula inside = CraftHud.get(index);
 			setTooltip(inside == null ? null : Tooltip.create(inside.name()));
 			if (inside == null) {
-				g.drawCenteredString(font, key(index).substring(0, 1), getX() + 11, getY() + 7, 0xFF4A526A);
+				g.centeredText(font, key(index).substring(0, 1), getX() + 11, getY() + 7, 0xFF4A526A);
 			}
 		}
 

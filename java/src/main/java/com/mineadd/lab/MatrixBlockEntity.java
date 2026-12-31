@@ -1,5 +1,9 @@
 package com.mineadd.lab;
 
+import com.mineadd.rune.Carved;
+import com.mineadd.rune.Runes;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.lab.LabBook.Outcome;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
@@ -8,7 +12,6 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -153,7 +156,7 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 		List<Item> parts = grid.stream().filter(s -> !s.isEmpty()).map(ItemStack::getItem).distinct().limit(4).toList();
 		RecipeHolder<MatrixRecipe> used = match;
 		int stable = data.get(D_STABLE);
-		Outcome outcome = used == null ? Outcome.UNKNOWN : level.random.nextInt(100) < stable ? Outcome.SUCCESS : made.isDamageableItem() ? Outcome.UNSTABLE : Outcome.FIZZLE;
+		Outcome outcome = used == null ? Outcome.UNKNOWN : level.getRandom().nextInt(100) < stable ? Outcome.SUCCESS : made.isDamageableItem() ? Outcome.UNSTABLE : Outcome.FIZZLE;
 		if (used != null) {
 			extra(CATALYST).shrink(1);
 			extra(TOOL).hurtAndBreak(1, (ServerLevel) level, player, broken -> { });
@@ -184,15 +187,11 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 		return outcome;
 	}
 
-	/** Slot Pengubah memberi satu sihir, kalau hasilnya bisa menerimanya. */
+	/** Slot Pengubah memasang satu rune, kalau hasilnya punya slot rune. */
 	private void enhance(ItemStack made) {
-		Support.Enchant enchant = Support.modifier(extra(MODIFIER));
-		if (enchant != null) {
-			var holder = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(enchant.key());
-			if (holder.value().canEnchant(made)) {
-				made.enchant(holder, enchant.level());
-				extra(MODIFIER).shrink(1);
-			}
+		Carved carved = Support.modifier(extra(MODIFIER));
+		if (carved != null && Runes.attach(made, carved)) {
+			extra(MODIFIER).shrink(1);
 		}
 	}
 
@@ -260,18 +259,18 @@ public class MatrixBlockEntity extends BaseContainerBlockEntity implements World
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		ContainerHelper.saveAllItems(tag, items, registries);
+	protected void saveAdditional(ValueOutput tag) {
+		super.saveAdditional(tag);
+		ContainerHelper.saveAllItems(tag, items);
 		tag.putInt("energy", energy());
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput tag) {
+		super.loadAdditional(tag);
 		items = NonNullList.withSize(cells + EXTRA, ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(tag, items, registries);
-		data.set(D_ENERGY, tag.getInt("energy"));
+		ContainerHelper.loadAllItems(tag, items);
+		data.set(D_ENERGY, tag.getIntOr("energy", 0));
 		stale = true;
 	}
 }

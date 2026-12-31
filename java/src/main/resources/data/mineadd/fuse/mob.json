@@ -1,0 +1,304 @@
+{
+	"near": 32,
+	"crowd": 3,
+	"anomaly": {
+		"chance": 0.002,
+		"alone": 64,
+		"health": 6,
+		"damage": 1.8,
+		"scale": 1.35,
+		"rank": "A"
+	},
+	"essence": {
+		"plain": 0.03,
+		"caster": 0.2,
+		"anomaly": 3
+	},
+	"mobs": {
+		"minecraft:zombie": {
+			"chance": 0.15,
+			"moves": [
+				{"id": "m_grasp", "min": 2, "max": 12, "rest": 240, "damage": 0.7},
+				{"id": "dark/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:husk": {
+			"chance": 0.2,
+			"moves": [
+				{"id": "fire+earth/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1}
+			],
+			"ultimate": {"id": "fire+earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:drowned": {
+			"chance": 0.2,
+			"moves": [
+				{"id": "water/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "water/heal", "max": 24, "rest": 500, "below": 0.4, "damage": 0}
+			],
+			"ultimate": {"id": "water/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:skeleton": {
+			"chance": 0.15,
+			"moves": [
+				{"id": "wind/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6},
+				{"id": "wind/aoe", "max": 12, "rest": 200, "damage": 1.2}
+			],
+			"ultimate": {"id": "wind/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:stray": {
+			"chance": 0.2,
+			"moves": [
+				{"id": "water+wind/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "water+wind/stun", "max": 10, "rest": 320, "damage": 0.5}
+			],
+			"ultimate": {"id": "water+wind/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:bogged": {
+			"chance": 0.2,
+			"moves": [
+				{"id": "water+earth/area", "max": 14, "rest": 300, "damage": 0.35},
+				{"id": "water+earth/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "water+earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:spider": {
+			"chance": 0.15,
+			"moves": [
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1},
+				{"id": "dark/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:cave_spider": {
+			"chance": 0.2,
+			"moves": [
+				{"id": "earth+dark/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6},
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1}
+			],
+			"ultimate": {"id": "earth+dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:slime": {
+			"chance": 0.2,
+			"moves": [
+				{"id": "water/aoe", "max": 12, "rest": 200, "damage": 1.2},
+				{"id": "water/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "water/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"minecraft:witch": {
+			"chance": 0.3,
+			"moves": [
+				{"id": "fire+dark/aoe", "max": 12, "rest": 200, "damage": 1.2},
+				{"id": "light/guard", "max": 10, "rest": 500, "below": 0.5, "damage": 0}
+			],
+			"ultimate": {"id": "light+dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:lost_miner": {
+			"parts": ["bone", "heart"],
+			"color": "9e8f6a",
+			"chance": 0.3,
+			"moves": [
+				{"id": "earth/aoe", "max": 12, "rest": 200, "damage": 1.2},
+				{"id": "earth/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:shard_archer": {
+			"parts": ["bone", "heart"],
+			"color": "4aa3d6",
+			"chance": 0.3,
+			"moves": [
+				{"id": "water+light/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "water/stun", "max": 10, "rest": 320, "damage": 0.5}
+			],
+			"ultimate": {"id": "water+light/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:cave_goblin": {
+			"parts": ["meat", "liver", "heart", "bone"],
+			"color": "9e7c3f",
+			"chance": 0.2,
+			"moves": [
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1},
+				{"id": "wind/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "wind/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:moss_spider": {
+			"parts": ["meat", "liver", "fat"],
+			"toxic": true,
+			"color": "579e6a",
+			"chance": 0.3,
+			"moves": [
+				{"id": "water+earth/area", "max": 14, "rest": 300, "damage": 0.35},
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1}
+			],
+			"ultimate": {"id": "water+earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:root_zombie": {
+			"parts": ["liver", "heart", "bone"],
+			"toxic": true,
+			"color": "9e8158",
+			"chance": 0.3,
+			"moves": [
+				{"id": "m_grasp", "min": 2, "max": 12, "rest": 240, "damage": 0.7},
+				{"id": "water+earth/heal", "max": 24, "rest": 500, "below": 0.4, "damage": 0}
+			],
+			"ultimate": {"id": "water+earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:killer_ant": {
+			"parts": ["meat", "liver", "heart"],
+			"color": "af482b",
+			"chance": 0.2,
+			"moves": [
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1},
+				{"id": "earth/aoe", "max": 12, "rest": 200, "damage": 1.2}
+			],
+			"ultimate": {"id": "earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:orc": {
+			"parts": ["meat", "liver", "heart", "bone", "fat"],
+			"color": "9e5f4d",
+			"chance": 0.3,
+			"moves": [
+				{"id": "earth/aoe", "max": 12, "rest": 200, "damage": 1.2},
+				{"id": "spin/strike", "max": 3.5, "rest": 160, "damage": 0.8}
+			],
+			"ultimate": {"id": "earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:slag_zombie": {
+			"parts": ["liver", "heart", "bone"],
+			"color": "d77924",
+			"chance": 0.3,
+			"moves": [
+				{"id": "fire+earth/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "fire+earth/aoe", "max": 12, "rest": 200, "damage": 1.2}
+			],
+			"ultimate": {"id": "fire+earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:cinder_skeleton": {
+			"parts": ["bone", "heart"],
+			"color": "e78320",
+			"chance": 0.3,
+			"moves": [
+				{"id": "fire/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "fire/area", "max": 14, "rest": 300, "damage": 0.35}
+			],
+			"ultimate": {"id": "fire/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:ember_hound": {
+			"parts": ["meat", "liver", "heart", "bone"],
+			"color": "ea791a",
+			"chance": 0.3,
+			"moves": [
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1},
+				{"id": "fire/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "fire/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:grave_knight": {
+			"parts": ["heart", "bone"],
+			"color": "9b7b9e",
+			"chance": 0.35,
+			"moves": [
+				{"id": "m_grasp", "min": 2, "max": 12, "rest": 240, "damage": 0.7},
+				{"id": "spin/strike", "max": 3.5, "rest": 160, "damage": 0.8},
+				{"id": "dark/guard", "max": 10, "rest": 500, "below": 0.5, "damage": 0}
+			],
+			"ultimate": {"id": "dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:shade_stalker": {
+			"parts": ["liver", "heart"],
+			"color": "7957a4",
+			"chance": 0.35,
+			"moves": [
+				{"id": "dark/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1}
+			],
+			"ultimate": {"id": "dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:soul_lantern": {
+			"parts": ["heart"],
+			"color": "9e7c91",
+			"chance": 0.4,
+			"moves": [
+				{"id": "light+dark/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "light/heal", "max": 24, "rest": 500, "below": 0.4, "damage": 0}
+			],
+			"ultimate": {"id": "light+dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:gargoyle": {
+			"parts": ["heart", "bone"],
+			"color": "79639e",
+			"chance": 0.3,
+			"moves": [
+				{"id": "earth+dark/aoe", "max": 12, "rest": 200, "damage": 1.2},
+				{"id": "earth/guard", "max": 10, "rest": 500, "below": 0.5, "damage": 0}
+			],
+			"ultimate": {"id": "earth+dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:stone_pangolin": {
+			"parts": ["meat", "liver", "heart", "bone", "fat"],
+			"color": "af834d",
+			"chance": 0.3,
+			"moves": [
+				{"id": "spin/strike", "max": 3.5, "rest": 160, "damage": 0.8},
+				{"id": "earth/guard", "max": 10, "rest": 500, "below": 0.5, "damage": 0}
+			],
+			"ultimate": {"id": "earth/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:coral_crab": {
+			"parts": ["meat", "liver", "fat"],
+			"color": "798c9e",
+			"chance": 0.3,
+			"moves": [
+				{"id": "water/aoe", "max": 12, "rest": 200, "damage": 1.2},
+				{"id": "water/guard", "max": 10, "rest": 500, "below": 0.5, "damage": 0}
+			],
+			"ultimate": {"id": "water/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:plague_toad": {
+			"parts": ["meat", "liver", "heart", "fat"],
+			"toxic": true,
+			"color": "bb745c",
+			"chance": 0.3,
+			"moves": [
+				{"id": "water+dark/area", "max": 14, "rest": 300, "damage": 0.35},
+				{"id": "water+dark/basic", "min": 3, "max": 14, "rest": 70, "damage": 0.6}
+			],
+			"ultimate": {"id": "water+dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:snow_ape": {
+			"parts": ["meat", "liver", "heart", "bone", "fat"],
+			"color": "a28996",
+			"chance": 0.3,
+			"moves": [
+				{"id": "water+wind/aoe", "max": 12, "rest": 200, "damage": 1.2},
+				{"id": "water+wind/stun", "max": 10, "rest": 320, "damage": 0.5}
+			],
+			"ultimate": {"id": "water+wind/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:storm_ibex": {
+			"parts": ["meat", "liver", "heart", "bone", "fat"],
+			"color": "b3a962",
+			"chance": 0.3,
+			"moves": [
+				{"id": "wind+light/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "dash/strike", "min": 4, "max": 9, "rest": 160, "damage": 1}
+			],
+			"ultimate": {"id": "wind+light/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		},
+		"mineadd:hydra_spawn": {
+			"parts": ["meat", "liver", "heart", "bone"],
+			"toxic": true,
+			"color": "7138cf",
+			"chance": 0.35,
+			"moves": [
+				{"id": "dark/damage", "min": 4, "max": 18, "rest": 140, "damage": 1.2},
+				{"id": "water+dark/aoe", "max": 12, "rest": 200, "damage": 1.2}
+			],
+			"ultimate": {"id": "dark/ultimate", "max": 20, "rest": 1200, "damage": 0.8}
+		}
+	}
+}

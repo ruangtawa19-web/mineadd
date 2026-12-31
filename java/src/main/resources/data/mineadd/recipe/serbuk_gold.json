@@ -1,0 +1,12 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"#mineadd:paduan/gold",
+		"minecraft:flint"
+	],
+	"result": {
+		"id": "mineadd:serbuk_gold",
+		"count": 4
+	}
+}

@@ -3,7 +3,7 @@ package com.mineadd.client.mixin;
 import com.mineadd.client.menu.ScenePose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Bukan di HumanoidArmorLayer: GeckoLib membungkus panggilan yang sama, dan urutan keduanya berubah tiap kali game dibuka.
  * Hanya pemain sisi client; pemain di server terpasang di thread lain dan tidak boleh ikut terpengaruh.
  */
-@Mixin(Player.class)
+@Mixin(LivingEntity.class)
 abstract class HiddenHelmetMixin {
 	@Inject(method = "getItemBySlot", at = @At("HEAD"), cancellable = true)
 	private void mineadd$bareHead(EquipmentSlot slot, CallbackInfoReturnable<ItemStack> cir) {

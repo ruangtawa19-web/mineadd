@@ -8,14 +8,15 @@ import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.sound.Backsound;
 import com.mineadd.magic.Skill;
 import com.mineadd.magic.Weapon;
+import com.mineadd.magic.fuse.Difficulty;
 import com.mineadd.registry.ModSounds;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -41,9 +42,10 @@ public final class Combo {
 	/** Gabungan huruf tiap tempat, lalu tombol cepat (0). */
 	static final int[] PLACES = {W | A, W | D, W | S, A | S, S | D, A | D, W | A | D, W | A | S, W | S | D, A | S | D, W | A | S | D, 0, 0};
 	static final int CHORDS = 11;
-	private static final List<Skill> DEFAULTS = List.of(Skill.METEOR, Skill.CHAIN, Skill.ICE, Skill.WARD, Skill.MEND, Skill.NOVA,
-			Skill.STORM, Skill.VOID, Skill.GALE, Skill.QUAKE, Skill.COMET, Skill.DODGE, Skill.BLINK);
-	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik", GRADES = "rank_musuh";
+	private static final List<Action> DEFAULTS = Stream.concat(Action.STARTER.stream(), Stream.of(Action.of(Skill.DODGE), Action.of(Skill.BLINK))).toList();
+	/** Kunci di berkas dari sebelum mod 0.7.10, yang isinya skill lama -> huruf. */
+	private static final String ANCIENT = "meteor";
+	private static final String NUMBERS = "angka_damage", QUICK = "tanpa_alt", MUSIC = "musik", EASE = "bidikan", PURE = "grimoire_murni", GRADES = "rank_musuh";
 	/** Kombo keluar tanpa menahan tombol kombo. */
 	static boolean quick = true;
 	/** Isi tiap tempat; null = kosong. */
@@ -86,7 +88,7 @@ public final class Combo {
 		muted &= down;
 		int again = fresh & ~before; // tekanan baru, bukan ulangan dari sistem operasi karena ditahan
 		before = down;
-		if (mc.screen != null || !VitalsHud.visible(mc.player) || !mc.player.isAlive()) {
+		if (mc.gui.screen() != null || !VitalsHud.visible(mc.player) || !mc.player.isAlive()) {
 			holding = false;
 			chord = flick = 0;
 			return;
@@ -250,10 +252,10 @@ public final class Combo {
 		own[place] = action;
 	}
 
-	/** Kalau skill ini sudah ada di tempat lain, keduanya bertukar. */
+	/** Kalau skill ini sudah ada di tempat lain, keduanya bertukar. Ultimate dari Grimoire hanya boleh satu, jadi yang lama dianggap sama. */
 	static void pick(int place, Action action) {
 		for (int i = 0; action != null && i < PICKED.length; i++) {
-			if (action.equals(PICKED[i])) {
+			if (action.equals(PICKED[i]) || action.isUltimate() && PICKED[i] != null && PICKED[i].isUltimate()) {
 				PICKED[i] = PICKED[place];
 			}
 		}
@@ -262,7 +264,7 @@ public final class Combo {
 
 	static void reset() {
 		for (int i = 0; i < PICKED.length; i++) {
-			PICKED[i] = Action.of(DEFAULTS.get(i));
+			PICKED[i] = DEFAULTS.get(i);
 		}
 	}
 
@@ -290,23 +292,25 @@ public final class Combo {
 			DamageNumbers.enabled = !json.has(NUMBERS) || json.get(NUMBERS).getAsBoolean();
 			GradeTag.enabled = !json.has(GRADES) || json.get(GRADES).getAsBoolean();
 			Backsound.enabled = !json.has(MUSIC) || json.get(MUSIC).getAsBoolean();
+			Casts.ease = json.has(EASE) ? Difficulty.Ease.valueOf(json.get(EASE).getAsString()) : Difficulty.Ease.NORMAL;
+			GrimoireScreen.pure = json.has(PURE) && json.get(PURE).getAsBoolean();
 			quick = !json.has(QUICK) || json.get(QUICK).getAsBoolean();
-			if (json.has(Skill.METEOR.id())) { // sampai mod 0.7.9 isinya skill -> huruf
-				Arrays.fill(PICKED, 0, CHORDS, null);
-				for (int i = 0; i < CHORDS; i++) {
-					Skill skill = DEFAULTS.get(i);
-					int bits = json.has(skill.id()) ? bits(json.get(skill.id()).getAsString()) : PLACES[i];
-					for (int place = 0; place < CHORDS; place++) {
-						if (PLACES[place] == bits && PICKED[place] == null) {
-							PICKED[place] = Action.of(skill);
-						}
-					}
-				}
-				return;
+			if (json.has(ANCIENT)) {
+				return; // semua skill di dalamnya sudah dihapus
 			}
+			boolean[] gone = new boolean[PICKED.length];
 			for (int i = 0; i < PICKED.length; i++) {
 				if (json.has(key(i))) {
-					PICKED[i] = Action.byId(json.get(key(i)).getAsString());
+					String id = json.get(key(i)).getAsString();
+					PICKED[i] = Action.byId(id);
+					gone[i] = PICKED[i] == null && !id.isEmpty();
+				}
+			}
+			// Isinya sudah dihapus dari mod (skill tongkat dan spell lama): kembali ke bawaan, kecuali pemain sudah memasangnya di tempat lain
+			for (int i = 0; i < PICKED.length; i++) {
+				Action action = DEFAULTS.get(i);
+				if (gone[i] && Arrays.stream(PICKED).noneMatch(a -> action.equals(a) || a != null && a.isUltimate() && action.isUltimate())) {
+					PICKED[i] = action;
 				}
 			}
 			for (Weapon weapon : Weapon.values()) {
@@ -323,20 +327,13 @@ public final class Combo {
 		}
 	}
 
-	private static int bits(String letters) {
-		int bits = 0;
-		for (char c : letters.toUpperCase(Locale.ROOT).toCharArray()) {
-			int at = LETTERS.indexOf(c);
-			bits |= at < 0 ? 0 : 1 << at;
-		}
-		return bits;
-	}
-
 	static void save() {
 		JsonObject json = new JsonObject();
 		json.addProperty(NUMBERS, DamageNumbers.enabled);
 		json.addProperty(QUICK, quick);
 		json.addProperty(GRADES, GradeTag.enabled);
+		json.addProperty(EASE, Casts.ease.name());
+		json.addProperty(PURE, GrimoireScreen.pure);
 		json.addProperty(MUSIC, Backsound.enabled);
 		for (int i = 0; i < PICKED.length; i++) {
 			json.addProperty(key(i), PICKED[i] == null ? "" : PICKED[i].id());

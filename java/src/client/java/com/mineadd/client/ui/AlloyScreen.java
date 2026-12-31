@@ -1,5 +1,6 @@
 package com.mineadd.client.ui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import static com.mineadd.lab.AlloyBlockEntity.D_CLOSE;
 import static com.mineadd.lab.AlloyBlockEntity.D_ENERGY;
 import static com.mineadd.lab.AlloyBlockEntity.D_POLLUTION;
@@ -16,14 +17,14 @@ import com.mineadd.lab.AlloyRecipe;
 import com.mineadd.lab.Lab;
 import com.mineadd.lab.LabMenu;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 /** Tungku Paduan Arkana: 18 kotak bahan, ukuran tungku, dan slot penjaganya. */
-public final class AlloyScreen extends LabScreen<AlloyRecipe, AlloyMenu> {
+public final class AlloyScreen extends LabScreen<AlloyRecipe.Input, AlloyRecipe, AlloyMenu> {
 	private static final String[] SLOTS = {"fuel", "cooling", "exhaust", "valve", "slag"};
 	private static final int BAR_X = 62, BAR_WIDE = 108;
 
@@ -32,17 +33,17 @@ public final class AlloyScreen extends LabScreen<AlloyRecipe, AlloyMenu> {
 	}
 
 	@Override
-	protected void drawStation(GuiGraphics g, int mouseX, int mouseY) {
+	protected void drawStation(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		int x = leftPos, y = topPos, temp = menu.get(D_TEMP);
 		RecipeHolder<AlloyRecipe> recipe = numbered(menu.get(D_RECIPE));
-		g.blitSprite(art("inset"), x + 7, y + 58, 52, 52);
-		g.pose().pushPose();
-		g.pose().translate(x + 9, y + 60, 0);
-		g.pose().scale(3, 3, 1);
-		g.renderFakeItem(new ItemStack(Lab.ALLOY_SMELTER), 0, 0);
-		g.pose().popPose();
+		g.blitSprite(GuiPipeline.TEXTURED, art("inset"), x + 7, y + 58, 52, 52);
+		g.pose().pushMatrix();
+		g.pose().translate(x + 9, y + 60);
+		g.pose().scale(3, 3);
+		g.fakeItem(new ItemStack(Lab.ALLOY_SMELTER), 0, 0);
+		g.pose().popMatrix();
 		Component heat = Component.literal(temp + "°C");
-		g.drawString(font, heat, x + 33 - font.width(heat) / 2, y + 114, temp < 600 ? INK : temp < 1500 ? 0xFFA8480C : RED, false);
+		g.text(font, heat, x + 33 - font.width(heat) / 2, y + 114, temp < 600 ? INK : temp < 1500 ? 0xFFA8480C : RED, false);
 		if (recipe != null && known(recipe)) {
 			Component needs = Component.translatable("mineadd.lab.heat", recipe.value().heat());
 			small(g, needs, x + 33 - Math.round(font.width(needs) * 0.375f), y + 124, DIM);
@@ -58,16 +59,16 @@ public final class AlloyScreen extends LabScreen<AlloyRecipe, AlloyMenu> {
 			int row = y + LabMenu.SIDE_Y + i * LabMenu.SIDE_STEP;
 			small(g, Component.translatable("mineadd.lab.slot." + SLOTS[i]), x + LabMenu.SIDE_X + 21, row, PURPLE);
 			ItemStack in = menu.slots.get(AlloyBlockEntity.FUEL + i).getItem();
-			g.drawString(font, fit(in.isEmpty() ? Component.literal("-") : in.getHoverName(), RIGHT_WIDE - 21), x + LabMenu.SIDE_X + 21, row + 8, INK, false);
+			g.text(font, fit(in.isEmpty() ? Component.literal("-") : in.getHoverName(), RIGHT_WIDE - 21), x + LabMenu.SIDE_X + 21, row + 8, INK, false);
 		}
 		result(g, recipe, x + RIGHT, y + 122, RIGHT_WIDE);
 		if (recipe != null && known(recipe)) {
-			g.pose().pushPose();
-			g.pose().translate(x + RIGHT + RIGHT_WIDE / 2 - 16, y + 152, 0);
-			g.pose().scale(2, 2, 1);
-			g.renderFakeItem(recipe.value().result(), 0, 0);
-			g.pose().popPose();
-			g.drawString(font, "x" + recipe.value().result().getCount(), x + RIGHT + RIGHT_WIDE / 2 + 18, y + 176, INK, false);
+			g.pose().pushMatrix();
+			g.pose().translate(x + RIGHT + RIGHT_WIDE / 2 - 16, y + 152);
+			g.pose().scale(2, 2);
+			g.fakeItem(recipe.value().result(), 0, 0);
+			g.pose().popMatrix();
+			g.text(font, "x" + recipe.value().result().getCount(), x + RIGHT + RIGHT_WIDE / 2 + 18, y + 176, INK, false);
 		}
 	}
 

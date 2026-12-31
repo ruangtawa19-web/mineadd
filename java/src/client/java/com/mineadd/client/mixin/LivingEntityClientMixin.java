@@ -1,5 +1,7 @@
 package com.mineadd.client.mixin;
 
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import net.minecraft.world.item.component.SwingAnimation;
 import com.mineadd.client.anim.PlayerMoves;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.InteractionHand;
@@ -15,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LivingEntityClientMixin {
 	@Shadow protected ItemStack useItem;
 
-	@Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Z)V", at = @At("HEAD"))
-	private void mineadd$attackMove(InteractionHand hand, boolean everyone, CallbackInfo ci) {
+	@Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z", at = @At("HEAD"))
+	private void mineadd$attackMove(InteractionHand hand, SwingAnimation animation, boolean everyone, CallbackInfoReturnable<Boolean> cir) {
 		if ((Object) this instanceof AbstractClientPlayer player) {
 			PlayerMoves.swing(player, hand);
 		}

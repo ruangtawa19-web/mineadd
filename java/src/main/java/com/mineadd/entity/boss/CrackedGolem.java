@@ -48,7 +48,7 @@ public class CrackedGolem extends HydraBoss {
 	private float before;
 
 	public CrackedGolem(EntityType<? extends CrackedGolem> type, Level level) {
-		super(type, level, new Move(15, 30, 0, 3.4, 18), new Voice(SoundEvents.IRON_GOLEM_STEP, SoundEvents.DEEPSLATE_BREAK, SoundEvents.IRON_GOLEM_DEATH, 0.45f));
+		super(type, level, new Move(15, 30, 0, 3.4, 18), new Voice(SoundEvents.IRON_GOLEM_STEP, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), SoundEvents.IRON_GOLEM_DEATH, 0.45f));
 		skill("crush", 1, SIGHT, 46, 0, 6, this::crush);
 		skill("fissure", 1, 6, 48, 2, 17, this::fissure);
 		skill("roll", 1, 12, 60, 6, 26, this::roll);
@@ -114,12 +114,12 @@ public class CrackedGolem extends HydraBoss {
 			for (LivingEntity e : victims(at, CRACK_WIDTH)) {
 				if (e.getY() - at.y < 1.5 && struck.add(e) && harm(e, 1.3)) {
 					e.setDeltaMovement(e.getDeltaMovement().add(0, 0.6, 0));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		}
 		if (tick % 3 == 0) {
-			playSound(SoundEvents.DEEPSLATE_BREAK, 2, 0.5f);
+			playSound(SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.5f);
 		}
 	}
 
@@ -197,7 +197,7 @@ public class CrackedGolem extends HydraBoss {
 		if (tick < RAIN || tick > RAIN_END || (tick - RAIN) % 5 != 0) {
 			return;
 		}
-		playSound(SoundEvents.DEEPSLATE_BREAK, 2, 0.4f);
+		playSound(SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.4f);
 		Vec3 center = targetSpot(6);
 		for (int i = 0; i < 3; i++) {
 			double a = random.nextDouble() * Math.PI * 2, d = i == 0 ? 0 : 3 + random.nextDouble() * 8;
@@ -237,12 +237,12 @@ public class CrackedGolem extends HydraBoss {
 			Vec3 in = position().subtract(e.position()).multiply(1, 0, 1);
 			if (in.length() > 3) {
 				e.setDeltaMovement(e.getDeltaMovement().add(in.normalize().scale(PULL)));
-				e.hurtMarked = true;
+				e.syncVelocity = true;
 			}
 		}
 		if (before - getHealth() > getMaxHealth() * CORE_BREAK) {
 			Fx.hit(server, position().add(0, 3.6, 0), Element.HOLY, 2.5);
-			Fx.sound(server, position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 3, 0.4f);
+			Fx.sound(server, position(), SoundEvents.AMETHYST_CLUSTER.breakSound().orElseThrow().value(), 3, 0.4f);
 			stun();
 		}
 	}

@@ -27,6 +27,7 @@ public final class Streak {
 	private long until = Long.MIN_VALUE / 2, next = Long.MIN_VALUE / 2, hitAt = Long.MIN_VALUE / 2;
 	/** Jenis skill yang sudah disambung di kombo ini. */
 	private final Set<String> links = new HashSet<>();
+	private String last = "";
 	private Vec3 before, moving = Vec3.ZERO;
 	private StreakPayload sent = StreakPayload.NONE;
 
@@ -70,6 +71,11 @@ public final class Streak {
 		return player.level().getGameTime();
 	}
 
+	/** Id jurus yang terakhir keluar, kosong kalau belum ada. */
+	public String last() {
+		return last;
+	}
+
 	/** Pukulan berikutnya di rantai. wait = lama gerakannya; sesudah itu masih ada COMBO_WINDOW untuk menyambung. @return langkah ke berapa, 1 sampai {@link #LENGTH} */
 	public int advance(ServerPlayer player, int wait) {
 		long now = now(player);
@@ -90,6 +96,7 @@ public final class Streak {
 
 	/** Skill, sihir, atau racikan keluar. Rantainya ditahan sampai gerakannya selesai; jenis yang belum dipakai di kombo ini menambah hitungan. */
 	public void link(ServerPlayer player, String kind) {
+		last = kind;
 		long now = now(player);
 		if (step > 0) {
 			until = Math.max(until, now + Balance.LINK_HOLD);
@@ -111,14 +118,15 @@ public final class Streak {
 		}
 	}
 
-	/** Pemain terluka: kombonya tinggal separuh, jadi menghindar tetap lebih untung daripada memukul terus. */
-	public void hurt() {
-		hits /= 2;
+	/** Pemain terluka, atau jurusnya tidak mengenai siapa pun: hitungannya mulai lagi dari nol. */
+	public void lose() {
+		hits = 0;
+		links.clear();
 	}
 
 	/** Pengali damage dari kombo yang sedang berjalan. */
 	public float bonus() {
-		return 1 + Math.min(Balance.STREAK_MAX, Math.max(0, hits - Balance.STREAK_FREE) * Balance.STREAK_STEP);
+		return 1 + Math.min(Balance.STREAK_MAX, hits * Balance.STREAK_STEP);
 	}
 
 	public int hits() {

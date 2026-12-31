@@ -1,21 +1,10 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:potato"
-		},
-		{
-			"item": "minecraft:carrot"
-		},
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "minecraft:beetroot"
-		}
+		"minecraft:potato",
+		"minecraft:carrot",
+		"minecraft:egg",
+		"mineadd:chili"
 	],
 	"tools": [
 		"board",
@@ -26,6 +15,5 @@
 		"id": "mineadd:gado_gado",
 		"count": 1
 	},
-	"heat": 3,
 	"time": 220
 }

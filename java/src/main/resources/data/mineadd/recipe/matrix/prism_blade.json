@@ -15,24 +15,12 @@
 		"S  G   "
 	],
 	"key": {
-		"P": {
-			"item": "mineadd:prism_alloy_ingot"
-		},
-		"Q": {
-			"item": "minecraft:quartz"
-		},
-		"R": {
-			"item": "mineadd:rune_steel_ingot"
-		},
-		"G": {
-			"item": "mineadd:sun_bronze_ingot"
-		},
-		"H": {
-			"item": "mineadd:crystal_heart"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		}
+		"P": "mineadd:prism_alloy_ingot",
+		"Q": "minecraft:quartz",
+		"R": "mineadd:rune_steel_ingot",
+		"G": "mineadd:sun_bronze_ingot",
+		"H": "mineadd:crystal_heart",
+		"S": "minecraft:stick"
 	},
 	"result": {
 		"id": "mineadd:prism_blade"

@@ -1,5 +1,6 @@
 package com.mineadd.test;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Mineadd;
 import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.skill.SkillCast;
@@ -18,15 +19,14 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -59,6 +59,7 @@ public class WorldAutopilot implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if ("dunia".equals(System.getProperty("mineadd.autopilot"))) {
+			Rig.eyes();
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}
@@ -75,19 +76,19 @@ public class WorldAutopilot implements ClientModInitializer {
 			return;
 		}
 		if (step == -2) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(7);
 				mc.createWorldOpenFlows().createFreshLevel("dunia",
-						new LevelSettings("dunia", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+						new LevelSettings("dunia", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT),
 						new WorldOptions(20261223, true, false),
-						access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(),
-						mc.screen);
+						access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(),
+						mc.gui.screen());
 				step++;
 			}
 			return;
 		}
-		if (mc.player == null || mc.level == null || mc.screen != null) {
+		if (mc.player == null || mc.level == null || mc.gui.screen() != null) {
 			return;
 		}
 		// Tunggu sampai semua potongan dunia tergambar, paling lama 20 detik.
@@ -103,7 +104,7 @@ public class WorldAutopilot implements ClientModInitializer {
 			plan(mc);
 		} else if (!stops.get(step).name().isEmpty()) {
 			String name = stops.get(step).name();
-			Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), t -> Mineadd.LOG.info("[dunia] foto {}", name));
+			Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, t -> Mineadd.LOG.info("[dunia] foto {}", name));
 		}
 		if (++step == stops.size()) {
 			finish(mc, missing.isEmpty() ? null : String.join("; ", missing));
@@ -128,7 +129,7 @@ public class WorldAutopilot implements ClientModInitializer {
 		var at = mc.player.chunkPosition();
 		for (int x = -5; x <= 5; x++) {
 			for (int z = -1; z <= 5; z++) {
-				if (!mc.level.getChunkSource().hasChunk(at.x + x, at.z + z)) {
+				if (!mc.level.getChunkSource().hasChunk(at.x() + x, at.z() + z)) {
 					drawnFor = 0;
 					return false;
 				}
@@ -140,21 +141,21 @@ public class WorldAutopilot implements ClientModInitializer {
 
 	private void plan(Minecraft mc) {
 		var access = mc.getSingleplayerServer().registryAccess();
-		for (ResourceLocation id : access.registryOrThrow(Registries.BIOME).keySet()) {
+		for (Identifier id : access.lookupOrThrow(Registries.BIOME).keySet()) {
 			if (id.getNamespace().equals(NS)) {
 				stops.add(new Stop("bioma-" + id.getPath(), 20, p -> biome(p, id)));
 			}
 		}
-		for (ResourceLocation id : access.registryOrThrow(Registries.STRUCTURE).keySet()) {
+		for (Identifier id : access.lookupOrThrow(Registries.STRUCTURE).keySet()) {
 			if (id.getNamespace().equals(NS)) {
 				stops.add(new Stop("struktur-" + id.getPath(), 20, p -> structure(p, id)));
 			}
 		}
 		stops.add(new Stop("ore-overworld", 100, this::ore));
-		stops.add(new Stop("", 80, p -> p.teleportTo(p.server.overworld(), 0, 206, 0, 0, 0)));
-		stops.add(new Stop("", 40, p -> floor(p.server.overworld())));
+		stops.add(new Stop("", 80, p -> p.teleportTo(p.level().getServer().overworld(), 0, 206, 0, java.util.Set.of(), 0, 0, true)));
+		stops.add(new Stop("", 40, p -> floor(p.level().getServer().overworld())));
 		for (String id : List.of("bola_api", "sinar_es", "napas_racun", "hentakan_bumi", "pusaran_gelap", "hujan_meteor", "dinding_duri", "petir_berantai", "jebakan_rune", "tebasan_kilat", "doa_penyembuh", "panggil_prajurit")) {
-			var skill = StudioContent.skill(ResourceLocation.fromNamespaceAndPath(NS, id));
+			var skill = StudioContent.skill(Identifier.fromNamespaceAndPath(NS, id));
 			if (skill == null) {
 				missing.add("skill " + id + " tidak ada");
 				continue;
@@ -174,14 +175,14 @@ public class WorldAutopilot implements ClientModInitializer {
 
 	private static void look(ServerPlayer p, ServerLevel level, BlockPos at, int back, int up) {
 		p.setGameMode(GameType.SPECTATOR);
-		level.setDayTime(6000);
-		level.setWeatherParameters(6000, 0, false, false);
+		Cases.time(level, 6000);
+		level.getServer().setWeatherParameters(6000, 0, false, false);
 		float pitch = (float) Math.toDegrees(Math.atan2(up, back));
-		p.teleportTo(level, at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5 - back, 0, pitch);
+		p.teleportTo(level, at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5 - back, java.util.Set.of(), 0, pitch, true);
 	}
 
-	private void biome(ServerPlayer p, ResourceLocation id) {
-		ServerLevel level = p.server.overworld();
+	private void biome(ServerPlayer p, Identifier id) {
+		ServerLevel level = p.level().getServer().overworld();
 		var found = level.findClosestBiome3d(b -> b.is(id), new BlockPos(0, 80, 0), 6400, 32, 64);
 		if (found == null) {
 			missing.add("bioma " + id + " tidak ditemukan");
@@ -196,10 +197,10 @@ public class WorldAutopilot implements ClientModInitializer {
 				int same = 0;
 				for (int a = -32; a <= 32; a += 16) {
 					for (int b = -32; b <= 32; b += 16) {
-						same += level.getNoiseBiome((at.getX() + a) >> 2, 70 >> 2, (at.getZ() + b) >> 2).is(id) ? 1 : 0;
+						same += level.getUncachedBiome(at.getX() + a, 70, at.getZ() + b).is(id) ? 1 : 0;
 					}
 				}
-				if (same >= 20 && level.getChunkSource().getGenerator().getBaseHeight(at.getX(), at.getZ(),
+				if (same >= 20 && level.getChunkSource().getGenerator().getFirstFreeHeight(at.getX(), at.getZ(),
 						Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState()) <= level.getSeaLevel() + 1) {
 					same = 0; // kolam: tidak memperlihatkan apa-apa
 				}
@@ -215,9 +216,9 @@ public class WorldAutopilot implements ClientModInitializer {
 		look(p, level, top, 30, 20);
 	}
 
-	private void structure(ServerPlayer p, ResourceLocation id) {
-		ServerLevel level = p.server.overworld();
-		var holder = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, id));
+	private void structure(ServerPlayer p, Identifier id) {
+		ServerLevel level = p.level().getServer().overworld();
+		var holder = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, id));
 		var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holder), new BlockPos(0, 64, 0), 60, false);
 		if (found == null) {
 			missing.add("struktur " + id + " tidak ditemukan");
@@ -226,11 +227,11 @@ public class WorldAutopilot implements ClientModInitializer {
 		BlockPos at = found.getFirst();
 		var start = level.structureManager().getStructureAt(level.getChunk(at).getPos().getWorldPosition().atY(at.getY()), holder.value());
 		for (var s : level.getChunk(at).getAllStarts().values()) {
-			if (s.isValid() && s.getStructure() == holder.value()) {
+			if (s.getStructure() == holder.value()) {
 				start = s;
 			}
 		}
-		if (!start.isValid()) {
+		if (start == null) {
 			missing.add("struktur " + id + " tidak punya bangunan di " + at.toShortString());
 			return;
 		}
@@ -242,12 +243,12 @@ public class WorldAutopilot implements ClientModInitializer {
 
 	/** Menghitung ore di 9 chunk, lalu melubangi batu di depan salah satunya supaya terlihat. */
 	private void ore(ServerPlayer p) {
-		ServerLevel level = p.server.overworld();
+		ServerLevel level = p.level().getServer().overworld();
 		BlockPos base = new BlockPos(200, 0, 200);
 		Map<String, Integer> counts = new TreeMap<>();
 		BlockPos one = null;
-		for (BlockPos at : BlockPos.betweenClosed(base.offset(-24, level.getMinBuildHeight(), -24), base.offset(23, 120, 23))) {
-			ResourceLocation id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock());
+		for (BlockPos at : BlockPos.betweenClosed(base.offset(-24, level.getMinY(), -24), base.offset(23, 120, 23))) {
+			Identifier id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock());
 			if (id.getNamespace().equals(NS) && (id.getPath().contains("bijih"))) {
 				counts.merge(id.getPath(), 1, Integer::sum);
 				if (one == null || at.getY() > one.getY() && at.getY() < 40) {
@@ -261,14 +262,14 @@ public class WorldAutopilot implements ClientModInitializer {
 			return;
 		}
 		for (BlockPos at : BlockPos.betweenClosed(one.offset(-3, -2, -6), one.offset(3, 3, 1))) {
-			ResourceLocation id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock());
+			Identifier id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(at).getBlock());
 			if (!id.getNamespace().equals(NS)) {
 				level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
 			}
 		}
 		p.setGameMode(GameType.SPECTATOR);
 		p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 4000, 0, false, false));
-		p.teleportTo(level, one.getX() + 0.5, one.getY() - 0.8, one.getZ() - 4.5, 0, 0);
+		p.teleportTo(level, one.getX() + 0.5, one.getY() - 0.8, one.getZ() - 4.5, java.util.Set.of(), 0, 0, true);
 	}
 
 	private static void floor(ServerLevel level) {
@@ -278,15 +279,15 @@ public class WorldAutopilot implements ClientModInitializer {
 	}
 
 	private void skill(ServerPlayer p, String id) {
-		ServerLevel level = p.server.overworld();
+		ServerLevel level = p.level().getServer().overworld();
 		p.removeAllEffects();
-		level.setDayTime(6000);
+		Cases.time(level, 6000);
 		BlockPos floor = FLOOR;
 		level.getEntities(p, p.getBoundingBox().inflate(64), e -> true).forEach(net.minecraft.world.entity.Entity::discard);
 		p.setGameMode(GameType.SPECTATOR);
-		p.teleportTo(level, floor.getX() + 11.5, floor.getY() + 6, floor.getZ() - 3.5, 45, 24);
-		var caster = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(NS, "raja")).spawn(level, floor.above(), MobSpawnType.COMMAND);
-		var target = EntityType.IRON_GOLEM.spawn(level, floor.offset(0, 1, 8), MobSpawnType.COMMAND);
+		p.teleportTo(level, floor.getX() + 11.5, floor.getY() + 6, floor.getZ() - 3.5, java.util.Set.of(), 45, 24, true);
+		var caster = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath(NS, "raja")).spawn(level, floor.above(), EntitySpawnReason.COMMAND);
+		var target = EntityTypes.IRON_GOLEM.spawn(level, floor.offset(0, 1, 8), EntitySpawnReason.COMMAND);
 		if (!(caster instanceof net.minecraft.world.entity.Mob mob) || target == null) {
 			missing.add("skill " + id + ": mob uji tidak muncul");
 			return;
@@ -300,7 +301,7 @@ public class WorldAutopilot implements ClientModInitializer {
 		mob.setYHeadRot(mob.getYRot());
 		// Beri waktu client memuat lantai dan mob sebelum merapal.
 		castIn = 45;
-		cast = () -> SkillCast.start(level, mob, StudioContent.skill(ResourceLocation.fromNamespaceAndPath(NS, id)), target);
+		cast = () -> SkillCast.start(level, mob, StudioContent.skill(Identifier.fromNamespaceAndPath(NS, id)), target);
 	}
 
 	private void finish(Minecraft mc, String error) {

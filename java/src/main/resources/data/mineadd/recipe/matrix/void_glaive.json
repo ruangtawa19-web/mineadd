@@ -15,18 +15,10 @@
 		"U      "
 	],
 	"key": {
-		"V": {
-			"item": "mineadd:void_steel_ingot"
-		},
-		"O": {
-			"item": "minecraft:obsidian"
-		},
-		"U": {
-			"item": "mineadd:umbra_essence"
-		},
-		"E": {
-			"item": "minecraft:bone"
-		}
+		"V": "mineadd:void_steel_ingot",
+		"O": "minecraft:obsidian",
+		"U": "mineadd:umbra_essence",
+		"E": "minecraft:bone"
 	},
 	"result": {
 		"id": "mineadd:void_glaive"

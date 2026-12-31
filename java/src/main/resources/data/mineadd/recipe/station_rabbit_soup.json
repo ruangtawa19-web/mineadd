@@ -2,22 +2,12 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:rabbit"
-			},
-			{
-				"item": "minecraft:cooked_rabbit"
-			}
+			"minecraft:rabbit",
+			"minecraft:cooked_rabbit"
 		],
-		{
-			"item": "mineadd:azure_shard"
-		},
-		{
-			"item": "minecraft:brown_mushroom"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"mineadd:azure_shard",
+		"minecraft:brown_mushroom",
+		"minecraft:bowl"
 	],
 	"tools": [
 		"knife",
@@ -27,6 +17,5 @@
 		"id": "mineadd:rabbit_soup",
 		"count": 1
 	},
-	"heat": 4,
 	"time": 260
 }

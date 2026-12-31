@@ -134,7 +134,7 @@ public class FrostKnight extends HydraBoss {
 			for (double d = 1; d < DRAW_LENGTH; d += 1.3) {
 				stab(server, from.add(spot.scale(d)), 0.4f, 1.6f + random.nextFloat(), ice, deep);
 			}
-			Fx.sound(server, from.add(spot.scale(DRAW_LENGTH / 2)), SoundEvents.GLASS_BREAK, 3, 0.6f);
+			Fx.sound(server, from.add(spot.scale(DRAW_LENGTH / 2)), SoundEvents.GLASS.breakSound().orElseThrow().value(), 3, 0.6f);
 			cleave(server, from, spot, DRAW_LENGTH, DRAW_WIDTH, 0.8);
 		}
 		if (tick >= DRAW && tick < DRAW + 3) {
@@ -168,7 +168,7 @@ public class FrostKnight extends HydraBoss {
 			for (double d = 3; d <= CAGE; d += 3) {
 				warn(server, spot.add(out.scale(d)), 1.2, CLOSED - 8, GAP);
 			}
-			playSound(SoundEvents.GLASS_BREAK, 2, 0.5f);
+			playSound(SoundEvents.GLASS.breakSound().orElseThrow().value(), 2, 0.5f);
 		}
 		if (tick < CLOSE || tick > CLOSED) {
 			return;
@@ -182,7 +182,7 @@ public class FrostKnight extends HydraBoss {
 					SkillFxEntity.thorn(server, i % 3 == 0 ? deep : ice, spot.add(new Vec3(r, 0, 0).yRot((float) Math.toRadians(-a))), 0.35f, 2.4f, 9);
 				}
 			}
-			Fx.sound(server, spot, SoundEvents.GLASS_PLACE, 2, 0.6f + (tick - CLOSE) * 0.02f);
+			Fx.sound(server, spot, SoundEvents.GLASS.placeSound().orElseThrow().value(), 2, 0.6f + (tick - CLOSE) * 0.02f);
 		}
 		for (LivingEntity e : victims(spot, r + 1)) {
 			Vec3 to = e.position().subtract(spot);
@@ -206,7 +206,7 @@ public class FrostKnight extends HydraBoss {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (skill() == counter && actTick() >= GUARD && actTick() < LOWER && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
 				&& source.getEntity() instanceof LivingEntity attacker && isVictim(attacker)) {
 			rival = attacker;
@@ -214,7 +214,7 @@ public class FrostKnight extends HydraBoss {
 			start(riposte);
 			return false;
 		}
-		return super.hurt(source, amount);
+		return super.hurtServer(level, source, amount);
 	}
 
 	/** Muncul di belakang penyerangnya. Tandanya pendek, tapi pemain tahu apa yang baru dipukulnya. */
@@ -294,7 +294,7 @@ public class FrostKnight extends HydraBoss {
 			struck.clear();
 			Fx.shake(server, position(), 36, 0.6f, 14);
 			for (Vec3 at : swords) {
-				Fx.sound(server, at, SoundEvents.GLASS_BREAK, 2, 0.5f);
+				Fx.sound(server, at, SoundEvents.GLASS.breakSound().orElseThrow().value(), 2, 0.5f);
 				for (Vec3 way : arms()) {
 					for (double d = 0.8; d < ARM; d += 1.4) {
 						stab(server, at.add(way.scale(d)), 0.4f, 2.4f - (float) d * 0.2f, ice, deep);
@@ -329,7 +329,7 @@ public class FrostKnight extends HydraBoss {
 		} else if (tick == 18) {
 			Fx.shock(server, position(), element(), 7);
 			Fx.burst(server, position().add(0, 2, 0), ModParticles.FLAKE, 120, 1.6, 0.25);
-			Fx.sound(server, position(), SoundEvents.GLASS_BREAK, 4, 0.4f);
+			Fx.sound(server, position(), SoundEvents.GLASS.breakSound().orElseThrow().value(), 4, 0.4f);
 			Fx.boom(server, position(), 1);
 		} else if (tick == 44) {
 			Fx.sound(server, position(), SoundEvents.TRIDENT_THUNDER.value(), 2, 0.6f);

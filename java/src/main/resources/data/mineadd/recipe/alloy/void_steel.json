@@ -8,27 +8,19 @@
 	"known": false,
 	"ingredients": [
 		{
-			"ingredient": {
-				"item": "mineadd:rune_steel_ingot"
-			},
+			"ingredient": "mineadd:rune_steel_ingot",
 			"count": 2
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:obsidian"
-			},
+			"ingredient": "minecraft:obsidian",
 			"count": 2
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:amethyst_shard"
-			},
+			"ingredient": "minecraft:amethyst_shard",
 			"count": 2
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:umbra_essence"
-			},
+			"ingredient": "mineadd:umbra_essence",
 			"count": 2
 		}
 	],

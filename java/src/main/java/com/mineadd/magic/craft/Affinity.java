@@ -23,7 +23,7 @@ public final class Affinity {
 	private Affinity() {}
 
 	public static float of(Element element, LivingEntity user, LivingEntity target) {
-		boolean strong = WEAK.containsKey(element) && target.getType().is(WEAK.get(element)) || switch (element) {
+		boolean strong = WEAK.containsKey(element) && target.is(WEAK.get(element)) || switch (element) {
 			case FROST -> target.fireImmune();
 			case WATER -> target.fireImmune() || target.isOnFire();
 			case STORM -> target.isInWaterOrRain() || target.getArmorValue() >= 5;
@@ -32,7 +32,7 @@ public final class Affinity {
 			case SOUL -> target.getHealth() >= target.getMaxHealth() * 0.7f;
 			case SPIRIT -> target.getHealth() <= target.getMaxHealth() * 0.3f;
 			case RAGE -> user.getHealth() <= user.getMaxHealth() * 0.5f;
-			case STONE -> target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+			case STONE -> target.hasEffect(MobEffects.SLOWNESS);
 			default -> false;
 		};
 		return strong ? STRONG : element == Element.ARCANE ? STEADY : element == Element.FIRE && target.fireImmune() ? RESISTED : 1;

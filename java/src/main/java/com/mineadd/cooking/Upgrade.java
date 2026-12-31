@@ -10,7 +10,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -40,7 +40,7 @@ public final class Upgrade {
 	private Upgrade() {}
 
 	private static Item metal(String id) {
-		return BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath(Mineadd.ID, id)).orElseThrow();
+		return BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath(Mineadd.ID, id)).orElseThrow();
 	}
 
 	private static List<ItemStack> cost(Object... pairs) {
@@ -61,14 +61,19 @@ public final class Upgrade {
 		return level >= 10 ? 16 : level >= 9 ? 12 : level >= 5 ? 8 : level >= 2 ? 6 : 4;
 	}
 
-	/** Goyangan api terjauh. Tetap lebih lebar dari zonanya di semua level, supaya menjaga api selalu ada gunanya. */
-	static int gust(int level) {
-		return level >= 3 ? 95 : 110;
+	/** Panasnya naik lebih cepat. */
+	static float rise(int level) {
+		return level >= 3 ? 1.6f : 1;
 	}
 
-	/** Lebar Perfect Zone ke kiri dan kanan. */
-	public static int zone(int level) {
-		return CookingStationBlockEntity.ZONE + (level >= 6 ? 10 : 0);
+	/** Alat hanya aus separuh waktunya. */
+	static boolean gentle(int level) {
+		return level >= 6;
+	}
+
+	/** Bahan bakar menyala lebih lama. */
+	static float fuel(int level) {
+		return level >= 9 ? 1.25f : 1;
 	}
 
 	/** Lama memasak sesudah dipercepat. */
@@ -76,13 +81,8 @@ public final class Upgrade {
 		return time * 100 / (level >= 8 ? 200 : level >= 4 ? 140 : 100);
 	}
 
-	static boolean neverBurns(int level) {
+	public static boolean neverBurns(int level) {
 		return level >= 7;
-	}
-
-	/** Lama efek masakan Lezat dan Sempurna. Masakan Biasa tidak berubah, supaya tetap menumpuk dengan masakan dari panci. */
-	static float stretch(int level) {
-		return level >= 9 ? 1.25f : 1;
 	}
 
 	static int look(int level) {
@@ -94,7 +94,7 @@ public final class Upgrade {
 	}
 
 	public static int count(Player player, Item item) {
-		return player.getInventory().items.stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+		return player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
 	}
 
 	public static boolean canPay(Player player, int level) {
@@ -110,7 +110,7 @@ public final class Upgrade {
 			Inventory bag = player.getInventory();
 			for (ItemStack part : cost(level)) {
 				int left = part.getCount();
-				for (ItemStack stack : bag.items) {
+				for (ItemStack stack : bag.getNonEquipmentItems()) {
 					if (left > 0 && stack.is(part.getItem())) {
 						int taken = Math.min(left, stack.getCount());
 						stack.shrink(taken);

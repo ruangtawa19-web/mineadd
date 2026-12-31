@@ -147,8 +147,8 @@ final class Stage {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, radius * 2, radius * 2, radius * 2),
 				e -> e instanceof Enemy && e.isAlive() && only.test(e))) {
 			if (e.position().distanceToSqr(at) <= radius * radius) {
-				e.invulnerableTime = 0; // pukulan ultimate datang rapat, tiap pukulan harus tetap kena
-				e.hurt(level.damageSources().indirectMagic(caster, caster), damage);
+				e.damageCooldownTime = 0; // pukulan ultimate datang rapat, tiap pukulan harus tetap kena
+				e.hurtOrSimulate(level.damageSources().indirectMagic(caster, caster), damage);
 			}
 		}
 	}

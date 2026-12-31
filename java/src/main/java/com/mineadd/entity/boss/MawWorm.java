@@ -1,6 +1,5 @@
 package com.mineadd.entity.boss;
 
-import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
@@ -88,7 +87,7 @@ public class MawWorm extends HydraBoss {
 		if (tick > from && tick < to && tick % 4 == 0) {
 			Fx.debris(server, position(), 14, 1.6);
 			Fx.shake(server, position(), 18, 0.2f, 5);
-			Fx.sound(server, position(), SoundEvents.DEEPSLATE_BREAK, 2, 0.4f);
+			Fx.sound(server, position(), SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 2, 0.4f);
 		}
 	}
 
@@ -127,7 +126,7 @@ public class MawWorm extends HydraBoss {
 					Vec3 to = maw.subtract(e.position()).multiply(1, 0, 1);
 					if (to.length() > 1) {
 						e.setDeltaMovement(e.getDeltaMovement().add(to.normalize().scale(PULL * 2)));
-						e.hurtMarked = true;
+						e.syncVelocity = true;
 					}
 				}
 			}
@@ -214,7 +213,7 @@ public class MawWorm extends HydraBoss {
 
 	/** Badannya jauh lebih panjang dari kotaknya, juga saat menyelam. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(10, 14, 10);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(10, 14, 10);
 	}
 }

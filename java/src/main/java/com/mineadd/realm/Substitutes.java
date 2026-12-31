@@ -1,5 +1,6 @@
 package com.mineadd.realm;
 
+import net.minecraft.core.Holder;
 import static java.util.Map.entry;
 
 import com.mineadd.Mineadd;
@@ -12,8 +13,8 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.ints.UniformGenerator;
 
 /**
  * Bahan yang dulu hanya ada di Nether dan End, sekarang dari monster dan peti dungeon yang cocok. Balok bangunannya lewat resep
@@ -45,12 +46,12 @@ public final class Substitutes {
 
 	static void register() {
 		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
-			if (!source.isBuiltin() || !key.location().getNamespace().equals(Mineadd.ID)) {
+			if (!source.isBuiltin() || !key.identifier().getNamespace().equals(Mineadd.ID)) {
 				return;
 			}
-			for (Extra extra : EXTRAS.getOrDefault(key.location().getPath(), List.of())) {
-				table.withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1)).when(LootItemRandomChanceCondition.randomChance(extra.chance))
-						.add(LootItem.lootTableItem(extra.item).apply(SetItemCountFunction.setCount(UniformGenerator.between(1, extra.most)))));
+			for (Extra extra : EXTRAS.getOrDefault(key.identifier().getPath(), List.of())) {
+				table.withPool(LootPool.lootPool().setRolls(Holder.direct(new ConstantValue(1))).when(LootItemRandomChanceCondition.randomChance(extra.chance))
+						.add(LootItem.lootTableItem(extra.item).apply(SetItemCountFunction.setCount(Holder.direct(new UniformGenerator(Holder.direct(new ConstantValue(1)), Holder.direct(new ConstantValue(extra.most))))))));
 			}
 		});
 	}

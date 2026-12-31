@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"P": {
-			"item": "minecraft:dark_oak_planks"
-		},
-		"g": {
-			"item": "mineadd:gargoyle_core"
-		},
-		"k": {
-			"item": "mineadd:grave_iron"
-		}
+		"P": "minecraft:dark_oak_planks",
+		"g": "mineadd:gargoyle_core",
+		"k": "mineadd:grave_iron"
 	},
 	"pattern": [
 		"kPk",

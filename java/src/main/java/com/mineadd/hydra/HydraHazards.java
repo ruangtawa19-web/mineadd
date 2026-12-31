@@ -1,5 +1,6 @@
 package com.mineadd.hydra;
 
+import com.mineadd.registry.Near;
 import com.mineadd.Balance;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
@@ -39,9 +40,9 @@ final class HydraHazards {
 
 	enum Strike {
 		/** Sulur menjerat kaki. */
-		SNARE(ModParticles.LEAF, Element.SPIRIT, SoundEvents.VINE_BREAK, 0.4),
+		SNARE(ModParticles.LEAF, Element.SPIRIT, SoundEvents.VINE.breakSound().orElseThrow().value(), 0.4),
 		/** Lantai runtuh jadi lubang tiga blok, lalu naik lagi. */
-		COLLAPSE(ModParticles.DUST, Element.STONE, SoundEvents.DEEPSLATE_BREAK, 0),
+		COLLAPSE(ModParticles.DUST, Element.STONE, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 0),
 		/** Air menyembur dan melempar ke atas. */
 		GEYSER(ModParticles.FLAKE, Element.FROST, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.6),
 		LIGHTNING(ModParticles.SPARK, Element.STORM, SoundEvents.LIGHTNING_BOLT_THUNDER, 1.2),
@@ -110,7 +111,7 @@ final class HydraHazards {
 			case UMBRA -> {
 				if (level.getGameTime() % 600 < 20) {
 					player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0, false, false));
-					player.displayClientMessage(Component.translatable("mineadd.hydra.dark").withStyle(ChatFormatting.DARK_AQUA), true);
+					player.sendOverlayMessage(Component.translatable("mineadd.hydra.dark").withStyle(ChatFormatting.DARK_AQUA));
 				}
 			}
 			default -> { }
@@ -119,10 +120,10 @@ final class HydraHazards {
 
 	/** Kristal penunjuk jalan membersihkan udara di sekitarnya, jadi yang menjauh dari jalan utama keracunan. */
 	private static void breathe(ServerLevel level, ServerPlayer player, Exposure e) {
-		boolean clean = BlockPos.findClosestMatch(player.blockPosition(), 5, 3, p -> level.getBlockState(p).is(ModBlocks.CRYSTAL_CLUSTER)).isPresent();
+		boolean clean = Near.find(player.blockPosition(), 5, 3, p -> level.getBlockState(p).is(ModBlocks.CRYSTAL_CLUSTER)).isPresent();
 		e.poison = clean ? 0 : e.poison + 1;
 		if (e.poison == Balance.HYDRA_BREATH - 5) {
-			player.displayClientMessage(Component.translatable("mineadd.hydra.air").withStyle(ChatFormatting.GREEN), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.hydra.air").withStyle(ChatFormatting.GREEN));
 		}
 		if (e.poison >= Balance.HYDRA_BREATH) {
 			player.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
@@ -134,7 +135,7 @@ final class HydraHazards {
 		e.last = player.position();
 		e.still = moved ? Math.max(0, e.still - 2) : e.still + 1;
 		if (e.still == Balance.HYDRA_STILL) {
-			player.displayClientMessage(Component.translatable("mineadd.hydra.cold").withStyle(ChatFormatting.AQUA), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.hydra.cold").withStyle(ChatFormatting.AQUA));
 		}
 		if (e.still >= Balance.HYDRA_STILL && player.canFreeze()) {
 			// Di luar salju angka ini turun 40 tiap detik. Selama di atas ambang penuh, permainan sendiri yang melukai
@@ -177,14 +178,14 @@ final class HydraHazards {
 				continue;
 			}
 			if (damage > 0) {
-				p.hurt(w.strike == Strike.LIGHTNING ? level.damageSources().lightningBolt() : w.strike == Strike.ERUPTION ? level.damageSources().inFire() : level.damageSources().magic(), damage);
+				p.hurtOrSimulate(w.strike == Strike.LIGHTNING ? level.damageSources().lightningBolt() : w.strike == Strike.ERUPTION ? level.damageSources().inFire() : level.damageSources().magic(), damage);
 			}
 			switch (w.strike) {
-				case SNARE -> p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 5));
+				case SNARE -> p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 50, 5));
 				case ERUPTION -> p.igniteForSeconds(4);
 				case GEYSER -> {
 					p.setDeltaMovement(p.getDeltaMovement().add(0, 1.0, 0));
-					p.hurtMarked = true;
+					p.syncVelocity = true;
 				}
 				default -> { }
 			}
@@ -208,13 +209,13 @@ final class HydraHazards {
 				}
 			}
 			BlockState state = level.getBlockState(p);
-			if (!state.isSolidRender(level, p) || p.getY() == top.getY() && !level.getBlockState(p.above()).isAir()) {
+			if (!state.isSolidRender() || p.getY() == top.getY() && !level.getBlockState(p.above()).isAir()) {
 				continue;
 			}
 			hole.put(p.immutable(), state);
 		}
 		// Dasarnya harus padat, supaya tidak ada yang jatuh ke gua lain atau ke luar dunia
-		if (hole.keySet().stream().anyMatch(p -> !hole.containsKey(p.below()) && !level.getBlockState(p.below()).isSolidRender(level, p.below()))) {
+		if (hole.keySet().stream().anyMatch(p -> !hole.containsKey(p.below()) && !level.getBlockState(p.below()).isSolidRender())) {
 			return;
 		}
 		hole.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), QUIET));
@@ -231,7 +232,7 @@ final class HydraHazards {
 		}
 		pit.hole.forEach((p, state) -> level.setBlock(p, state, QUIET));
 		Fx.debris(level, pit.at, 20, 1.6);
-		Fx.sound(level, pit.at, SoundEvents.DEEPSLATE_PLACE, 1.2f, 0.6f);
+		Fx.sound(level, pit.at, SoundEvents.DEEPSLATE.placeSound().orElseThrow().value(), 1.2f, 0.6f);
 		return true;
 	}
 

@@ -2,9 +2,7 @@
 	"type": "minecraft:smelting",
 	"category": "misc",
 	"group": "gold_ingot",
-	"ingredient": {
-		"item": "minecraft:raw_gold"
-	},
+	"ingredient": "minecraft:raw_gold",
 	"result": {
 		"id": "mineadd:gold_bloom"
 	},

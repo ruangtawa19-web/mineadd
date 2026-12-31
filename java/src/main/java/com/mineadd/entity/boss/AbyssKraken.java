@@ -1,5 +1,6 @@
 package com.mineadd.entity.boss;
 
+import net.minecraft.core.Holder;
 import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModParticles;
@@ -11,8 +12,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -99,7 +98,7 @@ public class AbyssKraken extends HydraBoss {
 
 	/** Berenangnya diatur sendiri, bukan dilompatkan seperti monster darat yang tercebur. */
 	@Override
-	protected void jumpInLiquid(TagKey<Fluid> fluid) {}
+	protected void jumpInLiquid(List<Holder<Fluid>> fluids) {}
 
 	@Override
 	protected String stance(boolean moving) {
@@ -107,8 +106,8 @@ public class AbyssKraken extends HydraBoss {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (swims() && !isDeadOrDying()) {
 			getNavigation().stop();
 			setDeltaMovement(getDeltaMovement().lerp(course(), TURN));
@@ -126,14 +125,14 @@ public class AbyssKraken extends HydraBoss {
 			return to.length() < 1 ? Vec3.ZERO : to.normalize().scale(SWIM * 0.6);
 		}
 		Vec3 to = target.position().subtract(position());
-		double up = Mth.clamp((to.y - MOUTH) * 0.1, -RISE, RISE);
+		double up = Math.clamp((to.y - MOUTH) * 0.1, -RISE, RISE);
 		boolean near = current() != null || gap(target) < attack.max() * 0.7;
 		return near ? new Vec3(0, up, 0) : to.multiply(1, 0, 1).normalize().scale(SWIM).add(0, up, 0);
 	}
 
 	@Override
 	public void travel(Vec3 input) {
-		if (!swims() || !isControlledByLocalInstance()) {
+		if (!swims() || !isLocalInstanceAuthoritative()) {
 			super.travel(input);
 			return;
 		}
@@ -264,7 +263,7 @@ public class AbyssKraken extends HydraBoss {
 			playSound(SoundEvents.WARDEN_DIG, 2, 0.5f);
 		} else if (tick > 10 && tick < GRAB && tick % 3 == 0) {
 			churn(server, spot, 10, 0.9);
-			Fx.sound(server, spot, SoundEvents.DEEPSLATE_BREAK, 1.6f, 0.5f);
+			Fx.sound(server, spot, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 1.6f, 0.5f);
 		} else if (tick == GRAB) {
 			Fx.boom(server, spot, 1);
 			Fx.debris(server, spot, 40, 1.2);
@@ -273,7 +272,7 @@ public class AbyssKraken extends HydraBoss {
 				if (harm(e, 1.5)) {
 					Vec3 pull = plane().subtract(e.position()).scale(GRAB_PULL);
 					e.setDeltaMovement(pull.x, swims() ? pull.y : 0.5, pull.z);
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		}
@@ -326,7 +325,7 @@ public class AbyssKraken extends HydraBoss {
 					e.move(MoverType.SELF, in.normalize().scale(WHIRL_PULL * 2));
 				} else if (in.length() > 3) {
 					e.setDeltaMovement(e.getDeltaMovement().add(in.normalize().scale(WHIRL_PULL)));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 		} else if (tick == CLOSE) {
@@ -432,7 +431,7 @@ public class AbyssKraken extends HydraBoss {
 
 	/** Lengannya jauh lebih panjang dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(12, 8, 12);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(12, 8, 12);
 	}
 }

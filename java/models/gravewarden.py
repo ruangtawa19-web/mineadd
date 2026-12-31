@@ -359,7 +359,7 @@ act("attack_kick", 1.2, [
 
 def unwind(name, second, bone="root"):
 	"""Kunci tambahan tepat sesudah putaran penuh: 1080 derajat dan 0 terlihat sama, jadi loncatannya tidak kelihatan."""
-	path = ASSETS / "animations/gravewarden.animation.json"
+	path = ASSETS / "geckolib/animations/gravewarden.animation.json"
 	data = json.loads(path.read_text())
 	turn = data["animations"][name]["bones"][bone]["rotation"]
 	keys = {float(t): v for t, v in turn.items()}

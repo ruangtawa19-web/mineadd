@@ -15,7 +15,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -43,7 +43,7 @@ final class Lessons {
 			new Station("cooking_station", new BlockPos(79, 0, 4), Direction.NORTH, ModEntities.SELIN));
 	/** Tong bahan latihan: untuk satu Pedang Rune, dan untuk memasak. */
 	private static final BlockPos WORKSHOP = new BlockPos(81, 0, -4), PANTRY = new BlockPos(81, 0, 4);
-	private static final ResourceLocation BLADE = Mineadd.id("matrix/runeblade");
+	private static final Identifier BLADE = Mineadd.id("matrix/runeblade");
 	private static final double NEAR = 3.4;
 	/** Jeda antar kalimat, cukup untuk membacanya. */
 	private static final int PAUSE = 120;
@@ -56,7 +56,7 @@ final class Lessons {
 	static boolean furnish(ServerLevel level, BlockPos origin) {
 		boolean any = false;
 		for (Station s : STATIONS) {
-			Block block = BuiltInRegistries.BLOCK.get(Mineadd.id(s.block));
+			Block block = BuiltInRegistries.BLOCK.getValue(Mineadd.id(s.block));
 			if (block == Blocks.AIR) {
 				continue;
 			}
@@ -93,7 +93,7 @@ final class Lessons {
 		if (level.getGameTime() % 20 == 0) {
 			for (Station s : STATIONS) {
 				CompanionEntity teacher = party.apply(s.teacher);
-				if (teacher != null && level.getBlockState(origin.offset(s.at)).is(BuiltInRegistries.BLOCK.get(Mineadd.id(s.block))) && !level.getBlockState(origin.offset(s.at)).isAir()) {
+				if (teacher != null && level.getBlockState(origin.offset(s.at)).is(BuiltInRegistries.BLOCK.getValue(Mineadd.id(s.block))) && !level.getBlockState(origin.offset(s.at)).isAir()) {
 					Vec3 post = Vec3.atBottomCenterOf(origin.offset(s.at).relative(s.facing).relative(Direction.WEST));
 					if (teacher.position().distanceToSqr(post) > 2) {
 						teacher.flee(post, 1);

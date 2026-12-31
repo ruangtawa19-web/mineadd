@@ -1,13 +1,11 @@
 package com.mineadd.magic.craft;
 
+import net.minecraft.world.phys.Vec3;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
-import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
-import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
-import com.mineadd.magic.art.Mastery;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModSounds;
@@ -48,10 +46,11 @@ public final class CraftBook {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.player));
 	}
 
-	/** @return null kalau slotnya kosong atau nomornya salah */
+	/** @return null kalau slotnya kosong, nomornya salah, atau isinya spell lama (tetap tersimpan sampai slotnya diisi) */
 	public static Formula get(ServerPlayer player, int slot) {
 		Map<String, Formula> saved = player.getAttached(SAVED);
-		return saved == null ? null : saved.get(String.valueOf(slot));
+		Formula formula = saved == null ? null : saved.get(String.valueOf(slot));
+		return formula == null || formula.shape().spell ? null : formula;
 	}
 
 	/** formula null = kosongkan. */
@@ -66,18 +65,10 @@ public final class CraftBook {
 		sync(player);
 	}
 
-	/** Benda di tangan cocok untuk racikan ini: tongkat untuk spell, senjata jarak dekat untuk skill. */
-	public static boolean holds(Player player, Formula formula) {
-		if (formula.shape().spell) {
-			return Wands.holds(player);
-		}
+	/** Racikan perlu senjata jarak dekat di tangan. */
+	public static boolean holds(Player player) {
 		Weapon weapon = Weapon.of(player.getMainHandItem());
 		return weapon != null && weapon != Weapon.STAFF && weapon != Weapon.BOW && weapon != Weapon.CROSSBOW;
-	}
-
-	/** Yang dibayar dengan benda di tangan sekarang. */
-	public static int price(Player player, Formula formula) {
-		return formula.shape().spell ? Wands.mana(player, formula.price(), formula.element(), null) : formula.price();
 	}
 
 	/** @return false kalau tidak jadi, tanpa biaya */
@@ -86,30 +77,22 @@ public final class CraftBook {
 		if (formula == null || !player.isAlive() || player.isSpectator() || Vitals.of(player).busy()) {
 			return false;
 		}
-		Shape shape = formula.shape();
-		if (!holds(player, formula)) {
-			player.displayClientMessage(Component.translatable(shape.spell ? "mineadd.craft.need_wand" : "mineadd.craft.need_weapon"), true);
+		if (!holds(player)) {
+			player.sendOverlayMessage(Component.translatable("mineadd.craft.need_weapon"));
 			return false;
 		}
-		if (!CraftCast.hasTarget(player, formula)) {
-			player.displayClientMessage(Component.translatable("mineadd.skill.no_target"), true);
+		if (!Vitals.of(player).pay(player, 0, formula.price(), Balance.TEMPO)) {
 			return false;
 		}
-		if (!Vitals.of(player).pay(player, shape.spell ? price(player, formula) : 0, shape.spell ? 0 : formula.price(), Balance.TEMPO)) {
-			return false;
-		}
-		if (shape.spell) {
-			Fx.cast(player.serverLevel(), player, BeginnerWandItem.tip(player), formula.element());
-		}
-		CraftCast.start(player, formula, Mastery.power(player, formula));
-		MovePayload.send(player, shape.move);
+		CraftCast.start(player, formula);
+		MovePayload.send(player, formula.shape().move);
 		Streak.of(player).link(player, "craft" + slot);
 		HitPayload.send(player, HitPayload.SKILL);
 		return true;
 	}
 
 	static boolean atBench(ServerPlayer player, BlockPos pos) {
-		return player.isAlive() && !player.isSpectator() && player.position().distanceTo(pos.getCenter()) <= REACH && player.level().getBlockState(pos).is(CraftContent.BENCH);
+		return player.isAlive() && !player.isSpectator() && player.position().distanceTo(Vec3.atCenterOf(pos)) <= REACH && player.level().getBlockState(pos).is(CraftContent.BENCH);
 	}
 
 	/** Bayar bahannya dan isi slot. Racikan lama di slot itu keluar sebagai gulungan. @return false kalau tidak boleh atau bahannya kurang */
@@ -126,8 +109,8 @@ public final class CraftBook {
 		}
 		unload(player, slot);
 		set(player, slot, formula);
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.READY, 1, 0.8f);
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.hit(formula.element()), 0.8f, 1.2f);
+		Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 0.8f);
+		Fx.sound(player.level(), player.position(), ModSounds.hit(formula.element()), 0.8f, 1.2f);
 		return true;
 	}
 
@@ -135,7 +118,7 @@ public final class CraftBook {
 		Formula old = get(player, slot);
 		if (old != null) {
 			set(player, slot, null);
-			player.getInventory().placeItemBackInInventory(CraftContent.scroll(old));
+			player.getInventory().placeItemBackInInventory(CraftContent.scroll(old), net.minecraft.util.Prediction.SERVER_ONLY);
 		}
 	}
 
@@ -145,15 +128,19 @@ public final class CraftBook {
 		if (formula == null) {
 			return false;
 		}
+		if (formula.shape().spell) {
+			player.sendOverlayMessage(Component.translatable("mineadd.craft.problem.old"));
+			return false;
+		}
 		int free = IntStream.range(0, SLOTS).filter(i -> get(player, i) == null).findFirst().orElse(-1);
 		if (free < 0) {
-			player.displayClientMessage(Component.translatable("mineadd.craft.full"), true);
+			player.sendOverlayMessage(Component.translatable("mineadd.craft.full"));
 			return false;
 		}
 		set(player, free, formula);
 		scroll.shrink(1);
-		player.displayClientMessage(Component.translatable("mineadd.craft.learned", formula.name(), free + 1), true);
-		Fx.sound(player.serverLevel(), player.position(), ModSounds.READY, 1, 1);
+		player.sendOverlayMessage(Component.translatable("mineadd.craft.learned", formula.name(), free + 1));
+		Fx.sound(player.level(), player.position(), ModSounds.READY, 1, 1);
 		return true;
 	}
 

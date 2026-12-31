@@ -6,26 +6,29 @@ import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.SkillParticleOptions;
 import com.mineadd.showcase.Fx;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Rupa tiap elemen untuk racikan. Yang punya gambar sendiri dari ultimate memakainya; yang tidak memakai bentuk balok berwarna milik Studio. */
+/** Rupa tiap elemen. Tanah, angin, dan baja sengaja tidak memakai DUST dan RUBBLE: keduanya pecahan crypt yang berwarna ungu. Yang punya gambar sendiri dari ultimate memakainya; yang tidak memakai bentuk balok berwarna milik Studio. */
 public enum ElementFx {
 	ARCANE(0xA86BF0, ModParticles.ARCANE, ModParticles.RUNE, ArcaneFxEntity.Kind.BLAST, null),
 	FIRE(0xFF8A2A, ModParticles.EMBER, ModParticles.CINDER, ArcaneFxEntity.Kind.FIRE_BLAST, null),
 	SOUL(0x2FBFD0, ModParticles.WISP, ModParticles.WISP, null, null),
-	WIND(0xB8FBE0, ModParticles.LEAF, ModParticles.DUST, null, null),
+	WIND(0xB8FBE0, ModParticles.LEAF, new SkillParticleOptions(0xE4FFF4, 1.3f, 0), null, null),
 	HOLY(0xFFE9A0, ModParticles.MOTE, ModParticles.PETAL, null, null),
 	STORM(0xFFD02A, ModParticles.SPARK, ModParticles.SPARK, ArcaneFxEntity.Kind.STORM_BLAST, null),
 	FROST(0x7CC4F6, ModParticles.FLAKE, ModParticles.SHARD, ArcaneFxEntity.Kind.ICE_BLAST, ArcaneFxEntity.Kind.ICE_SPIKE),
 	SHADOW(0x6A34B8, ModParticles.SMOKE, ModParticles.EYE, ArcaneFxEntity.Kind.SHADOW_BLAST, null),
 	SPIRIT(0x86CC3A, ModParticles.SPIRIT, ModParticles.LEAF, ArcaneFxEntity.Kind.SPIRIT_BLAST, null),
 	RAGE(0xF0401E, ModParticles.FURY, ModParticles.CINDER, null, null),
-	STONE(0xA08C70, ModParticles.RUBBLE, ModParticles.DUST, null, ArcaneFxEntity.Kind.SPIKE),
+	STONE(0xA08C70, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_MUD.defaultBlockState()), new SkillParticleOptions(0xC8AE86, 1.4f, 0.2f), null, ArcaneFxEntity.Kind.SPIKE),
 	WATER(0x3A8CF0, ModParticles.DROP, ModParticles.BUBBLE, null, null),
 	/** Hanya untuk jurus senjata; tidak bisa diracik. */
-	STEEL(0xD6DEEA, ModParticles.SPARK, ModParticles.DUST, null, null);
+	STEEL(0xD6DEEA, ModParticles.SPARK, new SkillParticleOptions(0xF2F6FF, 1.1f, 0), null, null);
 
 	public final int color;
 	public final ParticleOptions main, second;
@@ -44,8 +47,8 @@ public enum ElementFx {
 	}
 
 	/** Lingkaran sihir di lantai. */
-	public void circle(ServerLevel level, Vec3 at, double radius, int life) {
-		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, Element.valueOf(name()), at.add(0, 0.07, 0), (float) radius * 0.95f, life);
+	public ArcaneFxEntity circle(ServerLevel level, Vec3 at, double radius, int life) {
+		return ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, Element.valueOf(name()), at.add(0, 0.07, 0), (float) radius * 0.95f, life);
 	}
 
 	public void blast(ServerLevel level, Vec3 at, double radius) {

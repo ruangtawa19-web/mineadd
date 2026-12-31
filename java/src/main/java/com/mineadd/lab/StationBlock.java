@@ -1,5 +1,6 @@
 package com.mineadd.lab;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -24,18 +25,15 @@ abstract class StationBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (!level.isClientSide && level.getBlockEntity(pos) instanceof MenuProvider station) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MenuProvider station) {
 			player.openMenu(station);
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		return InteractionResult.SUCCESS;
 	}
 
+	/** Isinya dijatuhkan block entity-nya sendiri; di sini hanya pembanding di sebelahnya yang dikabari. */
 	@Override
-	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-		if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof AlloyBlockEntity smelter) {
-			smelter.giveBack(1);
-		}
-		Containers.dropContentsOnDestroy(state, next, level, pos);
-		super.onRemove(state, level, pos, next, moved);
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+		Containers.updateNeighboursAfterDestroy(state, level, pos);
 	}
 }

@@ -1,5 +1,7 @@
 package com.mineadd.cooking;
 
+import com.mineadd.test.Cases;
+import com.mineadd.test.Rig;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import java.util.ArrayDeque;
@@ -24,7 +26,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -53,23 +55,21 @@ public class StationTour implements ClientModInitializer {
 		if (busy) {
 			return;
 		}
-		if (++total > 20 * 150) {
+		if (++total > 20 * 220) {
 			Mineadd.LOG.error("[dapur] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
-		if (wait-- > 0 || mc.getOverlay() != null) {
+		if (wait-- > 0 || mc.gui.overlay() != null) {
 			return;
 		}
 		wait = 0;
 		if (mc.level == null) {
-			if (mc.screen instanceof TitleScreen) {
+			if (mc.gui.screen() instanceof TitleScreen) {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(3);
-				GameRules rules = new GameRules();
-				rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-				rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
-				mc.createWorldOpenFlows().createFreshLevel("dapur", new LevelSettings("dapur", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
-						new WorldOptions(20261225, false, false), access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
+				mc.createWorldOpenFlows().createFreshLevel("dapur", new LevelSettings("dapur", GameType.CREATIVE, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
+						new WorldOptions(20261225, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 40;
 			}
 			return;
@@ -91,8 +91,8 @@ public class StationTour implements ClientModInitializer {
 			int[] rank = {1, 5, 10};
 			for (int i = 0; i < 3; i++) {
 				BlockPos at = STATION.offset(-3 - i * 2, 0, 0);
-				p.serverLevel().setBlockAndUpdate(at, Kitchen.STATION.defaultBlockState());
-				CookingStationBlockEntity station = (CookingStationBlockEntity) p.serverLevel().getBlockEntity(at);
+				p.level().setBlockAndUpdate(at, Kitchen.STATION.defaultBlockState());
+				CookingStationBlockEntity station = (CookingStationBlockEntity) p.level().getBlockEntity(at);
 				station.furnish();
 				station.setRank(rank[i]);
 			}
@@ -102,7 +102,7 @@ public class StationTour implements ClientModInitializer {
 		look(mc, "blok-4", 7, 1, 2.6, 0, 12);
 		add(10, () -> server(mc, p -> {
 			p.setGameMode(GameType.SURVIVAL);
-			p.teleportTo(p.serverLevel(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 3, 0, 20);
+			p.teleportTo(p.level(), ROOM.getX() + 0.5, ROOM.getY() + 1, ROOM.getZ() + 3, java.util.Set.of(), 0, 20, true);
 			Item[] bag = {Kitchen.RICE, Items.EGG, Kitchen.CHILI, Kitchen.GARLIC, Gear.ORC_MEAT, Items.CARROT, Items.WHEAT, Items.DRIED_KELP, Items.BOWL, Items.PORKCHOP};
 			for (int i = 0; i < bag.length; i++) {
 				p.getInventory().setItem(9 + i, new ItemStack(bag[i], 12));
@@ -110,28 +110,79 @@ public class StationTour implements ClientModInitializer {
 			station(p).clearContent();
 			p.openMenu(station(p));
 		}));
+		add(25, () -> { });
 		add(5, () -> shot(mc, "layar-1-kosong"));
+		add(5, () -> click(mc, "mineadd.station.recipes"));
 		add(10, () -> {
 			// Klik resep di daftar kanan: bahannya masuk, alatnya ditandai merah
-			int i = index(mc, Kitchen.RAMEN), left = (mc.screen.width - 320) / 2, top = (mc.screen.height - 224) / 2;
-			mc.screen.mouseClicked(left + 222 + i % 5 * 18 + 8, top + 20 + i / 5 * 18 + 8, 0);
+			int i = index(mc, Kitchen.RAMEN), left = 6, top = (mc.gui.screen().height - 224) / 2;
+			mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left + 222 + i % 5 * 18 + 8, top + 20 + i / 5 * 18 + 8, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
 		});
+		add(25, () -> { });
 		add(5, () -> shot(mc, "layar-2-alat-kurang"));
 		add(10, () -> server(mc, p -> {
 			station(p).furnish();
 			station(p).setItem(CookingStationBlockEntity.FUEL, new ItemStack(Items.COAL, 9));
 		}));
 		add(5, () -> press(mc, CookingStationMenu.FILL + index(mc, Kitchen.RAMEN) * 2 + 1));
-		add(5, () -> press(mc, 6));
-		add(230, () -> press(mc, CookingStationMenu.COOK));
-		add(5, () -> shot(mc, "layar-3-memasak"));
-		add(400, () -> { });
+		add(5, () -> press(mc, CookingStationMenu.COOK));
+		add(60, () -> { });
+		add(5, () -> shot(mc, "layar-3a-memanaskan"));
+		for (int i = 1; i <= 6; i++) {
+			String name = "layar-3b-memasak-" + i;
+			add(i == 6 ? 5 : 26, () -> shot(mc, name));
+		}
+		add(170, () -> { });
 		add(5, () -> shot(mc, "layar-4-jadi"));
 		add(5, () -> {
 			CookingStationMenu menu = (CookingStationMenu) mc.player.containerMenu;
 			ItemStack out = menu.slots.get(CookingStationBlockEntity.OUT).getItem();
-			Mineadd.LOG.info("[dapur] jadi {} mutu {}", out, Quality.of(out));
+			Mineadd.LOG.info("[dapur] jadi {}", out);
 			failed |= !out.is(Kitchen.RAMEN);
+			mc.player.closeContainer();
+		});
+		for (Method method : new Method[] {Method.FRY, Method.GRILL, Method.STEAM, Method.CUT}) {
+			add(10, () -> server(mc, p -> {
+				CookingStationBlockEntity station = station(p);
+				station.clearContent();
+				station.furnish();
+				station.setItem(0, new ItemStack(Items.BEEF, 8));
+				station.setItem(1, new ItemStack(Items.CARROT, 8));
+				station.setItem(2, new ItemStack(Items.EGG, 8));
+				p.openMenu(station);
+			}));
+			add(5, () -> press(mc, CookingStationMenu.METHOD + method.ordinal()));
+			add(5, () -> press(mc, CookingStationMenu.COOK));
+			add(method == Method.CUT ? 40 : 50, () -> { });
+			for (int i = 1; i <= 3; i++) {
+				String name = "masak-" + method.id() + "-" + i;
+				add(18, () -> shot(mc, name));
+			}
+			add(5, () -> mc.player.closeContainer());
+		}
+		// Hidangan dari rumus: belum dikenal, ditinggal di api, diambil, lalu dikenal
+		add(10, () -> server(mc, p -> {
+			CookingStationBlockEntity station = station(p);
+			station.clearContent();
+			station.furnish();
+			station.setItem(0, new ItemStack(Items.BEEF, 8));
+			station.setItem(1, new ItemStack(Items.CARROT, 8));
+			station.setItem(2, new ItemStack(Kitchen.PEPPER, 8));
+			station.setItem(3, Kitchen.part(new Part(Mineadd.id("orc"), Part.Kind.LIVER, false), 8));
+			p.openMenu(station);
+		}));
+		add(5, () -> press(mc, CookingStationMenu.METHOD + Method.BOIL.ordinal()));
+		add(5, () -> shot(mc, "layar-4b-belum-dikenal"));
+		add(560, () -> press(mc, CookingStationMenu.COOK));
+		add(5, () -> shot(mc, "layar-4c-ditinggal"));
+		add(10, () -> mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, CookingStationBlockEntity.OUT, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player));
+		add(5, () -> {
+			failed |= mc.player.getInventory().getNonEquipmentItems().stream().noneMatch(s -> s.has(Kitchen.DISH) && s.get(Kitchen.DISH).id().equals("boil:meat+vegetable+pepper/mineadd:orc#liver"));
+			shot(mc, "layar-4d-dikenal");
+		});
+		add(5, () -> server(mc, p -> station(p).setItem(2, new ItemStack(Items.SPIDER_EYE))));
+		add(5, () -> {
+			shot(mc, "layar-4e-beracun");
 			mc.player.closeContainer();
 		});
 		// Layar upgrade: bahannya kurang, naik lewat tombol, lalu level tertinggi
@@ -157,7 +208,7 @@ public class StationTour implements ClientModInitializer {
 		add(5, () -> shot(mc, "layar-8-level-9"));
 		add(10, () -> click(mc, "mineadd.station.upgrade.do"));
 		add(5, () -> shot(mc, "layar-9-level-10"));
-		add(5, () -> mc.screen.onClose());
+		add(5, () -> mc.gui.screen().onClose());
 		add(5, () -> {
 			shot(mc, "layar-9b-kembali");
 			failed |= !(mc.player.containerMenu instanceof CookingStationMenu);
@@ -167,11 +218,14 @@ public class StationTour implements ClientModInitializer {
 		add(20, () -> server(mc, p -> {
 			p.getInventory().clearContent();
 			for (int i = 0; i < 36; i++) {
-				p.getInventory().setItem(i, new ItemStack(Kitchen.all().get(Kitchen.all().size() - 1 - i)));
+				Food[] food = Food.values();
+				Method method = Method.values()[i % 5];
+				Part.Kind kind = Part.Kind.values()[i % 5];
+				p.getInventory().setItem(i, i >= 31 ? Kitchen.part(new Part(Mineadd.id("orc"), kind, i % 2 == 0), 1) : i == 30 ? new ItemStack(Kitchen.GRILL)
+						: Kitchen.dish(new Dish(method, List.of(food[i % 9], food[(i + 4) % 9], food[9 + i % 8]), i % 4 == 0 ? new Part(Mineadd.id("orc"), kind, false) : null), 1));
 			}
-			p.setItemInHand(InteractionHand.MAIN_HAND, Quality.apply(new ItemStack(Kitchen.RAMEN), Quality.PERFECT));
 		}));
-		add(5, () -> mc.setScreen(new InventoryScreen(mc.player)));
+		add(5, () -> mc.gui.setScreen(new InventoryScreen(mc.player)));
 		add(5, () -> shot(mc, "layar-5-tas"));
 		add(20, () -> {
 			if (failed) {
@@ -193,23 +247,23 @@ public class StationTour implements ClientModInitializer {
 	}
 
 	private static void click(Minecraft mc, String key) {
-		mc.screen.children().stream().filter(c -> c instanceof AbstractWidget w && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key))
-				.map(AbstractWidget.class::cast).findFirst().ifPresentOrElse(w -> mc.screen.mouseClicked(w.getX() + 5, w.getY() + 5, 0), () -> Mineadd.LOG.error("[dapur] tombol {} tidak ada", key));
+		mc.gui.screen().children().stream().filter(c -> c instanceof AbstractWidget w && w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key))
+				.map(AbstractWidget.class::cast).findFirst().ifPresentOrElse(w -> mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w.getX() + 5, w.getY() + 5, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false), () -> Mineadd.LOG.error("[dapur] tombol {} tidak ada", key));
 	}
 
 	private static CookingStationBlockEntity station(ServerPlayer p) {
-		return (CookingStationBlockEntity) p.serverLevel().getBlockEntity(STATION);
+		return (CookingStationBlockEntity) p.level().getBlockEntity(STATION);
 	}
 
 	private void look(Minecraft mc, String name, double x, double y, double z, float yaw, float pitch) {
-		add(25, () -> server(mc, p -> p.teleportTo(p.serverLevel(), ROOM.getX() + x, ROOM.getY() + y, ROOM.getZ() + z, yaw, pitch)));
-		add(1, () -> mc.options.hideGui = true);
+		add(25, () -> server(mc, p -> p.teleportTo(p.level(), ROOM.getX() + x, ROOM.getY() + y, ROOM.getZ() + z, java.util.Set.of(), yaw, pitch, true)));
+		add(1, () -> Rig.hide(true));
 		add(2, () -> shot(mc, name));
-		add(1, () -> mc.options.hideGui = false);
+		add(1, () -> Rig.hide(false));
 	}
 
 	private static void room(ServerPlayer p) {
-		ServerLevel level = p.server.overworld();
+		ServerLevel level = p.level().getServer().overworld();
 		for (BlockPos at : BlockPos.betweenClosed(ROOM.offset(-9, 0, -2), ROOM.offset(11, 0, 9))) {
 			level.setBlockAndUpdate(at, Blocks.POLISHED_ANDESITE.defaultBlockState());
 		}
@@ -224,15 +278,15 @@ public class StationTour implements ClientModInitializer {
 		station(p).toggle();
 		level.setBlockAndUpdate(STATION.offset(-3, 0, 0), state); // tanpa alat, padam
 		// Tanaman dari muda sampai matang
-		Block[] crops = {Kitchen.CHILI_CROP, Kitchen.GARLIC_CROP, Kitchen.RICE_CROP};
-		for (int i = 0; i < 3; i++) {
+		Block[] crops = {Kitchen.PEPPER_CROP, Kitchen.SHALLOT_CROP, Kitchen.GINGER_CROP, Kitchen.TURMERIC_CROP, Kitchen.CINNAMON_CROP};
+		for (int i = 0; i < crops.length; i++) {
 			for (int k = 0; k < 4; k++) {
 				BlockPos at = ROOM.offset(5 + k, 0, 6 - i);
 				level.setBlock(at, Blocks.FARMLAND.defaultBlockState(), 2);
 				level.setBlock(at.above(), ((CropBlock) crops[i]).getStateForAge(new int[] {0, 3, 5, 7}[k]), 2);
 			}
 		}
-		level.setDayTime(6000);
+		Cases.time(level, 6000);
 	}
 
 	private void add(int after, Runnable step) {
@@ -257,7 +311,7 @@ public class StationTour implements ClientModInitializer {
 	}
 
 	private static void shot(Minecraft mc, String name) {
-		mc.getToasts().clear();
-		Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), text -> Mineadd.LOG.info("[dapur] foto {}", name));
+		mc.gui.toastManager().clear();
+		Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, text -> Mineadd.LOG.info("[dapur] foto {}", name));
 	}
 }

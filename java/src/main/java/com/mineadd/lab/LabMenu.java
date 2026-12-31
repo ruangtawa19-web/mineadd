@@ -1,5 +1,6 @@
 package com.mineadd.lab;
 
+import net.minecraft.world.item.crafting.RecipeInput;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -16,7 +17,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /** Yang sama pada kedua stasiun: letak tas, slot pendukung di kolom kanan, tombol utama, dan mengisi resep dari tas. */
-public abstract class LabMenu<R extends LabRecipe<?>> extends AbstractContainerMenu {
+public abstract class LabMenu<I extends RecipeInput, R extends LabRecipe<I>> extends AbstractContainerMenu {
 	/** Letak tas dan kolom slot pendukung, dalam piksel layar. */
 	public static final int BAG_X = 8, BAG_Y = 152, SIDE_X = 177, SIDE_Y = 18, SIDE_STEP = 19;
 	/** Nomor tombol: 0 = tombol utama, 1 + n = isi resep ke-n. */
@@ -39,10 +40,10 @@ public abstract class LabMenu<R extends LabRecipe<?>> extends AbstractContainerM
 	/** Dipanggil sesudah semua slot stasiun ditambahkan. */
 	protected void addBag(Inventory bag) {
 		for (int i = 0; i < 27; i++) {
-			addSlot(new Slot(bag, 9 + i, BAG_X + i % 9 * 18, BAG_Y + i / 9 * 18));
+			addSlot(new Slot(bag, 9 + i, BAG_X + i % 9 * 18, BAG_Y + i / 9 * 18, Slot.Section.INVENTORY));
 		}
 		for (int i = 0; i < 9; i++) {
-			addSlot(new Slot(bag, i, BAG_X + i * 18, BAG_Y + 58));
+			addSlot(new Slot(bag, i, BAG_X + i * 18, BAG_Y + 58, Slot.Section.HOTBAR));
 		}
 		addDataSlots(data);
 	}
@@ -50,7 +51,7 @@ public abstract class LabMenu<R extends LabRecipe<?>> extends AbstractContainerM
 	/** Slot yang hanya menerima isinya sendiri; pemeriksaannya sama di client dan server. */
 	protected final class Only extends Slot {
 		public Only(int index, int x, int y) {
-			super(LabMenu.this.container, index, x, y);
+			super(LabMenu.this.container, index, x, y, Section.CONTAINER);
 		}
 
 		@Override
@@ -112,13 +113,13 @@ public abstract class LabMenu<R extends LabRecipe<?>> extends AbstractContainerM
 			Ingredient want = wanted(recipe, i);
 			if (!now.isEmpty() && (want == null || !want.test(now))) {
 				container.setItem(i, ItemStack.EMPTY);
-				player.getInventory().placeItemBackInInventory(now);
+				player.getInventory().placeItemBackInInventory(now, net.minecraft.util.Prediction.SERVER_ONLY);
 			}
 		}
 		for (int i = 0; i < fillable(); i++) {
 			Ingredient want = wanted(recipe, i);
 			for (int left = want == null ? 0 : amount(recipe, i); left > 0; ) {
-				ItemStack now = container.getItem(i), from = player.getInventory().items.stream()
+				ItemStack now = container.getItem(i), from = player.getInventory().getNonEquipmentItems().stream()
 						.filter(s -> !s.isEmpty() && want.test(s) && (now.isEmpty() || ItemStack.isSameItemSameComponents(now, s))).findFirst().orElse(ItemStack.EMPTY);
 				int moved = Math.min(Math.min(left, from.getCount()), from.getMaxStackSize() - now.getCount());
 				if (moved <= 0) {

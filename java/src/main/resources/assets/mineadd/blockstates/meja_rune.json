@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "mineadd:block/meja_rune"
+		},
+		"facing=east": {
+			"model": "mineadd:block/meja_rune",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "mineadd:block/meja_rune",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "mineadd:block/meja_rune",
+			"y": 270
+		}
+	}
+}

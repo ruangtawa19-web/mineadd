@@ -9,12 +9,12 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.util.GeckoLibUtil;
 
 /** Klon bayangan Lio. Hanya tampilan: digerakkan LioShadowDance, tidak punya AI, dan lenyap begitu adegannya selesai. */
 public class LioShadowEntity extends PathfinderMob implements GeoEntity {
@@ -23,7 +23,7 @@ public class LioShadowEntity extends PathfinderMob implements GeoEntity {
 	public LioShadowEntity(EntityType<? extends LioShadowEntity> type, Level level) {
 		super(type, level);
 		setNoAi(true);
-		setInvulnerable(true);
+		setPermanentlyInvulnerable(true);
 		setSilent(true);
 	}
 
@@ -60,7 +60,7 @@ public class LioShadowEntity extends PathfinderMob implements GeoEntity {
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		controllers.add(new AnimationController<>(this, "action", 1, state -> state.setAndContinue(RawAnimation.begin().thenLoop("idle")))
+		controllers.add(new AnimationController<>("action", 1, state -> state.setAndContinue(RawAnimation.begin().thenLoop("idle")))
 				.triggerableAnim("cast", RawAnimation.begin().thenPlay("cast")));
 	}
 
@@ -70,7 +70,7 @@ public class LioShadowEntity extends PathfinderMob implements GeoEntity {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		return false;
 	}
 

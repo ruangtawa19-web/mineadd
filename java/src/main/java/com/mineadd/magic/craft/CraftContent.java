@@ -1,9 +1,11 @@
 package com.mineadd.magic.craft;
 
+import com.mineadd.registry.Ids;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import com.mineadd.Mineadd;
 import com.mineadd.block.PropBlock;
-import java.util.List;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -17,7 +19,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -26,8 +27,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
@@ -37,16 +37,16 @@ public final class CraftContent {
 	public static final DataComponentType<Formula> FORMULA = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Mineadd.id("formula"),
 			DataComponentType.<Formula>builder().persistent(Formula.CODEC).networkSynchronized(Formula.STREAM_CODEC).build());
 	public static final Block BENCH = Registry.register(BuiltInRegistries.BLOCK, Mineadd.id("spell_bench"),
-			new Bench(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(2.5f, 8).sound(SoundType.WOOD).lightLevel(state -> 9).noOcclusion()));
-	public static final Item BENCH_ITEM = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_bench"), new BlockItem(BENCH, new Item.Properties()));
-	public static final Item SCROLL = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_scroll"), new Scroll(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+			new Bench(Ids.block("spell_bench").mapColor(MapColor.COLOR_PURPLE).strength(2.5f, 8).sound(BlockSoundSets.WOOD).lightLevel(state -> 9).noOcclusion()));
+	public static final Item BENCH_ITEM = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_bench"), new BlockItem(BENCH, Ids.blockItem("spell_bench")));
+	public static final Item SCROLL = Registry.register(BuiltInRegistries.ITEM, Mineadd.id("spell_scroll"), new Scroll(Ids.item("spell_scroll").stacksTo(1).rarity(Rarity.UNCOMMON)));
 
 	private CraftContent() {}
 
 	public static void register() {
 		CraftPayloads.register();
 		CraftBook.register();
-		ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(BENCH_ITEM));
+		CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Mineadd.id("gear"))).register(tab -> tab.accept(BENCH_ITEM));
 	}
 
 	public static ItemStack scroll(Formula formula) {
@@ -56,16 +56,20 @@ public final class CraftContent {
 	}
 
 	/** Isi racikan dalam beberapa baris, untuk gulungan. */
-	static void describe(Formula f, List<Component> lines) {
-		lines.add(Component.translatable("mineadd.shape." + f.shape().id() + ".desc").withStyle(ChatFormatting.GRAY));
+	static void describe(Formula f, Consumer<Component> lines) {
+		if (f.shape().spell) {
+			lines.accept(Component.translatable("mineadd.craft.problem.old").withStyle(ChatFormatting.GRAY));
+			return;
+		}
+		lines.accept(Component.translatable("mineadd.shape." + f.shape().id() + ".desc").withStyle(ChatFormatting.GRAY));
 		MutableComponent parts = Component.empty();
 		f.extras().forEach(e -> parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("mineadd.extra." + e.id())));
 		f.boosts().forEach(b -> parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("mineadd.boost." + b.id())));
 		if (!parts.getSiblings().isEmpty()) {
-			lines.add(parts.withStyle(ChatFormatting.LIGHT_PURPLE));
+			lines.accept(parts.withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
-		lines.add(Component.translatable(f.shape().spell ? "mineadd.craft.tip.spell" : "mineadd.craft.tip.skill", f.price(), number(f.total())).withStyle(ChatFormatting.AQUA));
-		lines.add(Component.translatable("mineadd.craft.tip.learn").withStyle(ChatFormatting.DARK_GRAY));
+		lines.accept(Component.translatable("mineadd.craft.tip.skill", f.price(), number(f.total())).withStyle(ChatFormatting.AQUA));
+		lines.accept(Component.translatable("mineadd.craft.tip.learn").withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	/** Satu angka di belakang koma, tanpa ",0". */
@@ -85,7 +89,7 @@ public final class CraftContent {
 				CraftBook.sync(sp);
 				ServerPlayNetworking.send(sp, new CraftPayloads.Open(pos));
 			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 	}
 
@@ -95,12 +99,12 @@ public final class CraftContent {
 		}
 
 		@Override
-		public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+		public InteractionResult use(Level level, Player player, InteractionHand hand) {
 			ItemStack stack = player.getItemInHand(hand);
 			if (player instanceof ServerPlayer sp && !CraftBook.learn(sp, stack)) {
-				return InteractionResultHolder.fail(stack);
+				return InteractionResult.FAIL;
 			}
-			return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+			return InteractionResult.SUCCESS;
 		}
 
 		@Override
@@ -110,10 +114,10 @@ public final class CraftContent {
 		}
 
 		@Override
-		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 			Formula formula = stack.get(FORMULA);
 			if (formula == null) {
-				lines.add(Component.translatable("item.mineadd.spell_scroll.empty").withStyle(ChatFormatting.GRAY));
+				lines.accept(Component.translatable("item.mineadd.spell_scroll.empty").withStyle(ChatFormatting.GRAY));
 			} else {
 				describe(formula, lines);
 			}

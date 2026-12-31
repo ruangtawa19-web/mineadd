@@ -191,7 +191,7 @@ public class FacelessShade extends HydraBoss {
 				int sector = Math.floorMod((int) Math.floor(angle / (360.0 / SECTORS)), SECTORS);
 				if (sector % 2 == half && Math.abs(to.y) < 3 && harm(e, 1.7)) {
 					e.setDeltaMovement(e.getDeltaMovement().add(0, 0.5, 0));
-					e.hurtMarked = true;
+					e.syncVelocity = true;
 				}
 			}
 			if (half == 0) {
@@ -243,7 +243,7 @@ public class FacelessShade extends HydraBoss {
 			playSound(SoundEvents.ILLUSIONER_MIRROR_MOVE, 3, 0.5f);
 		} else if (tick > SPLIT && tick < REAP && before - getHealth() > getMaxHealth() * UNMASK) {
 			Fx.hit(server, position().add(0, 3, 0), element(), 2.5);
-			playSound(SoundEvents.GLASS_BREAK, 3, 0.5f);
+			playSound(SoundEvents.GLASS.breakSound().orElseThrow().value(), 3, 0.5f);
 			scatter();
 			stun();
 		} else if (tick == REAP) {
@@ -313,7 +313,7 @@ public class FacelessShade extends HydraBoss {
 		if (tick == OPENING) {
 			for (Player p : server.players()) {
 				if (p.distanceToSqr(this) < GAZE_RANGE * GAZE_RANGE) {
-					p.displayClientMessage(Component.translatable("mineadd.hydra.gaze"), true);
+					p.sendOverlayMessage(Component.translatable("mineadd.hydra.gaze"));
 				}
 			}
 			playSound(SoundEvents.WARDEN_SONIC_CHARGE, 4, 0.4f);
@@ -343,7 +343,7 @@ public class FacelessShade extends HydraBoss {
 
 	/** Satu gema di sini, menghadap way, menjalankan gerakan ini lalu hilang. */
 	private void echo(ServerLevel server, Vec3 at, Vec3 way, Skill skill) {
-		FacelessShade e = (FacelessShade) getType().create(server);
+		FacelessShade e = (FacelessShade) getType().create(server, net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (e == null) {
 			return;
 		}
@@ -352,7 +352,7 @@ public class FacelessShade extends HydraBoss {
 		e.setNoGravity(true);
 		e.targetSelector.removeAllGoals(g -> true);
 		e.goalSelector.removeAllGoals(g -> true);
-		e.moveTo(at.x, at.y, at.z, 0, 0);
+		e.snapTo(at.x, at.y, at.z, 0, 0);
 		e.face(at.add(way));
 		server.addFreshEntity(e);
 		e.start(skill == run ? e.run : e.reaping);
@@ -389,8 +389,8 @@ public class FacelessShade extends HydraBoss {
 	}
 
 	@Override
-	protected void customServerAiStep() {
-		super.customServerAiStep();
+	protected void customServerAiStep(ServerLevel level) {
+		super.customServerAiStep(level);
 		if (echo && !isActing()) {
 			pop();
 		} else if (!echo && !echoes.isEmpty() && (skill() == null || skill().phase() == 0)) {
@@ -400,11 +400,11 @@ public class FacelessShade extends HydraBoss {
 	}
 
 	@Override
-	public boolean hurt(DamageSource source, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (!echo) {
-			return super.hurt(source, amount);
+			return super.hurtServer(level, source, amount);
 		}
-		playSound(SoundEvents.GLASS_BREAK, 1.6f, 0.8f);
+		playSound(SoundEvents.GLASS.breakSound().orElseThrow().value(), 1.6f, 0.8f);
 		pop();
 		return false;
 	}
@@ -445,7 +445,7 @@ public class FacelessShade extends HydraBoss {
 
 	/** Tangannya melayang jauh dari kotaknya. */
 	@Override
-	public AABB getBoundingBoxForCulling() {
-		return super.getBoundingBoxForCulling().inflate(3);
+	public AABB drawnBox(AABB body) {
+		return super.drawnBox(body).inflate(3);
 	}
 }

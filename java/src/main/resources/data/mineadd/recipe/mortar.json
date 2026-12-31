@@ -2,12 +2,8 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"key": {
-		"K": {
-			"item": "minecraft:stick"
-		},
-		"S": {
-			"item": "minecraft:stone"
-		}
+		"K": "minecraft:stick",
+		"S": "minecraft:stone"
 	},
 	"pattern": [
 		" K ",

@@ -1,8 +1,10 @@
 package com.mineadd.client.sound;
 
+import com.mineadd.client.mixin.ClientLevelAccessor;
+import com.mineadd.client.mixin.LevelEventHandlerAccessor;
+import net.minecraft.sounds.Music;
 import com.mineadd.Mineadd;
 import com.mineadd.client.mixin.BossHealthOverlayAccessor;
-import com.mineadd.client.mixin.LevelRendererAccessor;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.ui.Skin;
 import com.mineadd.dungeon.CaveMood;
@@ -23,7 +25,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -177,7 +179,7 @@ public final class Backsound {
 		}
 		BlockPos at = mc.player.blockPosition();
 		int floor = HydraRun.isInside(mc.level) ? HydraFloors.floorAt(at.getX()) : -1;
-		if (((BossHealthOverlayAccessor) mc.gui.getBossOverlay()).mineadd$events().values().stream().anyMatch(bar -> BossBars.isOurs(bar.getName()))) {
+		if (((BossHealthOverlayAccessor) mc.gui.hud.getBossOverlay()).mineadd$events().values().stream().anyMatch(bar -> BossBars.isOurs(bar.getName()))) {
 			return floor == HydraFloors.LAIR ? Place.LAST : floor >= 50 ? Place.DEEP_BOSS : Place.BOSS;
 		}
 		if (jukebox(mc, at)) {
@@ -200,7 +202,7 @@ public final class Backsound {
 		if (mc.level.dimension() != Level.OVERWORLD) {
 			return null;
 		}
-		long time = Math.floorMod(mc.level.getDayTime(), 24000L);
+		long time = Math.floorMod(mc.level.getOverworldClockTime(), 24000L);
 		boolean night = time > 12800 && time < 23200;
 		if (village(mc)) {
 			return night ? Place.VILLAGE_NIGHT : Place.VILLAGE;
@@ -209,14 +211,14 @@ public final class Backsound {
 			return at.getY() < 0 ? Place.DEEP_CAVE : Place.CAVE;
 		}
 		Holder<Biome> biome = mc.level.getBiome(at);
-		if (mc.level.isRaining() && biome.value().getPrecipitationAt(at) == Biome.Precipitation.RAIN) {
+		if (mc.level.isRaining() && mc.level.precipitationAt(at) == Biome.Precipitation.RAIN) {
 			return Place.RAIN;
 		}
 		if (night) {
 			return Place.NIGHT;
 		}
 		return biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_BEACH) ? Place.SEA
-				: biome.value().coldEnoughToSnow(at) ? Place.SNOW
+				: biome.value().coldEnoughToSnow(at, mc.level.getSeaLevel()) ? Place.SNOW
 				: biome.is(Biomes.DESERT) || biome.is(BiomeTags.IS_BADLANDS) || biome.is(BiomeTags.IS_SAVANNA) ? Place.DESERT
 				: biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_TAIGA) || biome.is(BiomeTags.IS_JUNGLE) ? Place.FOREST
 				: Place.DAY;
@@ -235,7 +237,7 @@ public final class Backsound {
 	}
 
 	private static boolean jukebox(Minecraft mc, BlockPos at) {
-		for (var record : ((LevelRendererAccessor) mc.levelRenderer).mineadd$records().entrySet()) {
+		for (var record : ((LevelEventHandlerAccessor) ((ClientLevelAccessor) mc.level).mineadd$events()).mineadd$records().entrySet()) {
 			if (record.getKey().closerThan(at, JUKEBOX_RANGE) && mc.getSoundManager().isActive(record.getValue())) {
 				return true;
 			}
@@ -252,13 +254,19 @@ public final class Backsound {
 		private int fade, age;
 
 		Song(String name, boolean loop, Minecraft mc) {
-			super(name.equals(VANILLA) ? mc.level.getBiome(mc.player.blockPosition()).value().getBackgroundMusic().orElse(Musics.GAME).getEvent().value()
+			super(name.equals(VANILLA) ? vanilla(mc)
 					: SoundEvent.createVariableRangeEvent(Mineadd.id("music." + name)), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
 			this.name = name;
 			looping = loop;
 			attenuation = Attenuation.NONE;
 			relative = true;
 			volume = 0;
+		}
+
+		/** Lagu Minecraft untuk tempat ini, sama dengan yang akan dipilih Minecraft sendiri. */
+		private static SoundEvent vanilla(Minecraft mc) {
+			Music music = mc.getSituationalMusic();
+			return (music == null ? Musics.GAME : music).sound().value();
 		}
 
 		void leave(int ticks) {

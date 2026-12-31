@@ -93,7 +93,7 @@ public final class RhodanRampage {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, 16, 6, 16),
 				e -> e instanceof Enemy && !(e instanceof GravewardenEntity))) {
 			e.setDeltaMovement(e.getDeltaMovement().add(0, 0.45, 0));
-			e.hurtMarked = true;
+			e.syncVelocity = true;
 		}
 	}
 }

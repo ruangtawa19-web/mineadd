@@ -33,7 +33,7 @@ public final class EldwynGuardianGate {
 		Vec3 home = caster.position(), ground = stage.ground;
 		stage.at(THUD, () -> {
 			ArcaneFxEntity.spawn(level, Kind.SPIRIT_CIRCLE, home.add(0, 0.05, 0), 2.4f, 34);
-			Fx.sound(level, home, SoundEvents.DEEPSLATE_BREAK, 3, 0.5f);
+			Fx.sound(level, home, SoundEvents.DEEPSLATE.breakSound().orElseThrow().value(), 3, 0.5f);
 			Fx.sound(level, home, SoundEvents.BELL_RESONATE, 2, 0.8f);
 			Fx.shake(level, home, 48, 0.3f, 8);
 		});
@@ -58,9 +58,9 @@ public final class EldwynGuardianGate {
 
 		GuardianEntity guardian = new GuardianEntity(ModEntities.GUARDIAN, level);
 		stage.at(EMERGE, () -> {
-			caster.getTags().forEach(guardian::addTag); // ikut dibersihkan bersama dungeon
+			caster.entityTags().forEach(guardian::addTag); // ikut dibersihkan bersama dungeon
 			float yaw = yaw(toTarget);
-			guardian.moveTo(gate.x, gate.y, gate.z, yaw, 0);
+			guardian.snapTo(gate.x, gate.y, gate.z, yaw, 0);
 			guardian.setYBodyRot(yaw);
 			guardian.setYHeadRot(yaw);
 			level.addFreshEntity(guardian);

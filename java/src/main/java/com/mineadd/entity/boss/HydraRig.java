@@ -34,11 +34,11 @@ final class HydraRig {
 	private static final Map<String, Map<String, Track>> MOTIONS = new HashMap<>();
 
 	static {
-		for (JsonElement e : read("geo/hydra.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+		for (JsonElement e : read("geckolib/models/hydra.geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
 			JsonObject bone = e.getAsJsonObject();
 			BONES.put(bone.get("name").getAsString(), new Bone(bone.has("parent") ? bone.get("parent").getAsString() : null, bone.has("pivot") ? vector(bone.get("pivot")) : new Vector3f()));
 		}
-		read("animations/hydra.animation.json").getAsJsonObject("animations").entrySet().forEach(motion -> {
+		read("geckolib/animations/hydra.animation.json").getAsJsonObject("animations").entrySet().forEach(motion -> {
 			Map<String, Track> tracks = new HashMap<>();
 			motion.getValue().getAsJsonObject().getAsJsonObject("bones").entrySet()
 					.forEach(b -> tracks.put(b.getKey(), new Track(keys(b.getValue().getAsJsonObject(), "rotation"), keys(b.getValue().getAsJsonObject(), "position"))));

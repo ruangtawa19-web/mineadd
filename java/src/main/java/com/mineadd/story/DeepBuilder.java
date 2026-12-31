@@ -1,7 +1,7 @@
 package com.mineadd.story;
 
 import com.mineadd.Mineadd;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;

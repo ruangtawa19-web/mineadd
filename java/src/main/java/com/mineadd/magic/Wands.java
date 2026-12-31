@@ -44,7 +44,12 @@ public final class Wands {
 
 	/** @return null untuk Tongkat Pemula dan yang bukan tongkat */
 	public static Wand of(ItemStack stack) {
-		return ALL.get(stack.getItem());
+		return of(stack.getItem());
+	}
+
+	/** Bisa dipanggil saat item masih didaftarkan; ItemStack belum boleh dibuat pada saat itu. */
+	public static Wand of(Item item) {
+		return ALL.get(item);
 	}
 
 	public static boolean holds(Player player) {

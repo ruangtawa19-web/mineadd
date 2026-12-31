@@ -7,12 +7,8 @@
 		"###"
 	],
 	"key": {
-		"#": {
-			"item": "minecraft:netherrack"
-		},
-		"o": {
-			"item": "minecraft:crimson_fungus"
-		}
+		"#": "minecraft:netherrack",
+		"o": "minecraft:crimson_fungus"
 	},
 	"result": {
 		"id": "minecraft:crimson_nylium",

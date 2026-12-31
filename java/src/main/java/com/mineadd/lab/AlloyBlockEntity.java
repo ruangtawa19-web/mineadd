@@ -1,5 +1,9 @@
 package com.mineadd.lab;
 
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.lab.LabBook.Outcome;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
@@ -10,13 +14,12 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.ContainerHelper;
@@ -48,7 +51,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 	private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 	/** Bahan yang sudah masuk tungku. Kembali kalau dibatalkan atau bloknya hancur. */
 	private final List<ItemStack> melt = new ArrayList<>();
-	private ResourceLocation running;
+	private Identifier running;
 	private UUID owner;
 	private Outcome logged;
 	private int fire, fireFull, heat, temp = ROOM, progress;
@@ -77,8 +80,8 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		return Math.clamp(Math.round(100 - Math.max(0, pressure - SAFE) * 1.2f - Math.max(0, pollution - SAFE) * 0.8f), 0, 100);
 	}
 
-	private RecipeHolder<AlloyRecipe> byId(ResourceLocation id) {
-		return LabRecipe.sorted(level, AlloyRecipe.TYPE).stream().filter(r -> r.id().equals(id)).findFirst().orElse(null);
+	private RecipeHolder<AlloyRecipe> byId(Identifier id) {
+		return LabRecipe.sorted(level, AlloyRecipe.TYPE).stream().filter(r -> r.id().identifier().equals(id)).findFirst().orElse(null);
 	}
 
 	void tick() {
@@ -157,13 +160,13 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 	/** Pakai satu benda; ember kembali kosong. */
 	private void use(int slot) {
 		ItemStack stack = items.get(slot);
-		Item rest = stack.getItem().getCraftingRemainingItem();
+		ItemStackTemplate rest = stack.getItem().getCraftingRemainder();
 		stack.shrink(1);
 		if (rest != null) {
 			if (stack.isEmpty()) {
-				items.set(slot, new ItemStack(rest));
+				items.set(slot, rest.create());
 			} else {
-				drop(new ItemStack(rest));
+				drop(rest.create());
 			}
 		}
 		super.setChanged();
@@ -222,7 +225,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		if (outcome != logged && owner != null && level.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer player) {
 			AlloyRecipe recipe = holder.value();
 			LabBook.write(player, holder, outcome, outcome == Outcome.MELTDOWN ? Optional.empty() : Optional.of(recipe.result().getItem()),
-					recipe.parts().stream().limit(4).map(p -> p.ingredient().getItems()[0].getItem()).toList(), stability());
+					recipe.parts().stream().limit(4).map(p -> p.ingredient().items().findFirst().orElseThrow().value()).toList(), stability());
 		}
 		logged = outcome;
 	}
@@ -267,7 +270,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 				}
 			}
 		}
-		running = holder.id();
+		running = holder.id().identifier();
 		progress = 0;
 		data.set(D_PROGRESS, 0);
 		data.set(D_RUNNING, 1);
@@ -333,7 +336,7 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		for (int i = 0; i < all.size(); i++) {
 			int close = all.get(i).value().closeness(items.subList(0, INPUTS));
 			best = Math.max(best, close);
-			if (running == null ? close == 100 : all.get(i).id().equals(running)) {
+			if (running == null ? close == 100 : all.get(i).id().identifier().equals(running)) {
 				number = i + 1;
 			}
 		}
@@ -396,34 +399,37 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 		return new AlloyMenu(id, inventory, this, data);
 	}
 
+	/** Setengah leburan dikembalikan bersama isi kotaknya. */
 	@Override
-	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		ContainerHelper.saveAllItems(tag, items, registries);
-		ListTag inside = new ListTag();
-		melt.stream().filter(s -> !s.isEmpty()).forEach(s -> inside.add(s.save(registries)));
-		tag.put("melt", inside);
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		giveBack(1);
+		super.preRemoveSideEffects(pos, state);
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput tag) {
+		super.saveAdditional(tag);
+		ContainerHelper.saveAllItems(tag, items);
+		tag.store("melt", ItemStack.CODEC.listOf(), melt.stream().filter(s -> !s.isEmpty()).toList());
 		if (running != null) {
 			tag.putString("running", running.toString());
 		}
-		if (owner != null) {
-			tag.putUUID("owner", owner);
-		}
+		tag.storeNullable("owner", UUIDUtil.CODEC, owner);
 		tag.putIntArray("fire", new int[] {fire, fireFull, heat, temp, progress});
 		tag.putFloat("pressure", pressure);
 		tag.putFloat("pollution", pollution);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
+	protected void loadAdditional(ValueInput tag) {
+		super.loadAdditional(tag);
 		items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-		ContainerHelper.loadAllItems(tag, items, registries);
+		ContainerHelper.loadAllItems(tag, items);
 		melt.clear();
-		tag.getList("melt", Tag.TAG_COMPOUND).forEach(t -> ItemStack.parse(registries, t).ifPresent(melt::add));
-		running = tag.contains("running") ? ResourceLocation.tryParse(tag.getString("running")) : null;
-		owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
-		int[] saved = tag.getIntArray("fire");
+		tag.listOrEmpty("melt", ItemStack.CODEC).forEach(melt::add);
+		running = tag.getString("running").map(Identifier::tryParse).orElse(null);
+		owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
+		int[] saved = tag.getIntArray("fire").orElse(new int[0]);
 		if (saved.length == 5) {
 			fire = saved[0];
 			fireFull = saved[1];
@@ -431,8 +437,8 @@ public class AlloyBlockEntity extends BaseContainerBlockEntity implements Worldl
 			temp = saved[3];
 			progress = saved[4];
 		}
-		pressure = tag.getFloat("pressure");
-		pollution = tag.getFloat("pollution");
+		pressure = tag.getFloatOr("pressure", 0);
+		pollution = tag.getFloatOr("pollution", 0);
 		data.set(D_RUNNING, running == null ? 0 : 1);
 		stale = true;
 	}

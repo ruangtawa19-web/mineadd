@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"m": {
-			"tag": "mineadd:racik/holy"
-		},
-		"w": {
-			"item": "mineadd:wand_holy_common"
-		}
+		"A": "mineadd:arcane_ingot",
+		"m": "#mineadd:racik/holy",
+		"w": "mineadd:wand_holy_common"
 	},
 	"pattern": [
 		"mAm",
