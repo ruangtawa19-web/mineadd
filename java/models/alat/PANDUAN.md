@@ -5,6 +5,12 @@
 - Node 24 dari nodejs.org, lalu `git clone https://github.com/sigee-min/ashfox`, checkout `1ac1558`, `npm ci`, bangun CLI-nya, dan
   `export ASHFOX=<repo ashfox>/apps/cli/dist/ashfox.cjs`
 
+## Minecraft 26.4.1
+
+- Skrip di `models/` masih menulis bentuk 1.21.1. Sesudah menjalankannya, selalu jalankan `python3 port/data.py` (aman diulang) supaya hasilnya jadi bentuk 26.4.1.
+- Game bergambar di mesin tanpa kartu grafis butuh `mesa-vulkan-drivers` dan `XDG_RUNTIME_DIR` yang menunjuk ke folder yang ada.
+- World rilis lama: `bash models/alat/naik.sh` membuat world dengan rilis 1.21.1 lalu membukanya dengan kode sekarang. Data mod yang disimpan mob atau wadah baru diterjemahkan di `registry/OldWorlds.java`; tambahkan di sana kalau ada item tunggal baru di luar `Items`.
+
 ## Alur
 1. Cari referensi dulu (aturan Zero): proporsi, siluet, dan senjata. Hanya ide, jangan menyalin model atau tekstur mod lain.
 2. Tulis `java/models/<nama>.py` dengan mencontoh `garran.py` (zirah), `kael.py` (ringan), `toren.py` (penyihir api). Badan, kepala, dan gerakan dasar dari `manusia.py`.

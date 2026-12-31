@@ -29,7 +29,7 @@ namespace Mineadd {
 			{ "mod", "mods" }, { "resourcepack", "resourcepacks" }, { "shader", "shaderpacks" },
 		};
 		const string Off = ".disabled"; // akhiran yang juga dipakai launcher lain
-		const int DataVersion = 3955; // Minecraft 1.21.1
+		const int DataVersion = 5141; // Minecraft 26.4.1
 
 		readonly string game;
 		readonly Dictionary<string, object> known = new Dictionary<string, object>();

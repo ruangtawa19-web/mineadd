@@ -66,7 +66,7 @@ jobs:
           ./gradlew runGametest
       - name: Main otomatis di client dan ambil screenshot
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0
+          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
           mkdir -p build/autopilot
           printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\n' > build/autopilot/options.txt
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runAutopilot --args="--width 1280 --height 720"
@@ -134,7 +134,7 @@ jobs:
           path: java/build
       - name: Main otomatis dengan Sodium, Iris, dan shader
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0
+          sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
           mkdir -p build/mod-lain build/autopilot/{shaderpacks,config}
           jq -r '.[] | [.kind, .url, .name] | @tsv' build/terpasang.json | while IFS=$'\t' read -r kind url name; do
             [ "$kind" = mod ] && dir=build/mod-lain || dir=build/autopilot/shaderpacks
@@ -171,7 +171,7 @@ jobs:
         run: |
           mkdir -p build/mod-lain build/autopilot/config
           for mod in iris sodium; do
-            curl -fsSG "https://api.modrinth.com/v2/project/$mod/version" --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["1.21.1"]' > "build/$mod.json"
+            curl -fsSG "https://api.modrinth.com/v2/project/$mod/version" --data-urlencode 'loaders=["fabric"]' --data-urlencode 'game_versions=["26.4.1"]' > "build/$mod.json"
           done
           # Iris menyebut versi Sodium yang cocok dengannya; yang terbaru bisa saja ditolak.
           iris=$(jq -c '[.[] | select(.version_type == "release")][0]' build/iris.json)
@@ -184,7 +184,7 @@ jobs:
           printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\n' > build/autopilot/options.txt
       - name: Keliling dengan tiap shader
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0
+          sudo apt-get update -q && sudo apt-get install -yq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" timeout 1200 ./gradlew prodAutopilot -Ptur -PmodLain=build/mod-lain
       - name: Gambar kecil di log
         if: always()

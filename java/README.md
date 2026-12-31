@@ -1,6 +1,6 @@
 # Mineadd (mod Java)
 
-Mod Fabric untuk **Minecraft Java 1.21.1**. Tahap 1: prolog dungeon.
+Mod Fabric untuk **Minecraft Java 26.4.1**. Tahap 1: prolog dungeon.
 
 - **Tongkat Pemula**: klik kanan menembak Bola Arkana. Jongkok + klik kanan masuk ke dungeon, ulangi dua kali untuk keluar.
 - **Dungeon** di dimensi sendiri, jadi world kamu tidak tertimpa. Delapan lantai gua 320x320 blok dengan bentuk baru tiap masuk, lalu aula dan arena bos. Ikuti kristal biru untuk turun. Monster lahir dari dinding, maksimal 18 hidup. Lantai 5 aman, dan sesudah dicapai batu pulang di pintu masuk langsung mengantar ke sana.
@@ -48,7 +48,7 @@ Di halaman Buat, tab **Shader**: pilih gaya, atur langit, bayangan, air, dan war
 
 Aplikasi yang terpasang memperbarui dirinya dari GitHub Releases. Rilis dibuat otomatis saat `AssemblyVersion` di `launcher/Window.cs` naik dan perubahannya masuk ke `main`; catatannya diambil dari `launcher/ui/notes.json`.
 
-**Manual:** pasang Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 1.21.1, Java 21, lalu taruh `mineadd-fabric-1.21.1-*.jar` dan Fabric API di folder `mods`. GeckoLib sudah ada di dalam jar.
+**Manual:** pasang Fabric Loader dan [Fabric API](https://modrinth.com/mod/fabric-api) untuk 26.4.1, Java 25, lalu taruh `mineadd-fabric-26.4.1-*.jar` dan Fabric API di folder `mods`. GeckoLib sudah ada di dalam jar.
 
 Ambil tongkat dari tab Combat di Creative, `/give @s mineadd:wand_beginner`, atau rakit dari 1 Amethyst Shard di atas 2 Stick.
 

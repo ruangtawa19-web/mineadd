@@ -252,7 +252,7 @@ function home() {
 		? act("play", null, "Minecraft Launcher dibuka. Pilih profil \"Mineadd\", lalu klik Play.")
 		: act("install", null, "Mineadd terpasang. Klik Main untuk mulai.") }, icon(state.installed ? PLAY : DOWN), label);
 	const total = state.worlds.reduce((sum, w) => sum + w.played, 0), mods = state.entries.filter(e => e.kind === "mod" && e.enabled).length;
-	const facts = [["Minecraft", "1.21.1"], ["Mod aktif", mods || "-"], ["RAM", state.memory + " GB"], ["Waktu main", total < 60 ? "-" : hours(total).replace(" dimainkan", "")], ["Terakhir main", state.playing ? "Sekarang" : state.lastPlayed ? ago(state.lastPlayed) : "Belum pernah"]];
+	const facts = [["Minecraft", "26.4.1"], ["Mod aktif", mods || "-"], ["RAM", state.memory + " GB"], ["Waktu main", total < 60 ? "-" : hours(total).replace(" dimainkan", "")], ["Terakhir main", state.playing ? "Sekarang" : state.lastPlayed ? ago(state.lastPlayed) : "Belum pernah"]];
 	const updates = state.entries.filter(updateOf);
 	return [
 		el("section", { className: "hero" }, el("h1", {}, "Mineadd"),

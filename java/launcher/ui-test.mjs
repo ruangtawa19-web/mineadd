@@ -102,7 +102,7 @@ try {
 	await shot("4-jelajahi");
 	// Versi lama dulu, supaya pembaruannya juga dicoba.
 	await page.evaluate(async () => {
-		const list = await modrinth('project/sodium/version?loaders=["fabric"]&game_versions=["1.21.1"]');
+		const list = await modrinth('project/sodium/version?loaders=["fabric"]&game_versions=["26.4.1"]');
 		await installProject({ project: list[0].project_id, title: "Sodium", kind: "mod", version: list.filter(v => v.version_type === "release").pop() });
 	});
 	assert.match(mods(), /sodium/);
