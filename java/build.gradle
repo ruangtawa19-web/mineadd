@@ -146,6 +146,14 @@ loom {
 			vmArg "-Dmineadd.autopilot=cepat"
 			runDir "build/autopilot-cepat"
 		}
+		// Panel nyawa, bar tombol, dan semua keadaannya: java/models/alat/hud.sh
+		autopilotHud {
+			client()
+			name "Autopilot HUD"
+			source sourceSets.gametest
+			vmArg "-Dmineadd.autopilot=hud"
+			runDir "build/autopilot-hud"
+		}
 		// Menu utama, pilih dunia, masuk dunia, dan semua gaya inventori: java/models/alat/menu.sh
 		autopilotMenu {
 			client()

@@ -68,3 +68,7 @@ Merekam suara game: tulis berkas alsoft berisi `drivers=wave` di `[general]` dan
 ## Menu utama dan inventori
 Semua di `client/menu/`. Ukuran memakai satuan `Stage` (tinggi layar selalu 247,75, x = 0 di tengah, lebar yang pasti terlihat 424), bukan piksel GUI. `Menus` menukar layar bawaan; layar mod lain yang mewarisi layar bawaan tidak ikut ditukar.
 Gaya inventori baru: tambah di `InventoryStyle` (namanya tersimpan di config pemain, jangan diganti), letak kotaknya di `SceneInventoryScreen`, latar dan pratinjaunya di `textures/gui/inventori/`. Tes dan foto: `alat/menu.sh`.
+
+## HUD pemain
+
+Gambarnya `models/hud.py`, letak dan angkanya `client/ui/StatusPanel.java`. Panel memakai piksel dua kali lebih rapat daripada tampilan, dan ukurannya selalu kelipatan bulat piksel layar. Angka di `hud.py` dan `StatusPanel` harus sama. Hati dan zirah bawaan dimatikan di `GuiMixin`. Apa pun yang ditaruh di kiri atas harus mulai dari `StatusPanel.bottom()`. Potret semua keadaan: `models/alat/hud.sh` (KECIL=1 untuk layar kecil).

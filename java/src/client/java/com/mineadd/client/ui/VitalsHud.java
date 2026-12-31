@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
-/** Mana di atas nyawa, energi di atas makanan, dan kotak tombol cepat di kanan bar tombol. Juga tombol langsung untuk memakainya; kombonya di Combo. */
+/** Mana dan energi pemain (digambar StatusPanel), dan kotak tombol cepat di kanan bar tombol. Juga tombol langsung untuk memakainya; kombonya di Combo. */
 public final class VitalsHud {
 	static final String CATEGORY = "key.categories.mineadd";
 	/** Ketuk = menghindar, tahan = kombo, lihat Combo. */
@@ -64,8 +64,8 @@ public final class VitalsHud {
 	/** Tombol cepat: isinya dipilih di ComboScreen, bawaannya dua skill menghindar. */
 	static final List<KeyMapping> QUICK = List.of(new KeyMapping("key.mineadd.quick1", GLFW.GLFW_KEY_Z, CATEGORY), new KeyMapping("key.mineadd.quick2", GLFW.GLFW_KEY_G, CATEGORY));
 
-	private static final ResourceLocation FRAME = Mineadd.id("vital/frame"), SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
-	private static final int LENGTH = 71, SLOT_SIZE = 22, HOTBAR = 91, FLASH = 12;
+	private static final ResourceLocation SLOT = Mineadd.id("skill/slot"), READY = Mineadd.id("skill/slot_ready"), MOUSE = Mineadd.id("skill/mouse");
+	private static final int SLOT_SIZE = 22, HOTBAR = 91, FLASH = 12;
 
 	private static float mana = Vitals.MAX, energy = Vitals.MAX;
 	private static float shownMana = Vitals.MAX, shownEnergy = Vitals.MAX;
@@ -94,6 +94,7 @@ public final class VitalsHud {
 	public static void clear() {
 		mana = energy = shownMana = shownEnergy = Vitals.MAX;
 		manaFlash = energyFlash = attacking = evading = meal = 0;
+		StatusPanel.clear();
 	}
 
 	public static boolean ready(Skill skill) {
@@ -107,13 +108,14 @@ public final class VitalsHud {
 		return (stack.getItem() instanceof AxeItem || stack.getItem() instanceof HoeItem) && !stack.is(Weapon.of(stack).tag);
 	}
 
-	/** Bar dan kotaknya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat atau senjata. */
+	/** Kotak skillnya hanya muncul saat ada gunanya: di dungeon, atau sedang memegang tongkat atau senjata. */
 	static boolean visible(LocalPlayer player) {
 		return player != null && !player.isSpectator() && (Action.inDungeon(player) || Wands.holds(player) || Weapon.of(player.getMainHandItem()) != null && (!tool(player) || HOLD.isDown() || Combo.active())
 				|| player.isHolding(stack -> stack.getItem() instanceof SkillWandItem) || !tool(player) && CraftHud.usable(player));
 	}
 
 	public static void tick(Minecraft mc) {
+		StatusPanel.tick(mc.player);
 		shownMana = Mth.lerp(0.4f, shownMana, mana);
 		shownEnergy = Mth.lerp(0.4f, shownEnergy, energy);
 		manaFlash = Math.max(0, manaFlash - 1);
@@ -234,65 +236,28 @@ public final class VitalsHud {
 		player.playSound(ModSounds.DENIED, 0.7f, 1);
 	}
 
-	/** Seberapa tinggi tumpukan bar di atas nyawa, supaya kotak dialog tidak menimpanya. */
+	/** Seberapa tinggi tumpukan ikon di atas bar tombol, supaya kotak dialog tidak menimpanya. */
 	static int height(Minecraft mc) {
-		return visible(mc.player) && mc.gameMode.canHurtPlayer() ? Math.max(left(mc.player), right(mc.player)) + 4 : 52;
-	}
-
-	/** Chat Minecraft berhenti 40 piksel dari bawah. */
-	public static int chatLift(Minecraft mc) {
-		return visible(mc.player) && mc.gameMode.canHurtPlayer() ? left(mc.player) + 4 - 40 : 0;
-	}
-
-	/** Nama benda di tangan berakhir 50 piksel dari bawah. */
-	public static int textLift(Minecraft mc) {
-		return visible(mc.player) && mc.gameMode.canHurtPlayer() ? Math.max(0, height(mc) - 50) : 0;
-	}
-
-	/** Baris mana, dihitung dari bawah layar: di atas semua baris nyawa dan zirah. */
-	private static int left(LocalPlayer player) {
-		int rows = Mth.positiveCeilDiv(Mth.ceil(player.getMaxHealth() + player.getAbsorptionAmount()), 20);
-		return 49 + (rows - 1) * Math.max(3, 12 - rows) + (player.getArmorValue() > 0 ? 10 : 0);
-	}
-
-	private static int right(LocalPlayer player) {
-		return 49 + (player.getAirSupply() < player.getMaxAirSupply() ? 10 : 0);
+		return mc.gameMode.canHurtPlayer() && mc.player.getAirSupply() < mc.player.getMaxAirSupply() ? 62 : 52;
 	}
 
 	public static void render(GuiGraphics g) {
 		Minecraft mc = Minecraft.getInstance();
+		StatusPanel.render(g, shownMana, shownEnergy, blink(manaFlash), blink(energyFlash));
 		if (mc.options.hideGui || !visible(mc.player)) {
 			return;
-		}
-		int middle = g.guiWidth() / 2;
-		if (mc.gameMode.canHurtPlayer()) {
-			int x = middle - HOTBAR, y = g.guiHeight() - left(mc.player);
-			g.blitSprite(Mineadd.id("vital/mana_icon"), x, y, 7, 7);
-			gauge(g, "vital/mana", x + 8, y, shownMana, manaFlash, false);
-			x = middle + HOTBAR;
-			y = g.guiHeight() - right(mc.player);
-			g.blitSprite(Mineadd.id("vital/energy_icon"), x - 7, y, 7, 7);
-			gauge(g, "vital/energy", x - 8 - LENGTH - 2, y, shownEnergy, energyFlash, true);
 		}
 		renderSkills(g, mc);
 		ComboHud.render(g, mc);
 	}
 
-	/** Energi terisi dari kanan, searah dengan bar makanan di bawahnya. */
-	private static void gauge(GuiGraphics g, String fill, int x, int y, float amount, int flash, boolean fromRight) {
-		g.blitSprite(FRAME, x, y, LENGTH + 2, 7);
-		int width = Mth.ceil(LENGTH * Mth.clamp(amount / Vitals.MAX, 0, 1)), skip = fromRight ? LENGTH - width : 0;
-		if (width > 0) {
-			g.blitSprite(Mineadd.id(fill), LENGTH, 5, skip, 0, x + 1 + skip, y + 1, width, 5);
-		}
-		if (flash > 0 && flash / 3 % 2 == 0) {
-			g.fill(x + 1, y + 1, x + 1 + LENGTH, y + 6, 0xA0F4715C);
-		}
+	private static boolean blink(int flash) {
+		return flash / 3 % 2 == 1;
 	}
 
 	private static void renderSkills(GuiGraphics g, Minecraft mc) {
 		int x = g.guiWidth() / 2 + HOTBAR + 8, y = g.guiHeight() - SLOT_SIZE;
-		// Layar sempit: pindah ke atas bar energi, menempel tepi kanan
+		// Layar sempit: pindah ke atas bar makanan, menempel tepi kanan
 		int count = 1 + QUICK.size();
 		if (x + count * (SLOT_SIZE + 1) > g.guiWidth()) {
 			x = g.guiWidth() - count * (SLOT_SIZE + 1) - 2;

@@ -300,9 +300,6 @@ def ornament():
 	return im
 
 
-HEART = ["..X...X..", ".XhX.XmX.", "XhhmXmmdX", "XhmmmmmdX", "XmmmmmddX", ".XmmmddX.", "..XmddX..", "...XdX...", "....X...."]
-FOOD = ["......XX.", ".....XhmX", "...XXmmdX", "..XhmmdX.", ".XhmmdX..", ".XmmdX...", ".XddXX...", "XbXX.....", "bX......."]
-ARMOR = ["XX.....XX", "XhXXXXXmX", "XhhmmmmdX", ".XhmgmdX.", ".XhgGgdX.", ".XmmgmdX.", ".XmmmddX.", "..XmddX..", "...XXX..."]
 
 
 def half(im, left):
@@ -311,29 +308,6 @@ def half(im, left):
 	crop = (0, 0, w, im.height) if left else (w, 0, im.width, im.height)
 	out.paste(im.crop(crop), crop[:2])
 	return out
-
-
-def icons():
-	red = {"X": NIGHT[0], "h": BLOOD[5], "m": BLOOD[3], "d": BLOOD[2]}
-	flash = {"X": (255, 255, 255, 255), "h": BLOOD[5], "m": BLOOD[4], "d": BLOOD[3]}
-	void = {"X": NIGHT[0], "h": NIGHT[3], "m": NIGHT[2], "d": NIGHT[1], "g": NIGHT[1], "G": NIGHT[1], "b": NIGHT[1]}
-	save("hud/heart/container", art(HEART, void))
-	save("hud/heart/container_blinking", art(HEART, {**void, "X": (255, 255, 255, 255)}))
-	for name, key in (("", red), ("_blinking", {**red, **flash})):
-		save(f"hud/heart/full{name}", art(HEART, key))
-		save(f"hud/heart/half{name}", half(art(HEART, key), True))
-	for name, pal in (("", EMBER), ("_hunger", hexes("1c2410 3d4a1c 66752a 8f9c3e b9c263 e6ecab"))):
-		full = art(FOOD, {"X": NIGHT[0], "h": pal[5], "m": pal[3], "d": pal[2], "b": CRYPT[5]})
-		save(f"hud/food_empty{name}", art(FOOD, void))
-		save(f"hud/food_full{name}", full)
-		save(f"hud/food_half{name}", half(full, False))
-	full = art(ARMOR, {"X": NIGHT[0], "h": CRYPT[5], "m": CRYPT[4], "d": CRYPT[3], "g": GOLD[3], "G": SOUL[3]})
-	save("hud/armor_empty", art(ARMOR, void))
-	save("hud/armor_full", full)
-	merged = art(ARMOR, void)
-	left = half(full, True)
-	merged.paste(left, (0, 0), left)
-	save("hud/armor_half", merged)
 
 
 def markers():
@@ -368,8 +342,6 @@ def wand():
 	save("charge_full", bar(36, 3, GOLD))
 
 
-DROP = ["...X...", "..XhX..", "..XhX..", ".XhmmX.", "XhmmmdX", "XmmmddX", ".XXXXX."]
-BOLT = ["...XXX.", "..XhmX.", ".XhmX..", "XhmmmX.", ".XXmdX.", ".XmdX..", ".XXX..."]
 # Ikon skill 16x16. Tiap huruf satu nada dari palet: 5 paling terang, 1 paling gelap
 ICONS = {
 	"lance": ("ARCANE", [
@@ -435,47 +407,44 @@ ICONS = {
 
 
 def vitals():
-	"""Mana dan energi pemain, dan kotak skill di kanan bar tombol. Isi bar 71x5, ikonnya di luar."""
+	"""Bar mana dan energi kecil untuk daftar tim, dan kotak skill di kanan bar tombol. HUD pemain sendiri ada di hud.py."""
 	palettes = {"ARCANE": ARCANE, "SOUL": [*SOUL, SOUL[4]], "EMBER": EMBER, "FROST": hexes("10244a 1f4a8c 3a86d8 7cc4f6 c4ecff ffffff"),
 		"HOLY": hexes("4a1c34 8c3a5a d8688c ff9ab4 ffe08a fffbe6"), "STORM": hexes("241c3a 4a4068 6e6690 9a94b8 ffd02a fff7b0"),
 		"SHADOW": hexes("0c0616 1c0f34 3c1f6e 6a34b8 b878ff f0d8ff"), "WIND": hexes("123c44 1f5a62 3a9fa6 7fe6d8 b8fbf0 ffffff"),
 		"STONE": hexes("1c2026 383f48 5a636e 848e98 b4bcc4 e2e6ea")}
 	blue = hexes("0c1440 1c2f86 2f56c8 4f86f0 8fbcff dcecff")
 	amber = hexes("3a2408 7a5210 c08a1c ecbc34 ffe07a fff6c8")
-	for name, pal, rows in (("mana", blue, DROP), ("energy", amber, BOLT)):
-		save(f"vital/{name}", bar(71, 5, pal))
-		save(f"vital/{name}_icon", art(rows, {"X": NIGHT[0], "h": pal[5], "m": pal[3], "d": pal[2]}))
+	for name, pal in (("mana", blue), ("energy", amber)):
 		save(f"vital/{name}_small", bar(31, 2, pal))
-	frame = new(73, 7, NIGHT[0])
-	box(frame, 1, 1, 71, 5, NIGHT[2])
-	box(frame, 1, 1, 71, 1, NIGHT[1])
-	for x in (18, 36, 54):
-		box(frame, x, 1, 1, 5, NIGHT[1])
-	save("vital/frame", frame)
 	for name, (pal, rows) in ICONS.items():
 		save(f"skill/{name}", art(rows, {str(i): c for i, c in enumerate(palettes[pal])}, 16))
 	save("skill/slot", slots(1).crop((0, 0, 22, 22)))
 	ready = slots(1)
 	for x, y, w, h in ((0, 0, 22, 1), (0, 21, 22, 1), (0, 0, 1, 22), (21, 0, 1, 22)):
-		box(ready, x, y, w, h, SOUL[2])
+		box(ready, x, y, w, h, ARCANE[3])
 	save("skill/slot_ready", ready)
 	mouse = art([".XXXXX.", "XhhXrrX", "XhhXrrX", "XhhXrrX", "XXXXXXX", "XhhhhhX", "XhhhhhX", "XhhhhhX", ".XXXXX."], {"X": NIGHT[0], "h": CRYPT[4], "r": GOLD[4]})
 	save("skill/mouse", mouse)
 
 
 def slots(n):
-	"""Bar tombol: n kotak 20x20 di papan setinggi 22."""
+	"""Bar tombol: n kotak 20x20 di papan setinggi 22, bingkai baja abu-abu."""
 	w = n * 20 + 2
+	steel = hexes("5f5f63 7d7d81 a3a3a7")
 	im = new(w, 22, NIGHT[0])
-	box(im, 1, 1, w - 2, 20, GOLD[2])
-	box(im, 1, 1, w - 2, 1, GOLD[4])
-	box(im, 1, 20, w - 2, 1, GOLD[1])
+	box(im, 1, 1, w - 2, 20, steel[1])
+	box(im, 1, 1, w - 2, 1, steel[2])
+	box(im, 1, 20, w - 2, 1, steel[0])
 	for i in range(n):
 		x = 1 + i * 20
-		box(im, x + 1, 2, 18, 18, NIGHT[0])
-		box(im, x + 2, 3, 16, 16, (28, 31, 43, 225))
-		box(im, x + 2, 3, 16, 1, (11, 12, 18, 235))
-		box(im, x + 2, 18, 16, 1, (52, 58, 77, 225))
+		box(im, x, 2, 1, 18, steel[2 if i else 1])
+		box(im, x + 19, 2, 1, 18, steel[0 if i < n - 1 else 1])
+		box(im, x + 1, 2, 18, 18, steel[0])
+		box(im, x + 2, 3, 16, 16, (38, 38, 16, 214))
+		box(im, x + 2, 3, 16, 1, (18, 18, 10, 235))
+		box(im, x + 2, 3, 1, 16, (18, 18, 10, 235))
+		box(im, x + 2, 19, 17, 1, steel[2])
+		box(im, x + 18, 3, 1, 17, steel[2])
 	return im
 
 
@@ -588,30 +557,9 @@ if __name__ == "__main__":
 	save("ornament", ornament())
 	save("bar_health", bar(64, 5, BLOOD))
 	save("bar_monster", bar(64, 5, SOUL + [SOUL[4]]))
-	icons()
 	markers()
 	wand()
 	vitals()
-	save("hud/hotbar", slots(9))
-	pick = new(24, 23)
-	box(pick, 0, 0, 24, 23, NIGHT[0])
-	box(pick, 1, 1, 22, 21, SOUL[3])
-	box(pick, 1, 1, 22, 1, SOUL[4])
-	box(pick, 1, 21, 22, 1, SOUL[1])
-	box(pick, 2, 2, 20, 19, SOUL[1])
-	box(pick, 3, 3, 18, 17, (0, 0, 0, 0))
-	save("hud/hotbar_selection", pick)
-	one = slots(1)
-	for side, x in (("left", 0), ("right", 7)):
-		im = new(29, 24)
-		im.paste(one, (x, 1))
-		save(f"hud/hotbar_offhand_{side}", im)
-	xp = new(182, 5, NIGHT[0])
-	box(xp, 1, 1, 180, 3, NIGHT[3])
-	save("hud/experience_bar_background", xp)
-	fill = new(182, 5)
-	fill.paste(bar(180, 3, SOUL + [SOUL[4]]), (1, 1))
-	save("hud/experience_bar_progress", fill)
 	save("widget/button", button(NIGHT[2], GOLD, NIGHT[4]), {"left": 7, "right": 7, "top": 4, "bottom": 4})
 	save("widget/button_highlighted", button(hexes("1d3f4a")[0], [SOUL[0], SOUL[1], SOUL[2], SOUL[3], SOUL[4], SOUL[4]], SOUL[1]), {"left": 7, "right": 7, "top": 4, "bottom": 4})
 	save("widget/button_disabled", button(NIGHT[1], grey, NIGHT[2]), {"left": 7, "right": 7, "top": 4, "bottom": 4})

@@ -9,7 +9,14 @@ import net.minecraft.util.Mth;
 final class ComboHud {
 	private static final int CARD = 27, TALL = 44;
 
+	private static int cardTop;
+
 	private ComboHud() {}
+
+	/** Tepi atas daftar kombo selama terbuka; daftar tim di atasnya tidak boleh lewat garis ini. */
+	static int ceiling() {
+		return Combo.shown() ? cardTop : Integer.MAX_VALUE;
+	}
 
 	static void render(GuiGraphics g, Minecraft mc) {
 		if (!Combo.shown()) {
@@ -19,7 +26,7 @@ final class ComboHud {
 		int width = perRow * CARD + 8, height = rows * TALL + 6;
 		int left = (g.guiWidth() - width) / 2, top = Math.max(16, g.guiHeight() - VitalsHud.height(mc) - height - 2);
 		Action match = Combo.match(chord);
-		CraftHud.renderBeside(g, mc, left, top, height, chord);
+		cardTop = Math.min(top, CraftHud.renderBeside(g, mc, left, top, height, chord));
 		g.fill(left, top, left + width, top + height, 0xB00B0C12);
 		g.renderOutline(left, top, width, height, 0xFF8A5A2B);
 		for (int i = 0; i < count; i++) {

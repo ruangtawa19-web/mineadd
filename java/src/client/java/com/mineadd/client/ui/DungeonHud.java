@@ -124,17 +124,22 @@ public final class DungeonHud {
 	}
 
 	private static void renderParty(GuiGraphics g, Font font) {
-		int size = hud.party().size(), perColumn = Math.max(1, (g.guiHeight() - 90) / ROW);
+		// Mulai di bawah panel nyawa, berhenti di atas level dan baris chat terakhir
+		int top = StatusPanel.bottom(), room = g.guiHeight() - top - 60;
+		int size = hud.party().size(), perColumn = Math.max(1, room / ROW);
 		// Bar bos ada di tengah atas, jadi daftar tim tidak boleh sampai ke sana
 		boolean small = 5 + Mth.positiveCeilDiv(size, perColumn) * COLUMN > (g.guiWidth() - BossBarView.WIDTH) / 2;
 		if (small) {
-			perColumn = Math.max(1, (g.guiHeight() - 90) / SMALL_ROW);
+			perColumn = Math.max(1, room / SMALL_ROW);
 		}
 		for (int i = 0; i < hud.party().size(); i++) {
 			HudPayload.Member m = hud.party().get(i);
 			boolean down = m.back() != 0;
 			int x = 5 + i / perColumn * (small ? SMALL_COLUMN : COLUMN);
-			int y = 5 + i % perColumn * (small ? SMALL_ROW : ROW);
+			int y = top + i % perColumn * (small ? SMALL_ROW : ROW);
+			if (y + (small ? SMALL_ROW : ROW) > ComboHud.ceiling()) {
+				continue; // tertutup daftar kombo selama tombolnya ditahan
+			}
 			g.blitSprite(down ? PANEL_DOWN : PANEL_SMALL, x, y, 22, 22);
 			g.blitSprite(Mineadd.id("portrait/" + m.id()), x + 3, y + 3, 16, 16);
 			if (down) {
