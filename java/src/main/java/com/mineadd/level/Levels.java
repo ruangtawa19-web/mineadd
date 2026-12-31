@@ -7,7 +7,7 @@ import com.mineadd.net.BannerPayload;
 import com.mineadd.net.LevelPayload;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.serialization.Codec;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,6 +25,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -82,10 +83,10 @@ public final class Levels {
 					c.getSource().sendSuccess(() -> Component.translatable("mineadd.level.info", g.level(), g.xp(), need(g), stats(g.level())), false);
 					return g.level();
 				})
-				.then(Commands.literal("atur").requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)).then(Commands.argument("level", IntegerArgumentType.integer(1, LevelRules.MAX))
+				.then(Commands.literal("atur").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).then(Commands.argument("level", IntegerArgument.integer(1, LevelRules.MAX))
 						.executes(c -> {
 							ServerPlayer player = c.getSource().getPlayerOrException();
-							set(player, of(player).at(IntegerArgumentType.getInteger(c, "level")), 0, LevelPayload.NONE);
+							set(player, of(player).at(IntegerArgument.getInteger(c, "level")), 0, LevelPayload.NONE);
 							return 1;
 						})))));
 	}

@@ -2,22 +2,12 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:rabbit"
-			},
-			{
-				"item": "minecraft:cooked_rabbit"
-			}
+			"minecraft:rabbit",
+			"minecraft:cooked_rabbit"
 		],
-		{
-			"item": "mineadd:glow_horn"
-		},
-		{
-			"item": "mineadd:salt"
-		},
-		{
-			"item": "minecraft:carrot"
-		}
+		"mineadd:glow_horn",
+		"mineadd:salt",
+		"minecraft:carrot"
 	],
 	"tools": [
 		"knife",

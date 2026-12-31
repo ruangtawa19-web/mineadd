@@ -117,7 +117,7 @@ public final class ModMonsters {
 
 	private static <T extends CaveMob> EntityType<T> add(String name, EntityType.EntityFactory<T> factory, float width, float height, boolean fireproof,
 			double health, double damage, double speed, double armor, int eggBase, int eggSpots) {
-		EntityType<T> type = create(name, factory, width, height, fireproof, attributes(health, damage, speed, armor).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.STEP_HEIGHT, 1), eggBase, eggSpots);
+		EntityType<T> type = create(name, factory, width, height, fireproof, attributes(health, damage, speed, armor).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.STEP_HEIGHT, 1), eggBase, eggSpots, true);
 		ALL.put(name, type);
 		return type;
 	}
@@ -127,9 +127,19 @@ public final class ModMonsters {
 				.add(Attributes.MOVEMENT_SPEED, speed).add(Attributes.FLYING_SPEED, speed).add(Attributes.ARMOR, armor);
 	}
 
+	/** Warna telur dibaca port/data.py dari baris pendaftaran di atas, lalu ditulis ke assets/mineadd/items. */
 	private static <T extends CaveMob> EntityType<T> create(String name, EntityType.EntityFactory<T> factory, float width, float height, boolean fireproof,
 			AttributeSupplier.Builder attributes, int eggBase, int eggSpots) {
+		return create(name, factory, width, height, fireproof, attributes, eggBase, eggSpots, false);
+	}
+
+	/** gone: menghilang di tingkat Peaceful, seperti monster biasa. Bos tidak. */
+	private static <T extends CaveMob> EntityType<T> create(String name, EntityType.EntityFactory<T> factory, float width, float height, boolean fireproof,
+			AttributeSupplier.Builder attributes, int eggBase, int eggSpots, boolean gone) {
 		EntityType.Builder<T> builder = EntityType.Builder.of(factory, MobCategory.MONSTER).sized(width, height).eyeHeight(height * 0.85f).clientTrackingRange(8);
+		if (gone) {
+			builder.notInPeaceful();
+		}
 		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, Mineadd.id(name), (fireproof ? builder.fireImmune() : builder).build(ResourceKey.create(Registries.ENTITY_TYPE, Mineadd.id(name))));
 		FabricDefaultAttributeRegistry.register(type, attributes);
 		Item egg = Registry.register(BuiltInRegistries.ITEM, Mineadd.id(name + "_spawn_egg"), new SpawnEggItem(Ids.item(name + "_spawn_egg").spawns(type)));

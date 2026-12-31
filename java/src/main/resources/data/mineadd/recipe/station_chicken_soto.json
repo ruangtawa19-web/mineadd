@@ -2,25 +2,13 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:chicken"
-			},
-			{
-				"item": "minecraft:cooked_chicken"
-			}
+			"minecraft:chicken",
+			"minecraft:cooked_chicken"
 		],
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"mineadd:garlic",
+		"mineadd:rice",
+		"minecraft:egg",
+		"minecraft:bowl"
 	],
 	"tools": [
 		"pot",

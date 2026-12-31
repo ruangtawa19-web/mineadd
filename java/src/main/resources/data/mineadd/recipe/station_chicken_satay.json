@@ -2,19 +2,11 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:chicken"
-			},
-			{
-				"item": "minecraft:cooked_chicken"
-			}
+			"minecraft:chicken",
+			"minecraft:cooked_chicken"
 		],
-		{
-			"item": "minecraft:stick"
-		},
-		{
-			"item": "mineadd:garlic"
-		}
+		"minecraft:stick",
+		"mineadd:garlic"
 	],
 	"tools": [
 		"knife"

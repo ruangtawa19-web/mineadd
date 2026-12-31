@@ -1054,7 +1054,6 @@
 					"texture": "#gem"
 				}
 			},
-			"shade": false,
 			"rotation": {
 				"angle": -45,
 				"axis": "x",
@@ -1063,7 +1062,8 @@
 					9,
 					14
 				]
-			}
+			},
+			"shade_direction_override": "up"
 		}
 	]
 }

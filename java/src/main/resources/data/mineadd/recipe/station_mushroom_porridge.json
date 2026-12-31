@@ -1,18 +1,10 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "minecraft:brown_mushroom"
-		},
-		{
-			"item": "mineadd:salt"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"mineadd:rice",
+		"minecraft:brown_mushroom",
+		"mineadd:salt",
+		"minecraft:bowl"
 	],
 	"tools": [
 		"pot"

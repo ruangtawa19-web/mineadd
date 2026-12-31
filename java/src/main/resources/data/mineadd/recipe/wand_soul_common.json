@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"S": {
-			"item": "minecraft:stick"
-		},
-		"a": {
-			"item": "minecraft:amethyst_shard"
-		},
-		"m": {
-			"tag": "mineadd:racik/soul"
-		}
+		"S": "minecraft:stick",
+		"a": "minecraft:amethyst_shard",
+		"m": "#mineadd:racik/soul"
 	},
 	"pattern": [
 		" ma",

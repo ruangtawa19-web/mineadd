@@ -12,10 +12,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Semua perpindahan dimensi lewat sini: portal, /tp, dan mod lain. */
 @Mixin({Entity.class, ServerPlayer.class})
 abstract class SealedTravelMixin {
-	@Inject(method = "changeDimension", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "teleport", at = @At("HEAD"), cancellable = true)
 	private void mineadd$stayOut(TeleportTransition to, CallbackInfoReturnable<Entity> info) {
-		if (SealedRealms.isSealed(to.newLevel())) {
-			SealedRealms.explain((Entity) (Object) this);
+		Entity self = (Entity) (Object) this;
+		if (to.newLevel() != self.level() && SealedRealms.isSealed(to.newLevel())) {
+			SealedRealms.explain(self);
 			info.setReturnValue(null);
 		}
 	}

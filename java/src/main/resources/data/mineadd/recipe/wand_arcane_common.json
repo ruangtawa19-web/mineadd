@@ -2,12 +2,8 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"S": {
-			"item": "minecraft:stick"
-		},
-		"m": {
-			"tag": "mineadd:racik/arcane"
-		}
+		"S": "minecraft:stick",
+		"m": "#mineadd:racik/arcane"
 	},
 	"pattern": [
 		" mm",

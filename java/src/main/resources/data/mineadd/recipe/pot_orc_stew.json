@@ -2,19 +2,11 @@
 	"type": "mineadd:cooking_pot",
 	"ingredients": [
 		[
-			{
-				"item": "mineadd:orc_meat"
-			},
-			{
-				"item": "mineadd:orc_steak"
-			}
+			"mineadd:orc_meat",
+			"mineadd:orc_steak"
 		],
-		{
-			"item": "minecraft:carrot"
-		},
-		{
-			"item": "minecraft:potato"
-		}
+		"minecraft:carrot",
+		"minecraft:potato"
 	],
 	"result": {
 		"id": "mineadd:orc_stew",

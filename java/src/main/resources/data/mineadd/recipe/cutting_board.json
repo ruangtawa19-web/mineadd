@@ -2,12 +2,8 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"key": {
-		"S": {
-			"item": "minecraft:stick"
-		},
-		"P": {
-			"tag": "minecraft:planks"
-		}
+		"S": "minecraft:stick",
+		"P": "#minecraft:planks"
 	},
 	"pattern": [
 		"SPP"

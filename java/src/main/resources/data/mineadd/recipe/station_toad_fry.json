@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:toad_leg"
-		},
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "mineadd:salt"
-		}
+		"mineadd:toad_leg",
+		"mineadd:garlic",
+		"mineadd:salt"
 	],
 	"tools": [
 		"knife",

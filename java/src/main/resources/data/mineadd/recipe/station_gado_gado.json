@@ -1,21 +1,11 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:potato"
-		},
-		{
-			"item": "minecraft:carrot"
-		},
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "minecraft:beetroot"
-		}
+		"minecraft:potato",
+		"minecraft:carrot",
+		"minecraft:egg",
+		"mineadd:chili",
+		"minecraft:beetroot"
 	],
 	"tools": [
 		"board",

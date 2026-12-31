@@ -2,19 +2,11 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "mineadd:orc_meat"
-			},
-			{
-				"item": "mineadd:orc_steak"
-			}
+			"mineadd:orc_meat",
+			"mineadd:orc_steak"
 		],
-		{
-			"item": "minecraft:stick"
-		},
-		{
-			"item": "minecraft:stick"
-		}
+		"minecraft:stick",
+		"minecraft:stick"
 	],
 	"tools": [
 		"knife"

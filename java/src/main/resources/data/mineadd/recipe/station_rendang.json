@@ -2,22 +2,12 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:beef"
-			},
-			{
-				"item": "minecraft:cooked_beef"
-			}
+			"minecraft:beef",
+			"minecraft:cooked_beef"
 		],
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "minecraft:sugar"
-		}
+		"mineadd:chili",
+		"mineadd:garlic",
+		"minecraft:sugar"
 	],
 	"tools": [
 		"pot",

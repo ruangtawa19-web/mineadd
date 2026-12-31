@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "minecraft:brown_mushroom"
-		},
-		{
-			"item": "mineadd:chili"
-		}
+		"minecraft:egg",
+		"minecraft:brown_mushroom",
+		"mineadd:chili"
 	],
 	"tools": [
 		"wok"

@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "minecraft:sugar"
-		},
-		{
-			"item": "minecraft:cocoa_beans"
-		}
+		"mineadd:rice",
+		"minecraft:sugar",
+		"minecraft:cocoa_beans"
 	],
 	"tools": [
 		"steamer",

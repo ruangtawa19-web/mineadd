@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"I": {
-			"item": "minecraft:iron_ingot"
-		},
-		"e": {
-			"item": "mineadd:ember_core"
-		},
-		"f": {
-			"item": "mineadd:hound_fang"
-		}
+		"I": "minecraft:iron_ingot",
+		"e": "mineadd:ember_core",
+		"f": "mineadd:hound_fang"
 	},
 	"pattern": [
 		" ff",

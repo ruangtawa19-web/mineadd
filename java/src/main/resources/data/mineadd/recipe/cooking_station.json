@@ -2,21 +2,11 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "misc",
 	"key": {
-		"S": {
-			"item": "minecraft:stick"
-		},
-		"I": {
-			"item": "minecraft:iron_ingot"
-		},
-		"P": {
-			"tag": "minecraft:planks"
-		},
-		"F": {
-			"item": "minecraft:furnace"
-		},
-		"B": {
-			"item": "minecraft:stone_bricks"
-		}
+		"S": "minecraft:stick",
+		"I": "minecraft:iron_ingot",
+		"P": "#minecraft:planks",
+		"F": "minecraft:furnace",
+		"B": "minecraft:stone_bricks"
 	},
 	"pattern": [
 		"SIS",

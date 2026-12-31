@@ -1,12 +1,8 @@
 {
 	"type": "mineadd:smelter",
-	"metal": {
-		"item": "mineadd:raw_solarite"
-	},
+	"metal": "mineadd:raw_solarite",
 	"metal_count": 2,
-	"mix": {
-		"item": "minecraft:gold_ingot"
-	},
+	"mix": "minecraft:gold_ingot",
 	"mix_count": 1,
 	"result": {
 		"id": "mineadd:solarite_ingot"

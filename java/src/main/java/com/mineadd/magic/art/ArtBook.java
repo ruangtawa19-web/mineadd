@@ -1,6 +1,7 @@
 package com.mineadd.magic.art;
 
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.item.BeginnerWandItem;
@@ -15,7 +16,7 @@ import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -71,14 +73,14 @@ public final class ArtBook {
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> send(handler.player, new Uses(true, new HashMap<>(Mastery.all(handler.player)))));
 		// Untuk mencoba rank tinggi tanpa menunggu: /jurus rank meteor/fire SSS
-		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurus").requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
-				.then(Commands.literal("rank").then(Commands.argument("rank", StringArgumentType.word())
-						.suggests((c, b) -> SuggestionContext.suggest(List.of(Rank.values()).stream().map(Rank::name), b))
-						.then(Commands.argument("jurus", StringArgumentType.greedyString())
-								.suggests((c, b) -> SuggestionContext.suggest(Art.all().stream().map(Art::id), b))
+		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurus").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.then(Commands.literal("rank").then(Commands.argument("rank", StringArgument.word())
+						.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(List.of(Rank.values()).stream().map(Rank::name), b)))
+						.then(Commands.argument("jurus", StringArgument.greedyString())
+								.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggest(Art.all().stream().map(Art::id), b)))
 								.executes(c -> {
-									Art art = Art.byId(StringArgumentType.getString(c, "jurus"));
-									Rank rank = List.of(Rank.values()).stream().filter(r -> r.name().equalsIgnoreCase(StringArgumentType.getString(c, "rank"))).findFirst().orElse(null);
+									Art art = Art.byId(StringArgument.getString(c, "jurus"));
+									Rank rank = List.of(Rank.values()).stream().filter(r -> r.name().equalsIgnoreCase(StringArgument.getString(c, "rank"))).findFirst().orElse(null);
 									if (art == null || rank == null) {
 										c.getSource().sendFailure(Component.translatable("mineadd.art.unknown"));
 										return 0;

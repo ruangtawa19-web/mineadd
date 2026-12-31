@@ -2,18 +2,10 @@
 	"type": "minecraft:crafting_shapeless",
 	"category": "misc",
 	"ingredients": [
-		{
-			"item": "mineadd:azure_shard"
-		},
-		{
-			"item": "minecraft:cooked_rabbit"
-		},
-		{
-			"item": "minecraft:brown_mushroom"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"mineadd:azure_shard",
+		"minecraft:cooked_rabbit",
+		"minecraft:brown_mushroom",
+		"minecraft:bowl"
 	],
 	"result": {
 		"id": "mineadd:rabbit_soup",

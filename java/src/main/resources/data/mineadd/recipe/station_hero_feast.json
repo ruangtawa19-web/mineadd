@@ -2,35 +2,19 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "mineadd:orc_meat"
-			},
-			{
-				"item": "mineadd:orc_steak"
-			}
+			"mineadd:orc_meat",
+			"mineadd:orc_steak"
 		],
 		[
-			{
-				"item": "minecraft:rabbit"
-			},
-			{
-				"item": "minecraft:cooked_rabbit"
-			}
+			"minecraft:rabbit",
+			"minecraft:cooked_rabbit"
 		],
-		{
-			"item": "minecraft:golden_carrot"
-		},
+		"minecraft:golden_carrot",
 		[
-			{
-				"item": "minecraft:potato"
-			},
-			{
-				"item": "minecraft:baked_potato"
-			}
+			"minecraft:potato",
+			"minecraft:baked_potato"
 		],
-		{
-			"item": "minecraft:bowl"
-		}
+		"minecraft:bowl"
 	],
 	"tools": [
 		"knife",

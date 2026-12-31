@@ -8,27 +8,19 @@
 	"known": false,
 	"ingredients": [
 		{
-			"ingredient": {
-				"item": "minecraft:iron_ingot"
-			},
+			"ingredient": "minecraft:iron_ingot",
 			"count": 2
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:copper_ingot"
-			},
+			"ingredient": "minecraft:copper_ingot",
 			"count": 2
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:redstone"
-			},
+			"ingredient": "minecraft:redstone",
 			"count": 4
 		},
 		{
-			"ingredient": {
-				"item": "mineadd:azure_shard"
-			},
+			"ingredient": "mineadd:azure_shard",
 			"count": 2
 		}
 	],

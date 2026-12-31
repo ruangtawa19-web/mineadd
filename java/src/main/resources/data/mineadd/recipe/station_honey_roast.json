@@ -2,22 +2,12 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:porkchop"
-			},
-			{
-				"item": "minecraft:cooked_porkchop"
-			}
+			"minecraft:porkchop",
+			"minecraft:cooked_porkchop"
 		],
-		{
-			"item": "minecraft:honey_bottle"
-		},
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "mineadd:salt"
-		}
+		"minecraft:honey_bottle",
+		"mineadd:garlic",
+		"mineadd:salt"
 	],
 	"tools": [
 		"knife",

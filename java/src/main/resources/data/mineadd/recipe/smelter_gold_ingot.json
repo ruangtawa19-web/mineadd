@@ -1,12 +1,8 @@
 {
 	"type": "mineadd:smelter",
-	"metal": {
-		"item": "mineadd:gold_bloom"
-	},
+	"metal": "mineadd:gold_bloom",
 	"metal_count": 2,
-	"mix": {
-		"tag": "minecraft:coals"
-	},
+	"mix": "#minecraft:coals",
 	"mix_count": 1,
 	"result": {
 		"id": "minecraft:gold_ingot"

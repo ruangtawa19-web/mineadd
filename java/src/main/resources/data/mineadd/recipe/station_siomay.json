@@ -1,23 +1,13 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:wheat"
-		},
+		"minecraft:wheat",
 		[
-			{
-				"item": "minecraft:cod"
-			},
-			{
-				"item": "minecraft:cooked_cod"
-			}
+			"minecraft:cod",
+			"minecraft:cooked_cod"
 		],
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "minecraft:egg"
-		}
+		"mineadd:garlic",
+		"minecraft:egg"
 	],
 	"tools": [
 		"knife",

@@ -12,15 +12,9 @@
 		"  S  "
 	],
 	"key": {
-		"R": {
-			"item": "mineadd:rune_steel_ingot"
-		},
-		"A": {
-			"item": "minecraft:amethyst_shard"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		}
+		"R": "mineadd:rune_steel_ingot",
+		"A": "minecraft:amethyst_shard",
+		"S": "minecraft:stick"
 	},
 	"result": {
 		"id": "mineadd:arcane_hammer"

@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:ant_carapace"
-		},
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "mineadd:salt"
-		}
+		"mineadd:ant_carapace",
+		"mineadd:rice",
+		"mineadd:salt"
 	],
 	"tools": [
 		"wok",

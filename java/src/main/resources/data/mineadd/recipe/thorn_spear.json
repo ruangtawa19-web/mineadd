@@ -2,18 +2,10 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		},
-		"a": {
-			"item": "mineadd:ant_carapace"
-		},
-		"v": {
-			"item": "mineadd:venom_fang"
-		}
+		"A": "mineadd:arcane_ingot",
+		"S": "minecraft:stick",
+		"a": "mineadd:ant_carapace",
+		"v": "mineadd:venom_fang"
 	},
 	"pattern": [
 		" va",

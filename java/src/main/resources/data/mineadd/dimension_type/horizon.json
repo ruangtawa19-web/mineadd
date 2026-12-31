@@ -1,20 +1,37 @@
 {
-	"ultrawarm": false,
-	"natural": false,
-	"piglin_safe": false,
-	"respawn_anchor_works": false,
-	"bed_works": false,
-	"has_raids": false,
 	"has_skylight": true,
 	"has_ceiling": false,
 	"coordinate_scale": 1.0,
 	"ambient_light": 0.0,
-	"fixed_time": 600,
 	"logical_height": 384,
-	"effects": "mineadd:horizon",
 	"infiniburn": "#minecraft:infiniburn_overworld",
 	"min_y": 0,
 	"height": 384,
 	"monster_spawn_light_level": 0,
-	"monster_spawn_block_light_limit": 0
+	"monster_spawn_block_light_limit": 0,
+	"has_ender_dragon_fight": false,
+	"attributes": {
+		"minecraft:gameplay/bed_rule": {
+			"can_set_spawn": "never",
+			"can_sleep": "never",
+			"destroy_on_use": true
+		},
+		"minecraft:gameplay/straw_bed_rule": {
+			"can_set_spawn": "never",
+			"can_sleep": "never",
+			"destroy_on_use": true
+		},
+		"minecraft:gameplay/can_start_raid": false,
+		"minecraft:gameplay/respawn_anchor_works": false,
+		"minecraft:visual/ambient_light_color": "#0a0a0a",
+		"minecraft:visual/cloud_color": "#ccffffff",
+		"minecraft:visual/cloud_height": 352.0,
+		"minecraft:visual/fog_color": "#c0d8ff",
+		"minecraft:visual/sky_color": "#78a7ff",
+		"minecraft:visual/sun_angle": 291.6,
+		"minecraft:visual/moon_angle": 111.6,
+		"minecraft:visual/star_angle": 291.6,
+		"minecraft:visual/has_sky_occluder": true
+	},
+	"has_fixed_time": true
 }

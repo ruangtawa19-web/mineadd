@@ -2,12 +2,8 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"L": {
-			"item": "minecraft:leather"
-		},
-		"u": {
-			"item": "mineadd:umbra_essence"
-		}
+		"L": "minecraft:leather",
+		"u": "mineadd:umbra_essence"
 	},
 	"pattern": [
 		"LLL",

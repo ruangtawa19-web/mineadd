@@ -1,35 +1,17 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "mineadd:rice"
-		},
+		"mineadd:rice",
+		"mineadd:rice",
 		[
-			{
-				"item": "minecraft:chicken"
-			},
-			{
-				"item": "minecraft:cooked_chicken"
-			}
+			"minecraft:chicken",
+			"minecraft:cooked_chicken"
 		],
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "minecraft:carrot"
-		},
-		{
-			"item": "minecraft:golden_carrot"
-		}
+		"minecraft:egg",
+		"mineadd:chili",
+		"mineadd:garlic",
+		"minecraft:carrot",
+		"minecraft:golden_carrot"
 	],
 	"tools": [
 		"knife",

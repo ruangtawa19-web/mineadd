@@ -173,7 +173,7 @@ public final class Gear {
 		List<Item> made = new ArrayList<>();
 		for (Wands.Tier tier : Wands.Tier.values()) {
 			for (Element element : Formula.ELEMENTS) {
-				if (tier != Wands.Tier.RARE || STAVES.stream().noneMatch(s -> Wands.of(new ItemStack(s)).element() == element)) {
+				if (tier != Wands.Tier.RARE || STAVES.stream().noneMatch(s -> Wands.of(s).element() == element)) {
 					String id = "wand_" + Formula.id(element) + "_" + tier.id();
 					Item.Properties properties = rarity(id, tier == Wands.Tier.LEGEND ? Rarity.EPIC : tier == Wands.Tier.RARE ? Rarity.RARE : Rarity.UNCOMMON).stacksTo(1);
 					made.add(add(id, new WandItem(tier, element, tier == Wands.Tier.LEGEND ? properties.fireResistant() : properties)));

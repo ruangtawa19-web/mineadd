@@ -2,25 +2,13 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:beef"
-			},
-			{
-				"item": "minecraft:cooked_beef"
-			}
+			"minecraft:beef",
+			"minecraft:cooked_beef"
 		],
-		{
-			"item": "mineadd:ember_core"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:salt"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"mineadd:ember_core",
+		"mineadd:chili",
+		"mineadd:salt",
+		"minecraft:bowl"
 	],
 	"tools": [
 		"pot"

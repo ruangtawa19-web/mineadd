@@ -2,30 +2,16 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:cod"
-			},
-			{
-				"item": "minecraft:cooked_cod"
-			}
+			"minecraft:cod",
+			"minecraft:cooked_cod"
 		],
 		[
-			{
-				"item": "minecraft:salmon"
-			},
-			{
-				"item": "minecraft:cooked_salmon"
-			}
+			"minecraft:salmon",
+			"minecraft:cooked_salmon"
 		],
-		{
-			"item": "minecraft:kelp"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "minecraft:bowl"
-		}
+		"minecraft:kelp",
+		"mineadd:chili",
+		"minecraft:bowl"
 	],
 	"tools": [
 		"knife",

@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:honey_bottle"
-		},
-		{
-			"item": "minecraft:sweet_berries"
-		},
-		{
-			"item": "mineadd:garlic"
-		}
+		"minecraft:honey_bottle",
+		"minecraft:sweet_berries",
+		"mineadd:garlic"
 	],
 	"tools": [
 		"pot",

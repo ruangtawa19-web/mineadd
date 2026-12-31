@@ -2,9 +2,7 @@
 	"type": "minecraft:smelting",
 	"category": "misc",
 	"group": "iron_ingot",
-	"ingredient": {
-		"item": "minecraft:deepslate_iron_ore"
-	},
+	"ingredient": "minecraft:deepslate_iron_ore",
 	"result": {
 		"id": "mineadd:iron_bloom"
 	},

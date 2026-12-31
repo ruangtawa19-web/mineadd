@@ -9,9 +9,9 @@
 					"type": "minecraft:item",
 					"name": "minecraft:snowball",
 					"weight": 1,
-					"functions": [
+					"modifier": [
 						{
-							"function": "minecraft:set_count",
+							"type": "minecraft:set_count",
 							"count": {
 								"type": "minecraft:uniform",
 								"min": 2,
@@ -19,7 +19,7 @@
 							}
 						},
 						{
-							"function": "minecraft:enchanted_count_increase",
+							"type": "minecraft:enchanted_count_increase",
 							"enchantment": "minecraft:looting",
 							"count": {
 								"type": "minecraft:uniform",
@@ -30,12 +30,10 @@
 					]
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.6
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.6
+			}
 		},
 		{
 			"rolls": 1,
@@ -44,9 +42,9 @@
 					"type": "minecraft:item",
 					"name": "minecraft:leather",
 					"weight": 1,
-					"functions": [
+					"modifier": [
 						{
-							"function": "minecraft:set_count",
+							"type": "minecraft:set_count",
 							"count": {
 								"type": "minecraft:uniform",
 								"min": 1,
@@ -54,7 +52,7 @@
 							}
 						},
 						{
-							"function": "minecraft:enchanted_count_increase",
+							"type": "minecraft:enchanted_count_increase",
 							"enchantment": "minecraft:looting",
 							"count": {
 								"type": "minecraft:uniform",
@@ -65,12 +63,10 @@
 					]
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.5
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.5
+			}
 		}
 	]
 }

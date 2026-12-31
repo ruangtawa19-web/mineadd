@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "minecraft:potato"
-		},
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "mineadd:garlic"
-		}
+		"minecraft:potato",
+		"minecraft:egg",
+		"mineadd:garlic"
 	],
 	"tools": [
 		"wok",

@@ -8,21 +8,15 @@
 	"known": true,
 	"ingredients": [
 		{
-			"ingredient": {
-				"item": "minecraft:iron_ingot"
-			},
+			"ingredient": "minecraft:iron_ingot",
 			"count": 3
 		},
 		{
-			"ingredient": {
-				"tag": "minecraft:coals"
-			},
+			"ingredient": "#minecraft:coals",
 			"count": 2
 		},
 		{
-			"ingredient": {
-				"item": "minecraft:lapis_lazuli"
-			},
+			"ingredient": "minecraft:lapis_lazuli",
 			"count": 2
 		}
 	],

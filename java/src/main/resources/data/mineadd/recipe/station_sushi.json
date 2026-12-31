@@ -1,23 +1,13 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:rice"
-		},
+		"mineadd:rice",
 		[
-			{
-				"item": "minecraft:salmon"
-			},
-			{
-				"item": "minecraft:cooked_salmon"
-			}
+			"minecraft:salmon",
+			"minecraft:cooked_salmon"
 		],
-		{
-			"item": "minecraft:dried_kelp"
-		},
-		{
-			"item": "minecraft:sugar"
-		}
+		"minecraft:dried_kelp",
+		"minecraft:sugar"
 	],
 	"tools": [
 		"knife",

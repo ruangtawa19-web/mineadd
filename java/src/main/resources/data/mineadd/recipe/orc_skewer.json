@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shapeless",
 	"category": "misc",
 	"ingredients": [
-		{
-			"item": "mineadd:orc_steak"
-		},
-		{
-			"item": "minecraft:stick"
-		},
-		{
-			"item": "minecraft:stick"
-		}
+		"mineadd:orc_steak",
+		"minecraft:stick",
+		"minecraft:stick"
 	],
 	"result": {
 		"id": "mineadd:orc_skewer",

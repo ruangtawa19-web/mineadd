@@ -18,6 +18,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,7 +63,7 @@ public final class Vista {
 				? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa memainkan prolog
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("desa")
-				.requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("awal").executes(c -> visit(c, arrival())))
 				.then(Commands.literal("pertama").executes(c -> visit(c, ground(Relief.VILLAGE.getX() - 50, Relief.VILLAGE.getZ(), -90))))
 				.then(Commands.literal("kerajaan").executes(c -> visit(c, ground(-215, 0, -90))))

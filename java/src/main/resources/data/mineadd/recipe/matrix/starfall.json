@@ -15,24 +15,12 @@
 		"B  A   "
 	],
 	"key": {
-		"X": {
-			"item": "mineadd:star_metal_ingot"
-		},
-		"D": {
-			"item": "minecraft:diamond"
-		},
-		"R": {
-			"item": "mineadd:rune_steel_ingot"
-		},
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"H": {
-			"item": "mineadd:crystal_heart"
-		},
-		"B": {
-			"item": "minecraft:blaze_rod"
-		}
+		"X": "mineadd:star_metal_ingot",
+		"D": "minecraft:diamond",
+		"R": "mineadd:rune_steel_ingot",
+		"A": "mineadd:arcane_ingot",
+		"H": "mineadd:crystal_heart",
+		"B": "minecraft:blaze_rod"
 	},
 	"result": {
 		"id": "mineadd:starfall"

@@ -6,6 +6,7 @@ import com.mineadd.combat.Crits;
 import com.mineadd.level.Levels;
 import com.mineadd.magic.Streak;
 import com.mineadd.net.DamagePayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,8 +16,8 @@ import org.spongepowered.asm.mixin.Mixin;
 /** Damage pemain ikut level dan kombonya. Angka damage dan XP dihitung dari nyawa yang benar-benar hilang, jadi sudah dikurangi armor, dan pukulan terakhir pun ikut. */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityMixin {
-	@WrapMethod(method = "hurt")
-	private boolean mineadd$countDamage(DamageSource source, float amount, Operation<Boolean> original) {
+	@WrapMethod(method = "hurtServer")
+	private boolean mineadd$countDamage(ServerLevel level, DamageSource source, float amount, Operation<Boolean> original) {
 		LivingEntity self = (LivingEntity) (Object) this;
 		float before = self.getHealth() + self.getAbsorptionAmount();
 		Streak streak = source.getEntity() instanceof ServerPlayer player && !(self instanceof Player) ? Streak.of(player) : null;
@@ -26,11 +27,8 @@ abstract class LivingEntityMixin {
 		}
 		Crits.Crit crit = Crits.of(self, source);
 		float dealt = amount * crit.factor();
-		boolean hurt = original.call(source, streak == null ? dealt : Levels.boost(self, source, dealt) * streak.bonus());
+		boolean hurt = original.call(level, source, streak == null ? dealt : Levels.boost(self, source, dealt) * streak.bonus());
 		float lost = before - self.getHealth() - self.getAbsorptionAmount();
-		if (self.level().isClientSide()) {
-			return hurt;
-		}
 		if (lost > 0.01f) {
 			DamagePayload.send(self, source.getEntity(), lost, crit.reason());
 			if (streak != null) {

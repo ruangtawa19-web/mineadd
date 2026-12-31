@@ -9,9 +9,9 @@
 					"type": "minecraft:item",
 					"name": "mineadd:venom_fang",
 					"weight": 1,
-					"functions": [
+					"modifier": [
 						{
-							"function": "minecraft:set_count",
+							"type": "minecraft:set_count",
 							"count": {
 								"type": "minecraft:uniform",
 								"min": 1,
@@ -19,7 +19,7 @@
 							}
 						},
 						{
-							"function": "minecraft:enchanted_count_increase",
+							"type": "minecraft:enchanted_count_increase",
 							"enchantment": "minecraft:looting",
 							"count": {
 								"type": "minecraft:uniform",
@@ -30,12 +30,10 @@
 					]
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.5
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.5
+			}
 		},
 		{
 			"rolls": 1,
@@ -44,9 +42,9 @@
 					"type": "minecraft:item",
 					"name": "minecraft:bone",
 					"weight": 1,
-					"functions": [
+					"modifier": [
 						{
-							"function": "minecraft:set_count",
+							"type": "minecraft:set_count",
 							"count": {
 								"type": "minecraft:uniform",
 								"min": 1,
@@ -54,7 +52,7 @@
 							}
 						},
 						{
-							"function": "minecraft:enchanted_count_increase",
+							"type": "minecraft:enchanted_count_increase",
 							"enchantment": "minecraft:looting",
 							"count": {
 								"type": "minecraft:uniform",
@@ -65,12 +63,10 @@
 					]
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.5
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.5
+			}
 		},
 		{
 			"rolls": 1,
@@ -79,25 +75,21 @@
 					"type": "minecraft:item",
 					"name": "mineadd:umbra_essence",
 					"weight": 1,
-					"functions": [
-						{
-							"function": "minecraft:enchanted_count_increase",
-							"enchantment": "minecraft:looting",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 0,
-								"max": 1
-							}
+					"modifier": {
+						"type": "minecraft:enchanted_count_increase",
+						"enchantment": "minecraft:looting",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 0,
+							"max": 1
 						}
-					]
+					}
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.2
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.2
+			}
 		}
 	]
 }

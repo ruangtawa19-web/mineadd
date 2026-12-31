@@ -2,12 +2,8 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"W": {
-			"item": "minecraft:white_wool"
-		},
-		"z": {
-			"item": "mineadd:azure_shard"
-		}
+		"W": "minecraft:white_wool",
+		"z": "mineadd:azure_shard"
 	},
 	"pattern": [
 		"W W",

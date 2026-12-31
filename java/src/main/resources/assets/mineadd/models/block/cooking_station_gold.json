@@ -889,7 +889,7 @@
 					"texture": "#f"
 				}
 			},
-			"shade": false
+			"shade_direction_override": "up"
 		},
 		{
 			"from": [

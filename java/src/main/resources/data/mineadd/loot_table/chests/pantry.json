@@ -7,16 +7,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "mineadd:rice",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 6,
-								"max": 10
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 6,
+							"max": 10
 						}
-					]
+					}
 				}
 			]
 		},
@@ -26,16 +24,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:egg",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 4,
-								"max": 6
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 4,
+							"max": 6
 						}
-					]
+					}
 				}
 			]
 		},
@@ -45,16 +41,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "mineadd:chili",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 6,
-								"max": 10
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 6,
+							"max": 10
 						}
-					]
+					}
 				}
 			]
 		},
@@ -64,16 +58,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "mineadd:garlic",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 6,
-								"max": 10
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 6,
+							"max": 10
 						}
-					]
+					}
 				}
 			]
 		},
@@ -83,16 +75,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "mineadd:salt",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 4,
-								"max": 6
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 4,
+							"max": 6
 						}
-					]
+					}
 				}
 			]
 		},
@@ -102,16 +92,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:bowl",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 4,
-								"max": 6
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 4,
+							"max": 6
 						}
-					]
+					}
 				}
 			]
 		},
@@ -121,16 +109,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:beef",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 4,
-								"max": 6
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 4,
+							"max": 6
 						}
-					]
+					}
 				}
 			]
 		},
@@ -140,16 +126,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "mineadd:orc_meat",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 3,
-								"max": 5
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 3,
+							"max": 5
 						}
-					]
+					}
 				}
 			]
 		},
@@ -159,16 +143,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:carrot",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 3,
-								"max": 5
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 3,
+							"max": 5
 						}
-					]
+					}
 				}
 			]
 		},
@@ -178,16 +160,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:potato",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 3,
-								"max": 5
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 3,
+							"max": 5
 						}
-					]
+					}
 				}
 			]
 		},
@@ -197,16 +177,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:dried_kelp",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 3,
-								"max": 5
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 3,
+							"max": 5
 						}
-					]
+					}
 				}
 			]
 		},
@@ -216,16 +194,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:coal",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 8,
-								"max": 12
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 8,
+							"max": 12
 						}
-					]
+					}
 				}
 			]
 		},
@@ -235,16 +211,14 @@
 				{
 					"type": "minecraft:item",
 					"name": "mineadd:ember_core",
-					"functions": [
-						{
-							"function": "minecraft:set_count",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 1,
-								"max": 1
-							}
+					"modifier": {
+						"type": "minecraft:set_count",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 1,
+							"max": 1
 						}
-					]
+					}
 				}
 			]
 		}

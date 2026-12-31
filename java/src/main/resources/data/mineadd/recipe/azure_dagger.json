@@ -2,12 +2,8 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"z": {
-			"item": "mineadd:azure_shard"
-		}
+		"A": "mineadd:arcane_ingot",
+		"z": "mineadd:azure_shard"
 	},
 	"pattern": [
 		" z",

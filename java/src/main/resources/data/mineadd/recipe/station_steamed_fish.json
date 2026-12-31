@@ -2,22 +2,12 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:salmon"
-			},
-			{
-				"item": "minecraft:cooked_salmon"
-			}
+			"minecraft:salmon",
+			"minecraft:cooked_salmon"
 		],
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:salt"
-		}
+		"mineadd:garlic",
+		"mineadd:chili",
+		"mineadd:salt"
 	],
 	"tools": [
 		"knife",

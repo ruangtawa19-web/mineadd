@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"I": {
-			"item": "minecraft:iron_ingot"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		},
-		"z": {
-			"item": "mineadd:azure_shard"
-		}
+		"I": "minecraft:iron_ingot",
+		"S": "minecraft:stick",
+		"z": "mineadd:azure_shard"
 	},
 	"pattern": [
 		"zII",

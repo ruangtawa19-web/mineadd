@@ -2,22 +2,12 @@
 	"type": "mineadd:cooking_station",
 	"ingredients": [
 		[
-			{
-				"item": "minecraft:cod"
-			},
-			{
-				"item": "minecraft:cooked_cod"
-			}
+			"minecraft:cod",
+			"minecraft:cooked_cod"
 		],
-		{
-			"item": "minecraft:potato"
-		},
-		{
-			"item": "minecraft:wheat"
-		},
-		{
-			"item": "mineadd:salt"
-		}
+		"minecraft:potato",
+		"minecraft:wheat",
+		"mineadd:salt"
 	],
 	"tools": [
 		"knife",

@@ -1,21 +1,11 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:crab_meat"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:chili"
-		},
-		{
-			"item": "mineadd:garlic"
-		},
-		{
-			"item": "minecraft:sugar"
-		}
+		"mineadd:crab_meat",
+		"mineadd:chili",
+		"mineadd:chili",
+		"mineadd:garlic",
+		"minecraft:sugar"
 	],
 	"tools": [
 		"wok",

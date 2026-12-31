@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"S": {
-			"item": "minecraft:stick"
-		},
-		"e": {
-			"item": "mineadd:ember_core"
-		}
+		"A": "mineadd:arcane_ingot",
+		"S": "minecraft:stick",
+		"e": "mineadd:ember_core"
 	},
 	"pattern": [
 		" eA",

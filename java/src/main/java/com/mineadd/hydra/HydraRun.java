@@ -11,7 +11,7 @@ import com.mineadd.registry.ModBlocks;
 import com.mineadd.registry.ModEffects;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.showcase.Fx;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +31,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -118,11 +119,11 @@ public final class HydraRun extends SavedData {
 		AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> mayBreak(level, player, level.getBlockState(pos)) ? InteractionResult.PASS : InteractionResult.FAIL);
 		// Untuk mencoba tanpa mencari gerbangnya
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("jurang")
-				.requires(s -> s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), -1))
 				.then(Commands.literal("keluar").executes(c -> get(c.getSource().getServer()).leave(c.getSource().getPlayerOrException())))
-				.then(Commands.argument("lantai", IntegerArgumentType.integer(1, HydraFloors.COUNT))
-						.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "lantai") - 1)))));
+				.then(Commands.argument("lantai", IntegerArgument.integer(1, HydraFloors.COUNT))
+						.executes(c -> get(c.getSource().getServer()).enter(c.getSource().getPlayerOrException(), IntegerArgument.getInteger(c, "lantai") - 1)))));
 	}
 
 	public static boolean isInside(Level level) {

@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:azure_shard"
-		},
-		{
-			"item": "minecraft:egg"
-		},
-		{
-			"item": "minecraft:sugar"
-		}
+		"mineadd:azure_shard",
+		"minecraft:egg",
+		"minecraft:sugar"
 	],
 	"tools": [
 		"steamer",

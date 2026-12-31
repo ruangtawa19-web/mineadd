@@ -2,15 +2,9 @@
 	"type": "minecraft:crafting_shaped",
 	"category": "equipment",
 	"key": {
-		"A": {
-			"item": "mineadd:arcane_ingot"
-		},
-		"m": {
-			"tag": "mineadd:racik/arcane"
-		},
-		"w": {
-			"item": "mineadd:wand_arcane_common"
-		}
+		"A": "mineadd:arcane_ingot",
+		"m": "#mineadd:racik/arcane",
+		"w": "mineadd:wand_arcane_common"
 	},
 	"pattern": [
 		"mAm",

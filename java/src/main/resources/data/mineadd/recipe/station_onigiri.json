@@ -1,15 +1,9 @@
 {
 	"type": "mineadd:cooking_station",
 	"ingredients": [
-		{
-			"item": "mineadd:rice"
-		},
-		{
-			"item": "minecraft:dried_kelp"
-		},
-		{
-			"item": "mineadd:salt"
-		}
+		"mineadd:rice",
+		"minecraft:dried_kelp",
+		"mineadd:salt"
 	],
 	"tools": [
 		"pot"

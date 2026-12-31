@@ -9,9 +9,9 @@
 					"type": "minecraft:item",
 					"name": "minecraft:bone",
 					"weight": 1,
-					"functions": [
+					"modifier": [
 						{
-							"function": "minecraft:set_count",
+							"type": "minecraft:set_count",
 							"count": {
 								"type": "minecraft:uniform",
 								"min": 1,
@@ -19,7 +19,7 @@
 							}
 						},
 						{
-							"function": "minecraft:enchanted_count_increase",
+							"type": "minecraft:enchanted_count_increase",
 							"enchantment": "minecraft:looting",
 							"count": {
 								"type": "minecraft:uniform",
@@ -30,12 +30,10 @@
 					]
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.6
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.6
+			}
 		},
 		{
 			"rolls": 1,
@@ -44,25 +42,21 @@
 					"type": "minecraft:item",
 					"name": "minecraft:coal",
 					"weight": 1,
-					"functions": [
-						{
-							"function": "minecraft:enchanted_count_increase",
-							"enchantment": "minecraft:looting",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 0,
-								"max": 1
-							}
+					"modifier": {
+						"type": "minecraft:enchanted_count_increase",
+						"enchantment": "minecraft:looting",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 0,
+							"max": 1
 						}
-					]
+					}
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.4
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.4
+			}
 		},
 		{
 			"rolls": 1,
@@ -71,25 +65,21 @@
 					"type": "minecraft:item",
 					"name": "mineadd:ember_core",
 					"weight": 1,
-					"functions": [
-						{
-							"function": "minecraft:enchanted_count_increase",
-							"enchantment": "minecraft:looting",
-							"count": {
-								"type": "minecraft:uniform",
-								"min": 0,
-								"max": 1
-							}
+					"modifier": {
+						"type": "minecraft:enchanted_count_increase",
+						"enchantment": "minecraft:looting",
+						"count": {
+							"type": "minecraft:uniform",
+							"min": 0,
+							"max": 1
 						}
-					]
+					}
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.25
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.25
+			}
 		},
 		{
 			"rolls": 1,
@@ -98,24 +88,20 @@
 					"type": "minecraft:item",
 					"name": "mineadd:cinder_spear",
 					"weight": 1,
-					"functions": [
-						{
-							"function": "minecraft:set_damage",
-							"damage": {
-								"type": "minecraft:uniform",
-								"min": 0.15,
-								"max": 0.7
-							}
+					"modifier": {
+						"type": "minecraft:set_damage",
+						"damage": {
+							"type": "minecraft:uniform",
+							"min": 0.15,
+							"max": 0.7
 						}
-					]
+					}
 				}
 			],
-			"conditions": [
-				{
-					"condition": "minecraft:random_chance",
-					"chance": 0.06
-				}
-			]
+			"condition": {
+				"type": "minecraft:random_chance",
+				"chance": 0.06
+			}
 		}
 	]
 }
