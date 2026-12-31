@@ -133,7 +133,7 @@ public class WorldUpgrade implements ClientModInitializer {
 				shot(mc, "pulang-dari-" + away);
 				server(mc, p -> {
 					boolean kept = away(p).getBlockState(MARK).is(Blocks.GOLD_BLOCK);
-					Mineadd.LOG.info("[naik] disimpan di {}, sekarang di {} {}, nyawa {}, isi dimensi utuh {}", away, p.level().dimension().identifier(), p.blockPosition().toShortString(), p.getHealth(), kept);
+					Mineadd.LOG.info("[naik] disimpan di {}, sekarang di {} {}, nyawa {}, isi dimensi utuh {}, terjepit {}, jenis barang {}", away, p.level().dimension().identifier(), p.blockPosition().toShortString(), p.getHealth(), kept, p.isInWall(), p.getInventory().getNonEquipmentItems().stream().filter(i -> !i.isEmpty()).count());
 					if (p.level() != p.level().getServer().overworld() || p.isInWall() || !p.isAlive() || !kept || p.getInventory().isEmpty()) {
 						failure = "tidak pulang dengan selamat dari " + away;
 					}
