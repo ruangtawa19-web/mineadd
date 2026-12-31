@@ -16,7 +16,7 @@ import net.minecraft.client.player.LocalPlayer;
 
 /** Sihir temuan di sisi client: jedanya, tombolnya, dan ikonnya. */
 public final class Casts {
-	/** Id sihir -> tick pemain saat siap lagi. */
+	/** {@link Cast#restId} -> tick pemain saat siap lagi. */
 	private static final Map<String, Long> READY = new HashMap<>();
 
 	private Casts() {}
@@ -35,7 +35,7 @@ public final class Casts {
 
 	/** Sisa jedanya dalam tick, 0 = siap. */
 	private static int resting(Cast cast) {
-		return (int) Math.max(0, READY.getOrDefault(cast.id(), 0L) - now());
+		return (int) Math.max(0, READY.getOrDefault(cast.restId(), 0L) - now());
 	}
 
 	static boolean ready(LocalPlayer player, Cast cast) {
@@ -74,11 +74,14 @@ public final class Casts {
 			case HEAL -> "leech";
 			case GUARD -> "shield";
 			case STUN -> "trap";
+			case DOMAIN -> "dome";
+			case SUMMON -> "orbit";
+			case ULTIMATE -> "meteor";
 		};
 	}
 
 	static void icon(GuiGraphicsExtractor g, Cast cast, int x, int y) {
-		CraftHud.tinted(g, sprite(cast.kind()), Finds.color(cast.thing()), x, y);
+		CraftHud.tinted(g, sprite(cast.kind()), cast.thing().color(), x, y);
 		Finds.dots(g, cast.thing().atoms(), x, y);
 	}
 }

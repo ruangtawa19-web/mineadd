@@ -250,10 +250,10 @@ public final class Combo {
 		own[place] = action;
 	}
 
-	/** Kalau skill ini sudah ada di tempat lain, keduanya bertukar. */
+	/** Kalau skill ini sudah ada di tempat lain, keduanya bertukar. Ultimate dari Grimoire hanya boleh satu, jadi yang lama dianggap sama. */
 	static void pick(int place, Action action) {
 		for (int i = 0; action != null && i < PICKED.length; i++) {
-			if (action.equals(PICKED[i])) {
+			if (action.equals(PICKED[i]) || action.isUltimate() && PICKED[i] != null && PICKED[i].isUltimate()) {
 				PICKED[i] = PICKED[place];
 			}
 		}

@@ -358,7 +358,7 @@ public final class GrimoireScreen extends Screen {
 
 	/** Buka layar pemasangannya. null = belum ada yang dipilih. */
 	private void use(Thing thing) {
-		if (thing != null && Finds.has(thing) && Cast.castable(thing)) {
+		if (thing != null && Finds.has(thing) && !Cast.kinds(thing).isEmpty()) {
 			click();
 			minecraft.gui.setScreen(new CastScreen(this, thing));
 			return;
@@ -478,7 +478,7 @@ public final class GrimoireScreen extends Screen {
 		g.text(font, title, tableX() + 2, top() + 8, GOLD);
 		box(g, tableX() + TABLE - 86, top() + 5, 86, 13, false);
 		g.centeredText(font, fit(Component.translatable("mineadd.fuse.clear"), 82), tableX() + TABLE - 43, top() + 8, DIM);
-		boolean usable = picked != null && CHIPS.contains(picked) && Cast.castable(picked.thing);
+		boolean usable = picked != null && CHIPS.contains(picked) && !Cast.kinds(picked.thing).isEmpty();
 		box(g, tableX() + TABLE - 176, top() + 5, 86, 13, usable);
 		g.centeredText(font, fit(Component.translatable("mineadd.fuse.use"), 82), tableX() + TABLE - 133, top() + 8, usable ? GOLD : DIM);
 		for (Tab each : Tab.values()) {
@@ -519,7 +519,7 @@ public final class GrimoireScreen extends Screen {
 
 	private void chip(GuiGraphicsExtractor g, Chip chip) {
 		int x = tableX() + (int) Math.round(chip.x) + (chip.shake > 0 ? chip.shake % 2 * 4 - 2 : 0), y = tableY() + (int) Math.round(chip.y), wide = wide(chip.thing);
-		int color = 0xFF000000 | Finds.color(chip.thing);
+		int color = 0xFF000000 | chip.thing.color();
 		g.fill(x, y, x + wide, y + CHIP, 0xF01B1F2E);
 		g.outline(x, y, wide, CHIP, chip == picked ? GOLD : color);
 		if (chip.age < 6 && chip != dragged) {
@@ -537,7 +537,7 @@ public final class GrimoireScreen extends Screen {
 		Component name = banner.name(), head = Component.translatable(banner.isUltimate() ? "mineadd.fuse.banner.ultimate" : "mineadd.fuse.banner.new");
 		int wide = Math.min(TABLE - 8, Math.max(font.width(name), font.width(head)) + 52), x = tableX() + (TABLE - wide) / 2, y = tableY() + 4;
 		g.fill(x, y, x + wide, y + 40, 0xF4141722);
-		g.outline(x, y, wide, 40, 0xFF000000 | Finds.color(banner));
+		g.outline(x, y, wide, 40, 0xFF000000 | banner.color());
 		g.pose().pushMatrix();
 		g.pose().translate(x + 5, y + 4);
 		g.pose().scale(2, 2);
@@ -551,8 +551,8 @@ public final class GrimoireScreen extends Screen {
 		if (!Finds.has(thing)) {
 			return Component.translatable("mineadd.fuse.hidden").append("\n").append(Component.translatable("mineadd.fuse.hidden.tip").withColor(DIM));
 		}
-		MutableComponent tip = Component.empty().append(thing.name().copy().withColor(Finds.color(thing)));
-		if (Cast.castable(thing)) {
+		MutableComponent tip = Component.empty().append(thing.name().copy().withColor(thing.color()));
+		if (!Cast.kinds(thing).isEmpty()) {
 			tip.append("\n").append(Component.translatable("mineadd.fuse.use.tip").withColor(GOLD));
 		}
 		if (thing.atoms().size() == 1) {

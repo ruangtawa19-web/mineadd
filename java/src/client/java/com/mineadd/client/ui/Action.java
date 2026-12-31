@@ -67,6 +67,11 @@ record Action(Skill skill, Art art, Cast cast, int craft) {
 		return skill != null ? skill.id() : art != null ? ART + art.id() : cast != null ? CAST + cast.id() : "racikan" + (craft + 1);
 	}
 
+	/** Ultimate dari Grimoire. */
+	boolean isUltimate() {
+		return cast != null && cast.isUltimate();
+	}
+
 	Component title() {
 		if (skill != null) {
 			return Component.translatable("mineadd.skill." + skill.id());

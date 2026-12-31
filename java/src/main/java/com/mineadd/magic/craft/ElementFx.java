@@ -44,8 +44,8 @@ public enum ElementFx {
 	}
 
 	/** Lingkaran sihir di lantai. */
-	public void circle(ServerLevel level, Vec3 at, double radius, int life) {
-		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, Element.valueOf(name()), at.add(0, 0.07, 0), (float) radius * 0.95f, life);
+	public ArcaneFxEntity circle(ServerLevel level, Vec3 at, double radius, int life) {
+		return ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_FLOOR, Element.valueOf(name()), at.add(0, 0.07, 0), (float) radius * 0.95f, life);
 	}
 
 	public void blast(ServerLevel level, Vec3 at, double radius) {

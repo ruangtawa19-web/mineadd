@@ -35,7 +35,9 @@ public class SkillFxEntity extends Entity {
 		/** Duri dari blok sungguhan yang menyembul dari tanah setinggi length; color = nomor bloknya. */
 		THORN,
 		/** Bongkahan blok yang berputar, dipindahkan server tiap tick; color = nomor bloknya. */
-		BOULDER
+		BOULDER,
+		/** Roh panggilan yang melayang, dipindahkan dan dihadapkan server tiap tick. */
+		SPIRIT
 	}
 
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(SkillFxEntity.class, EntityDataSerializers.INT);

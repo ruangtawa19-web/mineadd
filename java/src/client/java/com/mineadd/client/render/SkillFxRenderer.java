@@ -121,6 +121,7 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity, FxState<Skill
 			case BEAM -> beam(fx, age, brush);
 			case PILLAR -> pillar(fx, age, brush);
 			case METEOR -> meteor(fx, age, brush);
+			case SPIRIT -> spirit(fx, age, brush, new Brush(pose, out, 1, 1, 1));
 			default -> { }
 		}
 	}
@@ -169,6 +170,37 @@ public class SkillFxRenderer extends EntityRenderer<SkillFxEntity, FxState<Skill
 		b.cube(size * 0.5f, 1);
 		b.pose.rotateDegrees(Axis.ZP, 45);
 		b.cube(size * 0.8f, 0.35f);
+	}
+
+	/** Badan balok tanpa kaki, kepala bermata putih, dua tangan melayang, dan tiga pecahan yang mengitarinya. */
+	private static void spirit(SkillFxEntity fx, float age, Brush b, Brush white) {
+		float s = fx.size() * Math.min(Math.clamp(age / 8, 0, 1), Math.clamp((fx.life() - age) / 8, 0, 1)), sway = Mth.sin(age * 0.12f) * 0.06f;
+		b.pose.rotateDegrees(Axis.YP, -fx.getYRot());
+		b.pose.scale(s, s, s);
+		b.pose.translate(0, sway, 0);
+		b.box(0.22f, -0.1f, 0.3f, -0.13f, 0.13f, 1);
+		b.box(0.14f, -0.32f, -0.1f, -0.08f, 0.08f, 0.8f);
+		b.box(0.07f, -0.5f, -0.32f, -0.04f, 0.04f, 0.6f);
+		b.box(0.2f, 0.36f, 0.76f, -0.2f, 0.2f, 1);
+		b.box(0.26f, 0.7f, 0.84f, -0.26f, 0.26f, 0.45f);
+		for (int side = -1; side <= 1; side += 2) {
+			b.pose.pushPose();
+			b.pose.translate(side * 0.1f, 0.54f, 0.2f);
+			white.box(0.045f, -0.05f, 0.05f, 0, 0.02f, 1);
+			b.pose.popPose();
+			b.pose.pushPose();
+			b.pose.translate(side * 0.42f, 0.1f + Mth.sin(age * 0.15f + side) * 0.05f, 0.08f);
+			b.box(0.09f, -0.2f, 0.14f, -0.09f, 0.09f, 0.9f);
+			b.pose.popPose();
+		}
+		for (int i = 0; i < 3; i++) {
+			b.pose.pushPose();
+			b.pose.rotateDegrees(Axis.YP, age * 5 + i * 120);
+			b.pose.translate(0.7f, 0.2f + i * 0.12f, 0);
+			b.pose.rotateDegrees(Axis.YP, age * 9);
+			b.cube(0.07f, 0.9f);
+			b.pose.popPose();
+		}
 	}
 
 	private static void circle(SkillFxEntity fx, float age, Brush b) {

@@ -3,6 +3,7 @@ package com.mineadd.magic.fuse;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mineadd.Mineadd;
+import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.Vitals;
 import com.mineadd.test.Cases;
@@ -78,7 +79,7 @@ public class CastTests {
 
 	@GameTest
 	public void everySpellHasTraitsNumbersAndText(GameTestHelper helper) throws IOException {
-		List<Thing> spells = Thing.all(true).stream().filter(Cast::castable).toList();
+		List<Thing> spells = Thing.all(true).stream().filter(t -> !t.isUltimate()).toList();
 		helper.assertTrue(spells.size() == 209, "sihir " + spells.size());
 		for (Thing thing : spells) {
 			helper.assertTrue(thing.atoms().size() > 2 || Trait.has(thing), thing.id() + " tidak punya baris di sifat.json");
@@ -91,8 +92,11 @@ public class CastTests {
 				helper.assertTrue(cast.price() > 0 && cast.price() <= Vitals.MAX && cast.first() != null && cast.first() != cast.second(), "angka " + cast.id());
 			}
 		}
-		for (String bad : List.of("", "fire", "fire/", "fire/bom", "dash/damage", "fire+dash/damage", "fire+fire+fire+fire+fire/damage", "fire/damage/x")) {
+		for (String bad : List.of("", "fire", "fire/", "fire/bom", "dash/damage", "fire+dash/damage", "fire+fire+fire+fire+fire/damage", "fire/damage/x", "fire+fire+fire+fire+fire/domain")) {
 			helper.assertTrue(Cast.byId(bad) == null, "diterima: " + bad);
+		}
+		for (Thing thing : Thing.all(true).stream().filter(Thing::isUltimate).toList()) {
+			helper.assertTrue(Cast.kinds(thing).equals(List.of(Kind.ULTIMATE)) && Cast.byId(thing.id() + "/ultimate").rest() == 12000, "lima isi " + thing.id());
 		}
 		helper.assertTrue(cast("wind+light/damage").first() == com.mineadd.registry.ModParticles.Element.STORM, "listrik tidak tampak seperti petir");
 		for (String code : List.of("id_id", "en_us")) {
@@ -118,7 +122,7 @@ public class CastTests {
 		Mob foe = mob(level, EntityTypes.HUSK, at.add(3.5, 0, 0), true), hidden = mob(level, EntityTypes.HUSK, at.add(8, 0, 0), true), villager = mob(level, EntityTypes.VILLAGER, at.add(3.4, 0, 1.4), true);
 		StringBuilder wrong = new StringBuilder();
 		GameTestSequence steps = helper.startSequence().thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(ChunkPos.containing(feet.offset(-7, 0, -7)), ChunkPos.containing(feet.offset(14, 0, 7)))));
-		for (Kind kind : List.of(Kind.BASIC, Kind.DAMAGE, Kind.AOE, Kind.AREA, Kind.STUN)) {
+		for (Kind kind : List.of(Kind.BASIC, Kind.DAMAGE, Kind.AOE, Kind.AREA, Kind.STUN, Kind.DOMAIN, Kind.ULTIMATE)) {
 			for (String id : List.of("fire+water", "wind+light", "water+earth+earth", "fire+earth+light+dark")) {
 				Cast cast = new Cast(Thing.byId(id), kind);
 				steps.thenExecute(() -> {
@@ -129,8 +133,8 @@ public class CastTests {
 					foe.snapTo(at.x + 3.5, at.y, at.z, 90, 0);
 					player.snapTo(at.x, at.y, at.z, -90, 8);
 					FuseCast.start(player, cast, 1);
-				}).thenExecuteAfter(115, () -> {
-					float dealt = LIFE - foe.getHealth(), least = cast.damage() * (kind == Kind.AREA ? FuseCast.AREA_PULSES : 1);
+				}).thenExecuteAfter(kind == Kind.DOMAIN ? 215 : kind == Kind.ULTIMATE ? 180 : 115, () -> {
+					float dealt = LIFE - foe.getHealth(), least = cast.damage() * (kind == Kind.AREA ? FuseCast.AREA_PULSES : kind == Kind.DOMAIN ? FuseCast.DOMAIN_TIME / 20 : kind == Kind.ULTIMATE ? 4 : 1);
 					Mineadd.LOG.info("[sihir] {} damage {} dari {}", cast.id(), dealt, least);
 					if (dealt < least * 0.8f || dealt > least * 2.5f + 15) {
 						wrong.append(cast.id()).append(" damage ").append(dealt).append(" untuk ").append(least).append("; ");
@@ -148,6 +152,60 @@ public class CastTests {
 			arena(level, feet, false);
 			helper.assertTrue(wrong.isEmpty(), wrong.toString());
 		}).thenSucceed();
+	}
+
+	/** Roh hanya menembak musuh yang terlihat, paling banyak dua, dan hilang sesudah waktunya. */
+	@GameTest(environment = Cases.BATCH + "fuse_summon", maxTicks = 900)
+	public void spiritsFightAndLeave(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = player(helper, 230);
+		BlockPos feet = player.blockPosition();
+		arena(level, feet, true);
+		Vec3 at = player.position();
+		Mob[] mobs = new Mob[2];
+		java.util.function.IntSupplier spirits = () -> level.getEntitiesOfClass(SkillFxEntity.class, player.getBoundingBox().inflate(12), e -> e.kind() == SkillFxEntity.Kind.SPIRIT).size();
+		helper.startSequence().thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(ChunkPos.containing(feet.offset(-7, 0, -7)), ChunkPos.containing(feet.offset(14, 0, 7)))))
+				.thenExecute(() -> {
+					mobs[0] = mob(level, EntityTypes.HUSK, at.add(4, 0, 0), true);
+					mobs[1] = mob(level, EntityTypes.VILLAGER, at.add(3, 0, 1.5), true);
+					for (String id : List.of("fire/summon", "water/summon", "wind+light/summon")) {
+						FuseCast.start(player, cast(id), 1);
+					}
+				}).thenExecuteAfter(100, () -> {
+					helper.assertTrue(spirits.getAsInt() == 2, "roh " + spirits.getAsInt());
+					helper.assertTrue(mobs[0].getHealth() < LIFE - 20 && mobs[0].getHealth() > LIFE - 100, "damage roh " + (LIFE - mobs[0].getHealth()));
+					helper.assertTrue(mobs[1].getHealth() == LIFE, "roh menembak warga");
+				}).thenExecuteAfter(FuseCast.SUMMON_TIME, () -> {
+					int left = spirits.getAsInt();
+					List.of(mobs[0], mobs[1], player).forEach(LivingEntity::discard);
+					arena(level, feet, false);
+					helper.assertTrue(left == 0, "roh tidak pergi: " + left);
+				}).thenSucceed();
+	}
+
+	/** Jeda ultimate dipakai bersama dan tersimpan di pemainnya; di wilayah sendiri sebagian mana kembali hanya untuk elemen yang sama. */
+	@GameTest(environment = Cases.BATCH + "fuse_ultimate", maxTicks = 100)
+	public void ultimatesShareOneRestAndDomainsRefund(GameTestHelper helper) {
+		ServerPlayer player = player(helper, 240);
+		player.setNoGravity(true);
+		Vitals vitals = Vitals.of(player);
+		vitals.refill();
+		helper.assertTrue(CastBook.use(player, cast("fire/ultimate")), "ultimate ditolak");
+		CastBook.clearAll(); // seperti server dimulai ulang
+		vitals.refill();
+		helper.assertTrue(!CastBook.use(player, cast("water/ultimate")) && CastBook.resting(player, cast("water/ultimate")) == 3600, "jeda ultimate tidak dipakai bersama");
+		FuseCast.start(player, cast("fire/domain"), 1);
+		vitals.refill();
+		Cast same = cast("fire/damage"), other = cast("water/damage");
+		CastBook.use(player, same);
+		float back = vitals.mana() - (Vitals.MAX - CastBook.price(player, same));
+		vitals.refill();
+		CastBook.use(player, other);
+		float none = vitals.mana() - (Vitals.MAX - CastBook.price(player, other));
+		player.discard();
+		CastBook.clearAll();
+		helper.assertTrue(Math.abs(back - CastBook.price(player, same) * CastBook.DOMAIN_REFUND) < 0.01f && none == 0, "mana kembali " + back + " dan " + none);
+		helper.succeed();
 	}
 
 	/** Mob yang bergerak sendiri: lumpuh berarti diam dan kehilangan sasaran, dan sesudahnya normal lagi. */

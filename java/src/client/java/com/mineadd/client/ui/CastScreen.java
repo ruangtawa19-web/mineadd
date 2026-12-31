@@ -6,6 +6,7 @@ import com.mineadd.magic.fuse.Cast;
 import com.mineadd.magic.fuse.Kind;
 import com.mineadd.magic.fuse.Thing;
 import com.mineadd.registry.ModSounds;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,18 +16,25 @@ import net.minecraft.network.chat.Component;
 
 /** Memasang satu sihir temuan: pilih kategorinya di atas, lalu tempatnya di bawah. */
 public final class CastScreen extends Screen {
-	private static final int WIDE = 300, TALL = 212, PER_ROW = 4, CELL = 71, CELL_TALL = 24, KINDS = 34, PLACE = 40, PLACE_TALL = 30, PLACES_ROW = 7, PLACES = 146;
+	private static final int WIDE = 300, TALL = 236, PER_ROW = 4, CELL = 71, CELL_TALL = 24, KINDS = 34, PLACE = 40, PLACE_TALL = 30, PLACES_ROW = 7, PLACES = 170;
 	private static final int GOLD = 0xFFF7DC84, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, LINE = 0xFF262A39;
 	/** Terakhir dipilih, supaya beberapa sihir bisa dipasang berturut-turut. */
 	private static Kind kind = Kind.DAMAGE;
 
 	private final Screen parent;
 	private final Thing thing;
+	private final List<Kind> kinds;
 
 	CastScreen(Screen parent, Thing thing) {
 		super(thing.name());
 		this.parent = parent;
 		this.thing = thing;
+		kinds = Cast.kinds(thing);
+	}
+
+	/** Yang terakhir dipilih, atau satu-satunya yang bisa dipakai isi ini. */
+	private Kind kind() {
+		return kinds.contains(kind) ? kind : kinds.getFirst();
 	}
 
 	private int left() {
@@ -59,16 +67,16 @@ public final class CastScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-		for (int i = 0; i < Kind.values().length; i++) {
+		for (int i = 0; i < kinds.size(); i++) {
 			if (event.isLeftMouse() && within(event.x(), event.y(), kindX(i), kindY(i), CELL - 2, CELL_TALL - 2)) {
-				kind = Kind.values()[i];
+				kind = kinds.get(i);
 				minecraft.player.playSound(ModSounds.KEY, 0.6f, 1.1f);
 				return true;
 			}
 		}
 		for (int i = 0; i < Combo.PLACES.length; i++) {
 			if ((event.isLeftMouse() || event.isRightMouse()) && within(event.x(), event.y(), placeX(i), placeY(i), PLACE - 2, PLACE_TALL - 2)) {
-				Combo.pick(i, event.isRightMouse() ? null : Action.of(new Cast(thing, kind)));
+				Combo.pick(i, event.isRightMouse() ? null : Action.of(new Cast(thing, kind())));
 				Combo.save();
 				minecraft.player.playSound(event.isRightMouse() ? ModSounds.KEY : ModSounds.READY, 0.6f, 1.3f);
 				return true;
@@ -100,17 +108,19 @@ public final class CastScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
 		super.extractRenderState(g);
-		Cast cast = new Cast(thing, kind);
+		Kind now = kind();
+		Cast cast = new Cast(thing, now);
 		Finds.icon(g, thing, left() + 9, top() + 9, true);
 		g.text(font, cast.name(), left() + 30, top() + 8, GOLD);
 		g.text(font, Component.translatable("mineadd.fuse.use.stats", cast.price(), cast.rest() / 20), left() + 30, top() + 19, DIM);
-		for (Kind each : Kind.values()) {
-			int x = kindX(each.ordinal()), y = kindY(each.ordinal());
-			box(g, x, y, CELL - 2, CELL_TALL - 2, each == kind);
+		for (int i = 0; i < kinds.size(); i++) {
+			Kind each = kinds.get(i);
+			int x = kindX(i), y = kindY(i);
+			box(g, x, y, CELL - 2, CELL_TALL - 2, each == now);
 			Casts.icon(g, new Cast(thing, each), x + 2, y + 3);
-			g.text(font, font.plainSubstrByWidth(each.title().getString(), CELL - 23), x + 20, y + 7, each == kind ? GOLD : TEXT);
+			g.text(font, font.plainSubstrByWidth(each.title().getString(), CELL - 23), x + 20, y + 7, each == now ? GOLD : TEXT);
 		}
-		g.textWithWordWrap(font, kind.description(), left() + 10, top() + KINDS + 2 * CELL_TALL + 4, WIDE - 20, TEXT);
+		g.textWithWordWrap(font, now.description(), left() + 10, top() + KINDS + 3 * CELL_TALL + 4, WIDE - 20, TEXT);
 		g.textWithWordWrap(font, Component.translatable("mineadd.fuse.use.help"), left() + 10, top() + PLACES - 22, WIDE - 20, DIM);
 		for (int i = 0; i < Combo.PLACES.length; i++) {
 			int x = placeX(i), y = placeY(i);

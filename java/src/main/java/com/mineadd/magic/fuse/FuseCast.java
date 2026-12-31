@@ -1,16 +1,21 @@
 package com.mineadd.magic.fuse;
 
 import com.mineadd.entity.ArcaneFxEntity;
+import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.level.Levels;
+import com.mineadd.magic.Later;
 import com.mineadd.magic.Spells;
 import com.mineadd.magic.craft.Blow;
+import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.magic.craft.Power;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.showcase.Fx;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +27,7 @@ import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
@@ -30,16 +36,28 @@ import net.minecraft.world.phys.Vec3;
 final class FuseCast extends Blow {
 	static final int AOE_WAIT = 12, AREA_PULSES = 5, SECOND = 20;
 	private static final int BUFF_TIME = 400, GUARD_TIME = 160, STUN_TIME = 40, LASTING_PLAYER = 3, LASTING_ALL = 12;
+	static final int DOMAIN_TIME = 200, SUMMON_TIME = 600, SUMMON_SHOT = 30, SUMMON_MOST = 2;
+	/** Tanda peringatan ultimate, lama satu gilirannya, dan jeda sebelum ledakan akhirnya. */
+	static final int OMEN = 30, ACT = 18, FINALE = 12;
+	private static final float ACTS_PART = 2, FINALE_PART = 2;
+	private static final double SUMMON_REACH = 12;
 	private static final double BASIC_REACH = 18, DAMAGE_REACH = 28, PACE = 1.6;
 	private static final float LEECH_MOST = 6;
-	/** Sihir yang bertahan di tanah, dari yang paling lama. Yang kelebihan dihentikan. */
+	private static final Map<Atom, Holder<MobEffect>> GOOD = Map.of(Atom.FIRE, MobEffects.STRENGTH, Atom.WATER, MobEffects.REGENERATION, Atom.EARTH, MobEffects.RESISTANCE,
+			Atom.WIND, MobEffects.SPEED, Atom.LIGHT, MobEffects.ABSORPTION, Atom.DARK, MobEffects.NIGHT_VISION);
+	/** Sihir yang bertahan, dari yang paling lama. Yang kelebihan dihentikan. */
 	private static final Deque<FuseCast> LASTING = new ArrayDeque<>();
 
 	private final Cast cast;
 	private final Map<Trait, Float> traits;
 	private final Set<LivingEntity> met = new HashSet<>();
+	private final Set<LivingEntity> blessed = new HashSet<>();
 	private float leeched;
 	private boolean rewarded, chaining, over;
+	/** Sudah pernah kena sifat penuhnya: yang diulang terus-menerus tidak boleh mengunci musuhnya. */
+	private boolean repeat;
+	/** Gambar yang ikut hilang kalau sihirnya dihentikan. */
+	private final List<Entity> props = new ArrayList<>();
 
 	private FuseCast(ServerPlayer player, Cast cast, float wand) {
 		super(player, true, cast.first(), List.of(), cast.damage() * (1 + Trait.of(cast.thing()).getOrDefault(Trait.DAMAGE, 0f)), cast.kind().size, 0,
@@ -66,6 +84,9 @@ final class FuseCast extends Blow {
 			case HEAL -> heal();
 			case GUARD -> guard();
 			case STUN -> stun();
+			case DOMAIN -> domain();
+			case SUMMON -> summon();
+			case ULTIMATE -> ultimate();
 		}
 	}
 
@@ -102,7 +123,7 @@ final class FuseCast extends Blow {
 				fx().beam(level, a, b, big ? 0.3f : 0.14f, big ? 5 : 3);
 				LivingEntity struck = Spells.enemies(level, a.add(b).scale(0.5), PACE).stream()
 						.filter(e -> e.getBoundingBox().inflate(size * 0.3).clip(a, b).isPresent() || e.getBoundingBox().inflate(size * 0.3).contains(a))
-						.min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(tip))).orElse(null);
+						.min(Comparator.comparingDouble(e -> e.distanceToSqr(tip))).orElse(null);
 				if (struck == null && (step + 1) * PACE < full) {
 					return;
 				}
@@ -134,13 +155,8 @@ final class FuseCast extends Blow {
 
 	private void area() {
 		int life = AREA_PULSES * SECOND;
-		LASTING.add(this);
-		if (LASTING.stream().filter(c -> c.player.getUUID().equals(player.getUUID())).count() > LASTING_PLAYER) {
-			LASTING.stream().filter(c -> c.player.getUUID().equals(player.getUUID())).findFirst().ifPresent(FuseCast::stop);
-		} else if (LASTING.size() > LASTING_ALL) {
-			LASTING.peek().stop();
-		}
-		fx().circle(level, target, size, life);
+		last(life, LASTING_PLAYER);
+		props.add(fx().circle(level, target, size, life));
 		for (int t = 0; t < life; t += 4) {
 			int turn = t;
 			later(t, () -> {
@@ -161,12 +177,222 @@ final class FuseCast extends Blow {
 				}
 			});
 		}
-		com.mineadd.magic.Later.run(level, life, this::stop);
+	}
+
+	/** Catat sebagai sihir yang bertahan. Yang sejenis lebih dari most, atau semuanya lebih dari batasnya: yang paling lama berhenti. */
+	private void last(int life, int most) {
+		LASTING.add(this);
+		List<FuseCast> mine = LASTING.stream().filter(c -> c.player.getUUID().equals(player.getUUID())).toList(), same = mine.stream().filter(c -> c.cast.kind() == cast.kind()).toList();
+		if (same.size() > most) {
+			same.getFirst().stop();
+		} else if (mine.size() > LASTING_PLAYER) {
+			mine.getFirst().stop();
+		}
+		if (LASTING.size() > LASTING_ALL) {
+			LASTING.peek().stop();
+		}
+		Later.run(level, life, this::stop);
 	}
 
 	private void stop() {
 		over = true;
 		LASTING.remove(this);
+		props.forEach(Entity::discard);
+	}
+
+	/** Pemain berdiri di wilayahnya sendiri yang memuat salah satu elemen sihir ini. */
+	static boolean inDomain(ServerPlayer player, Thing thing) {
+		return LASTING.stream().anyMatch(c -> c.cast.kind() == Kind.DOMAIN && c.player.getUUID().equals(player.getUUID()) && c.level == player.level()
+				&& c.origin.distanceTo(player.position()) <= c.size && !Collections.disjoint(c.cast.thing().atoms(), thing.atoms()));
+	}
+
+	/** Lingkaran besar di tempat pemakainya berdiri. Aturannya: musuh terus terkena sifatnya, teman terus mendapat sisi baiknya, dan mananya sebagian kembali ({@link #inDomain}). */
+	private void domain() {
+		last(DOMAIN_TIME, 1);
+		props.add(fx().circle(level, origin, size, DOMAIN_TIME));
+		for (int i = 0; i < 12; i++) {
+			double a = Math.PI * i / 6;
+			Vec3 at = floor(origin.add(Math.cos(a) * size, 0, Math.sin(a) * size));
+			props.add(SkillFxEntity.spawn(level, SkillFxEntity.Kind.PILLAR, at, cast.thing().color(), 0.16f, i % 3 == 0 ? 4.5f : 2.5f, DOMAIN_TIME));
+		}
+		shock(origin, size);
+		Fx.sound(level, origin, ModSounds.WARD, 1.3f, 0.6f);
+		for (int i = 0; i * SECOND < DOMAIN_TIME; i++) {
+			later(i * SECOND + 4, () -> {
+				if (over) {
+					return;
+				}
+				met.clear();
+				foes(origin, size).forEach(e -> hit(e, 1, origin));
+				repeat = true;
+				// Tidak ditimpa tiap detik: regenerasi yang terus diulang tidak pernah sempat menyembuhkan
+				bless(friends(), SECOND * 5, 1);
+				Fx.ring(level, origin.add(0, 0.3, 0), size * 0.9, 24, fx().main);
+			});
+		}
+	}
+
+	/** Roh yang melayang di samping bahu pemakainya dan menembak musuh terdekat. */
+	private void summon() {
+		last(SUMMON_TIME, SUMMON_MOST);
+		boolean left = LASTING.stream().filter(c -> c != this && c.cast.kind() == Kind.SUMMON && c.player == player).anyMatch(c -> c.props.getFirst() instanceof SkillFxEntity e && e.length() < 0);
+		SkillFxEntity spirit = SkillFxEntity.spawn(level, SkillFxEntity.Kind.SPIRIT, perch(left ? 1 : -1), cast.thing().color(), 0.8f, left ? 1 : -1, SUMMON_TIME);
+		props.add(spirit);
+		fx().circle(level, origin, 2, 24);
+		Fx.sound(level, origin, ModSounds.MEND, 1, 0.8f);
+		follow(spirit, 0);
+	}
+
+	/** Di depan samping, supaya terlihat dari mata pemakainya. */
+	private Vec3 perch(float side) {
+		Vec3 ahead = Vec3.directionFromRotation(0, player.getYRot());
+		return player.position().add(-ahead.z * side * 2.7, 2, ahead.x * side * 2.7).add(ahead.scale(3));
+	}
+
+	private void follow(SkillFxEntity spirit, int age) {
+		if (over) {
+			return;
+		}
+		if (!present()) {
+			stop();
+			return;
+		}
+		Vec3 home = perch(spirit.length()), at = spirit.position();
+		spirit.setPos(at.distanceTo(home) > 20 ? home : at.lerp(home, 0.2));
+		LivingEntity foe = Spells.enemies(level, spirit.position(), SUMMON_REACH).stream()
+				.filter(e -> !Spells.blocked(level, player, spirit.position(), e.getBoundingBox().getCenter()))
+				.min(Comparator.comparingDouble(e -> e.distanceToSqr(spirit))).orElse(null);
+		Vec3 to = foe == null ? player.getLookAngle() : foe.position().subtract(spirit.position());
+		spirit.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+		if (foe != null && age > 0 && age % SUMMON_SHOT == 0) {
+			met.clear();
+			fx().beam(level, spirit.position().add(0, 0.2, 0), foe.getBoundingBox().getCenter(), 0.12f, 6);
+			Fx.sound(level, spirit.position(), ModSounds.cast(element), 0.4f, 1.5f);
+			hit(foe, 1, spirit.position());
+		}
+		Later.run(level, 1, () -> follow(spirit, age + 1));
+	}
+
+	/** Tanda di langit, lalu tiap isinya menyerang bergiliran menurut elemennya, lalu satu ledakan besar. */
+	private void ultimate() {
+		List<Atom> acts = cast.thing().atoms();
+		int end = OMEN + acts.size() * ACT + FINALE;
+		ArcaneFxEntity.sigil(level, ArcaneFxEntity.Kind.SIGIL_SKY, element, target.add(0, 11, 0), size, end);
+		fx().circle(level, target, size, end);
+		Fx.sound(level, target, ModSounds.WARD, 1.6f, 0.5f);
+		Fx.shake(level, target, 24, 0.4f, OMEN);
+		for (int t = 0; t < OMEN; t += 3) {
+			int turn = t;
+			later(t, () -> Fx.ring(level, target.add(0, 0.3 + turn * 0.08, 0), size * (1 - turn / (double) OMEN * 0.8), 14, fx().main));
+		}
+		float part = ACTS_PART / acts.size();
+		for (int i = 0; i < acts.size(); i++) {
+			Atom atom = acts.get(i);
+			int turn = i;
+			later(OMEN + i * ACT, () -> act(atom, turn, part));
+		}
+		later(end, () -> {
+			met.clear();
+			for (int i = 0; i < 10; i++) {
+				double a = Math.PI * 2 * i / 10;
+				fx().spike(level, floor(target.add(Math.cos(a) * size * 0.7, 0, Math.sin(a) * size * 0.7)), 3, 24);
+			}
+			burst(target, size, FINALE_PART, 1.6f);
+			Fx.shake(level, target, 32, 1.2f, 14);
+		});
+	}
+
+	private void act(Atom atom, int turn, float part) {
+		ElementFx fx = ElementFx.of(Cast.look(atom));
+		double spin = turn * 1.3;
+		switch (atom) {
+			case FIRE -> { // hujan batu api; tiap batu hanya gambar, damagenya sekali di tengah giliran
+				for (int i = 0; i < 6; i++) {
+					double a = spin + i * 2.4, far = size * Math.sqrt((i + 0.5) / 6);
+					Vec3 at = floor(target.add(Math.cos(a) * far, 0, Math.sin(a) * far));
+					fx.falling(level, at, 1.1f, 9, 8);
+					later(8 + i % 3 * 2, () -> fx.blast(level, at, 2.4));
+				}
+				later(9, () -> strike(part));
+			}
+			case WATER -> { // tiga gelombang melebar
+				for (int i = 1; i <= 3; i++) {
+					double far = size * i / 3, near = size * (i - 1) / 3;
+					later(i * 4, () -> {
+						Fx.shock(level, target, Cast.look(atom), far);
+						for (int j = 0; j < 12; j++) {
+							double a = Math.PI * j / 6 + far;
+							fx.spike(level, floor(target.add(Math.cos(a) * far, 0, Math.sin(a) * far)), 1 + far * 0.18, 12);
+						}
+						foes(target, size).stream().filter(e -> e.position().distanceTo(target) >= near && e.position().distanceTo(target) < far + 0.8).forEach(e -> hit(e, part, target));
+					});
+				}
+			}
+			case EARTH -> { // empat lengan duri berputar keluar
+				for (int step = 1; step <= 5; step++) {
+					double far = size * step / 5, bend = spin + step * 0.25;
+					later(step * 2, () -> {
+						for (int arm = 0; arm < 4; arm++) {
+							double a = bend + arm * Math.PI / 2;
+							fx.spike(level, floor(target.add(Math.cos(a) * far, 0, Math.sin(a) * far)), 2.6, 16);
+						}
+					});
+				}
+				later(8, () -> {
+					strike(part);
+					Fx.boom(level, target, 0.7f);
+				});
+			}
+			case WIND -> { // pusaran yang menarik ke tengah
+				for (int t = 0; t < 14; t++) {
+					double a = spin + t * 0.9, high = 0.3 + t * 0.35;
+					later(t, () -> {
+						Vec3 ahead = new Vec3(Math.cos(a), 0, Math.sin(a)), across = new Vec3(-ahead.z, 0, ahead.x);
+						fx.arc(level, target.add(0, high, 0), ahead, across, 1.2 + high * 0.9, -100, 100);
+						pull(0.16);
+					});
+				}
+				later(12, () -> strike(part));
+			}
+			case LIGHT -> { // tiang cahaya di tiap musuh
+				List<Vec3> spots = new ArrayList<>(foes(target, size).stream().limit(6).map(LivingEntity::position).toList());
+				for (int i = spots.size(); i < 5; i++) {
+					double a = spin + i * 1.26;
+					spots.add(floor(target.add(Math.cos(a) * size * 0.55, 0, Math.sin(a) * size * 0.55)));
+				}
+				spots.forEach(at -> ArcaneFxEntity.spawn(level, ArcaneFxEntity.Kind.LIGHT_PILLAR, at, 1.3f, 16));
+				later(6, () -> strike(part));
+			}
+			case DARK -> { // kolam bayangan, lalu mengempis
+				ArcaneFxEntity.spawn(level, ArcaneFxEntity.Kind.SHADOW_POOL, target.add(0, 0.08, 0), size * 0.8f, 18);
+				for (int t = 0; t < 12; t += 2) {
+					double far = size * (1 - t / 12d);
+					later(t, () -> {
+						Fx.ring(level, target.add(0, 0.8, 0), far, 16, fx.main);
+						pull(0.2);
+					});
+				}
+				later(13, () -> {
+					fx.blast(level, target, size * 0.5);
+					strike(part);
+				});
+			}
+			default -> throw new IllegalStateException(atom.name()); // hanya sihir yang bisa jadi Cast
+		}
+	}
+
+	private void strike(float part) {
+		foes(target, size).forEach(e -> hit(e, part, target));
+	}
+
+	/** Tarik ke tengah. Bos tidak ikut tertarik. */
+	private void pull(double speed) {
+		for (LivingEntity e : foes(target, size)) {
+			Vec3 to = target.subtract(e.position()).multiply(1, 0, 1);
+			if (!Levels.isBoss(e) && to.length() > 1) {
+				e.push(to.normalize().scale(speed));
+			}
+		}
 	}
 
 	private List<LivingEntity> friends() {
@@ -183,17 +409,21 @@ final class FuseCast extends Blow {
 	private void buff() {
 		fx().circle(level, origin, 3, 30);
 		Fx.sound(level, origin, ModSounds.WARD, 0.9f, 1.3f);
-		Map<Atom, Holder<MobEffect>> good = Map.of(Atom.FIRE, MobEffects.STRENGTH, Atom.WATER, MobEffects.REGENERATION, Atom.EARTH, MobEffects.RESISTANCE,
-				Atom.WIND, MobEffects.SPEED, Atom.LIGHT, MobEffects.ABSORPTION, Atom.DARK, MobEffects.NIGHT_VISION);
-		for (LivingEntity friend : friends()) {
-			good.forEach((atom, effect) -> {
+		bless(friends(), BUFF_TIME, 0.4f);
+		friends().forEach(e -> fx().trail(level, e.position().add(0, 0.2, 0), e.position().add(0, 2.2, 0), 0.3));
+	}
+
+	/** healing = bagian waktu regenerasinya, yang terlalu kuat kalau selama yang lain. */
+	private void bless(List<LivingEntity> friends, int time, float healing) {
+		for (LivingEntity friend : friends) {
+			GOOD.forEach((atom, effect) -> {
 				float part = part(atom);
-				if (part > 0) {
-					// Regenerasi sepanjang itu terlalu kuat
-					give(friend, effect, BUFF_TIME * (atom == Atom.WATER ? 0.4f : 1), part >= 0.5f && atom != Atom.EARTH ? 1 : 0);
+				MobEffectInstance now = friend.getEffect(effect);
+				boolean shielded = atom == Atom.LIGHT && !blessed.add(friend); // nyawa tambahan cukup sekali, kalau tidak pemakainya kebal
+				if (part > 0 && !shielded && (now == null || now.getDuration() < time / 4)) {
+					give(friend, effect, time * (atom == Atom.WATER ? healing : 1), part >= 0.5f && atom != Atom.EARTH ? 1 : 0);
 				}
 			});
-			fx().trail(level, friend.position().add(0, 0.2, 0), friend.position().add(0, 2.2, 0), 0.3);
 		}
 	}
 
@@ -286,29 +516,34 @@ final class FuseCast extends Blow {
 		give(player, MobEffects.SPEED, ticks(Trait.HASTE), 1);
 	}
 
-	/** Efek ke musuhnya sekali tiap pemakaian. Serangan dasar hanya membawa separuhnya. */
+	/** Yang kena berkali-kali: sifatnya separuh, dan tidak melumpuhkan. */
+	private boolean light() {
+		return repeat || cast.kind() == Kind.BASIC || cast.kind() == Kind.SUMMON;
+	}
+
+	/** Efek ke musuhnya sekali tiap pemakaian, atau tiap giliran untuk {@link #light}. */
 	private void touch(LivingEntity e, Vec3 from) {
 		if (!e.isAlive() || !met.add(e)) {
 			return;
 		}
-		float part = cast.kind() == Kind.BASIC ? 0.5f : 1;
+		float part = light() ? 0.5f : 1;
 		burn(e, part);
 		give(e, MobEffects.SLOWNESS, ticks(Trait.SLOW) * part, 1);
 		give(e, MobEffects.GLOWING, ticks(Trait.GLOW) * part, 0);
 		give(e, MobEffects.WITHER, ticks(Trait.WITHER) * part, 1);
 		give(e, MobEffects.POISON, ticks(Trait.POISON) * part, 1);
 		give(e, MobEffects.WEAKNESS, ticks(Trait.WEAKEN) * part, 0);
-		if (get(Trait.LIFT) > 0) {
+		if (get(Trait.LIFT) > 0 && !repeat) {
 			Spells.toss(e, get(Trait.LIFT) * part);
 		}
-		if (get(Trait.PUSH) > 0) {
+		if (get(Trait.PUSH) > 0 && !repeat) {
 			Vec3 away = e.position().subtract(from);
 			e.knockback(get(Trait.PUSH) * part, -away.x, -away.z, e.damageSources().generic(), 0);
 		}
 		if (get(Trait.SPREAD) > 0) {
 			Spells.enemies(level, e.position(), get(Trait.SPREAD)).forEach(near -> burn(near, part * 0.5f));
 		}
-		if (cast.kind() == Kind.BASIC) {
+		if (light()) {
 			return;
 		}
 		for (int i = 1; i <= Math.round(get(Trait.SCALD)); i++) {

@@ -11,11 +11,15 @@ import net.minecraft.network.chat.Component;
 
 /** Sihir temuan yang siap dipakai: isinya dan kategorinya. Semua angkanya dihitung dari sini; yang disimpan hanya {@link #id}. */
 public record Cast(Thing thing, Kind kind) {
+	/** Ultimate dari lima isi: lebih kuat, dan jedanya sepuluh menit. */
+	private static final float FIVE = 1.5f;
+	private static final int FIVE_REST = 12000;
 	/** Tambahan damage dan biaya untuk tiap isi sesudah yang pertama. */
 	private static final float RICHER = 0.08f;
 
-	public static boolean castable(Thing thing) {
-		return thing.isSpell() && !thing.isUltimate();
+	/** Kategori yang bisa dipakai isi ini: lima isi hanya bisa jadi ultimate, dan yang bukan sihir belum bisa dipakai. */
+	public static List<Kind> kinds(Thing thing) {
+		return !thing.isSpell() ? List.of() : thing.isUltimate() ? List.of(Kind.ULTIMATE) : List.of(Kind.values());
 	}
 
 	/** Tersimpan di setelan pemain, jangan diubah susunannya. */
@@ -27,10 +31,10 @@ public record Cast(Thing thing, Kind kind) {
 	public static Cast byId(String id) {
 		String[] parts = id.split("/", -1);
 		Thing thing = parts.length == 2 ? Thing.byId(parts[0]) : null;
-		if (thing == null || !castable(thing)) {
+		if (thing == null) {
 			return null;
 		}
-		for (Kind kind : Kind.values()) {
+		for (Kind kind : kinds(thing)) {
 			if (kind.id().equals(parts[1])) {
 				return new Cast(thing, kind);
 			}
@@ -46,16 +50,25 @@ public record Cast(Thing thing, Kind kind) {
 		return Math.min(Vitals.MAX, Math.round(kind.mana * richness()));
 	}
 
-	/** Jeda sebelum sihir yang sama bisa dipakai lagi, dalam tick. */
+	/** Jeda sebelum bisa dipakai lagi, dalam tick. */
 	public int rest() {
-		return kind.rest;
+		return thing.isUltimate() ? FIVE_REST : kind.rest;
+	}
+
+	public boolean isUltimate() {
+		return kind == Kind.ULTIMATE;
+	}
+
+	/** Yang jedanya sama namanya: tiap sihir sendiri-sendiri, semua ultimate bersama. */
+	public String restId() {
+		return isUltimate() ? kind.id() : id();
 	}
 
 	float damage() {
-		return kind.damage * richness();
+		return kind.damage * richness() * (thing.isUltimate() ? FIVE : 1);
 	}
 
-	private static Element look(Atom atom) {
+	static Element look(Atom atom) {
 		return switch (atom) {
 			case FIRE -> Element.FIRE;
 			case WATER -> Element.WATER;
@@ -96,6 +109,9 @@ public record Cast(Thing thing, Kind kind) {
 	}
 
 	public Component name() {
+		if (thing.isUltimate()) {
+			return thing.name();
+		}
 		return Component.translatable("mineadd.fuse.kind." + kind.name().toLowerCase(Locale.ROOT) + ".name", thing.name());
 	}
 }

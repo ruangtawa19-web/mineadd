@@ -50,39 +50,6 @@ public final class Finds {
 		return FOUND.get(thing.id());
 	}
 
-	private static int color(Atom atom) {
-		return switch (atom) {
-			case FIRE -> 0xFF590D;
-			case WATER -> 0x1A73FF;
-			case EARTH -> 0x8C6133;
-			case WIND -> 0xBFFFD9;
-			case LIGHT -> 0xFFF299;
-			case DARK -> 0x7A33A8; // ungu dari berkas dicerahkan, aslinya tidak terbaca di panel gelap
-			default -> 0xD8DCE6;
-		};
-	}
-
-	/** Rata-rata warna elemen di dalamnya menurut jumlahnya; skill murni abu-abu terang. */
-	static int color(Thing thing) {
-		switch (thing.id()) { // warna khusus dari prompt-sihir-gabungan.md bagian 2.7
-			case "water+earth": return 0x4FB83C;
-			case "water+earth+wind": return 0xA6E85A;
-			case "water+earth+earth": return 0x8A9A3E;
-			case "water+water+earth+earth+earth": return 0x2FA548;
-			case "wind+light": return 0xF4F08A;
-			default:
-		}
-		List<Atom> atoms = thing.isSkill() ? thing.atoms() : thing.part(true).atoms();
-		int red = 0, green = 0, blue = 0;
-		for (Atom atom : atoms) {
-			int color = color(atom);
-			red += color >> 16 & 255;
-			green += color >> 8 & 255;
-			blue += color & 255;
-		}
-		return red / atoms.size() << 16 | green / atoms.size() << 8 | blue / atoms.size();
-	}
-
 	private static String sprite(Atom atom) {
 		return "craft/" + switch (atom) {
 			case FIRE -> "element/fire";
@@ -113,7 +80,7 @@ public final class Finds {
 			return;
 		}
 		String sprite = thing.isSpell() ? thing.isUltimate() ? "craft/meteor" : "craft/nova" : sprite(thing.part(false).atoms().getFirst());
-		CraftHud.tinted(g, sprite, known ? color(thing) : 0x3A4055, x, y);
+		CraftHud.tinted(g, sprite, known ? thing.color() : 0x3A4055, x, y);
 		if (atoms.size() == 1) {
 			return;
 		}
@@ -125,7 +92,7 @@ public final class Finds {
 		int from = x + 8 - atoms.size() * 3 / 2;
 		g.fill(from - 1, y + 12, from + atoms.size() * 3, y + 16, 0xE00B0C12);
 		for (int i = 0; i < atoms.size(); i++) {
-			g.fill(from + i * 3, y + 13, from + i * 3 + 2, y + 15, 0xFF000000 | color(atoms.get(i)));
+			g.fill(from + i * 3, y + 13, from + i * 3 + 2, y + 15, 0xFF000000 | atoms.get(i).color());
 		}
 	}
 }

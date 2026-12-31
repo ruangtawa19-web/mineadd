@@ -16,7 +16,11 @@ public enum Kind {
 	BUFF("ward", 30, 600, 0, 8),
 	HEAL("mend", 35, 300, 0, 8),
 	GUARD("ward", 30, 300, 0, 4),
-	STUN("quake", 28, 200, 5, 3.5f);
+	STUN("quake", 28, 200, 5, 3.5f),
+	DOMAIN("quake", 60, 1200, 3, 8),
+	SUMMON("mend", 45, 900, 5, 1.2f),
+	/** Jedanya dipakai bersama semua ultimate. */
+	ULTIMATE("comet", 85, 3600, 35, 9);
 
 	/** Nama gerakannya di client/anim/Moves. */
 	final String move;

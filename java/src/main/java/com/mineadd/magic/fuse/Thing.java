@@ -162,4 +162,25 @@ public record Thing(List<Atom> atoms) {
 			default -> Component.translatable("mineadd.fuse.five", pair(0, 3), pair(1, 4), atoms.get(2).trait());
 		};
 	}
+
+	/** Rata-rata warna elemen di dalamnya menurut jumlahnya; skill murni abu-abu terang. */
+	public int color() {
+		switch (id()) { // warna khusus dari prompt-sihir-gabungan.md bagian 2.7
+			case "water+earth": return 0x4FB83C;
+			case "water+earth+wind": return 0xA6E85A;
+			case "water+earth+earth": return 0x8A9A3E;
+			case "water+water+earth+earth+earth": return 0x2FA548;
+			case "wind+light": return 0xF4F08A;
+			default:
+		}
+		List<Atom> atoms = isSkill() ? this.atoms : part(true).atoms;
+		int red = 0, green = 0, blue = 0;
+		for (Atom atom : atoms) {
+			int color = atom.color();
+			red += color >> 16 & 255;
+			green += color >> 8 & 255;
+			blue += color & 255;
+		}
+		return red / atoms.size() << 16 | green / atoms.size() << 8 | blue / atoms.size();
+	}
 }

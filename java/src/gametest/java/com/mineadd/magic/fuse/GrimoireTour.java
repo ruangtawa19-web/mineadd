@@ -162,8 +162,24 @@ public class GrimoireTour implements ClientModInitializer {
 			if (!(mc.gui.screen() instanceof CastScreen)) {
 				fail("klik kanan tidak membuka layar pemasangan");
 			}
+			castClick(mc, 8 + 2 * 71 + 20, 34 + 2 * 24 + 10); // ultimate, dipasang dua kali
+			castClick(mc, 10 + 10, 170 + 10);
+			castClick(mc, 10 + 40 + 10, 170 + 10);
+		});
+		add(2, () -> {
+			shot(mc, "7-ultimate");
+			try {
+				String saved = java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("mineadd-kombo.json"));
+				if (saved.split("/ultimate", -1).length != 2) {
+					fail("ultimate terpasang tidak tepat satu: " + saved);
+				}
+			} catch (java.io.IOException e) {
+				fail("kombo tidak tersimpan: " + e);
+			}
+		});
+		add(2, () -> {
 			castClick(mc, 8 + 71 + 20, 34 + 10); // proyektil
-			castClick(mc, 10 + 4 * 40 + 10, 146 + 30 + 10); // tempat ke-12: tombol cepat pertama
+			castClick(mc, 10 + 4 * 40 + 10, 170 + 30 + 10); // tempat ke-12: tombol cepat pertama
 		});
 		add(2, () -> shot(mc, "7-pasang"));
 		add(10, () -> {
@@ -187,17 +203,35 @@ public class GrimoireTour implements ClientModInitializer {
 				fail("tombol cepat tidak mengeluarkan sihirnya");
 			}
 		}));
-		String[] things = {"fire+water", "fire+earth", "wind+light", "water+earth", "fire+earth", "water+earth+wind", "water+earth+earth", "wind+light"};
+		String[] things = {"fire+water", "fire+earth", "wind+light", "water+earth", "fire+earth", "water+earth+wind", "water+earth+earth", "wind+light", "fire+earth", "water+earth"};
 		for (Kind kind : Kind.values()) {
+			if (kind == Kind.ULTIMATE) {
+				continue;
+			}
 			Cast cast = Cast.byId(things[kind.ordinal()] + "/" + kind.id());
-			add(kind == Kind.BASIC ? 3 : kind == Kind.DAMAGE ? 5 : kind == Kind.AREA ? 30 : 15, () -> server(mc, p -> FuseCast.start(p, cast, 1)));
-			add(kind == Kind.AREA ? 90 : 35, () -> shot(mc, "9-" + kind.ordinal() + "-" + kind.id()));
+			add(kind == Kind.BASIC ? 3 : kind == Kind.DAMAGE ? 5 : kind == Kind.AREA ? 30 : kind == Kind.DOMAIN ? 50 : kind == Kind.SUMMON ? 32 : 15, () -> server(mc, p -> FuseCast.start(p, cast, 1)));
+			add(kind == Kind.AREA ? 90 : kind == Kind.DOMAIN ? 170 : 35, () -> shot(mc, "9-" + kind.ordinal() + "-" + kind.id()));
+		}
+		// Dari jauh, supaya seluruh lingkarannya terlihat: tandanya, tiap giliran, lalu ledakan akhirnya
+		for (String id : new String[] {"fire+water+earth+wind+dark", "light"}) {
+			Cast cast = Cast.byId(id + "/ultimate");
+			add(20, () -> server(mc, p -> {
+				p.teleportTo(p.level(), 0.5, -60, -9.5, java.util.Set.of(), 0, 3, true);
+				FuseCast.start(p, cast, 1);
+			}));
+			int acts = cast.thing().atoms().size();
+			add(FuseCast.OMEN - 20 + 9, () -> shot(mc, "a-" + acts + "-0"));
+			for (int i = 1; i <= acts; i++) {
+				String name = "a-" + acts + "-" + i;
+				add(i < acts ? FuseCast.ACT : FuseCast.ACT + FuseCast.FINALE - 6, () -> shot(mc, name));
+			}
+			add(40, () -> shot(mc, "a-" + acts + "-akhir"));
 		}
 	}
 
 	private static void castClick(Minecraft mc, int x, int y) {
 		Screen screen = mc.gui.screen();
-		screen.mouseClicked(new MouseButtonEvent((screen.width - 300) / 2 + x, Math.max(2, (screen.height - 212) / 2) + y, new MouseButtonInfo(1, 0)), false);
+		screen.mouseClicked(new MouseButtonEvent((screen.width - 300) / 2 + x, Math.max(2, (screen.height - 236) / 2) + y, new MouseButtonInfo(1, 0)), false);
 	}
 
 	private void fail(String why) {

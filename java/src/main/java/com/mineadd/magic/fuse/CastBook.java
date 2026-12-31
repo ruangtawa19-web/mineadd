@@ -10,10 +10,14 @@ import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.showcase.Fx;
 import com.mineadd.showcase.Showcase;
+import com.mojang.serialization.Codec;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -36,7 +40,7 @@ public final class CastBook {
 		}
 	}
 
-	/** Ke client: sihir ini baru siap lagi sesudah sekian tick. */
+	/** Ke client: yang {@link Cast#restId} ini baru siap lagi sesudah sekian tick. */
 	public record Rest(String cast, int ticks) implements CustomPacketPayload {
 		public static final Type<Rest> TYPE = new Type<>(Mineadd.id("fuse_rest"));
 		static final StreamCodec<RegistryFriendlyByteBuf, Rest> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Rest::cast, ByteBufCodecs.VAR_INT, Rest::ticks, Rest::new);
@@ -50,6 +54,11 @@ public final class CastBook {
 	/** Pemain -> id sihir -> tick dunia saat siap lagi. Menurut UUID, supaya mati lalu hidup lagi tidak mengosongkannya. */
 	private static final Map<UUID, Map<String, Long>> RESTING = new HashMap<>();
 
+	/** Tick dunia saat ultimate siap lagi. Tersimpan bersama pemainnya, jadi keluar dari dunia tidak mengosongkannya. */
+	private static final AttachmentType<Long> ULTIMATE = AttachmentRegistry.<Long>builder().persistent(Codec.LONG).copyOnDeath().buildAndRegister(Mineadd.id("ultimate_ready"));
+	/** Bagian mana yang kembali saat memakai elemen yang sama di dalam wilayah sendiri. */
+	static final float DOMAIN_REFUND = 0.4f;
+
 	private CastBook() {}
 
 	static void register() {
@@ -59,6 +68,12 @@ public final class CastBook {
 			Cast cast = Cast.byId(payload.cast());
 			if (cast != null) {
 				use(context.player(), cast);
+			}
+		});
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			int left = left(handler.player, handler.player.getAttachedOrElse(ULTIMATE, 0L));
+			if (left > 0) {
+				tell(handler.player, Kind.ULTIMATE.id(), left);
 			}
 		});
 	}
@@ -79,7 +94,27 @@ public final class CastBook {
 
 	/** Sisa istirahatnya dalam tick, 0 = siap. */
 	static int resting(ServerPlayer player, Cast cast) {
-		return (int) Math.max(0, RESTING.getOrDefault(player.getUUID(), Map.of()).getOrDefault(cast.id(), 0L) - now(player));
+		return left(player, cast.isUltimate() ? player.getAttachedOrElse(ULTIMATE, 0L) : RESTING.getOrDefault(player.getUUID(), Map.of()).getOrDefault(cast.restId(), 0L));
+	}
+
+	private static int left(ServerPlayer player, long ready) {
+		return (int) Math.max(0, ready - now(player));
+	}
+
+	private static void tell(ServerPlayer player, String restId, int ticks) {
+		if (ServerPlayNetworking.canSend(player, Rest.TYPE)) {
+			ServerPlayNetworking.send(player, new Rest(restId, ticks));
+		}
+	}
+
+	private static void rest(ServerPlayer player, Cast cast) {
+		long ready = now(player) + cast.rest();
+		if (cast.isUltimate()) {
+			player.setAttached(ULTIMATE, ready);
+		} else {
+			RESTING.computeIfAbsent(player.getUUID(), id -> new HashMap<>()).put(cast.restId(), ready);
+		}
+		tell(player, cast.restId(), cast.rest());
 	}
 
 	/** @return false kalau tidak jadi, tanpa biaya */
@@ -95,14 +130,15 @@ public final class CastBook {
 			player.sendOverlayMessage(Component.translatable("mineadd.craft.need_wand"));
 			return false;
 		}
-		if (!Vitals.of(player).pay(player, price(player, cast), 0, Balance.TEMPO)) {
+		int price = price(player, cast);
+		if (!Vitals.of(player).pay(player, price, 0, Balance.TEMPO)) {
 			return false;
 		}
+		if (FuseCast.inDomain(player, cast.thing())) {
+			Vitals.of(player).gainMana(price * DOMAIN_REFUND);
+		}
 		if (cast.rest() > 0) {
-			RESTING.computeIfAbsent(player.getUUID(), id -> new HashMap<>()).put(cast.id(), now(player) + cast.rest());
-			if (ServerPlayNetworking.canSend(player, Rest.TYPE)) {
-				ServerPlayNetworking.send(player, new Rest(cast.id(), cast.rest()));
-			}
+			rest(player, cast);
 		}
 		Fx.cast(player.level(), player, BeginnerWandItem.tip(player), cast.first());
 		FuseCast.start(player, cast, Wands.power(player, cast.first(), cast.second()));

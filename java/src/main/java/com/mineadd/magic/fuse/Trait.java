@@ -4,11 +4,9 @@ import com.mineadd.Mineadd;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import java.io.Reader;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -78,9 +76,5 @@ enum Trait {
 			}
 		});
 		return out;
-	}
-
-	static List<Trait> all() {
-		return Arrays.asList(values());
 	}
 }
