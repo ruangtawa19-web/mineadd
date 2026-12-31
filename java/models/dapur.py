@@ -426,7 +426,10 @@ def station():
 		"board": [box([1, 13, 2], [7, 13.7, 8], "c"), box([3.4, 13, .9], [4.6, 13.7, 2], "c")],
 		"pot": [box([9.5, 13.4, 4], [14.5, 17.5, 9.5], "i", at=(2, 7)), box([9.2, 17, 3.7], [14.8, 17.8, 9.8], "r"), box([10, 17.81, 4.5], [14, 17.82, 9], "o", "up", at=(4, 4)), box([8.4, 15.5, 5.8], [9.5, 16.5, 7.8], "i"), box([14.5, 15.5, 5.8], [15.6, 16.5, 7.8], "i")],
 		"wok": [box([9.6, 19, 12.4], [13.6, 25, 13], "i", at=(2, 7)), box([8.6, 20, 12.4], [9.6, 24, 13], "r"), box([13.6, 20, 12.4], [14.6, 24, 13], "r"), box([10.4, 20.5, 11.7], [12.8, 23.5, 12.4], "r"), box([11.2, 25, 12.5], [12, 28, 13], "p")],
-		"steamer": [box([1.6, 3, 3.5], [7.4, 5.4, 9.3], "b"), box([1.6, 5.6, 3.5], [7.4, 8, 9.3], "b"), box([1.3, 5.3, 3.2], [7.7, 5.7, 9.6], "p"), box([1.3, 8, 3.2], [7.7, 8.6, 9.6], "b"), box([4, 8.6, 5.9], [5, 9.2, 6.9], "p")],
+		"steamer": [box([1.6, 3, 3.5], [7.4, 5.4, 9.3], "b"), box([1.6, 5.6, 3.5], [7.4, 8, 9.3], "b"), box([1.3, 5.3, 3.2], [7.7, 5.7, 9.6], "p")],
+		"lid": [box([1.3, 8, 3.2], [7.7, 8.6, 9.6], "b"), box([4, 8.6, 5.9], [5, 9.2, 6.9], "p")],
+		# Wajan yang sudah diturunkan ke api
+		"wok_on": [box([10, 14.1, 4.6], [14, 14.7, 9], "i"), box([9.4, 14.5, 4.4], [10, 16, 9.2], "i"), box([14, 14.5, 4.4], [14.6, 16, 9.2], "i"), box([9.4, 14.5, 3.8], [14.6, 16, 4.4], "r"), box([9.4, 14.5, 9.2], [14.6, 16, 9.8], "r"), box([11.5, 15, .2], [12.5, 15.8, 3.8], "p")],
 		"grill": [box([8.6, 13.4, 2.4], [9.2, 14.1, 11.4], "i"), box([14.8, 13.4, 2.4], [15.4, 14.1, 11.4], "i"), box([9.2, 13.4, 2.4], [14.8, 14.1, 3], "i"), box([9.2, 13.4, 10.8], [14.8, 14.1, 11.4], "i"),
 			*[box([x, 13.6, 3], [x + .5, 14, 10.8], "r") for x in (10, 11.3, 12.6, 13.9)], box([11.4, 13.5, .2], [12.6, 14, 2.4], "p")],
 		"mortar": [box([2, 13, 9], [5, 14, 12], "s"), box([1.6, 14, 8.6], [5.4, 16, 12.4], "s"), box([3, 14.5, 10], [3.9, 18.5, 10.9], "p", rot=(22.5, "z", [3.5, 15, 10.5]))],
@@ -452,14 +455,14 @@ def station():
 		model(f"block/cooking_station_{name}", elements)
 	# Di tas: lengkap dengan semua alatnya, dikecilkan karena tingginya hampir dua blok
 	small = lambda rotation, scale, move: {"rotation": rotation, "translation": move, "scale": [scale] * 3}
-	model("item/cooking_station", body(True) + [e for elements in gear.values() for e in elements], display={"gui": small([30, 225, 0], .44, [0, -2.6, 0]), "ground": small([0, 0, 0], .22, [0, 2, 0]),
+	model("item/cooking_station", body(True) + [e for name, elements in gear.items() if name != "wok_on" for e in elements], display={"gui": small([30, 225, 0], .44, [0, -2.6, 0]), "ground": small([0, 0, 0], .22, [0, 2, 0]),
 		"fixed": small([0, 180, 0], .42, [0, -3, 0]), "thirdperson_righthand": small([75, 45, 0], .3, [0, 1.5, 0]), "firstperson_righthand": small([0, 45, 0], .32, [0, 0, 0]), "firstperson_lefthand": small([0, 225, 0], .32, [0, 0, 0])})
 	parts = []
 	for i, side in enumerate(("north", "east", "south", "west")):
 		turn = {"y": i * 90} if i else {}
 		for lit in ("false", "true"):
 			parts.append({"when": {"facing": side, "lit": lit}, "apply": {"model": tex("cooking_station" + ("_lit" if lit == "true" else "")), **turn}})
-		for name in gear:
+		for name in ("board", "grill", "mortar"): # alat lainnya berpindah tempat saat dipakai: StationRenderer.java
 			parts.append({"when": {"facing": side, name: "true"}, "apply": {"model": tex(f"cooking_station_{name}"), **turn}})
 		for name, look in (("gold", "1|2"), ("crystal", "2")):
 			parts.append({"when": {"facing": side, "look": look}, "apply": {"model": tex(f"cooking_station_{name}"), **turn}})

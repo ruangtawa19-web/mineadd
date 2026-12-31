@@ -1,5 +1,6 @@
 package com.mineadd.client.menu;
 
+import com.mineadd.client.cutscene.BlockCamera;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -55,6 +56,10 @@ class StyleScreen extends Screen {
 		addRenderableWidget(new Plate(stage, -66, 214, 132, 15, 0.75f, InventoryStyle.KLASIK.title(), () -> choose(InventoryStyle.KLASIK)));
 		addRenderableWidget(new Plate(stage, 208 - WIDE, 214, WIDE, 15, 0.75f, Component.translatable(InventoryStyle.showsHelmet() ? "mineadd.inventory.helmet.on" : "mineadd.inventory.helmet.off"), () -> {
 			InventoryStyle.helmet(!InventoryStyle.showsHelmet());
+			rebuildWidgets();
+		}));
+		addRenderableWidget(new Plate(stage, -66, 231, 132, 13, 0.65f, Component.translatable(BlockCamera.isOn() ? "mineadd.camera.block.on" : "mineadd.camera.block.off"), () -> {
+			BlockCamera.turn(!BlockCamera.isOn());
 			rebuildWidgets();
 		}));
 	}

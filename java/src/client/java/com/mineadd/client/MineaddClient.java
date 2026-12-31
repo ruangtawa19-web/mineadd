@@ -17,6 +17,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import com.mineadd.item.gear.WandItem;
 import com.mineadd.Mineadd;
 import com.mineadd.client.anim.PlayerMoves;
+import com.mineadd.client.cutscene.BlockCamera;
+import com.mineadd.client.cutscene.WorldCamera;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
 import com.mineadd.client.cutscene.ShoulderCamera;
@@ -30,6 +32,7 @@ import com.mineadd.client.render.CompanionRenderer;
 import com.mineadd.client.render.DamageNumbers;
 import com.mineadd.client.render.GradeTag;
 import com.mineadd.client.render.CookingPotRenderer;
+import com.mineadd.client.render.StationRenderer;
 import com.mineadd.client.render.GearRender;
 import com.mineadd.client.render.GravewardenRenderer;
 import com.mineadd.client.render.HydraRenderer;
@@ -141,6 +144,7 @@ public final class MineaddClient implements ClientModInitializer {
 		StudioContent.mobs().forEach(MineaddClient::registerStudioMob);
 		GearRender.register();
 		CookingPotRenderer.register();
+		StationRenderer.register();
 		MatrixRenderer.register();
 		PixelParticle.registerAll();
 		ParticleProviderRegistry.getInstance().register(ModParticles.SKILL, SkillParticle.Provider::new);
@@ -192,6 +196,8 @@ public final class MineaddClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
 			Entrance.reset();
 			CutsceneCamera.stop();
+			ShoulderCamera.clear();
+			BlockCamera.clear();
 			ScreenShake.clear();
 			DungeonHud.clear();
 			DungeonMap.clear();
@@ -224,7 +230,9 @@ public final class MineaddClient implements ClientModInitializer {
 			GradeTag.tick(client);
 			VitalsHud.tick(client);
 			LevelHud.tick();
+			WorldCamera.tick(client);
 			ShoulderCamera.tick(client);
+			BlockCamera.tick(client);
 			Horizon.tick(client);
 			if (client.player != null && client.player.getMainHandItem().getItem() instanceof WandItem wand) {
 				wand.glow(client.level, client.player);

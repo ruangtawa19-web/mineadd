@@ -48,6 +48,7 @@ public class ShaderTour implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if (Boolean.getBoolean("mineadd.shadertour")) {
+			Rig.eyes();
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}

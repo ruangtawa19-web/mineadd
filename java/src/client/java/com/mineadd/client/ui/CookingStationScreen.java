@@ -4,6 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
+import com.mineadd.client.cutscene.BlockCamera;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.BlockHitResult;
 import com.mineadd.cooking.CookingStationBlockEntity;
 import com.mineadd.cooking.CookingStationMenu;
 import com.mineadd.cooking.CookRules;
@@ -17,6 +21,7 @@ import com.mineadd.furnace.Heat;
 import com.mineadd.registry.Discovered;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -37,14 +42,19 @@ import net.minecraft.world.item.crafting.Ingredient;
 /** Layar stasiun masak: termometer, empat bahan, cara masak di atas alatnya, hidangan yang akan jadi, dan semua resep di kanan. Klik resep mengisi bahannya dari tas. */
 public final class CookingStationScreen extends AbstractContainerScreen<CookingStationMenu> {
 	private static final int GOLD = 0xFFF7DC84, DIM = 0xFF9AA2B8, DARK = 0xFF0B0C12, HOLE = 0xFF1C1F2B, LINE = 0xFF343A4D, GOOD = 0xFF74D86A, BAD = 0xFFF4715C;
-	private static final int LIST = 222, LIST_TOP = 20, COLUMNS = 5, CELL = 18, INFO = 80, INFO_WIDE = 136, BOX = 114, BOX_WIDE = 181, TAB_TOP = 81;
+	private static final int LIST = 222, BAR = 210, LIST_TOP = 20, COLUMNS = 5, CELL = 18, INFO = 80, INFO_WIDE = 136, BOX = 114, BOX_WIDE = 181, TAB_TOP = 81;
 	/** Ujung atas termometernya. */
 	private static final int HOTTEST = 1600, TUBE_TOP = 20, TUBE = 60;
 	private List<StationRecipe> recipes = List.of();
 	/** Resep yang diklik terakhir: bahan yang masih kurang digambar samar di grid. */
 	private StationRecipe picked;
 	private Plan plan;
-	private Button cook, level;
+	private Button cook, level, book;
+	/** Daftar resep di kanan. Di layar sempit tertutup dulu, supaya pemain dan stasiunnya tetap terlihat. */
+	private static Boolean listed;
+	/** Prosesnya sedang berjalan: panelnya mengecil jadi bar. */
+	private boolean small;
+	private BlockPos block;
 
 	public CookingStationScreen(CookingStationMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, 320, 224);
@@ -53,11 +63,45 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	@Override
 	protected void init() {
 		super.init();
+		if (listed == null) {
+			listed = width >= 600;
+		}
+		// Panelnya di kiri; sisanya untuk pemain dan stasiunnya
+		leftPos = 6;
+		updateSlotWidgets();
 		recipes = StationRecipe.all(minecraft.level);
 		cook = addRenderableWidget(Button.builder(Component.empty(), b -> press(CookingStationMenu.COOK)).bounds(leftPos + 176, topPos + 196, 40, 20).build());
 		level = addRenderableWidget(Button.builder(Component.empty(), b -> minecraft.gui.setScreen(new UpgradeScreen(this, menu))).bounds(leftPos + 176, topPos + 172, 40, 20)
 				.tooltip(Tooltip.create(Component.translatable("mineadd.station.upgrade.tip"))).build());
+		book = addRenderableWidget(Button.builder(Component.translatable("mineadd.station.recipes"), b -> {
+			listed = !listed;
+			watch();
+		}).bounds(leftPos + 160, topPos + 4, 56, 13).build());
 		containerTick();
+	}
+
+	private int wide() {
+		return listed ? imageWidth : LIST - 1;
+	}
+
+	/** Kamera dan bentuk panelnya mengikuti jalannya masakan. */
+	private void watch() {
+		if (block == null) {
+			block = station();
+		}
+		if (block != null) {
+			BlockCamera.show(menu, block, (leftPos + wide()) / (float) width, small);
+		}
+	}
+
+	/** Stasiun yang sedang dibuka: yang dibidik, atau yang terdekat kalau dibuka tanpa membidik. */
+	private BlockPos station() {
+		if (minecraft.hitResult instanceof BlockHitResult hit && minecraft.level.getBlockState(hit.getBlockPos()).is(Kitchen.STATION)) {
+			return hit.getBlockPos();
+		}
+		BlockPos feet = minecraft.player.blockPosition();
+		return BlockPos.betweenClosedStream(feet.offset(-6, -4, -6), feet.offset(6, 4, 6)).filter(at -> minecraft.level.getBlockState(at).is(Kitchen.STATION)).map(BlockPos::immutable)
+				.min(Comparator.comparingDouble(at -> at.distSqr(feet))).orElse(null);
 	}
 
 	private void press(int button) {
@@ -71,6 +115,12 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		cook.active = menu.cooking() || lit || can && (!plan.method().hot() || menu.fire() > 0 || menu.slots.get(CookingStationBlockEntity.FUEL).hasItem());
 		cook.setMessage(Component.translatable(menu.cooking() ? "mineadd.station.stop" : lit && !can ? "mineadd.station.douse" : "mineadd.station.cook"));
 		level.setMessage(Component.translatable("mineadd.station.level.short", menu.level()));
+		// Menunggu bahan bakar bukan berjalan: panelnya dibutuhkan untuk mengisinya
+		small = menu.cooking() && plan != null && (menu.state() == CookingStationBlockEntity.State.HEATING || menu.state() == CookingStationBlockEntity.State.WORKING || menu.state() == CookingStationBlockEntity.State.BURNING);
+		level.setVisible(!small);
+		book.setVisible(!small);
+		cook.setPosition(small ? (width + BAR) / 2 - 44 : leftPos + 176, small ? height - 62 : topPos + 196);
+		watch();
 	}
 
 	/** Belum pernah dibuat = namanya tidak dibocorkan. Masakan beresep selalu terlihat di daftar kanan. */
@@ -91,11 +141,17 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g) {
-		super.extractBackground(g);
+		// Tanpa super: dunianya tidak digelapkan dan tidak diburamkan, karena pemain dan stasiunnya yang dilihat
+		if (small) {
+			bar(g, (width - BAR) / 2, height - 66);
+			return;
+		}
 		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		int x = leftPos, y = topPos;
-		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), x, y, imageWidth, imageHeight);
-		g.fill(x + LIST - 5, y + 18, x + LIST - 4, y + imageHeight - 8, LINE);
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), x, y, wide(), imageHeight);
+		if (listed) {
+			g.fill(x + LIST - 5, y + 18, x + LIST - 4, y + imageHeight - 8, LINE);
+		}
 		for (Slot slot : menu.slots) {
 			g.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, slot.index == CookingStationBlockEntity.OUT ? 0xFFE0B04E : DARK);
 			g.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, HOLE);
@@ -108,7 +164,25 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 		ghosts(g, x, y);
 		about(g, x + INFO, y + 20);
 		status(g, x + 8, y + BOX);
-		list(g, x, y, mouseX, mouseY);
+		if (listed) {
+			list(g, x, y, mouseX, mouseY);
+		}
+	}
+
+	/** Nama masakan, suhu, dan sisa waktunya, tepat di atas hotbar. */
+	private void bar(GuiGraphicsExtractor g, int x, int y) {
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("panel"), x, y, BAR, 28);
+		boolean burning = menu.burn() > 0, heating = menu.state() == CookingStationBlockEntity.State.HEATING;
+		String name = known() ? plan.dish().getHoverName().getString() : menu.method().title().getString();
+		int room = BAR - 56;
+		g.text(font, font.plainSubstrByWidth(name, room), x + 7, y + 5, GOLD);
+		CookRules.Way way = CookRules.way(menu.method());
+		int left = Math.max(1, Math.round(plan.time(menu.level()) * (1 - menu.progress()) / 20f / CookRules.speed(menu.method(), menu.heat())));
+		Component heat = Component.translatable("mineadd.alloy.heat", number(menu.heat()));
+		g.text(font, !menu.method().hot() ? Component.translatable("mineadd.station.left", left) : heating ? Component.translatable("mineadd.station.warming", number(menu.heat()), number(way.min())) : Component.translatable("mineadd.station.heat_left", heat, left), x + 7, y + 15, burning ? BAD : heating ? DIM : GOOD);
+		g.fill(x + 6, y + 24, x + BAR - 6, y + 26, DARK);
+		g.fill(x + 6, y + 24, x + 6 + Math.round((BAR - 12) * Math.min(1, menu.progress())), y + 25, GOLD);
+		g.fill(x + 6, y + 25, x + 6 + Math.round((BAR - 12) * menu.burn()), y + 26, BAD);
 	}
 
 	private static int mark(int degrees) {
@@ -248,6 +322,9 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	}
 
 	private int recipeAt(double mouseX, double mouseY) {
+		if (!listed || small) {
+			return -1;
+		}
 		int cx = (int) mouseX - leftPos - LIST, cy = (int) mouseY - topPos - LIST_TOP;
 		if (cx < 0 || cy < 0 || cx >= COLUMNS * CELL) {
 			return -1;
@@ -257,7 +334,37 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	}
 
 	@Override
+	protected boolean hasClickedOutside(double x, double y) {
+		return x < leftPos || y < topPos || x >= leftPos + wide() || y >= topPos + imageHeight;
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		return small || super.mouseDragged(event, dx, dy);
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		return small ? cook.mouseReleased(event) : super.mouseReleased(event);
+	}
+
+	/** Selama bar kecil, slotnya tidak terlihat, jadi tombol angka dan Q tidak boleh menyentuhnya. */
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (!small) {
+			return super.keyPressed(event);
+		}
+		if (event.isEscape() || minecraft.options.keyInventory.matches(event)) {
+			onClose();
+		}
+		return true;
+	}
+
+	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
+		if (small) {
+			return cook.mouseClicked(event, twice);
+		}
 		int recipe = recipeAt(event.x(), event.y());
 		Method tab = tabAt(event.x(), event.y());
 		if (tab != null) {
@@ -275,6 +382,9 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g) {
 		g.text(font, Fonts.name(title), 8, 7, GOLD);
+		if (!listed) {
+			return;
+		}
 		g.text(font, Component.translatable("mineadd.station.recipes"), LIST, 8, DIM);
 		int y = LIST_TOP + (recipes.size() + COLUMNS - 1) / COLUMNS * CELL + 4;
 		for (FormattedCharSequence line : font.split(Component.translatable("mineadd.station.found", number(Discovered.of(minecraft.player, CookingStationMenu.KIND).size()), number(CookRules.count())), COLUMNS * CELL)) {
@@ -285,6 +395,10 @@ public final class CookingStationScreen extends AbstractContainerScreen<CookingS
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
+		if (small) {
+			cook.extractRenderState(g);
+			return;
+		}
 		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		super.extractRenderState(g);
 		int i = recipeAt(mouseX, mouseY);

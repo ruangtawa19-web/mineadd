@@ -21,46 +21,10 @@
 		{
 			"when": {
 				"facing": "north",
-				"knife": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_knife"
-			}
-		},
-		{
-			"when": {
-				"facing": "north",
 				"board": "true"
 			},
 			"apply": {
 				"model": "mineadd:block/cooking_station_board"
-			}
-		},
-		{
-			"when": {
-				"facing": "north",
-				"pot": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_pot"
-			}
-		},
-		{
-			"when": {
-				"facing": "north",
-				"wok": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_wok"
-			}
-		},
-		{
-			"when": {
-				"facing": "north",
-				"steamer": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_steamer"
 			}
 		},
 		{
@@ -122,50 +86,10 @@
 		{
 			"when": {
 				"facing": "east",
-				"knife": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_knife",
-				"y": 90
-			}
-		},
-		{
-			"when": {
-				"facing": "east",
 				"board": "true"
 			},
 			"apply": {
 				"model": "mineadd:block/cooking_station_board",
-				"y": 90
-			}
-		},
-		{
-			"when": {
-				"facing": "east",
-				"pot": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_pot",
-				"y": 90
-			}
-		},
-		{
-			"when": {
-				"facing": "east",
-				"wok": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_wok",
-				"y": 90
-			}
-		},
-		{
-			"when": {
-				"facing": "east",
-				"steamer": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_steamer",
 				"y": 90
 			}
 		},
@@ -232,50 +156,10 @@
 		{
 			"when": {
 				"facing": "south",
-				"knife": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_knife",
-				"y": 180
-			}
-		},
-		{
-			"when": {
-				"facing": "south",
 				"board": "true"
 			},
 			"apply": {
 				"model": "mineadd:block/cooking_station_board",
-				"y": 180
-			}
-		},
-		{
-			"when": {
-				"facing": "south",
-				"pot": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_pot",
-				"y": 180
-			}
-		},
-		{
-			"when": {
-				"facing": "south",
-				"wok": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_wok",
-				"y": 180
-			}
-		},
-		{
-			"when": {
-				"facing": "south",
-				"steamer": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_steamer",
 				"y": 180
 			}
 		},
@@ -342,50 +226,10 @@
 		{
 			"when": {
 				"facing": "west",
-				"knife": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_knife",
-				"y": 270
-			}
-		},
-		{
-			"when": {
-				"facing": "west",
 				"board": "true"
 			},
 			"apply": {
 				"model": "mineadd:block/cooking_station_board",
-				"y": 270
-			}
-		},
-		{
-			"when": {
-				"facing": "west",
-				"pot": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_pot",
-				"y": 270
-			}
-		},
-		{
-			"when": {
-				"facing": "west",
-				"wok": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_wok",
-				"y": 270
-			}
-		},
-		{
-			"when": {
-				"facing": "west",
-				"steamer": "true"
-			},
-			"apply": {
-				"model": "mineadd:block/cooking_station_steamer",
 				"y": 270
 			}
 		},

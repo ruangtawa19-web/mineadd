@@ -59,6 +59,7 @@ public class WorldAutopilot implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if ("dunia".equals(System.getProperty("mineadd.autopilot"))) {
+			Rig.eyes();
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 		}
 	}

@@ -55,7 +55,7 @@ public class StationTour implements ClientModInitializer {
 		if (busy) {
 			return;
 		}
-		if (++total > 20 * 150) {
+		if (++total > 20 * 220) {
 			Mineadd.LOG.error("[dapur] GAGAL: waktu habis");
 			Runtime.getRuntime().halt(1);
 		}
@@ -110,12 +110,15 @@ public class StationTour implements ClientModInitializer {
 			station(p).clearContent();
 			p.openMenu(station(p));
 		}));
+		add(25, () -> { });
 		add(5, () -> shot(mc, "layar-1-kosong"));
+		add(5, () -> click(mc, "mineadd.station.recipes"));
 		add(10, () -> {
 			// Klik resep di daftar kanan: bahannya masuk, alatnya ditandai merah
-			int i = index(mc, Kitchen.RAMEN), left = (mc.gui.screen().width - 320) / 2, top = (mc.gui.screen().height - 224) / 2;
+			int i = index(mc, Kitchen.RAMEN), left = 6, top = (mc.gui.screen().height - 224) / 2;
 			mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left + 222 + i % 5 * 18 + 8, top + 20 + i / 5 * 18 + 8, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
 		});
+		add(25, () -> { });
 		add(5, () -> shot(mc, "layar-2-alat-kurang"));
 		add(10, () -> server(mc, p -> {
 			station(p).furnish();
@@ -125,9 +128,11 @@ public class StationTour implements ClientModInitializer {
 		add(5, () -> press(mc, CookingStationMenu.COOK));
 		add(60, () -> { });
 		add(5, () -> shot(mc, "layar-3a-memanaskan"));
-		add(100, () -> { });
-		add(5, () -> shot(mc, "layar-3b-memasak"));
-		add(200, () -> { });
+		for (int i = 1; i <= 6; i++) {
+			String name = "layar-3b-memasak-" + i;
+			add(i == 6 ? 5 : 26, () -> shot(mc, name));
+		}
+		add(170, () -> { });
 		add(5, () -> shot(mc, "layar-4-jadi"));
 		add(5, () -> {
 			CookingStationMenu menu = (CookingStationMenu) mc.player.containerMenu;
@@ -136,6 +141,25 @@ public class StationTour implements ClientModInitializer {
 			failed |= !out.is(Kitchen.RAMEN);
 			mc.player.closeContainer();
 		});
+		for (Method method : new Method[] {Method.FRY, Method.GRILL, Method.STEAM, Method.CUT}) {
+			add(10, () -> server(mc, p -> {
+				CookingStationBlockEntity station = station(p);
+				station.clearContent();
+				station.furnish();
+				station.setItem(0, new ItemStack(Items.BEEF, 8));
+				station.setItem(1, new ItemStack(Items.CARROT, 8));
+				station.setItem(2, new ItemStack(Items.EGG, 8));
+				p.openMenu(station);
+			}));
+			add(5, () -> press(mc, CookingStationMenu.METHOD + method.ordinal()));
+			add(5, () -> press(mc, CookingStationMenu.COOK));
+			add(method == Method.CUT ? 40 : 50, () -> { });
+			for (int i = 1; i <= 3; i++) {
+				String name = "masak-" + method.id() + "-" + i;
+				add(18, () -> shot(mc, name));
+			}
+			add(5, () -> mc.player.closeContainer());
+		}
 		// Hidangan dari rumus: belum dikenal, ditinggal di api, diambil, lalu dikenal
 		add(10, () -> server(mc, p -> {
 			CookingStationBlockEntity station = station(p);

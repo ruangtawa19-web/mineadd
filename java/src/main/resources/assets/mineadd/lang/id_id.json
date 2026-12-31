@@ -1746,5 +1746,10 @@
 	"block.mineadd.cooking_pot.worn": "Panci ini aus. Perbaiki dulu, atau pakai di Stasiun Masak",
 	"mineadd.fuse.tab.dish": "Masakan",
 	"mineadd.fuse.search.dish": "daging, lada, orc",
-	"mineadd.fuse.empty.dish": "Belum ada hidangan. Gabungkan bahan apa saja di Stasiun Masak, lalu ambil hasilnya."
+	"mineadd.fuse.empty.dish": "Belum ada hidangan. Gabungkan bahan apa saja di Stasiun Masak, lalu ambil hasilnya.",
+	"mineadd.camera.block.on": "Kamera blok: nyala",
+	"mineadd.camera.block.off": "Kamera blok: mati",
+	"mineadd.station.left": "sisa %s detik",
+	"mineadd.station.heat_left": "%s, sisa %s detik",
+	"mineadd.station.warming": "memanaskan %s dari %s °C"
 }

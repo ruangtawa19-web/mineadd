@@ -1,6 +1,7 @@
 package com.mineadd.client.mixin;
 
 import net.minecraft.client.gui.Hud;
+import com.mineadd.client.cutscene.BlockCamera;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ShoulderCamera;
 import com.mineadd.client.ui.DungeonHud;
@@ -51,6 +52,6 @@ abstract class HudMixin {
 	/** Minecraft hanya menggambar bidikan di sudut pandang mata; kamera bahu juga membutuhkannya. */
 	@Redirect(method = "extractCrosshair", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
 	private boolean mineadd$shoulderCrosshair(CameraType type) {
-		return type.isFirstPerson() || ShoulderCamera.isActive();
+		return !BlockCamera.isActive() && (type.isFirstPerson() || ShoulderCamera.isActive());
 	}
 }

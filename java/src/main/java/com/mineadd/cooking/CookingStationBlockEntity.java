@@ -9,6 +9,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 import com.mineadd.showcase.Fx;
 import com.mineadd.furnace.Heat;
 import java.util.Arrays;
+import java.util.Objects;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.Block;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -75,6 +82,15 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 	private Plan plan, started;
 	/** Alat yang terpasang saat terakhir diperiksa; null = belum pernah. */
 	private Set<Tool> known;
+
+	/** Pemain yang layarnya terbuka; gerakan memasaknya dimainkan di semua client. */
+	private Player viewer;
+	/** Yang terakhir dikirim ke client, supaya hanya perubahan yang dikirim. */
+	private int shown;
+	/** Hanya di client: kemajuan per tick, nomor pemain yang memasak, dan kapan kabarnya sampai. */
+	private float rate;
+	private int cook;
+	private long heard;
 
 	public CookingStationBlockEntity(BlockPos pos, BlockState state) {
 		super(Kitchen.STATION_ENTITY, pos, state);
@@ -208,6 +224,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		if (lit()) {
 			data.set(FIRE, get(FIRE) - 1);
 		}
+		rate = 0;
 		int top = wasLit || lit() ? fuelHeat : Heat.ROOM;
 		heat = heat < top ? Math.min(top, heat + CookRules.rules().stove().rise() * Upgrade.rise(level())) : Math.max(top, heat - CookRules.rules().stove().fall());
 		if (now != null) {
@@ -226,6 +243,55 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		if (busy) {
 			super.setChanged();
 		}
+		show();
+	}
+
+	/** Mengabari client untuk animasinya: tiap ada yang berubah, dan tiap detik selama memasak. */
+	private void show() {
+		cook = viewer != null && viewer.containerMenu instanceof CookingStationMenu menu && menu.of(this) ? viewer.getId() : 0;
+		int now = Objects.hash(get(STATE), get(COOKING), get(METHOD), cook);
+		for (int i = 0; i < SIZE; i++) {
+			now = i >= TOOLS && i <= FUEL ? now : 31 * now + ItemStack.hashItemAndComponents(items.get(i));
+		}
+		if (now != shown || cooking() && level.getGameTime() % 20 == 0) {
+			shown = now;
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	@Override
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+		CompoundTag tag = saveCustomOnly(registries);
+		tag.putInt("state", get(STATE));
+		tag.putFloat("rate", rate);
+		tag.putInt("cook", cook);
+		return tag;
+	}
+
+	@Override
+	public Packet<ClientGamePacketListener> getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	/** Kemajuan yang halus untuk digambar, 0 sampai 1. */
+	public float shownProgress(float partial) {
+		if (heard < 0) {
+			heard = level.getGameTime();
+		}
+		return Math.clamp((progress + rate * (level.getGameTime() - heard + partial)) / DONE, 0, 1);
+	}
+
+	/** Nomor entity pemain yang memasak di sini, 0 = tidak ada yang membuka layarnya. */
+	public int cook() {
+		return cook;
+	}
+
+	public State state() {
+		return State.values()[get(STATE)];
+	}
+
+	public ItemStack result() {
+		return items.get(OUT);
 	}
 
 	/** Isinya berubah: bahan atau alat yang diganti di tengah jalan menghentikan masakan, dan alat yang baru dipasang langsung dipilih. */
@@ -268,9 +334,10 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 			if (heat < way.min()) {
 				return waiting == State.IDLE ? State.HEATING : waiting; // belum cukup panas: menunggu di tempat
 			}
-			speed += CookRules.rules().stove().hotter() * (heat - way.min()) / 1000;
+			speed = CookRules.speed(now.method(), heat);
 		}
-		progress += DONE * speed / Math.max(1, now.time(level()));
+		rate = DONE * speed / Math.max(1, now.time(level()));
+		progress += rate;
 		if (level.getGameTime() % 24 == 0) {
 			sound(way == null ? SoundEvents.PUMPKIN_CARVE : SoundEvents.CAMPFIRE_CRACKLE, 0.6f, 1.2f);
 		}
@@ -452,6 +519,7 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 
 	@Override
 	protected AbstractContainerMenu createMenu(int id, Inventory inventory) {
+		viewer = inventory.player;
 		return new CookingStationMenu(id, inventory, this, data);
 	}
 
@@ -498,6 +566,11 @@ public class CookingStationBlockEntity extends BaseContainerBlockEntity implemen
 		started = null;
 		known = null;
 		changed = unseen = true;
+		// Hanya ada di kabar untuk client
+		data.set(STATE, Math.clamp(tag.getIntOr("state", 0), 0, State.values().length - 1));
+		rate = tag.getFloatOr("rate", 0);
+		cook = tag.getIntOr("cook", 0);
+		heard = -1;
 	}
 
 	/** Stasiun dari sebelum Uji Coba 7: empat bahan pertama, semua alat, bahan bakar, dan hasilnya pindah ke tempat barunya; sisanya dijatuhkan, tidak ada yang hilang. */

@@ -170,6 +170,11 @@ public final class CookRules {
 		return Dish.count(2 * bodies.values().stream().mapToInt(b -> b.parts().size()).sum());
 	}
 
+	/** Makin panas dari yang dibutuhkan alatnya, makin cepat matang. */
+	public static float speed(Method method, float heat) {
+		return method.hot() ? 1 + rules().stove().hotter() * Math.max(0, heat - way(method).min()) / 1000 : 1;
+	}
+
 	public static Way way(Method method) {
 		return rules.methods.get(method);
 	}

@@ -85,6 +85,16 @@ public final class ShoulderCamera {
 		aim = Mth.lerp(0.35, aim, Math.clamp(reach(mc.level, mc.player, eye, eye.add(mc.player.getLookAngle().scale(AIM_MAX))), AIM_MIN, AIM_MAX));
 	}
 
+	/** Tampilan F5 sedang dipinjam kamera dungeon. */
+	static boolean isInside() {
+		return before != null;
+	}
+
+	/** Keluar dari world: pilihan world ini tidak terbawa ke world berikutnya. */
+	public static void clear() {
+		before = null;
+	}
+
 	private static CameraType load() {
 		try {
 			return Files.readString(SAVED).strip().equals("eyes") ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK;
@@ -143,7 +153,7 @@ public final class ShoulderCamera {
 				(float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))));
 	}
 
-	private static Vec3 slide(BlockGetter level, Entity entity, Vec3 from, Vec3 to) {
+	static Vec3 slide(BlockGetter level, Entity entity, Vec3 from, Vec3 to) {
 		Vec3 d = to.subtract(from);
 		double free = reach(level, entity, from, to.add(d.normalize().scale(WALL_GAP))) - WALL_GAP;
 		return from.add(d.normalize().scale(Math.clamp(free, 0, d.length())));

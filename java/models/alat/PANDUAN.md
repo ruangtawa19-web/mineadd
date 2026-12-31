@@ -79,3 +79,10 @@ Gaya inventori baru: tambah di `InventoryStyle` (namanya tersimpan di config pem
 ## HUD pemain
 
 Gambarnya `models/hud.py`, letak dan angkanya `client/ui/StatusPanel.java`. Panel memakai piksel dua kali lebih rapat daripada tampilan, dan ukurannya selalu kelipatan bulat piksel layar. Angka di `hud.py` dan `StatusPanel` harus sama. Hati dan zirah bawaan dimatikan di `GuiMixin`. Apa pun yang ditaruh di kiri atas harus mulai dari `StatusPanel.bottom()`. Potret semua keadaan: `models/alat/hud.sh` (KECIL=1 untuk layar kecil).
+
+## Kamera blok dan animasi Stasiun Masak
+
+- `client/cutscene/WorldCamera.java`: tampilan F5 per world (`mineadd-kamera.txt` di folder world). World baru = orang ketiga dari belakang.
+- `client/cutscene/BlockCamera.java`: jauh di belakang saat memilih, bahu kanan saat proses. Layar bloknya memanggil `show(...)` tiap tick; menutup blok mengembalikan kamera sendiri. Angkanya di `config/mineadd-kamera-blok.json`.
+- `client/render/StationRenderer.java`: bahan dan alat yang bergerak, dihitung dari kemajuan memasak. Gerakan pemain `cook_*` ada di `Moves.java`.
+- Periksa dengan `models/alat/kamera.sh` (aturan kamera) dan `models/alat/dapur.sh` (foto lima cara masak).

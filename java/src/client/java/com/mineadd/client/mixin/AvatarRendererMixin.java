@@ -3,6 +3,8 @@ package com.mineadd.client.mixin;
 import com.mineadd.client.anim.PlayerMoves;
 import com.mineadd.client.menu.ScenePose;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mineadd.client.render.StationRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -19,6 +21,9 @@ abstract class AvatarRendererMixin {
 	private void mineadd$remember(Avatar avatar, AvatarRenderState state, float partial, CallbackInfo ci) {
 		state.setData(PlayerMoves.PLAYER, avatar instanceof AbstractClientPlayer player ? player : null);
 		state.setData(ScenePose.SCENE, ScenePose.active());
+		if (avatar instanceof AbstractClientPlayer player && ScenePose.active() == null) {
+			StationRenderer.hands(player, state, Minecraft.getInstance().getItemModelResolver());
+		}
 	}
 
 	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("HEAD"), cancellable = true)

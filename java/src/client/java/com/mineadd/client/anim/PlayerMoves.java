@@ -23,11 +23,18 @@ import net.minecraft.world.phys.HitResult;
 /** Memainkan gerakan pemain di atas pose bawaan Minecraft: serangan beruntun per senjata, skill, menghindar, dan sikap memegang senjata. */
 public final class PlayerMoves {
 	private static final int BLEND_IN = 2, BLEND_OUT = 4, FORGET = 14;
+	/** Sambil bekerja di blok, badannya digambar sedikit ke kiri supaya kamera di bahu kanan melihat mejanya. */
+	private static final float ASIDE = 0.4f;
 	private static final float RAD = Mth.DEG_TO_RAD;
 
 	private static final class State {
 		Clip clip;
 		int start, chain;
+		/** Gerakan yang diulang selama terus diminta; driven = tick terakhir diminta, begun = saat pertama. */
+		boolean loop;
+		int driven, begun;
+		/** Sejauh apa badannya digambar lebih maju daripada letak pemain sebenarnya, dalam blok. */
+		float step;
 		String family = "";
 		/** Sikap memudar masuk dan keluar, supaya berganti senjata atau berhenti berlari tidak meloncat. */
 		String stance;
@@ -52,9 +59,27 @@ public final class PlayerMoves {
 		if (clip != null) {
 			State s = state(player);
 			s.clip = clip;
+			s.step = 0;
+			s.loop = false;
 			s.start = player.tickCount;
 			player.setYBodyRot(player.getYHeadRot());
 		}
+	}
+
+	/** Diminta tiap gambar selama gerakannya berlangsung; berhenti sendiri begitu tidak diminta lagi. step = badannya digambar maju sejauh ini, supaya tangannya sampai ke bloknya. */
+	public static void loop(AbstractClientPlayer player, String id, float step) {
+		Clip clip = Moves.ALL.get(id);
+		State s = state(player);
+		if (!s.loop || s.clip == null) {
+			s.begun = player.tickCount;
+		}
+		if (!s.loop || s.clip != clip) {
+			s.clip = clip;
+			s.loop = true;
+			s.start = player.tickCount;
+		}
+		s.driven = player.tickCount;
+		s.step = step;
 	}
 
 	public static Set<String> names() {
@@ -103,12 +128,19 @@ public final class PlayerMoves {
 	}
 
 	private static float time(State s, AbstractClientPlayer player, float partial) {
-		return player.tickCount - s.start + partial;
+		if (s.loop && player.tickCount - s.driven > 2) { // tidak diminta lagi: memudar keluar
+			s.loop = false;
+			s.start = player.tickCount - s.clip.length;
+		}
+		return s.loop ? (player.tickCount - s.start + partial) % s.clip.length : player.tickCount - s.start + partial;
 	}
 
 	private static float weight(State s, float time) {
 		if (s.clip == null || time < 0 || time > s.clip.length + BLEND_OUT) {
 			return 0;
+		}
+		if (s.loop) {
+			return Math.clamp((s.driven - s.begun) / 6f, 0, 1);
 		}
 		return Math.min(Math.clamp(time / BLEND_IN, 0, 1), Math.clamp((s.clip.length + BLEND_OUT - time) / BLEND_OUT, 0, 1));
 	}
@@ -225,7 +257,7 @@ public final class PlayerMoves {
 			return;
 		}
 		float[] move = blend(s, Part.MOVE, time, moving, 0, 0, 0), lean = blend(s, Part.LEAN, time, moving, 0, 0, 0);
-		pose.translate(move[0] / 100, move[1] / 100, -move[2] / 100);
+		pose.translate(move[0] / 100 - (s.step > 0 ? ASIDE * moving : 0), move[1] / 100, -move[2] / 100 - s.step * moving);
 		pose.rotateDegrees(Axis.YP, -lean[1]);
 		pose.rotateDegrees(Axis.ZP, -lean[2]);
 		pose.rotateDegrees(Axis.XP, -lean[0]);

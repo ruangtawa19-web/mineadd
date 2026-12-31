@@ -2,6 +2,7 @@ package com.mineadd.client.mixin;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.world.level.Level;
+import com.mineadd.client.cutscene.BlockCamera;
 import com.mineadd.client.cutscene.CutsceneCamera;
 import com.mineadd.client.cutscene.ScreenShake;
 import com.mineadd.client.cutscene.ShoulderCamera;
@@ -24,6 +25,8 @@ abstract class CameraMixin {
 	private float yRot;
 
 	@Shadow
+	private Vec3 position;
+	@Shadow
 	private Level level;
 	@Shadow
 	private Entity entity;
@@ -37,8 +40,10 @@ abstract class CameraMixin {
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void mineadd$cutscene(float partial, CallbackInfo ci) {
 		CutsceneCamera.Pose pose = CutsceneCamera.isActive() ? CutsceneCamera.pose(partial) : ShoulderCamera.pose(level, entity, partial);
+		CutsceneCamera.Pose block = BlockCamera.pose(level, entity, pose != null ? pose : new CutsceneCamera.Pose(position, yRot, xRot), partial);
+		pose = block != null ? block : pose;
 		if (pose != null) {
-			this.detached = true; // supaya badan pemain ikut terlihat
+			this.detached = block == null || BlockCamera.isOutside(); // supaya badan pemain ikut terlihat
 			setPosition(pose.pos());
 			setRotation(pose.yaw(), pose.pitch());
 		}

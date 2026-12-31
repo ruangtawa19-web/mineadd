@@ -1746,5 +1746,10 @@
 	"block.mineadd.cooking_pot.worn": "This pot is worn. Repair it first, or use it in the Cooking Station",
 	"mineadd.fuse.tab.dish": "Dishes",
 	"mineadd.fuse.search.dish": "meat, pepper, orc",
-	"mineadd.fuse.empty.dish": "No dishes yet. Combine any ingredients at a Cooking Station, then take the result."
+	"mineadd.fuse.empty.dish": "No dishes yet. Combine any ingredients at a Cooking Station, then take the result.",
+	"mineadd.camera.block.on": "Block camera: on",
+	"mineadd.camera.block.off": "Block camera: off",
+	"mineadd.station.left": "%s seconds left",
+	"mineadd.station.heat_left": "%s, %s seconds left",
+	"mineadd.station.warming": "heating %s of %s °C"
 }

@@ -151,6 +151,15 @@ loom {
 			vmArg "-Dmineadd.autopilot=dapur"
 			runDir "build/autopilot-dapur"
 		}
+		// Kamera awal world baru dan kamera blok: java/models/alat/kamera.sh
+		autopilotKamera {
+			client()
+			name "Autopilot Kamera"
+			source sourceSets.gametest
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
+			vmArg "-Dmineadd.autopilot=kamera"
+			runDir "build/autopilot-kamera"
+		}
 		// Bijih langka di dunia biasa dan Tungku Lebur: java/models/alat/logam.sh
 		autopilotLogam {
 			client()

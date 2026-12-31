@@ -1,6 +1,7 @@
 package com.mineadd.vista;
 
 import com.mineadd.test.Rig;
+import com.mineadd.test.Rig;
 import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.Mineadd;
 import com.mineadd.client.cutscene.CutsceneCamera;
@@ -53,6 +54,7 @@ public class VistaTour implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		if ("desa".equals(System.getProperty("mineadd.autopilot"))) {
+			Rig.eyes();
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 			LevelRenderEvents.END_MAIN.register(c -> frames++);
 		}

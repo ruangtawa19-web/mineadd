@@ -87,6 +87,10 @@ public class CookingStationMenu extends AbstractContainerMenu {
 		}
 	}
 
+	boolean of(CookingStationBlockEntity station) {
+		return container == station;
+	}
+
 	public Plan plan() {
 		return Plan.of(level, slots.subList(0, GRID).stream().map(Slot::getItem).toList(), method(), Upgrade.batch(level()), tool -> slots.get(TOOLS + tool.ordinal()).hasItem());
 	}
