@@ -15,6 +15,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
@@ -54,18 +55,19 @@ public class MenuTour implements ClientModInitializer {
 			"soul_flame:14", "venom_fang:27", "glow_horn:5", "potion_rage:3", "potion_shadow:2", "orc_burger:6", "orc_stew:4"};
 	private static final String[] BELT = {"ember_greatsword", "staff_frost", "umbra_scythe", "crystal_bow", "potion_blood:12", "potion_mana:9", "orc_skewer:24", "mythril_pickaxe", "spell_scroll"};
 	private final Deque<Runnable> steps = new ArrayDeque<>();
-	private int wait = 40, total, failed, falls, lands, reveals;
+	private int wait = 40, frames, hovered, total, failed, falls, lands, reveals;
 	private boolean planned;
 
 	@Override
 	public void onInitializeClient() {
 		if ("menu".equals(System.getProperty("mineadd.autopilot"))) {
 			ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+			WorldRenderEvents.LAST.register(c -> frames++);
 		}
 	}
 
 	private void tick(Minecraft mc) {
-		if (++total > 20 * 200) {
+		if (++total > 20 * 400) {
 			Mineadd.LOG.error("[menu] GAGAL: waktu habis di {}", mc.screen);
 			Runtime.getRuntime().halt(1);
 		}
@@ -282,7 +284,9 @@ public class MenuTour implements ClientModInitializer {
 		add(3, () -> {
 			var s = mc.player.inventoryMenu.slots.get(slot);
 			cursor(mc, s.x + 8, s.y + 8);
+			hovered = frames;
 		});
+		until(() -> frames >= hovered + 2); // kotak yang disorot baru diketahui sesudah digambar
 	}
 
 	private void point(Minecraft mc, float x, float y) {
@@ -323,7 +327,10 @@ public class MenuTour implements ClientModInitializer {
 		add(1, () -> shot(mc, name));
 	}
 
+	/** Server boleh terlambat menjawab sampai 3 detik, misalnya saat shader membuat gambarnya berat. */
 	private void check(Minecraft mc, String what, BooleanSupplier test) {
+		int[] left = {60};
+		until(() -> test.getAsBoolean() || --left[0] < 0);
 		add(1, () -> {
 			if (test.getAsBoolean()) {
 				Mineadd.LOG.info("[menu] LULUS: {}", what);
