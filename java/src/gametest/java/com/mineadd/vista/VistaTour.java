@@ -244,7 +244,7 @@ public class VistaTour implements ClientModInitializer {
 			public void run() {
 				boolean still = Horizon.isBuilt() && mc.gui.screen() == null && mc.levelRenderer.hasRenderedAllSections() && Horizon.drawnChunks >= CHUNKS * CHUNKS / 2;
 				calm[0] = still ? calm[0] + 1 : 0;
-				if (calm[0] < 30 && ++calm[1] < 900) {
+				if (calm[0] < 120 && ++calm[1] < 900) {
 					steps.addFirst(this);
 					return;
 				}

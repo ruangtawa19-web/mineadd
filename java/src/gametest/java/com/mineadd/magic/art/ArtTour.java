@@ -88,6 +88,9 @@ public class ArtTour implements ClientModInitializer {
 			return;
 		}
 		if (steps.isEmpty()) {
+			if (mc.gui.screen() != null) {
+				return; // layar masuk dunia masih tampil di mesin lambat, tombol belum sampai ke permainan
+			}
 			plan(mc);
 		}
 		steps.poll().run();

@@ -10,6 +10,7 @@ uniform sampler2D Drawn;
 layout(location = 0) in vec3 fromCamera;
 layout(location = 1) in vec3 place;
 layout(location = 2) in vec4 vertexColor;
+layout(location = 3) in float realZ;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -22,6 +23,8 @@ void main() {
     if (drawn && ColorModulator.y < 0.5) {
         discard;
     }
+    // 0,2% lebih jauh dari yang sebenarnya, supaya dinding sungguhan di tempat yang sama selalu menang. Alas tetap di belakang segalanya.
+    gl_FragDepth = ColorModulator.y < 0.5 ? max(realZ * gl_FragCoord.w * 0.998, gl_FragCoord.z) : gl_FragCoord.z;
     float far = length(fromCamera);
     // Terang tiap blok sedikit berbeda seperti tekstur; menghilang di kejauhan supaya tidak berkedip. Alpha 0 = tanpa ini (air)
     vec3 block = floor(place + 0.01);
