@@ -41,14 +41,14 @@ public class UpgradeProgress implements ModInitializer {
 			{"id":"minecraft:diamond_sword","count":1,"components":{"minecraft:damage":100}}]}""";
 	/** Nama gamerule lama dan barunya. */
 	private static final String[][] RULES = {{"keepInventory", "minecraft:keep_inventory"}, {"mineaddNetherEnd", "mineadd:nether_end"}, {"randomTickSpeed", "minecraft:random_tick_speed"}};
-	private static final BlockPos YARD = new BlockPos(20, 100, 20);
+	private static final BlockPos YARD = new BlockPos(3, 101, -9);
 	private static final String NAMED = "{id:\"minecraft:carrot\",count:3,components:{\"minecraft:custom_name\":'\"Wortel Zero\"'}}";
 	private static final String[] OLD_WORLD = {
-			"gamerule keepInventory true", "gamerule mineaddNetherEnd true", "gamerule randomTickSpeed 5", "fill 16 99 16 26 99 26 minecraft:stone",
-			"summon mineadd:garran 18.5 100 18.5 {NoAI:1b,PersistenceRequired:1b,CustomName:'\"Uji\"',Health:70f,attributes:[{id:\"minecraft:generic.max_health\",base:77.0d}],"
+			"gamerule keepInventory true", "gamerule mineaddNetherEnd true", "gamerule randomTickSpeed 5",
+			"summon mineadd:garran -4.5 101 -8.5 {NoAI:1b,PersistenceRequired:1b,CustomName:'\"Uji\"',Health:70f,attributes:[{id:\"minecraft:generic.max_health\",base:77.0d}],"
 					+ "HandItems:[{id:\"minecraft:iron_sword\",count:1},{}],ArmorItems:[{},{},{id:\"minecraft:iron_chestplate\",count:1},{}]}",
-			"setblock 20 100 20 mineadd:cooking_pot{dish:" + NAMED + "}",
-			"setblock 22 100 20 mineadd:cooking_station{Items:[" + NAMED.replace("{id", "{Slot:0b,id") + "]}"};
+			"setblock 3 101 -9 mineadd:cooking_pot{dish:" + NAMED + "}",
+			"setblock 6 101 -9 mineadd:cooking_station{Items:[" + NAMED.replace("{id", "{Slot:0b,id") + "]}"};
 	private int age, built;
 	private JsonObject yard;
 
@@ -61,7 +61,7 @@ public class UpgradeProgress implements ModInitializer {
 	}
 
 	private void tick(MinecraftServer server, boolean create) {
-		if (server.getPlayerList().getPlayers().isEmpty() || ++age % 20 != 0) {
+		if (server.getPlayerList().getPlayers().isEmpty() || ++age % 20 != 0 && !create) {
 			return;
 		}
 		ServerPlayer p = server.getPlayerList().getPlayers().get(0);
@@ -88,14 +88,16 @@ public class UpgradeProgress implements ModInitializer {
 					}
 				}
 				JsonObject now = read(p, ops);
-				if (built > 0 && age == built + 20) {
+				if (built > 0 && age <= built + 20 && (yard == null || yard.get("mob").isJsonNull())) {
 					yard = yard(server, ops);
 				}
 				if (yard != null) {
 					now.add("halaman", yard);
 				}
 				now.add("aturan", rules(server));
-				Files.writeString(FILE, now.toString());
+				if (age % 20 == 0) {
+					Files.writeString(FILE, now.toString());
+				}
 			} else if (yard == null) {
 				server.overworld().setChunkForced(YARD.getX() >> 4, YARD.getZ() >> 4, true);
 				JsonObject seen = yard(server, ops);
@@ -140,15 +142,15 @@ public class UpgradeProgress implements ModInitializer {
 	private static JsonObject yard(MinecraftServer server, DynamicOps<JsonElement> ops) {
 		JsonObject out = new JsonObject();
 		var level = server.overworld();
-		var mobs = level.getEntitiesOfClass(Mob.class, new AABB(YARD).inflate(6), m -> m.isNoAi());
+		var mobs = level.getEntitiesOfClass(Mob.class, new AABB(YARD).inflate(10), m -> m.isNoAi());
 		if (mobs.isEmpty()) {
 			out.add("mob", com.google.gson.JsonNull.INSTANCE);
 		} else {
 			Mob mob = mobs.get(0);
 			out.addProperty("mob", mob.getName().getString() + " " + mob.getHealth() + "/" + mob.getMaxHealth() + " " + mob.getMainHandItem() + " " + mob.getItemBySlot(EquipmentSlot.CHEST));
 		}
-		for (int x : new int[] {20, 22}) {
-			var block = level.getBlockEntity(new BlockPos(x, 100, 20));
+		for (int x : new int[] {3, 6}) {
+			var block = level.getBlockEntity(new BlockPos(x, 101, -9));
 			String inside = "tidak ada";
 			if (block instanceof Container container) {
 				inside = container.getItem(0) + " " + container.getItem(0).getHoverName().getString();
