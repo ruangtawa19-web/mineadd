@@ -33,6 +33,16 @@ REST = {
 	"count": "%1$s / %2$s|%1$s / %2$s", "hidden": "???|???", "found_from": "Pertama dari %1$s + %2$s|First made from %1$s + %2$s", "found_at": "Ditemukan %s|Found %s",
 	"base": "Bahan dasar|Base ingredient", "help": "Seret dua benda ke meja ini dan tumpuk, atau klik satu lalu klik yang lain|Drag two things here and stack them, or click one and then the other",
 	"hidden.tip": "Kamu sudah punya bahannya|You already have the ingredients", "banner.new": "Penemuan baru!|New discovery!", "banner.ultimate": "Ultimate ditemukan!|Ultimate discovered!",
+	"kind.basic": "Dasar|Basic", "kind.basic.name": "Percik %s|%s Spark", "kind.basic.desc": "Tembakan cepat dan murah ke satu musuh, tanpa jeda. Sifatnya separuh|Quick, cheap shot at one foe with no cooldown. Half the traits",
+	"kind.damage": "Proyektil|Projectile", "kind.damage.name": "Tombak %s|%s Lance", "kind.damage.desc": "Tombak yang berhenti di musuh atau dinding pertama, lalu meledak kecil|A lance that stops at the first foe or wall, then bursts",
+	"kind.aoe": "Ledakan|Blast", "kind.aoe.name": "Ledakan %s|%s Blast", "kind.aoe.desc": "Lingkaran muncul di titik bidikan, lalu meledak mengenai semua di dalamnya|A circle appears where you aim, then blasts everything inside",
+	"kind.area": "Area|Zone", "kind.area.name": "Ladang %s|%s Field", "kind.area.desc": "Tanah di titik bidikan melukai musuh selama 5 detik|The ground where you aim hurts foes for 5 seconds",
+	"kind.buff": "Penguat|Blessing", "kind.buff.name": "Berkah %s|%s Blessing", "kind.buff.desc": "Kamu dan pendampingmu mendapat sisi baik tiap elemennya selama 20 detik|You and your companions gain the good side of each element for 20 seconds",
+	"kind.heal": "Sembuh|Healing", "kind.heal.name": "Pemulih %s|%s Remedy", "kind.heal.desc": "Menyembuhkan kamu dan pendampingmu. Cahaya juga menghapus racun dan pelambat|Heals you and your companions. Light also cures poison and slowness",
+	"kind.guard": "Pelindung|Ward", "kind.guard.name": "Kubah %s|%s Dome", "kind.guard.desc": "Melindungi kamu dan pendampingmu 8 detik dan mendorong musuh yang menempel|Shields you and your companions for 8 seconds and shoves nearby foes",
+	"kind.stun": "Pelumpuh|Stun", "kind.stun.name": "Belenggu %s|%s Shackles", "kind.stun.desc": "Musuh di titik bidikan tidak bisa bergerak atau menyerang 2 detik. Bos kebal|Foes where you aim cannot move or attack for 2 seconds. Bosses are immune",
+	"use": "Pasang|Equip", "use.none": "Klik satu sihir di meja dulu|Click a spell on the table first", "use.later": "Yang ini belum bisa dipakai|This one cannot be used yet", "use.tip": "Klik kanan di daftar: pasang ke kombo|Right-click in the list: equip to a combo",
+	"use.help": "Pilih bentuknya, lalu klik kombo untuk memasang. Klik kanan: kosongkan|Pick a form, then click a combo to equip it. Right-click: clear", "use.stats": "%1$s mana, jeda %2$s dtk|%1$s mana, %2$s s cooldown",
 	"unknown": "Nama bahannya tidak dikenal. Contoh: api+air|Unknown ingredient. Example: fire+water", "not_owned": "Kamu belum menemukan %s|You have not discovered %s yet",
 }
 

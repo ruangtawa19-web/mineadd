@@ -325,7 +325,8 @@ public final class Spells {
 				e -> e instanceof Enemy && e.isAlive() && e.getBoundingBox().distanceToSqr(at) <= radius * radius);
 	}
 
-	private static List<LivingEntity> friends(ServerLevel level, Vec3 at, double radius) {
+	/** Pemain dan pendamping. */
+	public static List<LivingEntity> friends(ServerLevel level, Vec3 at, double radius) {
 		return level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, radius * 2, 8, radius * 2),
 				e -> e.isAlive() && !e.isSpectator() && (e instanceof ServerPlayer || e instanceof CompanionEntity));
 	}

@@ -117,6 +117,11 @@ public final class Finds {
 		if (atoms.size() == 1) {
 			return;
 		}
+		dots(g, atoms, x, y);
+	}
+
+	/** Satu titik warna untuk tiap isi, di bawah ikon. */
+	static void dots(GuiGraphicsExtractor g, List<Atom> atoms, int x, int y) {
 		int from = x + 8 - atoms.size() * 3 / 2;
 		g.fill(from - 1, y + 12, from + atoms.size() * 3, y + 16, 0xE00B0C12);
 		for (int i = 0; i < atoms.size(); i++) {

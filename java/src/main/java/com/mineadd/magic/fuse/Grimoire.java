@@ -92,6 +92,8 @@ public final class Grimoire {
 	private Grimoire() {}
 
 	public static void register() {
+		Trait.register();
+		CastBook.register();
 		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Answer.TYPE, Answer.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Finds.TYPE, Finds.CODEC);

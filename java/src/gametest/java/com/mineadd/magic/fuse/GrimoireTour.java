@@ -1,7 +1,9 @@
 package com.mineadd.magic.fuse;
 
 import com.mineadd.Mineadd;
+import com.mineadd.client.ui.CastScreen;
 import com.mineadd.client.ui.GrimoireScreen;
+import com.mineadd.item.gear.Gear;
 import com.mineadd.test.Rig;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayDeque;
@@ -20,6 +22,12 @@ import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -56,7 +64,7 @@ public class GrimoireTour implements ClientModInitializer {
 				mc.options.pauseOnLostFocus = false;
 				mc.options.renderDistance().set(4);
 				Rig.off(GameRules.ADVANCE_TIME, GameRules.SPAWN_MOBS);
-				mc.createWorldOpenFlows().createFreshLevel("grimoire", new LevelSettings("grimoire", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT),
+				mc.createWorldOpenFlows().createFreshLevel("grimoire", new LevelSettings("grimoire", GameType.SURVIVAL, new LevelSettings.DifficultySettings(Difficulty.EASY, false, false), true, WorldDataConfiguration.DEFAULT),
 						new WorldOptions(1, false, false), access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.gui.screen());
 				wait = 60;
 			}
@@ -131,6 +139,7 @@ public class GrimoireTour implements ClientModInitializer {
 		add(2, () -> shot(mc, "5-skill"));
 		add(3, () -> click(mc, 260 + 100, 31));
 		add(2, () -> shot(mc, "6-combo"));
+		cast(mc);
 		add(10, () -> {
 			if (failed) {
 				Mineadd.LOG.error("[grimoire] GAGAL");
@@ -139,6 +148,56 @@ public class GrimoireTour implements ClientModInitializer {
 			}
 			mc.stop();
 		});
+	}
+
+	/** Pasang magma ke tombol cepat dari layarnya, pakai sekali lewat tombolnya, lalu foto tiap kategori. */
+	private void cast(Minecraft mc) {
+		add(3, () -> click(mc, 260 + 30, 15));
+		find(mc, "magma");
+		add(4, () -> {
+			Screen screen = mc.gui.screen();
+			screen.mouseClicked(at(screen, ROW_X, FIRST_ROW + ROW, 3), false); // baris pertama Uap Magma, yang lebih baru
+		});
+		add(2, () -> {
+			if (!(mc.gui.screen() instanceof CastScreen)) {
+				fail("klik kanan tidak membuka layar pemasangan");
+			}
+			castClick(mc, 8 + 71 + 20, 34 + 10); // proyektil
+			castClick(mc, 10 + 4 * 40 + 10, 146 + 30 + 10); // tempat ke-12: tombol cepat pertama
+		});
+		add(2, () -> shot(mc, "7-pasang"));
+		add(10, () -> {
+			mc.gui.setScreen(null);
+			server(mc, p -> {
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
+				p.teleportTo(p.level(), 0.5, -60, 0.5, java.util.Set.of(), 0, 8, true);
+				Mob husk = EntityTypes.HUSK.create(p.level(), EntitySpawnReason.EVENT);
+				husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10_000);
+				husk.setHealth(10_000);
+				husk.setNoAi(true);
+				husk.snapTo(0.5, -60, 7.5, 180, 0);
+				p.level().addFreshEntity(husk);
+			});
+		});
+		add(1, () -> key(mc, InputConstants.KEY_Z, true));
+		add(8, () -> key(mc, InputConstants.KEY_Z, false));
+		add(20, () -> shot(mc, "8-dipakai"));
+		add(1, () -> server(mc, p -> {
+			if (CastBook.resting(p, Cast.byId("fire+earth/damage")) == 0) {
+				fail("tombol cepat tidak mengeluarkan sihirnya");
+			}
+		}));
+		String[] things = {"fire+water", "fire+earth", "wind+light", "water+earth", "fire+earth", "water+earth+wind", "water+earth+earth", "wind+light"};
+		for (Kind kind : Kind.values()) {
+			Cast cast = Cast.byId(things[kind.ordinal()] + "/" + kind.id());
+			add(kind == Kind.BASIC ? 3 : kind == Kind.DAMAGE ? 5 : kind == Kind.AREA ? 30 : 15, () -> server(mc, p -> FuseCast.start(p, cast, 1)));
+			add(kind == Kind.AREA ? 90 : 35, () -> shot(mc, "9-" + kind.ordinal() + "-" + kind.id()));
+		}
+	}
+
+	private static void castClick(Minecraft mc, int x, int y) {
+		Screen screen = mc.gui.screen();
+		screen.mouseClicked(new MouseButtonEvent((screen.width - 300) / 2 + x, Math.max(2, (screen.height - 212) / 2) + y, new MouseButtonInfo(1, 0)), false);
 	}
 
 	private void fail(String why) {
@@ -162,7 +221,11 @@ public class GrimoireTour implements ClientModInitializer {
 	}
 
 	private static MouseButtonEvent at(Screen screen, int x, int y) {
-		return new MouseButtonEvent((screen.width - 416) / 2 + x, Math.max(2, (screen.height - 232) / 2) + y, new MouseButtonInfo(1, 0));
+		return at(screen, x, y, 1);
+	}
+
+	private static MouseButtonEvent at(Screen screen, int x, int y, int button) {
+		return new MouseButtonEvent((screen.width - 416) / 2 + x, Math.max(2, (screen.height - 232) / 2) + y, new MouseButtonInfo(button, 0));
 	}
 
 	private static void click(Minecraft mc, int x, int y) {

@@ -166,7 +166,8 @@ public class Autopilot implements ClientModInitializer {
 				failure = "huruf kombo menggerakkan pemain " + mc.player.position().distanceTo(comboStart);
 			}
 		}
-		if (now == 24) {
+		// Lebih dari 10 tick sesudah hurufnya dilepas: di 2 fps satu gambar memuat 10 tick, dan pemeriksaannya bisa mendahului paket skillnya
+		if (now == 34) {
 			server(mc, p -> {
 				if (Vitals.of(p).last() != skill) {
 					failure = "kombo " + letters + " tidak mengeluarkan " + skill;

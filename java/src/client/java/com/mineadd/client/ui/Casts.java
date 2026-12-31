@@ -1,0 +1,84 @@
+package com.mineadd.client.ui;
+
+import com.mineadd.Mineadd;
+import com.mineadd.magic.Wands;
+import com.mineadd.magic.fuse.Cast;
+import com.mineadd.magic.fuse.CastBook;
+import com.mineadd.magic.fuse.Kind;
+import com.mineadd.registry.ModSounds;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.player.LocalPlayer;
+
+/** Sihir temuan di sisi client: jedanya, tombolnya, dan ikonnya. */
+public final class Casts {
+	/** Id sihir -> tick pemain saat siap lagi. */
+	private static final Map<String, Long> READY = new HashMap<>();
+
+	private Casts() {}
+
+	public static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(CastBook.Rest.TYPE, (payload, context) -> READY.put(payload.cast(), now() + payload.ticks()));
+	}
+
+	public static void clear() {
+		READY.clear();
+	}
+
+	private static long now() {
+		return Minecraft.getInstance().level.getGameTime();
+	}
+
+	/** Sisa jedanya dalam tick, 0 = siap. */
+	private static int resting(Cast cast) {
+		return (int) Math.max(0, READY.getOrDefault(cast.id(), 0L) - now());
+	}
+
+	static boolean ready(LocalPlayer player, Cast cast) {
+		return resting(cast) == 0 && VitalsHud.affords(player, CastBook.price(player, cast), 0);
+	}
+
+	/** Tanpa tongkat tetap dikirim: server yang menjelaskan apa yang kurang. */
+	static void press(LocalPlayer player, Cast cast) {
+		if (resting(cast) > 0) {
+			player.playSound(ModSounds.DENIED, 0.7f, 1);
+		} else if (!VitalsHud.blocked(player, Wands.holds(player), CastBook.price(player, cast), 0) && ClientPlayNetworking.canSend(CastBook.Use.TYPE)) {
+			ClientPlayNetworking.send(new CastBook.Use(cast.id()));
+		}
+	}
+
+	/** Kotak 22x22; selama jeda tertutup dari atas dengan sisa detiknya. */
+	static void slot(GuiGraphicsExtractor g, Minecraft mc, Cast cast, int x, int y, boolean lit, boolean usable) {
+		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(lit ? "skill/slot_ready" : "skill/slot"), x, y, CraftHud.SLOT, CraftHud.SLOT);
+		icon(g, cast, x + 3, y + 3);
+		int left = resting(cast);
+		if (left > 0) {
+			g.fill(x + 3, y + 3, x + 19, y + 3 + Math.clamp((left * 16 + cast.rest() - 1) / cast.rest(), 0, 16), 0xB0101018);
+			g.centeredText(mc.font, String.valueOf((left + 19) / 20), x + 11, y + 7, 0xFFFFFFFF);
+		} else if (!usable) {
+			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);
+		}
+	}
+
+	private static String sprite(Kind kind) {
+		return "craft/" + switch (kind) {
+			case BASIC -> "bolt";
+			case DAMAGE -> "spear";
+			case AOE -> "nova";
+			case AREA -> "rain";
+			case BUFF -> "power";
+			case HEAL -> "leech";
+			case GUARD -> "shield";
+			case STUN -> "trap";
+		};
+	}
+
+	static void icon(GuiGraphicsExtractor g, Cast cast, int x, int y) {
+		CraftHud.tinted(g, sprite(cast.kind()), Finds.color(cast.thing()), x, y);
+		Finds.dots(g, cast.thing().atoms(), x, y);
+	}
+}

@@ -139,7 +139,7 @@ public abstract class Blow {
 	protected final void hit(LivingEntity e, float part, Vec3 from) {
 		float affinity = Affinity.of(element, player, e), also = second == null ? 0 : Affinity.of(second, player, e);
 		Element best = also > affinity ? second : element;
-		float factor = Math.max(affinity, also), amount = damage * strength * part * factor;
+		float factor = Math.max(affinity, also), amount = damage * strength * part * factor * bonus(e);
 		float before = e.getHealth() + e.getAbsorptionAmount();
 		e.damageCooldownTime = 0; // racikan bisa kena berkali-kali dengan cepat, semuanya harus terhitung
 		Crits.withElement(best, factor >= Affinity.STRONG, () -> e.hurtOrSimulate(spell ? level.damageSources().indirectMagic(player, player) : level.damageSources().playerAttack(player), amount));
@@ -160,7 +160,16 @@ public abstract class Blow {
 		if (e.isAlive() && touched.add(e)) {
 			extras.forEach(extra -> apply(extra, e, from));
 		}
+		landed(e, dealt, from);
 	}
+
+	/** Pengali damage khusus melawan musuh ini. */
+	protected float bonus(LivingEntity e) {
+		return 1;
+	}
+
+	/** Dipanggil sesudah tiap kena; dealt = nyawa yang benar-benar hilang. */
+	protected void landed(LivingEntity e, float dealt, Vec3 from) {}
 
 	private void apply(Extra extra, LivingEntity e, Vec3 from) {
 		int ticks = ticks(extra);

@@ -1,6 +1,7 @@
 package com.mineadd.client.ui;
 
 import com.mineadd.Mineadd;
+import com.mineadd.magic.fuse.Cast;
 import com.mineadd.magic.fuse.Grimoire;
 import com.mineadd.magic.fuse.Grimoire.Found;
 import com.mineadd.magic.fuse.Thing;
@@ -310,6 +311,11 @@ public final class GrimoireScreen extends Screen {
 		}
 		setFocused(null);
 		if (event.isRightMouse()) {
+			Thing thing = rowAt(x, y);
+			if (thing != null) {
+				use(thing);
+				return true;
+			}
 			Chip chip = chipAt(x, y, null);
 			CHIPS.remove(chip);
 			return true;
@@ -335,6 +341,10 @@ public final class GrimoireScreen extends Screen {
 			click();
 			return true;
 		}
+		if (within(x, y, tableX() + TABLE - 176, top() + 5, 86, 13)) {
+			use(picked == null || !CHIPS.contains(picked) ? null : picked.thing);
+			return true;
+		}
 		Thing row = rowAt(x, y);
 		Chip chip = row == null ? chipAt(x, y, null) : Finds.has(row) ? new Chip(row, x - tableX() - 10, y - tableY() - CHIP / 2.0) : null;
 		if (chip != null) {
@@ -344,6 +354,18 @@ public final class GrimoireScreen extends Screen {
 			click();
 		}
 		return true;
+	}
+
+	/** Buka layar pemasangannya. null = belum ada yang dipilih. */
+	private void use(Thing thing) {
+		if (thing != null && Finds.has(thing) && Cast.castable(thing)) {
+			click();
+			minecraft.gui.setScreen(new CastScreen(this, thing));
+			return;
+		}
+		message = Component.translatable(thing == null ? "mineadd.fuse.use.none" : !Finds.has(thing) ? "mineadd.fuse.hidden.tip" : "mineadd.fuse.use.later");
+		messageAge = 0;
+		minecraft.player.playSound(ModSounds.DENIED, 0.7f, 1);
 	}
 
 	private void show(Tab next) {
@@ -456,6 +478,9 @@ public final class GrimoireScreen extends Screen {
 		g.text(font, title, tableX() + 2, top() + 8, GOLD);
 		box(g, tableX() + TABLE - 86, top() + 5, 86, 13, false);
 		g.centeredText(font, fit(Component.translatable("mineadd.fuse.clear"), 82), tableX() + TABLE - 43, top() + 8, DIM);
+		boolean usable = picked != null && CHIPS.contains(picked) && Cast.castable(picked.thing);
+		box(g, tableX() + TABLE - 176, top() + 5, 86, 13, usable);
+		g.centeredText(font, fit(Component.translatable("mineadd.fuse.use"), 82), tableX() + TABLE - 133, top() + 8, usable ? GOLD : DIM);
 		for (Tab each : Tab.values()) {
 			int x = listX() + each.ordinal() % 2 * tabWide(), y = top() + 8 + each.ordinal() / 2 * 16;
 			box(g, x, y, tabWide() - 1, 15, each == tab);
@@ -527,6 +552,9 @@ public final class GrimoireScreen extends Screen {
 			return Component.translatable("mineadd.fuse.hidden").append("\n").append(Component.translatable("mineadd.fuse.hidden.tip").withColor(DIM));
 		}
 		MutableComponent tip = Component.empty().append(thing.name().copy().withColor(Finds.color(thing)));
+		if (Cast.castable(thing)) {
+			tip.append("\n").append(Component.translatable("mineadd.fuse.use.tip").withColor(GOLD));
+		}
 		if (thing.atoms().size() == 1) {
 			return tip.append("\n").append(Component.translatable("mineadd.fuse.base").withColor(DIM));
 		}

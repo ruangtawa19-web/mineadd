@@ -43,6 +43,7 @@ public final class DungeonEvents {
 			Later.clearAll();
 			Streak.clearAll();
 			Vitals.clearAll();
+			com.mineadd.magic.fuse.CastBook.clearAll();
 		});
 		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> {
 			if (source.getEntity() instanceof ServerPlayer player && player != entity && player.level().dimension() == Prologue.DIMENSION) {
