@@ -78,6 +78,7 @@ public final class ComboScreen extends Screen {
 			rebuildWidgets();
 		}).bounds(left() + WIDTH - 180, Math.max(1, top() - 32), 88, 16).build()).setTooltip(Tooltip.create(Component.translatable("mineadd.fuse.ease.desc")));
 		addRenderableWidget(Button.builder(Component.translatable("mineadd.art.open"), b -> minecraft.gui.setScreen(new ArtScreen(this))).bounds(left() + WIDTH - 88, Math.max(1, top() - 32), 84, 16).build());
+		addRenderableWidget(Button.builder(Component.translatable("mineadd.combo.grimoire"), b -> minecraft.gui.setScreen(new GrimoireScreen())).bounds(left() + LIST, top() + ROWS * ROW - 20, PER_ROW * TILE - 2, 18).build());
 	}
 
 	private Button button(int i, int each, int y, Component text, Runnable press) {

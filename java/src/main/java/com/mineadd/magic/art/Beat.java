@@ -22,9 +22,9 @@ record Beat(int delay, float part, boolean hunts, BiConsumer<ArtCast, Float> act
 		return new Beat(delay, 0, true, (c, p) -> c.behind());
 	}
 
-	/** at: tarik ke titik yang dibidik, bukan ke pemain. */
-	static Beat pull(int delay, double radius, boolean at) {
-		return new Beat(delay, 0, false, (c, p) -> c.pull(radius, at));
+	/** Tarik musuh ke pemain. */
+	static Beat pull(int delay, double radius) {
+		return new Beat(delay, 0, false, (c, p) -> c.pull(radius));
 	}
 
 	/** Tebasan di depan. half = setengah sudutnya, tilt = kemiringan sabitnya, dalam derajat. */
@@ -56,11 +56,6 @@ record Beat(int delay, float part, boolean hunts, BiConsumer<ArtCast, Float> act
 		return new Beat(delay, part, false, (c, p) -> c.row(p, length, width));
 	}
 
-	/** Semburan di depan. */
-	static Beat cone(int delay, float part, double reach, double half) {
-		return new Beat(delay, part, false, (c, p) -> c.cone(p, reach, half));
-	}
-
 	/** Banyak proyektil menyebar: gambarnya count garis, kenanya sekali. */
 	static Beat fan(int delay, float part, double reach, double half, int count) {
 		return new Beat(delay, part, false, (c, p) -> c.fan(p, reach, half, count));
@@ -69,11 +64,6 @@ record Beat(int delay, float part, boolean hunts, BiConsumer<ArtCast, Float> act
 	/** Lingkaran duri mengelilingi pemain. */
 	static Beat ring(int delay, float part, double radius) {
 		return new Beat(delay, part, false, (c, p) -> c.ring(p, radius));
-	}
-
-	/** Bola yang mengitari pemain dan mengenai semua di dekatnya. */
-	static Beat orbit(int delay, float part, double radius) {
-		return new Beat(delay, part, false, (c, p) -> c.orbit(p, radius, delay));
 	}
 
 	/** Ledakan di titik yang dibidik. */
@@ -99,11 +89,6 @@ record Beat(int delay, float part, boolean hunts, BiConsumer<ArtCast, Float> act
 	/** Putaran sabit di titik yang dibidik, bergeser ke depan sejauh drift. */
 	static Beat whirl(int delay, float part, double radius, double drift) {
 		return new Beat(delay, part, false, (c, p) -> c.whirl(p, radius, drift));
-	}
-
-	/** Dinding melintang di titik yang dibidik. */
-	static Beat wall(int delay, float part, double width) {
-		return new Beat(delay, part, false, (c, p) -> c.wall(p, width));
 	}
 
 	/** Menunggu diinjak di titik yang dibidik, paling lama sepuluh detik. */

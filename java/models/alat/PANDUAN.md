@@ -25,12 +25,12 @@
 Model: `<nama>.py` dengan pembantu `monster.py`; animasi wajib `idle`, `walk`, `attack`, `special`, `death`. Tingkah: turunan `CaveMob` di `entity/monster/`, tick kena harus sama
 dengan animasinya. Angka dan pendaftaran: satu baris di `ModMonsters`, lalu nama di dua berkas lang, model telur spawn, drop di `MOBS` (`item.py`), dan daftar monster di `FloorTheme` atau `HydraZone`. Tes: `MonsterTests`. Foto: `alat/mob.sh`.
 
-## Racikan spell dan skill
+## Racikan skill senjata
 Semua di `magic/craft/`. Elemen, efek, atau penguat baru: tambah di AKHIR enum (`Extra`, `Boost`), perilakunya di `CraftCast.apply` atau `Formula`, ikon di `racik.py`, teks di dua berkas lang.
 Bentuk baru: satu baris di `Shape` (angka dan nama gerakan dari `client/anim/Moves`) dan satu metode di `CraftCast`. Nama yang sudah dirilis tersimpan di dunia pemain, jangan dihapus atau diganti.
 Tes `CraftTests` memeriksa keseimbangan semua gabungan dan damage tiap bentuk. Foto: `alat/racik.sh`.
 
-## Buku Jurus (skill per senjata, spell per elemen, rank)
+## Buku Jurus (skill per senjata, rank)
 Semua di `magic/art/`. Satu jurus = bentuk (`Form`) x elemen, id-nya `bentuk/elemen` atau `bentuk/elemen1+elemen2`, tersimpan di dunia dan setelan pemain: boleh menambah, jangan mengganti atau menghapus.
 Yang benar-benar berbeda adalah bentuknya; elemen mengganti warna, suara, efek, dan kelemahan. Menambah jurus sesungguhnya = menambah bentuk: satu baris ketukan di `Form.java`, lalu ikon dan teks di `FORMS` (`jurus.py`).
 Damage bentuk dihitung dari biaya dan jenis areanya (`Area`), dibagi ke ketukannya, jadi ketukan lebih banyak tidak lebih kuat. Elemen yang boleh untuk tiap senjata: `Form.allows`. Pasangan gabungan: `Art.FUSIONS` dan nama di `jurus.py`.

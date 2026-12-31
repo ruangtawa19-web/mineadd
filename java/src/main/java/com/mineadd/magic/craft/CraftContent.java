@@ -5,7 +5,6 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 import com.mineadd.Mineadd;
 import com.mineadd.block.PropBlock;
-import java.util.List;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -29,7 +28,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
@@ -59,6 +57,10 @@ public final class CraftContent {
 
 	/** Isi racikan dalam beberapa baris, untuk gulungan. */
 	static void describe(Formula f, Consumer<Component> lines) {
+		if (f.shape().spell) {
+			lines.accept(Component.translatable("mineadd.craft.problem.old").withStyle(ChatFormatting.GRAY));
+			return;
+		}
 		lines.accept(Component.translatable("mineadd.shape." + f.shape().id() + ".desc").withStyle(ChatFormatting.GRAY));
 		MutableComponent parts = Component.empty();
 		f.extras().forEach(e -> parts.append(parts.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("mineadd.extra." + e.id())));
@@ -66,7 +68,7 @@ public final class CraftContent {
 		if (!parts.getSiblings().isEmpty()) {
 			lines.accept(parts.withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
-		lines.accept(Component.translatable(f.shape().spell ? "mineadd.craft.tip.spell" : "mineadd.craft.tip.skill", f.price(), number(f.total())).withStyle(ChatFormatting.AQUA));
+		lines.accept(Component.translatable("mineadd.craft.tip.skill", f.price(), number(f.total())).withStyle(ChatFormatting.AQUA));
 		lines.accept(Component.translatable("mineadd.craft.tip.learn").withStyle(ChatFormatting.DARK_GRAY));
 	}
 

@@ -96,18 +96,6 @@ def shapes():
 		trail.poly([(1 + i * 3.6, 14), (2.7 + i * 3.6, 14 - h), (4.4 + i * 3.6, 14)], 2 + i // 2)
 	yield "trail", trail.line((1, 14), (14, 14), 2)
 	yield "dome", I().ring(7.5, 11, 6.6, 3, 1.3, 180, 360).line((1, 12), (14, 12), 2).line((7, 5), (7, 11), 2).ring(7.5, 11, 2.6, 4, 1.2, 180, 360)
-	vortex = I()
-	for i in range(64):
-		a, r = i * .2, 6.8 - i * .1
-		vortex.dot(round(7.5 + math.cos(a) * r - .5), round(7.5 + math.sin(a) * r - .5), 2 + i // 22)
-	yield "vortex", vortex.dot(7, 7, 5, 2)
-	crescent = I().disc(6, 8, 6.4, 3)
-	for i in range(16):
-		for j in range(16):
-			if math.hypot(i - 2.6, j - 8) <= 5.9:
-				crescent.px.pop((i, j), None)
-	yield "crescent", crescent.line((13, 4), (14, 6), 4).line((14, 10), (13, 12), 4)
-	yield "chain", I().path((2, 12), (6, 7), (8, 10), (13, 3), tone=3).dot(1, 11, 5, 3).dot(5, 6, 4, 2).dot(8, 9, 4, 2).dot(12, 2, 5, 3)
 	yield "meteor", I().line((13, 1), (8, 6), 2).line((14, 4), (10, 8), 2).line((9, 1), (6, 4), 2).disc(5.2, 9.8, 4, 3).dot(4, 8, 5, 2)
 	trap = I().ring(7.5, 10.5, 5.6, 3, 1.3, 0, 180).line((2, 10), (13, 10), 2)
 	for x in (2, 5, 8, 11):

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Potret meja racik, layarnya, dan semua bentuk racikan di game asli (sekitar 2 menit), lalu susun: /tmp/racik-layar.jpg dan /tmp/racik-bentuk.jpg.
-# SIHIR=1: hanya lingkaran sihir skill tongkat (sekitar 1 menit), ke /tmp/racik-sihir.jpg.
+# SIHIR=1: hanya serangan biasa Tongkat Pemula dengan enam elemen (sekitar 1 menit), ke /tmp/racik-sihir.jpg.
 # Ukurannya meniru layar Zero: 1920x991 dengan GUI scale 4 = 480x248. KECIL=1 memakai 854x480 dengan skala 2 = 427x240.
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot-racik; mkdir -p build/autopilot-racik
 W=1920 H=991 S=4; [ -n "$KECIL" ] && W=854 H=480 S=2

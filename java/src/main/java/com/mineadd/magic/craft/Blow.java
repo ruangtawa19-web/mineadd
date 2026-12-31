@@ -258,7 +258,7 @@ public abstract class Blow {
 	/** Sasaran pertama rantai: yang dibidik, atau yang terdekat di depan. */
 	protected final LivingEntity first() {
 		LivingEntity aimed = player == null ? null : BeginnerWandItem.aimed(level, player);
-		return aimed != null && near(aimed.getBoundingBox().getCenter(), 0.5).contains(aimed) ? aimed : next(eye.add(look.scale(5)), Balance.CHAIN_JUMP, List.of());
+		return aimed != null && near(aimed.getBoundingBox().getCenter(), 0.5).contains(aimed) ? aimed : next(eye.add(look.scale(5)), Balance.SEEK_REACH, List.of());
 	}
 
 	protected final LivingEntity next(Vec3 at, double range, List<LivingEntity> skip) {

@@ -6,14 +6,16 @@ import com.mineadd.Mineadd;
 import com.mineadd.item.gear.HammerItem;
 import com.mineadd.magic.Grade;
 import com.mineadd.magic.Parry;
+import com.mineadd.item.BeginnerWandItem;
+import com.mineadd.magic.BasicMagic;
 import com.mineadd.magic.Skill;
+import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.magic.art.Rank;
 import com.mineadd.magic.Vitals;
 import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
 import com.mineadd.net.SkillPayload;
 import com.mineadd.net.VitalsPayload;
-import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModSounds;
 import com.mineadd.studio.skill.SkillWandItem;
 import java.util.ArrayList;
@@ -54,9 +56,7 @@ public final class VitalsHud {
 	static {
 		for (Skill skill : Skill.values()) {
 			if (skill != Skill.LANCE && skill != Skill.DODGE) {
-				// Dua ini dulu memakai Z dan G. Namanya diganti supaya pengaturan lama yang tersimpan tidak merebut tombol cepat
-				String id = skill == Skill.CHAIN || skill == Skill.NOVA ? "direct." + skill.id() : skill.id();
-				KEYS.put(skill, new KeyMapping("key.mineadd." + id, InputConstants.UNKNOWN.getValue(), CATEGORY));
+				KEYS.put(skill, new KeyMapping("key.mineadd." + skill.id(), InputConstants.UNKNOWN.getValue(), CATEGORY));
 			}
 		}
 	}
@@ -295,13 +295,17 @@ public final class VitalsHud {
 	}
 
 	private static boolean usable(Minecraft mc, Skill skill) {
-		return ready(skill) && (skill == Skill.LANCE ? mc.player.isHolding(ModItems.WAND_BEGINNER) : Action.of(skill).fits(mc.player));
+		return ready(skill) && (skill == Skill.LANCE ? BeginnerWandItem.holds(mc.player) : Action.of(skill).fits(mc.player));
 	}
 
 	/** Satu kotak skill dengan ikonnya, meredup kalau mana atau energinya kurang. */
 	static void slot(GuiGraphicsExtractor g, Minecraft mc, Skill skill, int x, int y, boolean lit) {
 		g.blitSprite(GuiPipeline.TEXTURED, lit ? READY : SLOT, x, y, SLOT_SIZE, SLOT_SIZE);
-		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
+		if (skill == Skill.LANCE) { // berwarna elemen serangan biasanya sekarang
+			CraftHud.tinted(g, "craft/spear", ElementFx.of(BasicMagic.of(mc.player, BeginnerWandItem.held(mc.player))).color, x + 3, y + 3);
+		} else {
+			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/" + skill.id()), x + 3, y + 3, 16, 16);
+		}
 		// Setengah detik gerakan serangan tidak ikut meredupkan, supaya semua kotak tidak berkedip tiap skill keluar
 		if (!Action.of(skill).fits(mc.player) || !affords(mc.player, skill.mana, skill.energy)) {
 			g.fill(x + 3, y + 3, x + 19, y + 19, 0xA0101018);

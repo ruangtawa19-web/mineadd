@@ -6,10 +6,14 @@ import com.mineadd.Balance;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.dungeon.Prologue;
 import com.mineadd.entity.CompanionEntity;
+import com.mineadd.combat.Crits;
+import com.mineadd.magic.BasicMagic;
 import com.mineadd.magic.Finisher;
 import com.mineadd.magic.Skill;
 import com.mineadd.magic.Streak;
 import com.mineadd.magic.Vitals;
+import com.mineadd.magic.Wands;
+import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.net.HitPayload;
 import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModParticles;
@@ -38,7 +42,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Tongkat Pemula: ketuk untuk enam pukulan beruntun, tahan lalu lepas untuk Tombak Bintang. */
+/** Tongkat Pemula: ketuk untuk enam sihir dasar beruntun, tahan lalu lepas untuk tombak elemen. Elemennya dari {@link BasicMagic}. */
 public class BeginnerWandItem extends Item {
 	public BeginnerWandItem(Properties properties) {
 		super(properties);
@@ -48,7 +52,7 @@ public class BeginnerWandItem extends Item {
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (level instanceof ServerLevel server && player instanceof ServerPlayer sp && Streak.of(sp).canStep(sp)) {
-			if (player.isShiftKeyDown()) {
+			if (isGate() && player.isShiftKeyDown()) {
 				if (Showcase.isRunning(server)) {
 					return InteractionResult.FAIL;
 				}
@@ -59,10 +63,24 @@ public class BeginnerWandItem extends Item {
 			}
 			player.swing(hand, player.getItemInHand(hand).getAttackAnimation(), true); // dari server, supaya klik yang terlalu cepat tidak mengayun kosong
 		}
-		if (!player.isShiftKeyDown()) {
-			player.startUsingItem(hand); // terus ditahan = mengisi Tombak Bintang
+		if (!isGate() || !player.isShiftKeyDown()) {
+			player.startUsingItem(hand); // terus ditahan = mengisi tombak elemen
 		}
 		return InteractionResult.CONSUME;
+	}
+
+	/** Jongkok + klik kanan membuka dungeon, dan elemennya dipilih pemain. */
+	public boolean isGate() {
+		return true;
+	}
+
+	/** Tongkat jenis ini yang sedang dipegang; tangan utama menang. */
+	public static ItemStack held(Player player) {
+		return player.getMainHandItem().getItem() instanceof BeginnerWandItem ? player.getMainHandItem() : player.getOffhandItem();
+	}
+
+	public static boolean holds(Player player) {
+		return held(player).getItem() instanceof BeginnerWandItem;
 	}
 
 	@Override
@@ -80,6 +98,8 @@ public class BeginnerWandItem extends Item {
 		Streak streak = Streak.of(player);
 		int step = streak.advance(player, Balance.WAND_TEMPO);
 		boolean finisher = Finisher.at(step);
+		Element element = BasicMagic.of(player, held(player));
+		float power = Wands.power(player, element, null);
 
 		Vec3 eye = player.getEyePosition(), dir = player.getLookAngle();
 		Vec3 end = wall(level, player, eye, dir);
@@ -96,17 +116,19 @@ public class BeginnerWandItem extends Item {
 			case 5 -> List.of(side.add(up).scale(bend * 0.8), side.subtract(up).scale(-bend * 0.8), side.subtract(up).scale(bend * 0.8), side.add(up).scale(-bend * 0.8));
 			default -> List.of(Vec3.ZERO, side.scale(bend), side.scale(-bend), up.scale(bend), up.scale(-bend));
 		};
-		bends.forEach(way -> Fx.arc(level, tip, to, way));
-		ArcaneFxEntity.sigilHand(level, player, Element.ARCANE, tip, finisher ? 0.5f : 0.34f, finisher ? 12 : 9, false);
+		bends.forEach(way -> Fx.arc(level, tip, to, way, element));
+		ArcaneFxEntity.sigilHand(level, player, element, tip, finisher ? 0.5f : 0.34f, finisher ? 12 : 9, false);
 		Fx.sound(level, player.position(), ModSounds.SWING, 0.7f, 0.9f + step * 0.09f);
 		if (hit != null) {
 			Vitals.of(player).gainMana(Balance.MANA_PER_HIT);
-			hit.hurtOrSimulate(level.damageSources().indirectMagic(player, player), Balance.COMBO_DAMAGE[step - 1]);
-			Fx.arcane(level, to, 8, 0.25, 0.12);
-			Fx.hit(level, to, Element.ARCANE, 0.8 + step * 0.08);
+			Crits.withElement(element, false, () -> hit.hurtOrSimulate(level.damageSources().indirectMagic(player, player), Balance.COMBO_DAMAGE[step - 1] * power));
+			Fx.hit(level, to, element, 0.8 + step * 0.08);
+			if (finisher) {
+				BasicMagic.touch(player, hit, element);
+			}
 		}
 		if (finisher) {
-			Finisher.choose(player).land(level, player, hit, to, Balance.WAND_RANGE, Balance.WAND_FINISH, Element.ARCANE, step);
+			Finisher.choose(player).land(level, player, hit, to, Balance.WAND_RANGE, Balance.WAND_FINISH * power, element, step);
 			if (step == Streak.LENGTH) {
 				streak.hold(player, Balance.WAND_END_TEMPO);
 			}
@@ -129,24 +151,25 @@ public class BeginnerWandItem extends Item {
 			return;
 		}
 		Vec3 tip = tip(player);
+		Element element = BasicMagic.of(player, stack);
 		if (held == 5) {
-			ArcaneFxEntity.sigilHand(server, player, Element.ARCANE, tip, 0.8f, 20 * 60, true);
+			ArcaneFxEntity.sigilHand(server, player, element, tip, 0.8f, 20 * 60, true);
 		}
 		if (held == Balance.LANCE_CHARGE) {
-			Fx.hit(server, tip, Element.ARCANE, 0.45);
+			Fx.hit(server, tip, element, 0.45);
 			Fx.sound(server, tip, ModSounds.FULL, 1, 1);
 		} else if (held < Balance.LANCE_CHARGE && held % 2 == 0) {
 			// Butiran terhisap ke ujung tongkat, makin rapat menjelang penuh
 			double radius = 1.1 - 0.7 * held / Balance.LANCE_CHARGE;
 			for (int i = 0; i < 3; i++) {
 				Vec3 out = Vec3.directionFromRotation(held * 23 + i * 50, held * 31 + i * 120).scale(radius);
-				server.sendParticles(ModParticles.ARCANE, tip.x + out.x, tip.y + out.y, tip.z + out.z, 0, -out.x, -out.y, -out.z, 0.12);
+				server.sendParticles(ElementFx.of(element).main, tip.x + out.x, tip.y + out.y, tip.z + out.z, 0, -out.x, -out.y, -out.z, 0.12);
 			}
 			if (held % 6 == 0) {
 				Fx.sound(server, tip, ModSounds.CHARGE, 0.6f, 0.7f + 0.04f * held);
 			}
 		} else if (held % 5 == 0) {
-			Fx.burst(server, tip, ModParticles.RUNE, 1, 0.15, 0.01);
+			Fx.burst(server, tip, ElementFx.of(element).second, 1, 0.15, 0.01);
 		}
 	}
 
@@ -160,7 +183,7 @@ public class BeginnerWandItem extends Item {
 		return false;
 	}
 
-	/** Tombak Bintang: menembus semua musuh segaris sampai dinding. @return jumlah yang kena, -1 kalau skill belum siap */
+	/** Tombak elemen: menembus semua musuh segaris sampai dinding. @return jumlah yang kena, -1 kalau skill belum siap */
 	public static int lance(ServerLevel level, ServerPlayer player) {
 		if (!Vitals.of(player).spend(player, Skill.LANCE)) {
 			return -1;
@@ -169,26 +192,30 @@ public class BeginnerWandItem extends Item {
 		Streak.of(player).link(player, Skill.LANCE.id());
 		Streak.of(player).hold(player, Balance.WAND_END_TEMPO);
 		Vec3 eye = player.getEyePosition(), dir = player.getLookAngle(), end = wall(level, player, eye, dir), tip = tip(player);
+		Element element = BasicMagic.of(player, held(player));
+		float damage = Balance.LANCE_DAMAGE * Wands.power(player, element, null);
 		int count = 0;
 		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(Balance.LANCE_WIDTH), BeginnerWandItem::canHurt)) {
 			if (target.getBoundingBox().inflate(Balance.LANCE_WIDTH / 2).clip(eye, end).isPresent()) {
-				target.hurtOrSimulate(level.damageSources().indirectMagic(player, player), Balance.LANCE_DAMAGE);
-				Fx.hit(level, target.getBoundingBox().getCenter(), Element.ARCANE, 1.2);
+				Crits.withElement(element, false, () -> target.hurtOrSimulate(level.damageSources().indirectMagic(player, player), damage));
+				Fx.hit(level, target.getBoundingBox().getCenter(), element, 1.2);
+				BasicMagic.touch(player, target, element);
 				count++;
 			}
 		}
 		// Dua untai melilit batang tombak
 		Vec3 path = end.subtract(tip), side = right(player), up = side.cross(dir);
-		Fx.line(level, tip, end);
+		ElementFx fx = ElementFx.of(element);
+		Fx.arc(level, tip, end, Vec3.ZERO, element);
 		int steps = Math.max(1, (int) (path.length() / 0.45));
 		for (int i = 0; i <= steps; i++) {
 			double turn = i * 0.55, wide = 0.45 * Math.min(1, i / 6.0);
 			Vec3 around = side.scale(Math.cos(turn) * wide).add(up.scale(Math.sin(turn) * wide)), on = tip.add(path.scale((double) i / steps));
-			Fx.burst(level, on.add(around), ModParticles.ARCANE, 1, 0, 0);
-			Fx.burst(level, on.subtract(around), i % 3 == 0 ? ModParticles.RUNE : ModParticles.ARCANE, 1, 0, 0);
+			Fx.burst(level, on.add(around), fx.main, 1, 0, 0);
+			Fx.burst(level, on.subtract(around), i % 3 == 0 ? fx.second : fx.main, 1, 0, 0);
 		}
-		Fx.hit(level, end, Element.ARCANE, 2);
-		Finisher.ground(level, player, player.position().add(0, 0.5, 0), Element.ARCANE, 2.2);
+		Fx.hit(level, end, element, 2);
+		Finisher.ground(level, player, player.position().add(0, 0.5, 0), element, 2.2);
 		Fx.sound(level, player.position(), ModSounds.LANCE, 1, 1);
 		Fx.shake(level, player.position(), 12, 0.35f, 10);
 		HitPayload.send(player, HitPayload.LANCE);
@@ -224,11 +251,17 @@ public class BeginnerWandItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
-		lines.accept(Component.translatable("item.mineadd.wand_beginner.tip1").withStyle(ChatFormatting.LIGHT_PURPLE));
-		lines.accept(Component.translatable("mineadd.combo.tip").withStyle(ChatFormatting.LIGHT_PURPLE));
-		lines.accept(Component.translatable("item.mineadd.wand_beginner.tip3").withStyle(ChatFormatting.LIGHT_PURPLE));
+		attacks(lines);
+		lines.accept(Component.translatable("mineadd.basic.change").withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.accept(Component.translatable("item.mineadd.wand_beginner.tip4", Component.keybind("key.mineadd.quick1"), Component.keybind("key.mineadd.quick2"),
 				Component.keybind("key.mineadd.combos")).withStyle(ChatFormatting.LIGHT_PURPLE));
 		lines.accept(Component.translatable("item.mineadd.wand_beginner.tip2").withStyle(ChatFormatting.GRAY));
+	}
+
+	/** Penjelasan serangan biasa, sama untuk semua tongkat jenis ini. */
+	protected static void attacks(Consumer<Component> lines) {
+		for (String key : List.of("item.mineadd.wand_beginner.tip1", "mineadd.combo.tip", "item.mineadd.wand_beginner.tip3")) {
+			lines.accept(Component.translatable(key).withStyle(ChatFormatting.LIGHT_PURPLE));
+		}
 	}
 }

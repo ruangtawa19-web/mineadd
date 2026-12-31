@@ -459,6 +459,7 @@ public class DungeonTests {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		Vec3 at = helper.absoluteVec(new Vec3(0, 40, 0));
 		player.snapTo(at.x, at.y, at.z, -90, 0);
+		com.mineadd.magic.BasicMagic.choose(player, com.mineadd.magic.fuse.Atom.LIGHT); // tidak membakar dan tidak mendorong
 		player.getAbilities().instabuild = false;
 		Husk[] husks = new Husk[2];
 		for (int i = 0; i < 2; i++) {
@@ -493,7 +494,7 @@ public class DungeonTests {
 		}
 		helper.assertTrue(steps == 123456 && Math.abs(combo - want) < 0.1f && Math.abs(splash - Balance.WAND_FINISH * (Balance.FINISH_SMALL + Balance.FINISH_BIG) * (1 + Balance.STREAK_STEP)) < 0.1f,
 				"urutan " + steps + ", damage " + combo + ", ledakan " + splash);
-		helper.assertTrue(paid == Balance.LANCE_MANA, "Tombak Bintang memotong mana " + paid);
+		helper.assertTrue(paid == Balance.LANCE_MANA, "Tombak Sihir memotong mana " + paid);
 		helper.assertTrue(pierced == 2 && again == -1 && Math.abs(lance - Balance.LANCE_DAMAGE * (1 + Balance.STREAK_STEP)) < 0.1f, "tombak kena " + pierced + ", ulang " + again + ", damage " + lance);
 		helper.succeed();
 	}
@@ -591,123 +592,6 @@ public class DungeonTests {
 			helper.assertTrue(counted && seen[0] == 41 && seen[1] == 42 && seen[2] == 0 && seen[3] == 0, "hitungan " + java.util.Arrays.toString(seen));
 			helper.assertTrue(Math.abs(last[0] - 10 * (1 + Balance.STREAK_MAX)) < 0.1f, "damage di puncak kombo " + last[0]);
 		}).thenSucceed();
-	}
-
-	/** Rantai melompat ke semua sasaran dengan damage menurun; ledakan mengenai yang dekat saja; keduanya memotong mana dan menunggu jeda. */
-	@GameTest(environment = Cases.BATCH + "skills", maxTicks = 100)
-	public void chainAndNova(GameTestHelper helper) {
-		ServerLevel level = helper.getLevel();
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Vec3 at = helper.absoluteVec(new Vec3(0, 60, 0));
-		player.snapTo(at.x, at.y, at.z, -90, 0);
-		player.getAbilities().instabuild = false;
-		boolean bare = Skills.use(player, Skill.NOVA, Vec3.ZERO);
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
-		Husk[] husks = new Husk[3];
-		for (int i = 0; i < husks.length; i++) {
-			husks[i] = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
-			husks[i].getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
-			husks[i].getAttribute(Attributes.ARMOR).setBaseValue(0);
-			husks[i].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
-			husks[i].setHealth(200);
-			husks[i].setNoAi(true);
-			husks[i].setNoGravity(true);
-			husks[i].snapTo(at.add(4 + i * 5, 0, 0));
-			level.addFreshEntity(husks[i]);
-		}
-		boolean chained = Skills.use(player, Skill.CHAIN, Vec3.ZERO), again = Skills.use(player, Skill.CHAIN, Vec3.ZERO);
-		float[] chain = {200 - husks[0].getHealth(), 200 - husks[1].getHealth(), 200 - husks[2].getHealth()};
-		Vitals.of(player).rest();
-		Streak.of(player).lose();
-		boolean burst = Skills.use(player, Skill.NOVA, Vec3.ZERO);
-		float near = 200 - husks[0].getHealth() - chain[0], far = 200 - husks[2].getHealth() - chain[2];
-		float mana = Vitals.of(player).mana();
-		for (Husk husk : husks) {
-			husk.discard();
-		}
-		player.discard();
-		float[] want = Balance.CHAIN_DAMAGE;
-		helper.assertFalse(bare, "sihir tanpa tongkat harus ditolak");
-		helper.assertTrue(chained && !again && Math.abs(chain[0] - want[0]) < 0.1f && Math.abs(chain[1] - want[1] * (1 + Balance.STREAK_STEP)) < 0.1f && Math.abs(chain[2] - want[2] * (1 + Balance.STREAK_STEP)) < 0.1f,
-				"rantai " + chained + again + " " + chain[0] + ", " + chain[1] + ", " + chain[2]);
-		helper.assertTrue(burst && Math.abs(near - Balance.NOVA_DAMAGE) < 0.1f && far == 0, "ledakan dekat " + near + ", jauh " + far);
-		helper.assertTrue(mana == 100 - Balance.CHAIN_MANA - Balance.NOVA_MANA, "sisa mana " + mana);
-		helper.succeed();
-	}
-
-	/** Tiap skill kombo memotong biayanya, menunggu jedanya, dan memberi damage atau perlindungan yang dijanjikan. */
-	private static void comboSkill(GameTestHelper helper, Skill skill, int high, float want) {
-		ServerLevel level = helper.getLevel();
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Vec3 at = helper.absoluteVec(new Vec3(0, high, 0));
-		for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at.add(-12, -1, -12)), BlockPos.containing(at.add(16, -1, 12)))) {
-			level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
-		}
-		player.snapTo(at.x, at.y, at.z, -90, 12);
-		player.getAbilities().instabuild = false;
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
-		player.setHealth(6);
-		Husk husk = EntityTypes.HUSK.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
-		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
-		husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
-		husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
-		husk.setHealth(500);
-		husk.setNoAi(true);
-		husk.snapTo(at.add(4, 0, 0));
-		level.addFreshEntity(husk);
-		boolean cast = Skills.use(player, skill, Vec3.ZERO), again = Skills.use(player, skill, Vec3.ZERO);
-		float mana = Vitals.of(player).mana(), health = player.getHealth();
-		boolean shielded = player.hasEffect(MobEffects.ABSORPTION);
-		helper.runAfterDelay(80, () -> {
-			float lost = 500 - husk.getHealth();
-			husk.discard();
-			player.discard();
-			helper.assertTrue(cast && !again && mana == 100 - skill.mana, skill + " jadi " + cast + ", ulang " + again + ", sisa mana " + mana);
-			helper.assertTrue(lost >= want - 0.1f && lost <= want + (skill == Skill.METEOR ? 4 : 0.1f), skill + " damage " + lost + ", harusnya " + want);
-			helper.assertTrue(shielded == (skill == Skill.WARD), skill + " pelindung " + shielded);
-			helper.assertTrue(health == (skill == Skill.MEND ? 6 + Balance.MEND_PLAYER : 6), skill + " nyawa " + health);
-			helper.succeed();
-		});
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_meteor", maxTicks = 120)
-	public void meteorHurts(GameTestHelper helper) {
-		comboSkill(helper, Skill.METEOR, 80, Balance.METEOR_DAMAGE); // ditambah terbakar, paling banyak satu per detik
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_ice", maxTicks = 120)
-	public void iceHurtsOnce(GameTestHelper helper) {
-		comboSkill(helper, Skill.ICE, 80, Balance.ICE_DAMAGE);
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_ward", maxTicks = 120)
-	public void wardShields(GameTestHelper helper) {
-		comboSkill(helper, Skill.WARD, 80, 0);
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_mend", maxTicks = 120)
-	public void mendHeals(GameTestHelper helper) {
-		comboSkill(helper, Skill.MEND, 80, 0);
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_storm", maxTicks = 120)
-	public void stormHurts(GameTestHelper helper) {
-		comboSkill(helper, Skill.STORM, 80, Balance.STORM_DAMAGE);
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_void", maxTicks = 120)
-	public void voidHurts(GameTestHelper helper) {
-		comboSkill(helper, Skill.VOID, 80, Balance.VOID_DAMAGE);
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_gale", maxTicks = 120)
-	public void galeHurtsThreeTimes(GameTestHelper helper) {
-		comboSkill(helper, Skill.GALE, 80, Balance.GALE_WAVES * Balance.GALE_DAMAGE * (1 + Balance.STREAK_STEP * (Balance.GALE_WAVES - 1) / 2)) /* tiap gelombang satu kena */;
-	}
-
-	@GameTest(environment = Cases.BATCH + "skill_quake", maxTicks = 120)
-	public void quakeHurtsOnce(GameTestHelper helper) {
-		comboSkill(helper, Skill.QUAKE, 80, Balance.QUAKE_DAMAGE);
 	}
 
 	/** Menghindar mendorong ke arah yang diminta, memakai energi, dan membuat kebal sebentar. */

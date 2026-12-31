@@ -4,7 +4,6 @@ import com.mineadd.entity.SkillFxEntity;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Spells;
 import com.mineadd.magic.craft.Blow;
-import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.magic.craft.Power;
 import com.mineadd.net.MovePayload;
 import com.mineadd.registry.ModParticles;
@@ -28,7 +27,7 @@ final class ArtCast extends Blow {
 	private final Rank rank;
 
 	private ArtCast(ServerPlayer player, Art art, Rank rank, Power power) {
-		super(player, art.form().spell(), art.first(), art.effects(), 1, 1, 0, power, Spells.aim(player.level(), player));
+		super(player, false, art.element(), art.effects(), 1, 1, 0, power, Spells.aim(player.level(), player));
 		this.rank = rank;
 	}
 
@@ -112,8 +111,8 @@ final class ArtCast extends Blow {
 		Fx.sound(level, at, ModSounds.BLINK, 0.6f, 1.1f);
 	}
 
-	void pull(double radius, boolean aimed) {
-		Vec3 at = aimed ? target : here();
+	void pull(double radius) {
+		Vec3 at = here();
 		double reach = radius * size;
 		for (int i = 0; i < 12; i++) {
 			Vec3 edge = around(Vec3.ZERO, Math.PI * i / 6, reach);
@@ -220,18 +219,6 @@ final class ArtCast extends Blow {
 		}
 	}
 
-	void cone(float part, double reach, double half) {
-		Vec3 from = BeginnerWandItem.tip(player);
-		double spread = Math.tan(Math.toRadians(half)) * 0.6;
-		for (int i = 0; i < 26; i++) {
-			var random = level.getRandom();
-			Vec3 out = look.add(random.nextGaussian() * spread * 0.5, random.nextGaussian() * spread * 0.3, random.nextGaussian() * spread * 0.5);
-			level.sendParticles(i % 4 == 0 ? fx().second : fx().main, from.x, from.y, from.z, 0, out.x, out.y, out.z, 0.35 + random.nextDouble() * reach * 0.06);
-		}
-		Fx.sound(level, from, ModSounds.cast(element), 0.6f, 0.8f);
-		sweep(here(), reach * size, cos(half), part);
-	}
-
 	void fan(float part, double reach, double half, int count) {
 		Vec3 from = player.getEyePosition().add(0, -0.4, 0);
 		for (int i = 0; i < count; i++) {
@@ -247,17 +234,6 @@ final class ArtCast extends Blow {
 		spikes(here(), far * 0.75, 10, 1.1);
 		shock(here(), far);
 		Fx.sound(level, here(), ModSounds.SPIKE, 0.8f, 1);
-		foes(here(), far).forEach(e -> hit(e, part, here()));
-	}
-
-	void orbit(float part, double radius, int delay) {
-		double far = radius * size;
-		for (int i = 0; i < 4; i++) {
-			double a = Math.PI * i / 2 + delay * 0.09;
-			Vec3 from = around(here(), a, far * 0.8).add(0, 1, 0), to = around(here(), a + 0.8, far * 0.8).add(0, 1, 0);
-			SkillFxEntity.spawn(level, SkillFxEntity.Kind.ORB, from, ElementFx.of(element).color, 0.32f, 0, 9);
-			fx().trail(level, from, to, 0.35);
-		}
 		foes(here(), far).forEach(e -> hit(e, part, here()));
 	}
 
@@ -302,18 +278,6 @@ final class ArtCast extends Blow {
 		}
 		whoosh(0.8f);
 		foes(at, far).forEach(e -> hit(e, part, at));
-	}
-
-	void wall(float part, double width) {
-		double half = width * size;
-		for (int i = -3; i <= 3; i++) {
-			Vec3 at = floor(target.add(side.scale(half * i / 3)));
-			fx().spike(level, at, 2.4 - Math.abs(i) * 0.15, 15);
-			Fx.burst(level, at.add(0, 1.2, 0), fx().main, 3, 0.3, 0.03);
-		}
-		Fx.sound(level, target, ModSounds.cast(element), 0.7f, 0.8f);
-		Vec3 up = target.add(0, 0.9, 0);
-		line(up.add(side.scale(-half)), up.add(side.scale(half)), 2, part);
 	}
 
 	void mine(float part, double radius) {

@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import com.mineadd.client.anim.Clip.Part;
 import com.mineadd.client.ui.Skin;
 import com.mineadd.magic.Weapon;
-import com.mineadd.registry.ModItems;
+import com.mineadd.item.BeginnerWandItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.Map;
@@ -74,7 +74,7 @@ public final class PlayerMoves {
 		ItemStack stack = player.getMainHandItem();
 		Weapon weapon = Weapon.of(stack);
 		boolean mine = player == mc.player;
-		if (weapon == null && !stack.isEmpty() || mine && stack.is(ModItems.WAND_BEGINNER) && mc.options.keyUse.isDown()) {
+		if (weapon == null && !stack.isEmpty() || mine && stack.getItem() instanceof BeginnerWandItem && mc.options.keyUse.isDown()) {
 			return; // menaruh blok atau makan bukan serangan; pukulan Tongkat Pemula dimulai server
 		}
 		if ((weapon == null || weapon == Weapon.AXE) && !Skin.inDungeon()) {

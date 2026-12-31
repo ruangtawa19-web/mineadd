@@ -17,7 +17,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import com.mojang.blaze3d.platform.InputConstants;
 
 /** Empat slot racikan di sisi client: isinya, tombolnya, dan kotaknya di samping daftar kombo. Slot ke-n dipakai dengan mengetuk huruf ke-n dari W A S D dua kali. */
@@ -50,7 +49,7 @@ public final class CraftHud {
 
 	/** Ada racikan yang cocok dengan benda di tangan. */
 	static boolean usable(LocalPlayer player) {
-		return Arrays.stream(SLOTS).anyMatch(f -> f != null && CraftBook.holds(player, f));
+		return Arrays.stream(SLOTS).anyMatch(f -> f != null) && CraftBook.holds(player);
 	}
 
 	static void tick(Minecraft mc) {
@@ -65,8 +64,8 @@ public final class CraftHud {
 
 	static boolean ready(LocalPlayer player, int slot) {
 		Formula formula = SLOTS[slot];
-		return formula != null && CraftBook.holds(player, formula)
-				&& VitalsHud.affords(player, formula.shape().spell ? CraftBook.price(player, formula) : 0, formula.shape().spell ? 0 : formula.price());
+		return formula != null && CraftBook.holds(player)
+				&& VitalsHud.affords(player, 0, formula.price());
 	}
 
 	static void press(LocalPlayer player, int slot) {
@@ -76,8 +75,7 @@ public final class CraftHud {
 			player.playSound(ModSounds.DENIED, 0.7f, 1);
 			return;
 		}
-		int price = CraftBook.price(player, formula);
-		if (VitalsHud.blocked(player, CraftBook.holds(player, formula), formula.shape().spell ? price : 0, formula.shape().spell ? 0 : price)) {
+		if (VitalsHud.blocked(player, CraftBook.holds(player), 0, formula.price())) {
 			return;
 		}
 		if (ClientPlayNetworking.canSend(CraftPayloads.Use.TYPE)) {

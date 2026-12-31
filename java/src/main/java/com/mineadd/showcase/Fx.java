@@ -2,11 +2,13 @@ package com.mineadd.showcase;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
+import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.entity.ArcaneFxEntity;
 import com.mineadd.net.ShakePayload;
 import com.mineadd.registry.ModParticles;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
+import com.mineadd.registry.SkillParticleOptions;
 import java.util.EnumMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -140,6 +142,18 @@ public final class Fx {
 			double t = (double) i / steps;
 			Vec3 p = from.add(delta.scale(t)).add(bend.scale(Math.sin(Math.PI * t)));
 			level.sendParticles(i % 5 == 2 ? ModParticles.RUNE : ModParticles.ARCANE, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
+		}
+	}
+
+	/** Lengkungan sihir dasar: piksel berwarna elemennya, diselingi partikelnya. */
+	public static void arc(ServerLevel level, Vec3 from, Vec3 to, Vec3 bend, Element element) {
+		ElementFx fx = ElementFx.of(element);
+		Vec3 delta = to.subtract(from);
+		int steps = Math.max(1, (int) (delta.length() / 0.35));
+		for (int i = 0; i <= steps; i++) {
+			double t = (double) i / steps;
+			Vec3 p = from.add(delta.scale(t)).add(bend.scale(Math.sin(Math.PI * t)));
+			level.sendParticles(i % 6 == 2 ? fx.second : i % 3 == 0 ? fx.main : new SkillParticleOptions(fx.color, 1.1f, 0), p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0);
 		}
 	}
 

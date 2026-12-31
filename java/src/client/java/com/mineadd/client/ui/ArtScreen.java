@@ -5,7 +5,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
-import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
 import com.mineadd.magic.art.Area;
 import com.mineadd.magic.art.Art;
@@ -17,7 +16,6 @@ import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles.Element;
 import com.mineadd.registry.ModSounds;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.KeyMapping;
@@ -25,12 +23,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import com.mojang.blaze3d.platform.InputConstants;
 
-/** Buku Jurus: pilih senjata, elemen, lalu bentuknya menurut jenis jangkauan; di kanan keterangannya dan tempat memasangnya. */
+/** Buku Jurus: skill semua senjata; tongkat menuju Grimoire. Pilih senjata, elemen, lalu bentuknya menurut jenis jangkauan; di kanan keterangannya dan tempat memasangnya. */
 public final class ArtScreen extends Screen {
 	public static final KeyMapping OPEN = new KeyMapping("key.mineadd.arts", InputConstants.KEY_U, VitalsHud.CATEGORY);
 	private static final int WIDE = 416, TALL = 232, LEFT = 222, CELL = 20, TAB = 19, GOLD = 0xFFF7DC84, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, LINE = 0xFF262A39;
@@ -45,7 +42,7 @@ public final class ArtScreen extends Screen {
 	}
 
 	/** Terakhir dibuka, supaya layar ini kembali ke tempat yang sama. */
-	private static Art shown = new Art(Form.BOLT, Element.FIRE);
+	private static Art shown = new Art(Form.TWIN_CUT, Element.STEEL);
 	private final Screen parent;
 	private final List<Spot> spots = new ArrayList<>();
 	private boolean mine;
@@ -82,7 +79,7 @@ public final class ArtScreen extends Screen {
 	@Override
 	protected void init() {
 		Weapon held = Weapon.of(minecraft.player.getMainHandItem());
-		if (held != null && held != shown.form().weapon && spots.isEmpty()) {
+		if (held != null && held != Weapon.STAFF && held != shown.form().weapon && spots.isEmpty()) {
 			show(first(held));
 		}
 		arrange();
@@ -90,9 +87,8 @@ public final class ArtScreen extends Screen {
 
 	/** Bentuk pertama senjata itu, dengan elemen yang sedang dipilih kalau bisa. */
 	private static Art first(Weapon weapon) {
-		Form form = weapon == Weapon.STAFF ? Form.BOLT : Form.of(weapon).getFirst();
-		Element element = form.allows(shown.first()) ? shown.first() : form.spell() ? Element.FIRE : Element.STEEL;
-		return new Art(form, element);
+		Form form = Form.of(weapon).getFirst();
+		return new Art(form, form.allows(shown.element()) ? shown.element() : Element.STEEL);
 	}
 
 	private void show(Art art) {
@@ -115,29 +111,16 @@ public final class ArtScreen extends Screen {
 		return List.of(Element.values()).stream().filter(shown.form()::allows).toList();
 	}
 
-	/** Pasangan yang bisa digabung dengan elemen pertama yang dipilih. */
-	private List<Art> fusions() {
-		Element base = base();
-		return Art.FUSIONS.stream().filter(pair -> pair.contains(base)).map(pair -> {
-			EnumSet<Element> other = EnumSet.copyOf(pair);
-			other.remove(base);
-			return new Art(shown.form(), base, other.iterator().next());
-		}).toList();
-	}
-
-	/** Elemen yang ditekan pemain; pada gabungan urutannya bisa tertukar, jadi disimpan sendiri. */
-	private Element base = shown.first();
-
-	private Element base() {
-		return base == shown.first() || base == shown.second() ? base : shown.first();
-	}
-
 	private void arrange() {
 		spots.clear();
 		int x = left() + 8, y = top() + 6;
 		for (int i = 0; i < TABS.size(); i++) {
 			Weapon weapon = TABS.get(i);
-			spot(x + i * TAB, y, CELL - 1, CELL - 1, weapon == Weapon.STAFF ? Component.translatable("mineadd.craft.kind.spell") : weapon(weapon), right -> {
+			spot(x + i * TAB, y, CELL - 1, CELL - 1, weapon == Weapon.STAFF ? Component.translatable("mineadd.art.magic") : weapon(weapon), right -> {
+				if (weapon == Weapon.STAFF) {
+					minecraft.gui.setScreen(new GrimoireScreen());
+					return;
+				}
 				mine = false;
 				if (shown.form().weapon != weapon) {
 					show(first(weapon));
@@ -159,23 +142,13 @@ public final class ArtScreen extends Screen {
 			for (int i = 0; i < elements.size(); i++) {
 				Element element = elements.get(i);
 				Component name = Component.translatable("mineadd.element." + id(element)).append("\n").append(Component.translatable("mineadd.element." + id(element) + ".desc").withColor(DIM));
-				spot(x + i * 17, y + 24, 16, 16, name, right -> {
-					base = element;
-					show(new Art(shown.form(), element));
-				});
-			}
-			if (shown.form().spell()) {
-				List<Art> fusions = fusions();
-				for (int i = 0; i < fusions.size(); i++) {
-					Art art = fusions.get(i);
-					spot(x + 62 + i * 72, y + 43, 70, 14, null, right -> show(art.equals(shown) ? new Art(art.form(), base()) : art));
-				}
+				spot(x + i * 17, y + 24, 16, 16, name, right -> show(new Art(shown.form(), element)));
 			}
 			for (Area area : Area.values()) {
 				List<Form> forms = forms(area);
 				for (int i = 0; i < forms.size(); i++) {
 					Form form = forms.get(i);
-					spot(x + 62 + i * CELL, forms(area.ordinal()), CELL - 1, CELL - 1, Component.translatable("mineadd.form." + form.id()), right -> show(new Art(form, shown.first(), shown.second())));
+					spot(x + 62 + i * CELL, forms(area.ordinal()), CELL - 1, CELL - 1, Component.translatable("mineadd.form." + form.id()), right -> show(new Art(form, shown.element())));
 				}
 			}
 		}
@@ -276,25 +249,13 @@ public final class ArtScreen extends Screen {
 		for (int i = 0; i < elements.size(); i++) {
 			Element element = elements.get(i);
 			int at = x + i * 17;
-			boolean on = element == shown.first() || element == shown.second();
+			boolean on = element == shown.element();
 			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("craft/element/" + id(element)), at, y, 16, 16);
 			if (on) {
 				g.fill(at + 1, y + 17, at + 15, y + 18, GOLD);
 			}
 		}
-		if (shown.form().spell()) {
-			g.text(font, Component.translatable("mineadd.art.second"), x, y + 22, DIM);
-			List<Art> fusions = fusions();
-			for (int i = 0; i < fusions.size(); i++) {
-				Art art = fusions.get(i);
-				int at = x + 62 + i * 72;
-				box(g, at, y + 19, 70, 14, art.equals(shown), mouseX, mouseY);
-				Element other = art.first() == base() ? art.second() : art.first();
-				g.centeredText(font, font.plainSubstrByWidth(art.elements().getString(), 66), at + 35, y + 22, bright(other));
-			}
-		} else if (shown.form().weapon != Weapon.STAFF) {
-			g.text(font, weapon(shown.form().weapon), x, y + 22, DIM);
-		}
+		g.text(font, weapon(shown.form().weapon), x, y + 22, DIM);
 		for (Area area : Area.values()) {
 			List<Form> forms = forms(area);
 			int row = forms(area.ordinal());
@@ -304,7 +265,7 @@ public final class ArtScreen extends Screen {
 				line += 10;
 			}
 			for (int i = 0; i < forms.size(); i++) {
-				Art art = new Art(forms.get(i), shown.first(), shown.second());
+				Art art = new Art(forms.get(i), shown.element());
 				int at = x + 62 + i * CELL;
 				box(g, at, row, CELL - 1, CELL - 1, forms.get(i) == shown.form(), mouseX, mouseY);
 				Arts.icon(g, art, at + 1, row + 1);
@@ -343,7 +304,7 @@ public final class ArtScreen extends Screen {
 		int room = WIDE - LEFT - 14;
 		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/slot_ready"), x, y, 22, 22);
 		Arts.icon(g, shown, x + 3, y + 3);
-		g.text(font, font.plainSubstrByWidth(shown.name().getString(), room - 27), x + 27, y + 2, bright(shown.first()));
+		g.text(font, font.plainSubstrByWidth(shown.name().getString(), room - 27), x + 27, y + 2, bright(shown.element()));
 		g.text(font, font.plainSubstrByWidth(weapon(form.weapon).getString() + ", " + area(form.area).getString(), room - 27), x + 27, y + 13, DIM);
 		int line = y + 28;
 		for (FormattedCharSequence text : font.split(Component.translatable("mineadd.form." + form.id() + ".desc"), room).stream().limit(3).toList()) {
@@ -351,10 +312,8 @@ public final class ArtScreen extends Screen {
 			line += 10;
 		}
 		line = y + 61;
-		float wand = form.spell() ? Wands.power(minecraft.player, shown.first(), shown.second()) : 1;
-		int cost = form.spell() ? Arts.mana(minecraft.player, shown) : Arts.energy(minecraft.player, shown);
-		g.text(font, Component.translatable("mineadd.art.damage", CraftContent.number(form.damage() * rank.damage * wand)), x, line, TEXT);
-		g.text(font, Component.translatable(form.spell() ? "mineadd.art.mana" : "mineadd.art.energy", cost), x + room / 2, line, form.spell() ? 0xFF7CC4F6 : 0xFF8BE08A);
+		g.text(font, Component.translatable("mineadd.art.damage", CraftContent.number(form.damage() * rank.damage)), x, line, TEXT);
+		g.text(font, Component.translatable("mineadd.art.energy", shown.price()), x + room / 2, line, 0xFF8BE08A);
 		line += 11;
 		String effects = String.join(", ", shown.effects().stream().map(e -> Component.translatable("mineadd.extra." + e.id()).getString()).toList());
 		g.text(font, font.plainSubstrByWidth(effects, room), x, line, DIM);

@@ -113,16 +113,11 @@ public class ArtTests {
 			helper.assertTrue(art.equals(Art.byId(art.id())), "id tidak kembali sama: " + art.id());
 			helper.assertTrue(art.price() > 0 && art.price() <= Vitals.MAX, art.id() + " berharga " + art.price());
 		}
-		long skills = all.stream().filter(a -> !a.form().spell()).count(), fused = all.stream().filter(a -> a.second() != null).count();
-		Mineadd.LOG.info("[jurus] {} jurus: {} skill senjata, {} spell satu elemen, {} spell gabungan, dari {} bentuk", all.size(), skills, all.size() - skills - fused, fused, Form.values().length);
-		helper.assertTrue(skills == 54 * 3 && fused == 18 * 12 && all.size() == 594, "jumlahnya " + all.size());
+		helper.assertTrue(all.size() == 54 * 3, "jumlahnya " + all.size());
 		for (Weapon weapon : Weapon.values()) {
-			helper.assertTrue(Form.of(weapon).size() >= 6 && Weapon.of(new ItemStack(weapon(weapon))) == weapon, "skill " + weapon);
+			helper.assertTrue(Form.of(weapon).size() >= (weapon == Weapon.STAFF ? 0 : 6) && Weapon.of(new ItemStack(weapon(weapon))) == weapon, "skill " + weapon);
 		}
-		for (Element element : Formula.ELEMENTS) {
-			helper.assertTrue(Art.FUSIONS.stream().filter(pair -> pair.contains(element)).count() == 2, element + " harus punya dua gabungan");
-		}
-		for (String bad : List.of("", "meteor", "meteor/", "meteor/steel", "meteor/fire+fire", "meteor/fire+water", "meteor/stone+fire", "twin_cut/water", "twin_cut/holy+frost", "meteor/fire+stone+wind", "nuklir/fire")) {
+		for (String bad : List.of("", "twin_cut", "twin_cut/", "twin_cut/water", "twin_cut/holy+frost", "twin_cut/holy/x", "nuklir/fire", "meteor/fire", "bolt/arcane", "tide/wind+frost")) {
 			helper.assertTrue(Art.byId(bad) == null, "jurus palsu diterima: " + bad);
 		}
 		for (Form form : Form.values()) {
@@ -132,7 +127,6 @@ public class ArtTests {
 			keys.add("mineadd.area." + form.area.id());
 			helper.assertTrue(ArtTests.class.getResource("/assets/mineadd/textures/gui/sprites/craft/" + form.id() + ".png") != null, "tidak ada ikon " + form.id());
 		}
-		all.stream().filter(a -> a.second() != null).forEach(a -> keys.add("mineadd.fusion." + a.id().split("/")[1].replace('+', '_')));
 		for (Element element : Element.values()) {
 			keys.add("mineadd.element." + Formula.id(element));
 			keys.add("mineadd.element." + Formula.id(element) + ".desc");
@@ -145,8 +139,7 @@ public class ArtTests {
 				keys.forEach(key -> helper.assertTrue(text.has(key), lang + " tidak punya " + key));
 				names.clear();
 				for (Art art : all) {
-					String name = text.get("mineadd.form." + art.form().id()).getAsString() + "|" + (art.second() == null ? text.get("mineadd.element." + Formula.id(art.first()))
-							: text.get("mineadd.fusion." + art.id().split("/")[1].replace('+', '_'))).getAsString();
+					String name = text.get("mineadd.form." + art.form().id()).getAsString() + "|" + text.get("mineadd.element." + Formula.id(art.element())).getAsString();
 					helper.assertTrue(names.add(art.form().weapon + name), lang + " nama kembar: " + name);
 				}
 			}
@@ -219,9 +212,6 @@ public class ArtTests {
 					mobs[2].setNoAi(true);
 				});
 		for (Form form : Form.values()) {
-			if (form.shape != null) { // sudah dijaga CraftTests
-				continue;
-			}
 			int last = form.beats.stream().mapToInt(Beat::delay).max().orElse(0);
 			steps.thenExecute(() -> {
 				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(weapon(form.weapon)));
@@ -231,8 +221,8 @@ public class ArtTests {
 				player.snapTo(at.x, at.y, at.z, -90, 8);
 			}).thenExecuteAfter(2, () -> {
 				Streak.clearAll();
-				Art art = new Art(form, form.spell() ? Element.ARCANE : Element.STEEL);
-				promised[0] = form.damage() * Affinity.of(art.first(), player, mobs[0]) * (form.spell() ? 1 : Blow.weapon(player));
+				Art art = new Art(form, Element.STEEL);
+				promised[0] = form.damage() * Affinity.of(art.element(), player, mobs[0]) * Blow.weapon(player);
 				if (!ArtCast.hasTarget(player, art)) {
 					wrong.append(form).append(" tidak menemukan sasaran; ");
 				}
@@ -271,7 +261,7 @@ public class ArtTests {
 		ServerLevel level = helper.getLevel();
 		ServerPlayer player = player(helper, 220, ModItems.WAND_BEGINNER);
 		Vec3 at = player.position().add(3, 0, 0);
-		Art art = new Art(Form.BOLT, Element.FIRE), other = new Art(Form.BOLT, Element.FROST);
+		Art art = new Art(Form.TWIN_CUT, Element.HOLY), other = new Art(Form.TWIN_CUT, Element.FROST);
 		List<Mob> all = new ArrayList<>();
 		for (EntitySpawnReason reason : List.of(EntitySpawnReason.SPAWNER, EntitySpawnReason.SPAWN_ITEM_USE, EntitySpawnReason.COMMAND)) {
 			all.add(foe(level, EntityTypes.HUSK, at, reason));
@@ -319,21 +309,17 @@ public class ArtTests {
 	public void usingNeedsTheRightWeapon(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 240, Items.IRON_SWORD);
 		Vitals vitals = Vitals.of(player);
-		Art spell = new Art(Form.TIDE, Element.WATER), fused = new Art(Form.TIDE, Element.STORM, Element.WATER), skill = new Art(Form.TWIN_CUT, Element.STEEL), hunter = new Art(Form.SWARM, Element.FIRE);
-		boolean bare = ArtBook.use(player, spell), axe = ArtBook.use(player, new Art(Form.TREE_FELLER, Element.STEEL)), swung = ArtBook.use(player, skill);
+		Art skill = new Art(Form.TWIN_CUT, Element.STEEL);
+		boolean axe = ArtBook.use(player, new Art(Form.TREE_FELLER, Element.STEEL)), swung = ArtBook.use(player, skill);
 		float energy = vitals.energy();
 		boolean twice = ArtBook.use(player, skill);
 		vitals.rest();
 		vitals.refill();
-		Item legend = Gear.WANDS.stream().filter(w -> Wands.of(new ItemStack(w)).equals(new Wands.Wand(Wands.Tier.LEGEND, Element.WATER))).findFirst().orElseThrow();
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(legend));
-		boolean aimless = ArtBook.use(player, hunter);
-		float untouched = vitals.mana();
-		boolean cast = ArtBook.use(player, fused);
-		float mana = vitals.mana();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.WANDS.getLast()));
+		boolean wand = ArtBook.use(player, skill);
 		leave(player);
-		helper.assertTrue(!bare && !axe && swung && !twice && Math.abs(Vitals.MAX - energy - skill.price()) < 0.1f, "spell dengan pedang " + bare + ", skill kapak " + axe + ", tebasan " + swung + ", kembarannya " + twice);
-		helper.assertTrue(!aimless && untouched == Vitals.MAX && cast && Math.abs(Vitals.MAX - mana - Math.round(fused.price() * Balance.WAND_THRIFT)) < 0.1f, "tanpa sasaran " + aimless + ", gabungan " + cast + ", mana " + mana);
+		helper.assertTrue(!axe && swung && !twice && Math.abs(Vitals.MAX - energy - skill.price()) < 0.1f, "skill kapak " + axe + ", tebasan " + swung + ", kembarannya " + twice);
+		helper.assertTrue(!wand && vitals.energy() == Vitals.MAX && vitals.mana() == Vitals.MAX, "skill pedang keluar dari tongkat");
 		helper.succeed();
 	}
 

@@ -14,15 +14,19 @@ import com.mineadd.magic.craft.Formula;
 import com.mineadd.magic.fuse.Cast;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
-/** Yang bisa dipasang ke satu kombo atau tombol cepat: skill bawaan, jurus dari Buku Jurus, sihir dari Grimoire, atau slot racikan ke-craft kalau semuanya null. */
+/** Yang bisa dipasang ke satu kombo atau tombol cepat: gerakan bawaan, jurus senjata dari Buku Jurus, sihir dari Grimoire, atau slot racikan ke-craft kalau semuanya null. */
 record Action(Skill skill, Art art, Cast cast, int craft) {
 	private static final String ART = "jurus:", CAST = "sihir:";
-	/** Tanpa jurus: jurus dipilih di ArtScreen. */
+	/** Isi bawaan sebelas gabungan huruf, urut seperti Combo.PLACES. Hanya sihir satu elemen, karena keenamnya sudah dikenal semua pemain sejak awal. */
+	static final List<Action> STARTER = Stream.of("fire/damage", "light/damage", "water/damage", "earth/guard", "light/heal", "dark/aoe",
+			"wind/area", "dark/stun", "wind/aoe", "earth/aoe", "fire/ultimate").map(id -> of(Cast.byId(id))).toList();
+	/** Pilihan di ComboScreen. Jurus senjata dan sihir lain dipasang dari ArtScreen dan GrimoireScreen. */
 	static final List<Action> ALL = all();
 
 	private static List<Action> all() {
@@ -35,6 +39,7 @@ record Action(Skill skill, Art art, Cast cast, int craft) {
 		for (int i = 0; i < CraftBook.SLOTS; i++) {
 			out.add(new Action(null, null, null, i));
 		}
+		out.addAll(STARTER);
 		return List.copyOf(out);
 	}
 
@@ -103,7 +108,7 @@ record Action(Skill skill, Art art, Cast cast, int craft) {
 		}
 		if (skill == null) {
 			Formula formula = CraftHud.get(craft);
-			return formula != null && CraftBook.holds(player, formula);
+			return formula != null && CraftBook.holds(player);
 		}
 		return skill == Skill.PARRY ? Parry.holds(player) : Wands.holds(player) || skill.evades() && inDungeon(player);
 	}
@@ -116,7 +121,7 @@ record Action(Skill skill, Art art, Cast cast, int craft) {
 		if (cast != null) {
 			return fits(player) && Casts.ready(player, cast);
 		}
-		return fits(player) && (skill != null ? VitalsHud.ready(skill) : art != null ? VitalsHud.affords(player, Arts.mana(player, art), Arts.energy(player, art)) : CraftHud.ready(player, craft));
+		return fits(player) && (skill != null ? VitalsHud.ready(skill) : art != null ? VitalsHud.affords(player, 0, art.price()) : CraftHud.ready(player, craft));
 	}
 
 	void press(LocalPlayer player) {

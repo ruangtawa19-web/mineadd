@@ -13,10 +13,8 @@ import com.mineadd.registry.ModItems;
 import com.mineadd.client.studio.StudioScreen;
 import com.mineadd.studio.StudioContent;
 import com.mineadd.studio.StudioMob;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Consumer;
@@ -26,7 +24,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -44,7 +41,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -59,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
 public class Autopilot implements ClientModInitializer {
 	private static final String[] SKILL_KEYS = {"key.keyboard.z", "key.keyboard.g"};
 	private static final Skill[] QUICK = {Skill.DODGE, Skill.BLINK};
-	private static final String[] COMBOS = {"WA METEOR", "WS ICE", "AS WARD", "SD MEND", "WAD STORM", "WAS VOID", "WSD GALE", "ASD QUAKE", "WASD COMET", "WD CHAIN", "AD NOVA"};
+	private static final String[] COMBOS = {"WA fire/damage", "WS water/damage", "AS earth/guard", "SD light/heal", "WAD wind/area", "WAS dark/stun", "WSD wind/aoe", "ASD earth/aoe", "WASD fire/ultimate", "WD light/damage", "AD dark/aoe"};
 	private Vec3 comboStart, beforeSkills = Vec3.ZERO;
 	private volatile String failure;
 	/** Skill yang pernah terlihat keluar. Hanya disentuh server. */
@@ -118,14 +114,14 @@ public class Autopilot implements ClientModInitializer {
 				if (!(mc.gui.screen() instanceof com.mineadd.client.ui.ComboScreen)) {
 					failure = "layar kombo tidak terbuka";
 				}
-				// Pasang Rantai Bintang, kotak pertama di daftar kanan, ke WA; tempatnya bertukar dengan Meteor
+				// Pasang sihir cahaya, kotak ketiga di baris kedua, ke WA; tempatnya bertukar dengan sihir api
 				if (mc.gui.screen() != null) {
-					mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 428) / 2 + 289, Math.max(32, (mc.gui.screen().height - 175) / 2) + 5, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
+					mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent((mc.gui.screen().width - 428) / 2 + 289 + 2 * 24, Math.max(32, (mc.gui.screen().height - 175) / 2) + 5 + 24, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
 					mc.gui.screen().onClose();
 				}
 				try {
 					String saved = java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("mineadd-kombo.json"));
-					if (!saved.contains("\"WA\":\"chain\"") || !saved.contains("\"WD\":\"meteor\"")) {
+					if (!saved.contains("\"WA\":\"sihir:light/damage\"") || !saved.contains("\"WD\":\"sihir:fire/damage\"")) {
 						failure = "memilih skill tidak tersimpan: " + saved;
 					}
 				} catch (java.io.IOException e) {
@@ -135,7 +131,7 @@ public class Autopilot implements ClientModInitializer {
 			return now > 8;
 		}
 		String letters = COMBOS[i].substring(0, COMBOS[i].indexOf(' '));
-		Skill skill = Skill.valueOf(COMBOS[i].substring(letters.length() + 1));
+		String cast = COMBOS[i].substring(letters.length() + 1);
 		if (now == 0) {
 			server(mc, p -> {
 				Vitals.of(p).refill();
@@ -161,7 +157,7 @@ public class Autopilot implements ClientModInitializer {
 			hold("key.keyboard." + Character.toLowerCase(letters.charAt(k)), now, 6 + (alt ? k : k / 2), alt ? 15 : 10);
 		}
 		if (now == 14) {
-			shot(mc, "022-kombo-%02d-%s-0".formatted(i, skill.id()));
+			shot(mc, "022-kombo-%02d-%s-0".formatted(i, cast.replace('/', '-')));
 			if (mc.player.position().distanceTo(comboStart) > (alt ? 0.3 : 1.2)) {
 				failure = "huruf kombo menggerakkan pemain " + mc.player.position().distanceTo(comboStart);
 			}
@@ -169,14 +165,14 @@ public class Autopilot implements ClientModInitializer {
 		// Lebih dari 10 tick sesudah hurufnya dilepas: di 2 fps satu gambar memuat 10 tick, dan pemeriksaannya bisa mendahului paket skillnya
 		if (now == 34) {
 			server(mc, p -> {
-				if (Vitals.of(p).last() != skill) {
-					failure = "kombo " + letters + " tidak mengeluarkan " + skill;
+				if (!com.mineadd.magic.Streak.of(p).last().equals(cast)) {
+					failure = "kombo " + letters + " mengeluarkan " + com.mineadd.magic.Streak.of(p).last() + ", bukan " + cast;
 				}
 			});
 		}
-		for (int after : skill == Skill.COMET ? new int[] {30, 60, 72, 78} : skill == Skill.VOID ? new int[] {24, 40, 58, 62} : new int[] {19, 25, 36, 40}) {
+		for (int after : cast.endsWith("ultimate") ? new int[] {30, 60, 72, 78} : new int[] {19, 25, 36, 40}) {
 			if (now == after) {
-				shot(mc, "022-kombo-%02d-%s-%d".formatted(i, skill.id(), after));
+				shot(mc, "022-kombo-%02d-%s-%d".formatted(i, cast.replace('/', '-'), after));
 			}
 		}
 		return false;
@@ -401,7 +397,7 @@ public class Autopilot implements ClientModInitializer {
 				hold("key.keyboard.d", t, 216, 228);
 				if (t == 236) {
 					server(mc, p -> {
-						if (Vitals.of(p).last() == Skill.CHAIN) {
+						if (com.mineadd.magic.Streak.of(p).last().equals("light/damage")) {
 							failure = "berjalan serong mengeluarkan skill";
 						}
 					});

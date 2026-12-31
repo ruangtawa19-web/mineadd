@@ -57,17 +57,9 @@ public final class Arts {
 		return weapon == Weapon.STAFF || place >= forms.size() ? null : Action.of(new Art(forms.get(place), Element.STEEL));
 	}
 
-	static int mana(LocalPlayer player, Art art) {
-		return art.form().spell() ? ArtBook.price(player, art) : 0;
-	}
-
-	static int energy(LocalPlayer player, Art art) {
-		return art.form().spell() ? 0 : ArtBook.price(player, art);
-	}
-
 	/** Senjata yang salah tetap dikirim: server yang menjelaskan apa yang kurang. */
 	static void press(LocalPlayer player, Art art) {
-		if (VitalsHud.blocked(player, ArtBook.holds(player, art), mana(player, art), energy(player, art))) {
+		if (VitalsHud.blocked(player, ArtBook.holds(player, art), 0, art.price())) {
 			return;
 		}
 		if (ClientPlayNetworking.canSend(ArtBook.Use.TYPE)) {
@@ -87,12 +79,7 @@ public final class Arts {
 		}
 	}
 
-	/** Sihir gabungan: separuh atas warna elemen pertama, separuh bawah yang kedua. */
 	static void icon(GuiGraphicsExtractor g, Art art, int x, int y) {
-		String sprite = "craft/" + art.form().id();
-		CraftHud.tinted(g, sprite, ElementFx.of(art.first()).color, x, y);
-		if (art.second() != null) {
-			g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id(sprite), 16, 16, 0, 8, x, y + 8, 16, 8, CraftHud.tint(ElementFx.of(art.second()).color));
-		}
+		CraftHud.tinted(g, "craft/" + art.form().id(), ElementFx.of(art.element()).color, x, y);
 	}
 }

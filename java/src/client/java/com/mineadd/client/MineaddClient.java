@@ -165,6 +165,7 @@ public final class MineaddClient implements ClientModInitializer {
 		Finds.register();
 		Glide.register();
 		Casts.register();
+		WandHud.register();
 		VitalsHud.registerParry();
 		LevelRenderEvents.COLLECT_SUBMITS.register(DamageNumbers::renderWorld);
 		LevelRenderEvents.COLLECT_SUBMITS.register(GradeTag::render);

@@ -9,9 +9,9 @@ import com.mineadd.client.ui.ComboScreen;
 import com.mineadd.client.ui.CraftScreen;
 import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.item.gear.Gear;
-import com.mineadd.magic.Skill;
-import com.mineadd.magic.Skills;
+import com.mineadd.magic.BasicMagic;
 import com.mineadd.magic.Vitals;
+import com.mineadd.magic.fuse.Atom;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.registry.ModItems;
 import com.mineadd.registry.ModParticles.Element;
@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -54,7 +54,7 @@ public class CraftTour implements ClientModInitializer {
 	private static final Vec3 STAND = new Vec3(0.5, -60, 0.5);
 	private static final BlockPos BENCH = new BlockPos(0, -60, -3);
 	/** Tick sesudah dipakai, saat bentuk ini paling kelihatan. */
-	private static final int[] PEAK = {3, 3, 26, 12, 24, 24, 9, 3, 19, 21, 7, 3, 8, 15, 6, 7};
+	private static final int[] PEAK = {7, 3, 8, 15, 6, 7};
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
 
@@ -91,54 +91,49 @@ public class CraftTour implements ClientModInitializer {
 		steps.poll().run();
 	}
 
-	/** Lingkaran sihir semua skill tongkat: dari samping, dari belakang bahu, dan dari mata pemain. Hanya dengan SIHIR=1. */
-	private void planSigils(Minecraft mc) {
+	/** Serangan biasa Tongkat Pemula dengan enam elemen: pukulan 1 sampai 3 dari samping dan dari mata pemain, diganti lewat jongkok + klik kiri sungguhan. Hanya dengan SIHIR=1. */
+	private void planBasic(Minecraft mc) {
 		add(20, () -> server(mc, p -> {
 			p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 0, true);
 			Cases.time(p.level(), 12500);
 			p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAND_BEGINNER));
 			husks(p, 3);
 		}));
-		for (int view = 0; view < 3; view++) {
+		for (int view = 0; view < 2; view++) {
 			int from = view;
 			add(5, () -> {
 				CutsceneCamera.stop();
-				mc.options.setCameraType(from == 1 ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
 				if (from == 0) {
 					look(STAND.add(-5.6, 3, -2.6), STAND.add(0, 1.3, 1.6));
 				}
 			});
-			for (Skill skill : from == 0 ? Skill.values() : new Skill[] {Skill.METEOR, Skill.ICE, Skill.CHAIN}) {
-				if (skill == Skill.LANCE || skill.evades()) {
-					continue;
-				}
-				add(5, () -> server(mc, p -> {
-					p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 8, true);
-					Vitals.of(p).refill();
-					if (!Skills.use(p, skill, Vec3.ZERO)) {
-						Mineadd.LOG.error("[racik] GAGAL: {} tidak keluar", skill);
+			for (int i = 0; i < Atom.ELEMENTS.size(); i++) {
+				Atom atom = Atom.ELEMENTS.get(i);
+				add(2, () -> {
+					if (BasicMagic.chosen(mc.player) != atom) {
+						Mineadd.LOG.error("[racik] GAGAL: elemen tongkat {}, seharusnya {}", BasicMagic.chosen(mc.player), atom);
 					}
-				}));
-				for (int i = 0; i < 4; i++) {
-					String name = "sihir-%d-%s-%d".formatted(from, skill.id(), i);
-					add(i == 3 ? 45 : 4, () -> shot(mc, name));
+				});
+				for (int step = 1; step <= 3; step++) {
+					String name = "sihir-%d-%d-%s-%d".formatted(from, i, atom.id(), step);
+					add(4, () -> server(mc, p -> {
+						Vitals.of(p).refill();
+						BeginnerWandItem.strike(p.level(), p);
+					}));
+					add(12, () -> shot(mc, name));
 				}
+				add(25, () -> {});
+				add(4, () -> mc.options.keyShift.setDown(true));
+				add(1, () -> KeyMapping.click(InputConstants.getKey(mc.options.keyAttack.saveString())));
+				add(6, () -> shot(mc, "sihir-%d-%d-%s-ganti".formatted(from, atom.ordinal(), atom.id())));
+				add(4, () -> mc.options.keyShift.setDown(false));
 			}
-			for (int step = 1; step <= 3; step++) {
-				String name = "sihir-%d-pukulan-%d".formatted(from, step);
-				add(3, () -> server(mc, p -> BeginnerWandItem.strike(p.level(), p)));
-				add(8, () -> shot(mc, name));
-			}
-			add(18, () -> mc.options.keyUse.setDown(true)); // tombol sungguhan; tanpa ini client langsung melepasnya
-			add(2, () -> shot(mc, "sihir-" + from + "-tombak-isi"));
-			add(8, () -> mc.options.keyUse.setDown(false));
-			add(10, () -> shot(mc, "sihir-" + from + "-tombak-batal"));
 		}
 	}
 
 	private void plan(Minecraft mc) {
 		if (System.getenv("SIHIR") != null) {
-			planSigils(mc);
+			planBasic(mc);
 			add(20, () -> {
 				Mineadd.LOG.info("[racik] SEMUA LANGKAH LULUS");
 				mc.stop();
@@ -152,8 +147,8 @@ public class CraftTour implements ClientModInitializer {
 			for (int i = 0; i < 4; i++) {
 				p.setItemSlot(new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}[i], new ItemStack(Gear.UMBRA_SET.get(i)));
 			}
-			CraftBook.set(p, 0, new Formula(Shape.SPEAR, Element.FROST, List.of(Extra.CHILL), List.of(Boost.POWER)));
-			CraftBook.set(p, 1, new Formula(Shape.METEOR, Element.FIRE, List.of(Extra.BURN), List.of()));
+			CraftBook.set(p, 0, new Formula(Shape.SLASH, Element.FROST, List.of(Extra.CHILL), List.of(Boost.POWER)));
+			CraftBook.set(p, 1, new Formula(Shape.SLAM, Element.FIRE, List.of(Extra.BURN), List.of()));
 			CraftBook.set(p, 2, new Formula(Shape.SPIN, Element.SHADOW, List.of(), List.of()));
 			p.getInventory().add(new ItemStack(Items.PAPER, 5));
 			p.getInventory().add(new ItemStack(Items.LAPIS_LAZULI, 20));
@@ -174,14 +169,14 @@ public class CraftTour implements ClientModInitializer {
 			shot(mc, "layar-0");
 		});
 		// Klik sungguhan: elemen es, bekukan, kuat dua kali; lalu yang terlalu berat; lalu racik
-		int[][] clicks = {{6, 85}, {1, 141}, {0, 175}, {0, 175}};
+		int[][] clicks = {{6, 73}, {1, 133}, {0, 171}, {0, 171}};
 		add(10, () -> press(mc, clicks[0]));
 		add(10, () -> press(mc, clicks[1]));
 		add(10, () -> press(mc, clicks[2]));
 		add(10, () -> press(mc, clicks[3]));
 		add(1, () -> shot(mc, "layar-1"));
-		add(10, () -> press(mc, new int[] {2, 175}));
-		add(10, () -> press(mc, new int[] {8, 31}));
+		add(10, () -> press(mc, new int[] {2, 171}));
+		add(10, () -> press(mc, new int[] {3, 35}));
 		add(1, () -> shot(mc, "layar-2"));
 		add(5, () -> {
 			mc.gui.setScreen(null);
@@ -192,7 +187,7 @@ public class CraftTour implements ClientModInitializer {
 		add(20, () -> {
 			mc.gui.setScreen(null);
 			server(mc, p -> {
-				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
+				p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.EMBER_GREATSWORD));
 				p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 5, true);
 			});
 		});
@@ -206,7 +201,7 @@ public class CraftTour implements ClientModInitializer {
 		add(1, () -> shot(mc, "baris-jeda"));
 		add(5, () -> key(mc, InputConstants.KEY_LALT, false));
 		add(1, () -> server(mc, p -> {
-			if (Vitals.of(p).mana() > Vitals.MAX - 5) {
+			if (Vitals.of(p).energy() > Vitals.MAX - 5) {
 				Mineadd.LOG.error("[racik] GAGAL: WW tidak mengeluarkan racikan pertama");
 			}
 		}));
@@ -214,12 +209,15 @@ public class CraftTour implements ClientModInitializer {
 			husks(p, 1);
 		}));
 		for (Shape shape : Shape.values()) {
+			if (shape.spell) {
+				continue;
+			}
 			for (int i = 0; i < 2; i++) {
 				Element element = Formula.ELEMENTS.get((shape.ordinal() * 2 + i * 5) % Formula.ELEMENTS.size());
 				add(7, () -> {
 					look(STAND.add(-6.5, 3.4, -1.5), STAND.add(0, 1, 2.8));
 					server(mc, p -> {
-						Item held = shape.spell ? Gear.STAFF_FROST : shape.move.startsWith("dagger") ? Gear.AZURE_DAGGER : shape.move.startsWith("spear") ? Gear.THORN_SPEAR
+						Item held = shape.move.startsWith("dagger") ? Gear.AZURE_DAGGER : shape.move.startsWith("spear") ? Gear.THORN_SPEAR
 								: shape.move.startsWith("hammer") ? Gear.WARDEN_HAMMER : shape.move.startsWith("axe") ? Gear.ORC_CLEAVER : shape.move.startsWith("sword") ? Gear.GRAVE_BLADE : Gear.EMBER_GREATSWORD;
 						p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(held));
 						p.teleportTo(p.level(), STAND.x, STAND.y, STAND.z, java.util.Set.of(), 0, 12, true);
@@ -229,14 +227,14 @@ public class CraftTour implements ClientModInitializer {
 					});
 				});
 				// Lewat jalur pemain sungguhan: paket dari client
-				add(PEAK[shape.ordinal()] + 1, () -> ClientPlayNetworking.send(new CraftPayloads.Use(3)));
+				add(PEAK[shape.ordinal() - Shape.SLASH.ordinal()] + 1, () -> ClientPlayNetworking.send(new CraftPayloads.Use(3)));
 				String name = "bentuk-%02d-%d".formatted(shape.ordinal(), i);
 				add(1, () -> server(mc, p -> {
-					if (Vitals.of(p).mana() >= Vitals.MAX && Vitals.of(p).energy() >= Vitals.MAX) {
+					if (Vitals.of(p).energy() >= Vitals.MAX) {
 						Mineadd.LOG.error("[racik] GAGAL: {} tidak keluar", shape);
 					}
 				}));
-				add(shape == Shape.DOME ? 70 : 30, () -> shot(mc, name));
+				add(30, () -> shot(mc, name));
 			}
 		}
 		add(20, () -> {

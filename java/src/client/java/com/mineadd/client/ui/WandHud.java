@@ -3,12 +3,15 @@ package com.mineadd.client.ui;
 import net.minecraft.client.gui.GuiPipeline;
 import com.mineadd.Balance;
 import com.mineadd.Mineadd;
+import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.item.gear.WeaponItem;
+import com.mineadd.magic.BasicMagic;
 import com.mineadd.magic.Finisher;
 import com.mineadd.magic.Skill;
 import com.mineadd.magic.Streak;
 import com.mineadd.net.StreakPayload;
-import com.mineadd.registry.ModItems;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -16,7 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
-/** Di bawah bidikan: permata rantai pukulan, hitungan kombo, dan bar pengisian Tombak Bintang. */
+/** Di bawah bidikan: permata rantai pukulan, hitungan kombo, dan bar pengisian Tombak Sihir. */
 public final class WandHud {
 	private static final Identifier GEM_OFF = Mineadd.id("combo_off"), GEM_ON = Mineadd.id("combo_on"), GEM_FULL = Mineadd.id("combo_full"),
 			BAR = Mineadd.id("charge_bar"), FILL = Mineadd.id("charge_fill"),
@@ -31,6 +34,19 @@ public final class WandHud {
 	private static int pop;
 
 	private WandHud() {}
+
+	/** Jongkok + klik kiri dengan Tongkat Pemula: ganti elemen serangan biasanya. */
+	public static void register() {
+		ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> {
+			if (!player.isShiftKeyDown() || !(player.getMainHandItem().getItem() instanceof BeginnerWandItem wand) || !wand.isGate()) {
+				return false;
+			}
+			if (clicks > 0 && ClientPlayNetworking.canSend(BasicMagic.Next.TYPE)) {
+				ClientPlayNetworking.send(new BasicMagic.Next());
+			}
+			return true;
+		});
+	}
 
 	public static void update(StreakPayload payload) {
 		if (payload.hits() > streak.hits()) {
@@ -52,9 +68,9 @@ public final class WandHud {
 		pop = Math.max(0, pop - 1);
 	}
 
-	/** Seberapa penuh Tombak Bintang sedang diisi, 0 sampai 1. */
+	/** Seberapa penuh Tombak Sihir sedang diisi, 0 sampai 1. */
 	public static float charging(Player player) {
-		if (player == null || !VitalsHud.ready(Skill.LANCE) || !player.isUsingItem() || !player.getUseItem().is(ModItems.WAND_BEGINNER)) {
+		if (player == null || !VitalsHud.ready(Skill.LANCE) || !player.isUsingItem() || !(player.getUseItem().getItem() instanceof BeginnerWandItem)) {
 			return 0;
 		}
 		return Math.clamp((player.getTicksUsingItem() - TAP) / (float) (Balance.LANCE_CHARGE - TAP), 0, 1);
@@ -66,7 +82,7 @@ public final class WandHud {
 			return;
 		}
 		counter(g, mc);
-		boolean wand = mc.player.isHolding(ModItems.WAND_BEGINNER);
+		boolean wand = BeginnerWandItem.holds(mc.player);
 		if (!wand && !(mc.player.getMainHandItem().getItem() instanceof WeaponItem)) {
 			return;
 		}

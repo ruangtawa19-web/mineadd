@@ -41,7 +41,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CraftScreen extends Screen {
 	private static final int CELL = 19, WIDE = 398, TALL = 226, PICKS = 8 * CELL + 58, GOLD = 0xFFF7DC84, TEXT = 0xFFE6E8F0, DIM = 0xFF9AA2B8, BAD = 0xFFF4715C, GOOD = 0xFF8BE08A;
 	/** Pilihan terakhir tetap ada kalau layarnya dibuka lagi. */
-	private static Shape shape = Shape.SPEAR;
+	private static Shape shape = Shape.SLASH;
 	private static Element element = Element.ARCANE;
 	private static List<Extra> extras = new ArrayList<>();
 	private static List<Boost> boosts = new ArrayList<>();
@@ -69,18 +69,15 @@ public final class CraftScreen extends Screen {
 
 	/** Baris judul tiap kelompok pilihan. */
 	private int row(int group) {
-		return top() + new int[] {20, 74, 130, 164}[group];
+		return top() + new int[] {24, 62, 122, 160}[group];
 	}
 
 	@Override
 	protected void init() {
 		int x = left() + 8;
-		List<Shape> spells = List.of(Shape.values()).stream().filter(s -> s.spell).toList(), skills = List.of(Shape.values()).stream().filter(s -> !s.spell).toList();
-		for (int i = 0; i < spells.size(); i++) {
-			shape(spells.get(i), x + i * CELL, row(0) + 11);
-		}
+		List<Shape> skills = List.of(Shape.values()).stream().filter(s -> !s.spell).toList();
 		for (int i = 0; i < skills.size(); i++) {
-			shape(skills.get(i), x + i * CELL, row(0) + 11 + CELL);
+			shape(skills.get(i), x + i * CELL, row(0) + 11);
 		}
 		for (int i = 0; i < Formula.ELEMENTS.size(); i++) {
 			Element e = Formula.ELEMENTS.get(i);
@@ -175,7 +172,7 @@ public final class CraftScreen extends Screen {
 		g.blitSprite(GuiPipeline.TEXTURED, Mineadd.id("skill/slot_ready"), x, y, 22, 22);
 		CraftHud.icon(g, f, x + 3, y + 3);
 		g.text(font, f.name(), x + 27, y + 2, ElementFx.of(element).color | 0xFF000000);
-		g.text(font, Component.translatable(shape.spell ? "mineadd.craft.kind.spell" : "mineadd.craft.kind.skill"), x + 27, y + 13, DIM);
+		g.text(font, Component.translatable("mineadd.craft.kind.skill"), x + 27, y + 13, DIM);
 		int line = y + 27;
 		for (FormattedCharSequence text : font.split(Component.translatable("mineadd.shape." + shape.id() + ".desc"), room).stream().limit(3).toList()) {
 			g.text(font, text, x, line, TEXT);
@@ -183,7 +180,7 @@ public final class CraftScreen extends Screen {
 		}
 		line = y + 59;
 		boolean heavy = f.cost() > 100;
-		g.text(font, Component.translatable(shape.spell ? "mineadd.craft.mana" : "mineadd.craft.energy", f.cost()), x, line, heavy ? BAD : TEXT);
+		g.text(font, Component.translatable("mineadd.craft.energy", f.cost()), x, line, heavy ? BAD : TEXT);
 		g.text(font, Component.translatable("mineadd.craft.damage", CraftContent.number(f.total())), x, line + 11, TEXT);
 		g.text(font, Component.translatable("mineadd.craft.size", CraftContent.number(f.size())), x + room / 2, line + 11, TEXT);
 		String problem = f.problem();

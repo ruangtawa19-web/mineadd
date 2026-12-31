@@ -40,7 +40,7 @@ public final class Balance {
 	public static final double BRANCH_SPEED = 0.03;
 
 	// Tongkat Pemula, lanjutan
-	/** Tahan klik kanan selama ini untuk Tombak Bintang. */
+	/** Tahan klik kanan selama ini untuk Tombak Sihir. */
 	public static final int LANCE_CHARGE = 24;
 	public static final double LANCE_WIDTH = 1.2;
 	public static final float LANCE_DAMAGE = 18;
@@ -66,40 +66,10 @@ public final class Balance {
 	/** Jeda tombol makan cepat, karena makannya langsung selesai. Makan biasa sambil dipegang tidak ikut kena. Angkanya masih tebakan. */
 	public static final int MEAL_REST = 100;
 
-	// Rantai Bintang
-	public static final int CHAIN_MANA = 20;
-	/** Damage tiap lompatan, jadi panjangnya juga jumlah sasaran terbanyak. */
-	public static final float[] CHAIN_DAMAGE = {12, 9, 7, 5};
-	public static final double CHAIN_JUMP = 7;
-
-	// Ledakan Bintang
-	public static final int NOVA_MANA = 30;
-	public static final double NOVA_RADIUS = 5;
-	public static final float NOVA_DAMAGE = 14;
-
-	// Skill kombo. Angkanya masih tebakan: yang kena banyak musuh lebih mahal daripada yang kena satu.
+	/** Skill yang mencari sasaran sendiri melihat sejauh ini di depan pemain. */
+	public static final double SEEK_REACH = 7;
+	/** Sejauh ini titik jatuh sihir bisa dibidik. */
 	public static final double SPELL_RANGE = 18;
-	public static final float METEOR_DAMAGE = 24;
-	public static final double METEOR_RADIUS = 4;
-	public static final float ICE_DAMAGE = 11;
-	public static final int ICE_STEPS = 9, ICE_SLOW = 70;
-	public static final double WARD_RADIUS = 7;
-	/** Tingkat Absorption: 2 = tiga hati ganda. */
-	public static final int WARD_POWER = 2, WARD_TICKS = 200;
-	public static final float MEND_PLAYER = 8, MEND_COMPANION = 20;
-	public static final double MEND_RADIUS = 12;
-	public static final float STORM_DAMAGE = 15;
-	public static final int STORM_TARGETS = 6;
-	public static final double STORM_RANGE = 13;
-	public static final float VOID_DAMAGE = 20;
-	public static final double VOID_RADIUS = 6.5;
-	public static final int VOID_TICKS = 40;
-	public static final float GALE_DAMAGE = 7;
-	public static final int GALE_WAVES = 3, GALE_REACH = 6;
-	public static final float QUAKE_DAMAGE = 12;
-	public static final float COMET_STAR_DAMAGE = 9, COMET_DAMAGE = 38;
-	public static final double COMET_RADIUS = 6.5;
-	public static final int COMET_STARS = 9;
 
 	// Tongkat memperkuat spell. Urutannya biasa, langka, legenda; angkanya masih tebakan.
 	/** Pengali damage untuk elemen mana pun, dan untuk elemen tongkatnya sendiri. Batasnya sengaja di bawah penguat senjata ke skill (1,75). */

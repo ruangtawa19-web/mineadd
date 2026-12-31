@@ -10,7 +10,6 @@ import com.mineadd.client.ui.ArtScreen;
 import com.mineadd.client.ui.ComboScreen;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.Vitals;
-import com.mineadd.magic.Wands;
 import com.mineadd.magic.Weapon;
 import com.mineadd.net.CutscenePayload;
 import com.mineadd.registry.ModItems;
@@ -23,7 +22,6 @@ import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -132,12 +130,12 @@ public class ArtTour implements ClientModInitializer {
 			for (int i = 0; i < 27 && i < Gear.WANDS.size(); i++) {
 				p.getInventory().setItem(9 + i, new ItemStack(Gear.WANDS.get(Gear.WANDS.size() - 1 - i)));
 			}
-			Mastery.set(p, new Art(Form.METEOR, Element.FIRE), 1000);
-			Mastery.set(p, new Art(Form.TORNADO, Element.WIND, Element.FROST), 340);
-			Mastery.set(p, new Art(Form.TIDE, Element.WATER), 170);
+			Mastery.set(p, new Art(Form.SKY_HAMMER, Element.FIRE), 1000);
+			Mastery.set(p, new Art(Form.ARROW_RAIN, Element.FROST), 340);
+			Mastery.set(p, new Art(Form.DRAGON_DIVE, Element.STORM), 170);
 			Mastery.set(p, new Art(Form.BLADE_DANCE, Element.STEEL), 75);
 			Mastery.set(p, new Art(Form.TWIN_CUT, Element.HOLY), 31);
-			Mastery.set(p, new Art(Form.BOLT, Element.SHADOW), 6);
+			Mastery.set(p, new Art(Form.BOLT_MINE, Element.SHADOW), 6);
 		}));
 		// Layar: dibuka dengan tombol U sungguhan, lalu diklik
 		add(10, () -> hold(mc, ModItems.WAND_BEGINNER));
@@ -149,12 +147,15 @@ public class ArtTour implements ClientModInitializer {
 				mc.gui.setScreen(new ArtScreen(null));
 			}
 		});
-		add(3, () -> shot(mc, "layar-0-spell"));
-		add(3, () -> press(mc, 8 + 3 * 17 + 8, 38)); // elemen angin
-		add(3, () -> press(mc, 8 + 62 + 72 + 30, 56)); // gabungan kedua
-		add(3, () -> press(mc, 8 + 62 + 5 * 20 + 9, 68 + 4 * 26 + 9)); // bentuk keenam di baris area
-		add(3, () -> press(mc, 226 + 13, 232 - 60)); // pasang ke WA
-		add(3, () -> shot(mc, "layar-1-gabungan"));
+		add(3, () -> shot(mc, "layar-0-buka"));
+		add(3, () -> press(mc, 8 + 9, 15)); // tab tongkat pindah ke Grimoire
+		add(3, () -> {
+			if (!(mc.gui.screen() instanceof com.mineadd.client.ui.GrimoireScreen)) {
+				Mineadd.LOG.error("[jurus] GAGAL: tab tongkat tidak membuka Grimoire");
+			}
+			shot(mc, "layar-1-grimoire");
+			mc.gui.setScreen(new ArtScreen(null));
+		});
 		add(3, () -> press(mc, 8 + 19 + 9, 15)); // pedang
 		add(3, () -> press(mc, 8 + 17 + 8, 38));
 		add(3, () -> shot(mc, "layar-2-pedang"));
@@ -198,12 +199,12 @@ public class ArtTour implements ClientModInitializer {
 		add(5, () -> server(mc, p -> husks(p, 1)));
 		int n = 0;
 		for (Form form : Form.values()) {
-			if (form.shape != null || SHORT) {
+			if (SHORT) {
 				continue;
 			}
 			List<Element> own = List.of(Element.values()).stream().filter(form::allows).toList();
 			Element element = own.get(n++ * 5 % own.size());
-			Art art = form.spell() && n % 2 == 0 ? Art.all().stream().filter(a -> a.form() == form && a.second() != null).toList().get(n % 12) : new Art(form, element);
+			Art art = new Art(form, element);
 			add(8, () -> {
 				look(STAND.add(-6.5, 3.4, -1.5), STAND.add(0, 1, 2.8));
 				server(mc, p -> {
@@ -227,7 +228,7 @@ public class ArtTour implements ClientModInitializer {
 				if (form.area == Area.CHAIN) { // yang berantai membagi pukulannya ke semua musuh
 					most = all;
 				}
-				float promised = form.damage() * (form.spell() ? Wands.power(p, art.first(), art.second()) : com.mineadd.magic.craft.Blow.weapon(p));
+				float promised = form.damage() * com.mineadd.magic.craft.Blow.weapon(p);
 				Mineadd.LOG.info("[jurus] {} kena {} dari {}", art.id(), most, promised);
 				if (most < promised * 0.6f) {
 					Mineadd.LOG.error("[jurus] GAGAL: {} hanya kena {} dari {}", art.id(), most, promised);

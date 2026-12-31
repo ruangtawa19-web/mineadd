@@ -40,7 +40,7 @@ public final class ShoulderCamera {
 
 	private static double back = BACK, backOld = BACK, aim = AIM_MAX, aimOld = AIM_MAX;
 	private static int punch, kind;
-	/** Seberapa penuh Tombak Bintang diisi, 0 sampai 1. Kamera mendekat dan pandangan menyempit mengikutinya. */
+	/** Seberapa penuh Tombak Sihir diisi, 0 sampai 1. Kamera mendekat dan pandangan menyempit mengikutinya. */
 	private static float charge, chargeOld;
 	/** Sudut pandang sebelum masuk dungeon, null kalau sedang di luar. */
 	private static CameraType before;
@@ -101,7 +101,7 @@ public final class ShoulderCamera {
 		}
 	}
 
-	/** Sentakan sebentar: maju saat pukulan kena, mundur saat merapal sihir, paling jauh saat Tombak Bintang dilepas. */
+	/** Sentakan sebentar: maju saat pukulan kena, mundur saat merapal sihir, paling jauh saat Tombak Sihir dilepas. */
 	public static void punch(int hit) {
 		if (hit == HitPayload.HIT && kind >= HitPayload.FINISHER && punch > 0) {
 			return; // sentakan besar tidak dipotong pukulan pendamping yang menyusul

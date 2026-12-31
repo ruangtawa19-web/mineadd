@@ -5,7 +5,6 @@ import net.minecraft.world.entity.EntityTypes;
 import com.mineadd.test.Cases;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mineadd.Balance;
 import com.mineadd.Mineadd;
 import com.mineadd.item.gear.Gear;
 import com.mineadd.magic.Streak;
@@ -79,6 +78,11 @@ public class CraftTests {
 		return new Formula(shape, Element.ARCANE, List.of(), List.of());
 	}
 
+	/** Yang masih bisa diracik. Bentuk sihir lama tinggal supaya world lama tetap terbaca. */
+	private static List<Shape> skills() {
+		return Arrays.stream(Shape.values()).filter(s -> !s.spell).toList();
+	}
+
 	/** Semua pilihan sebanyak paling banyak most dari values; repeat = boleh kembar. */
 	private static <E> List<List<E>> choices(E[] values, int most, boolean repeat) {
 		List<List<E>> all = new ArrayList<>(List.of(List.of()));
@@ -98,7 +102,7 @@ public class CraftTests {
 	@GameTest(maxTicks = 100)
 	public void everyCombinationIsFair(GameTestHelper helper) {
 		int valid = 0;
-		for (Shape shape : Shape.values()) {
+		for (Shape shape : skills()) {
 			Formula base = plain(shape);
 			float perCost = base.total() / base.cost();
 			for (List<Extra> extras : choices(Extra.values(), Formula.EXTRAS, false)) {
@@ -117,7 +121,7 @@ public class CraftTests {
 			helper.assertTrue(base.problem() == null, "bentuk polos harus bisa dibuat: " + shape);
 		}
 		Mineadd.LOG.info("[racik] gabungan yang bisa dibuat: {}", valid);
-		helper.assertTrue(valid > 50_000, "hanya " + valid + " gabungan");
+		helper.assertTrue(valid > 20_000, "hanya " + valid + " gabungan");
 		helper.succeed();
 	}
 
@@ -148,7 +152,8 @@ public class CraftTests {
 		Arrays.stream(Shape.values()).forEach(s -> keys.add("mineadd.shape." + s.id()));
 		Arrays.stream(Extra.values()).forEach(e -> keys.add("mineadd.extra." + e.id()));
 		Arrays.stream(Boost.values()).forEach(b -> keys.add("mineadd.boost." + b.id()));
-		keys.stream().filter(k -> k.startsWith("mineadd.")).forEach(k -> icons.add(k.substring(k.lastIndexOf('.') + 1)));
+		keys.stream().filter(k -> k.startsWith("mineadd.") && !k.startsWith("mineadd.shape.")).forEach(k -> icons.add(k.substring(k.lastIndexOf('.') + 1)));
+		skills().forEach(s -> icons.add(s.id()));
 		for (Element e : Formula.ELEMENTS) {
 			keys.add("mineadd.element." + Formula.id(e));
 			icons.add("element/" + Formula.id(e));
@@ -157,7 +162,7 @@ public class CraftTests {
 			try (var in = new InputStreamReader(CraftTests.class.getResourceAsStream("/assets/mineadd/lang/" + lang + ".json"), StandardCharsets.UTF_8)) {
 				JsonObject text = JsonParser.parseReader(in).getAsJsonObject();
 				for (String key : keys) {
-					helper.assertTrue(text.has(key) && (!key.startsWith("mineadd.") || text.has(key + ".desc")), lang + " tidak punya " + key);
+					helper.assertTrue(text.has(key) && (!key.startsWith("mineadd.") || key.startsWith("mineadd.shape.") && Shape.valueOf(key.substring(14).toUpperCase(java.util.Locale.ROOT)).spell || text.has(key + ".desc")), lang + " tidak punya " + key);
 				}
 			}
 		}
@@ -166,7 +171,7 @@ public class CraftTests {
 		}
 		for (Element e : Formula.ELEMENTS) {
 			Set<Item> seen = new HashSet<>();
-			for (Cost cost : Cost.of(new Formula(Shape.SPEAR, e, List.of(Extra.BURN), List.of(Boost.POWER)))) {
+			for (Cost cost : Cost.of(new Formula(Shape.SLASH, e, List.of(Extra.BURN), List.of(Boost.POWER)))) {
 				helper.assertTrue(!cost.items().isEmpty(), "bahan kosong: " + cost.tag().location());
 				cost.items().forEach(item -> helper.assertTrue(seen.add(item), item + " dipakai dua bahan sekaligus untuk " + e));
 			}
@@ -186,7 +191,7 @@ public class CraftTests {
 	@GameTest(environment = Cases.BATCH + "craft_shapes", maxTicks = 4000)
 	public void everyShapeHitsAsPromised(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		ServerPlayer player = player(helper, 180, Gear.STAFF_FROST);
+		ServerPlayer player = player(helper, 180, Gear.EMBER_GREATSWORD);
 		BlockPos feet = player.blockPosition(), low = feet.offset(-6, -1, -6), high = feet.offset(14, 4, 6);
 		ChunkPos from = ChunkPos.containing(low), to = ChunkPos.containing(high);
 		ChunkPos.rangeClosed(from, to).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
@@ -216,15 +221,12 @@ public class CraftTests {
 		GameTestSequence steps = helper.startSequence()
 				.thenWaitUntil(() -> Cases.active(helper, ChunkPos.rangeClosed(from, to)))
 				.thenWaitUntil(() -> Cases.await(helper, level.getMaxLocalRawBrightness(foe.blockPosition()) > 7, "cahaya lantai belum menyebar")); // cahayanya dihitung di thread lain
-		for (Shape shape : Shape.values()) {
+		for (Shape shape : skills()) {
 			steps.thenExecute(() -> ready.accept(() -> {
 				promised[0] = 0;
 				for (Element element : Formula.ELEMENTS) {
 					Formula f = new Formula(shape, element, List.of(), List.of());
-					promised[0] += f.total() * Affinity.of(element, player, foe) * (shape.spell ? 1 : CraftCast.weapon(player));
-					if (!CraftCast.hasTarget(player, f)) {
-						wrong.append(shape).append(" tidak menemukan sasaran; ");
-					}
+					promised[0] += f.total() * Affinity.of(element, player, foe) * CraftCast.weapon(player);
 					CraftCast.start(player, f);
 				}
 			})).thenExecuteAfter(100, () -> {
@@ -260,12 +262,12 @@ public class CraftTests {
 	@GameTest(environment = Cases.BATCH + "craft_bench", maxTicks = 100)
 	public void benchTakesPayment(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 200, Items.STICK);
-		Formula fire = new Formula(Shape.NOVA, Element.FIRE, List.of(Extra.BURN), List.of(Boost.POWER)), wind = new Formula(Shape.SLASH, Element.WIND, List.of(), List.of());
+		Formula fire = new Formula(Shape.SPIN, Element.FIRE, List.of(Extra.BURN), List.of(Boost.POWER)), wind = new Formula(Shape.SLASH, Element.WIND, List.of(), List.of());
 		boolean free = CraftBook.brew(player, 0, fire);
 		for (Cost cost : Cost.of(fire)) {
 			player.getInventory().add(new ItemStack(cost.items().getFirst(), cost.count()));
 		}
-		boolean heavy = CraftBook.brew(player, 0, new Formula(Shape.METEOR, Element.FIRE, List.of(Extra.BURN, Extra.LEECH), List.of(Boost.ECHO, Boost.ECHO, Boost.ECHO)));
+		boolean heavy = CraftBook.brew(player, 0, new Formula(Shape.SLAM, Element.FIRE, List.of(Extra.BURN, Extra.LEECH), List.of(Boost.ECHO, Boost.ECHO, Boost.ECHO)));
 		boolean outside = CraftBook.brew(player, 4, fire) || CraftBook.brew(player, -1, fire);
 		boolean paid = CraftBook.brew(player, 0, fire);
 		int left = Cost.of(fire).stream().mapToInt(c -> c.owned(player)).sum();
@@ -301,30 +303,47 @@ public class CraftTests {
 	public void usingCostsAndRests(GameTestHelper helper) {
 		ServerPlayer player = player(helper, 220, Items.STICK);
 		Vitals vitals = Vitals.of(player);
-		Formula spell = plain(Shape.NOVA), skill = plain(Shape.SLASH);
-		CraftBook.set(player, 0, spell);
-		CraftBook.set(player, 1, new Formula(Shape.NOVA, Element.FROST, List.of(), List.of()));
+		Formula skill = plain(Shape.SLASH);
 		CraftBook.set(player, 2, skill);
-		CraftBook.set(player, 3, plain(Shape.CHAIN));
-		boolean bare = CraftBook.use(player, 0) || CraftBook.use(player, 2) || CraftBook.use(player, 9) || CraftBook.use(player, -1);
+		boolean bare = CraftBook.use(player, 2) || CraftBook.use(player, 0) || CraftBook.use(player, 9) || CraftBook.use(player, -1);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
-		boolean wrongHand = CraftBook.use(player, 2), noTarget = CraftBook.use(player, 3);
-		float untouched = vitals.mana();
-		boolean cast = CraftBook.use(player, 0);
-		float mana = vitals.mana();
-		boolean twin = CraftBook.use(player, 1); // gerakannya belum selesai
+		boolean wrongHand = CraftBook.use(player, 2);
+		float untouched = vitals.energy();
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.EMBER_GREATSWORD));
-		vitals.rest();
 		boolean swung = CraftBook.use(player, 2);
 		float energy = vitals.energy();
-		vitals.rest();
-		vitals.capMana(5);
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gear.STAFF_FROST));
-		boolean broke = CraftBook.use(player, 0);
+		boolean twin = CraftBook.use(player, 2); // gerakannya belum selesai
 		player.discard();
-		helper.assertTrue(!bare && !wrongHand && !noTarget && untouched == Vitals.MAX, "tanpa senjata " + bare + ", salah senjata " + wrongHand + ", tanpa sasaran " + noTarget + ", mana " + untouched);
-		helper.assertTrue(cast && Math.abs(Vitals.MAX - mana - spell.price()) < 0.1f && !twin, "spell " + cast + ", mana " + mana + ", kembarannya " + twin);
-		helper.assertTrue(swung && Math.abs(Vitals.MAX - energy - skill.price()) < 0.1f && !broke, "skill " + swung + ", energi " + energy + ", mana kurang " + broke);
+		helper.assertTrue(!bare && !wrongHand && untouched == Vitals.MAX, "tanpa senjata " + bare + ", salah senjata " + wrongHand + ", energi " + untouched);
+		helper.assertTrue(swung && Math.abs(Vitals.MAX - energy - skill.price()) < 0.1f && !twin, "skill " + swung + ", energi " + energy + ", kembarannya " + twin);
+		helper.succeed();
+	}
+
+	/** Zero 2026-12-31: sihir racikan lama dihapus. Simpanannya tetap terbaca, tapi tidak bisa dipakai, diracik, atau dipelajari lagi. */
+	@GameTest(environment = Cases.BATCH + "craft_old", maxTicks = 100)
+	public void oldSpellsAreGone(GameTestHelper helper) {
+		ServerPlayer player = player(helper, 240, Gear.STAFF_FROST);
+		player.getAbilities().instabuild = true;
+		List<String> wrong = new ArrayList<>();
+		for (Shape shape : Shape.values()) {
+			if (!shape.spell) {
+				continue;
+			}
+			Formula old = plain(shape);
+			CraftBook.set(player, 0, old);
+			ItemStack scroll = CraftContent.scroll(old);
+			if (CraftBook.get(player, 0) != null || CraftBook.use(player, 0) || CraftBook.brew(player, 1, old) || CraftBook.learn(player, scroll) || scroll.getCount() != 1) {
+				wrong.add(shape.id());
+			}
+		}
+		ServerPlayer again = helper.makeMockServerPlayerInLevel();
+		Cases.load(again, Cases.save(player));
+		boolean refilled = CraftBook.brew(again, 0, plain(Shape.SLASH)) || CraftBook.learn(again, CraftContent.scroll(plain(Shape.SLASH)));
+		boolean usable = plain(Shape.SLASH).equals(CraftBook.get(again, 0));
+		again.discard();
+		player.discard();
+		helper.assertTrue(wrong.isEmpty(), "masih berlaku: " + wrong);
+		helper.assertTrue(refilled && usable, "slot bekas sihir lama tidak bisa diisi lagi");
 		helper.succeed();
 	}
 }

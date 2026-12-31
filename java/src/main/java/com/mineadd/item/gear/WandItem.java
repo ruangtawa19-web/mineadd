@@ -2,49 +2,34 @@ package com.mineadd.item.gear;
 
 import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
+import com.mineadd.item.BeginnerWandItem;
 import com.mineadd.magic.Wands;
-import com.mineadd.magic.art.Art;
-import com.mineadd.magic.art.ArtBook;
-import com.mineadd.magic.art.Form;
 import com.mineadd.magic.craft.ElementFx;
 import com.mineadd.registry.ModParticles.Element;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Tongkat elemen bertingkat: memperkuat spell (lihat {@link Wands}), dan klik kanan langsung merapal satu spell elemennya, makin besar menurut tingkatnya. */
-public class WandItem extends Item {
+/** Tongkat elemen bertingkat: memperkuat sihir (lihat {@link Wands}), dan serangan biasanya memakai elemennya sendiri, makin kuat menurut tingkatnya. */
+public class WandItem extends BeginnerWandItem {
 	private final Wands.Tier tier;
 	private final Element element;
-	private final Art art;
 
 	WandItem(Wands.Tier tier, Element element, Properties properties) {
 		super(properties);
 		this.tier = tier;
 		this.element = element;
-		art = new Art(switch (tier) {
-			case COMMON -> Form.BOLT;
-			case RARE -> Form.BREATH;
-			case LEGEND -> Form.METEOR;
-		}, element);
 		Wands.add(this, tier, element);
 	}
 
 	@Override
-	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (player instanceof ServerPlayer caster) {
-			ArtBook.use(caster, art);
-		}
-		return InteractionResult.CONSUME;
+	public boolean isGate() {
+		return false;
 	}
 
 	/** Tongkat legenda memancarkan elemennya selama dipegang. Dipanggil di client saja, jadi tidak membebani server. */
@@ -73,6 +58,6 @@ public class WandItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay shown, Consumer<Component> lines, TooltipFlag flag) {
 		describe(this, lines);
-		lines.accept(Component.translatable("mineadd.wand.click", art.name(), art.price()).withStyle(ChatFormatting.DARK_AQUA));
+		attacks(lines);
 	}
 }

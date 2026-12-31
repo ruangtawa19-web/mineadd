@@ -3,7 +3,6 @@ package com.mineadd.magic.art;
 import static com.mineadd.magic.art.Beat.*;
 
 import com.mineadd.magic.Weapon;
-import com.mineadd.magic.craft.Shape;
 import com.mineadd.registry.ModParticles.Element;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -12,24 +11,10 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Bentuk jurus. Yang untuk STAFF adalah spell (mana), sisanya skill senjata itu (energi). Satu bentuk dikali elemen menjadi banyak jurus, lihat {@link Art}.
- * Namanya tersimpan di dunia dan di setelan pemain: boleh menambah, jangan menghapus atau mengganti nama yang sudah dirilis.
+ * Bentuk skill senjata, dibayar energi. Satu bentuk dikali elemen menjadi banyak jurus, lihat {@link Art}. Sihir tidak lagi di sini: semuanya dari Grimoire (magic/fuse).
+ * Namanya tersimpan di dunia dan di setelan pemain: boleh menambah, jangan mengganti nama yang sudah dirilis. Nama spell lama yang masih tersimpan diabaikan.
  */
 public enum Form {
-	// Spell yang juga bisa diracik
-	SPEAR(Shape.SPEAR, Area.LINE), NOVA(Shape.NOVA, Area.AROUND), RAIN(Shape.RAIN, Area.ZONE), TRAIL(Shape.TRAIL, Area.LINE), DOME(Shape.DOME, Area.AROUND),
-	VORTEX(Shape.VORTEX, Area.ZONE), CRESCENT(Shape.CRESCENT, Area.CONE), CHAIN(Shape.CHAIN, Area.CHAIN), METEOR(Shape.METEOR, Area.ZONE), TRAP(Shape.TRAP, Area.ZONE),
-
-	// Spell
-	BOLT(Weapon.STAFF, Area.SINGLE, 14, "staff1", shot(1, 1, 24)),
-	BREATH(Weapon.STAFF, Area.CONE, 30, "gale", cone(3, 1, 7, 32), cone(8, 1, 7, 32), cone(13, 1, 7, 32), cone(18, 1, 7, 32)),
-	WALL(Weapon.STAFF, Area.ZONE, 34, "ward", wall(4, 1, 3.4), wall(18, 1, 3.4), wall(32, 1, 3.4), wall(46, 1, 3.4), wall(60, 1, 3.4)),
-	ORBIT(Weapon.STAFF, Area.AROUND, 34, "staff3", orbit(4, 1, 3.4), orbit(14, 1, 3.4), orbit(24, 1, 3.4), orbit(34, 1, 3.4), orbit(44, 1, 3.4), orbit(54, 1, 3.4)),
-	TIDE(Weapon.STAFF, Area.LINE, 30, "gale", wave(4, 1, 12, 3, 0), row(6, 1, 12, 3)),
-	PILLAR(Weapon.STAFF, Area.ZONE, 26, "quake", pillar(6, 1, 2.2, 2.2), pillar(14, 1, 2.2, 3.2), pillar(22, 2, 2.4, 4.4)),
-	TORNADO(Weapon.STAFF, Area.ZONE, 36, "storm", pull(2, 5, true), whirl(6, 1, 3, 0), pull(12, 5, true), whirl(16, 1, 3, 0.7), whirl(26, 1, 3, 1.4), pull(30, 5, true), whirl(36, 1, 3.2, 2), whirl(46, 1, 3.4, 2.4)),
-	SWARM(Weapon.STAFF, Area.CHAIN, 30, "chain", seek(3, 1, 9, false), seek(6, 1, 9, false), seek(9, 1, 9, false), seek(12, 1, 9, false), seek(15, 1, 9, false), seek(18, 1, 9, false)),
-
 	// Pedang
 	TWIN_CUT(Weapon.SWORD, Area.CONE, 30, "sword1", cut(3, 1, 3.4, 65, 35), move(6, "sword2"), cut(9, 1, 3.4, 65, -35)),
 	CROSS_WAVE(Weapon.SWORD, Area.LINE, 40, "sword2", wave(4, 1, 10, 1.8, 45), move(7, "sword3"), wave(10, 1, 10, 1.8, -45)),
@@ -68,7 +53,7 @@ public enum Form {
 	PENDULUM(Weapon.HAMMER, Area.CONE, 42, "hammer1", cut(6, 1, 3.8, 80, 10), move(11, "hammer1"), cut(17, 1.2f, 3.8, 80, -10)),
 	BONE_BREAKER(Weapon.HAMMER, Area.SINGLE, 40, "hammer2", strike(10, 1, 90)),
 	LONG_CRACK(Weapon.HAMMER, Area.LINE, 48, "hammer2", slam(9, 1, 2.4, 1.6), row(10, 1, 14, 2)),
-	GRAVITY_PULL(Weapon.HAMMER, Area.AROUND, 58, "hammer1", pull(2, 7, false), pull(7, 7, false), move(8, "hammer2"), pull(12, 7, false), slam(18, 1, 4.4, 0)),
+	GRAVITY_PULL(Weapon.HAMMER, Area.AROUND, 58, "hammer1", pull(2, 7), pull(7, 7), move(8, "hammer2"), pull(12, 7), slam(18, 1, 4.4, 0)),
 
 	// Tombak
 	FLURRY(Weapon.SPEAR, Area.LINE, 38, "spear3", stab(2, 1, 5.5, 1.1, 0.4), stab(5, 1, 5.5, 1.1, -0.4), stab(8, 1, 5.5, 1.1, 0.2), move(10, "spear1"), stab(12, 1.5f, 6.5, 1.3, 0)),
@@ -82,7 +67,7 @@ public enum Form {
 	HARVEST(Weapon.SCYTHE, Area.CONE, 36, "scythe1", cut(5, 1, 4.6, 100, 15)),
 	SOUL_REAP(Weapon.SCYTHE, Area.SINGLE, 42, "scythe2", strike(5, 1, 45), strike(16, 1.4f, -45)),
 	DEATH_WHEEL(Weapon.SCYTHE, Area.LINE, 46, "scythe3", wave(4, 1, 10, 2, 90), wave(9, 1, 10, 2, 0), wave(14, 1, 10, 2, 90)),
-	GRIM_HOOK(Weapon.SCYTHE, Area.CONE, 44, "scythe2", pull(2, 7, false), pull(6, 7, false), move(8, "scythe1"), cut(12, 1, 4.4, 95, -15)),
+	GRIM_HOOK(Weapon.SCYTHE, Area.CONE, 44, "scythe2", pull(2, 7), pull(6, 7), move(8, "scythe1"), cut(12, 1, 4.4, 95, -15)),
 	SCYTHE_FIELD(Weapon.SCYTHE, Area.ZONE, 54, "scythe3", whirl(5, 1, 3.4, 0), whirl(13, 1, 3.4, 0), whirl(21, 1, 3.6, 0), whirl(29, 1, 3.6, 0)),
 	NIGHT_DANCE(Weapon.SCYTHE, Area.AROUND, 52, "scythe3", spin(4, 1, 4, 0.5), move(9, "scythe1"), spin(11, 1, 4, 1.5), move(16, "scythe3"), spin(18, 1.4f, 4.4, 1)),
 
@@ -103,15 +88,11 @@ public enum Form {
 	RECOIL_BLAST(Weapon.CROSSBOW, Area.AROUND, 42, "crossbow1", slam(3, 1, 3.4, 0.4), dash(4, -1, 0.4));
 
 	private static final Map<Weapon, List<Form>> BY_WEAPON = new HashMap<>();
-	private static final Map<Shape, Form> BY_SHAPE = new HashMap<>();
 	private static final Map<String, Form> BY_ID = new HashMap<>();
 
 	static {
 		for (Form form : values()) {
 			BY_ID.put(form.id(), form);
-			if (form.shape != null) {
-				BY_SHAPE.put(form.shape, form);
-			}
 		}
 		for (Weapon weapon : Weapon.values()) {
 			BY_WEAPON.put(weapon, Arrays.stream(values()).filter(f -> f.weapon == weapon).toList());
@@ -120,38 +101,23 @@ public enum Form {
 
 	public final Weapon weapon;
 	public final Area area;
-	/** Dijalankan oleh CraftCast kalau ada, jadi beats-nya kosong. */
-	public final Shape shape;
 	public final String move;
 	final int cost;
 	final List<Beat> beats;
 	private final float parts;
 
-	Form(Shape shape, Area area) {
-		this(Weapon.STAFF, area, shape, shape.cost, shape.move);
-	}
-
 	Form(Weapon weapon, Area area, int cost, String move, Beat... beats) {
-		this(weapon, area, null, cost, move, beats);
-	}
-
-	Form(Weapon weapon, Area area, Shape shape, int cost, String move, Beat... beats) {
 		this.weapon = weapon;
 		this.area = area;
-		this.shape = shape;
 		this.cost = cost;
 		this.move = move;
 		this.beats = List.of(beats);
 		parts = (float) this.beats.stream().mapToDouble(Beat::part).sum();
 	}
 
-	public boolean spell() {
-		return weapon == Weapon.STAFF;
-	}
-
 	/** Semua damage ke satu musuh yang kena penuh, sebelum elemen, senjata, rank, dan tongkat. */
 	public float damage() {
-		return shape != null ? shape.damage * shape.hits : area.damage(cost, spell());
+		return area.damage(cost);
 	}
 
 	/** Damage ketukan ini. */
@@ -163,12 +129,9 @@ public enum Form {
 		return beats.stream().anyMatch(Beat::hunts);
 	}
 
-	/** Spell bisa semua elemen kecuali baja. Senjata punya baja dan dua elemen yang jadi wataknya; menambah elemen di sini langsung menambah enam skill. */
+	/** Tiap senjata punya baja dan dua elemen yang jadi wataknya; menambah elemen di sini langsung menambah enam skill. */
 	public boolean allows(Element element) {
-		if (spell() || element == Element.STEEL) {
-			return spell() != (element == Element.STEEL);
-		}
-		return switch (weapon) {
+		return element == Element.STEEL || switch (weapon) {
 			case SWORD -> element == Element.HOLY || element == Element.FROST;
 			case GREATSWORD -> element == Element.FIRE || element == Element.STONE;
 			case DAGGER -> element == Element.SHADOW || element == Element.WIND;
@@ -180,11 +143,6 @@ public enum Form {
 			case CROSSBOW -> element == Element.ARCANE || element == Element.FIRE;
 			case STAFF -> false;
 		};
-	}
-
-	/** Racikan ikut memakai rank bentuk ini. @return null untuk bentuk skill racikan */
-	static Form of(Shape shape) {
-		return BY_SHAPE.get(shape);
 	}
 
 	static Form byId(String id) {
