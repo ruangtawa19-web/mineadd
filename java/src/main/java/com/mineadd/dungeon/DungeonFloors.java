@@ -98,9 +98,17 @@ final class DungeonFloors {
 	/** Menunggu sampai seluruh lantainya terpasang; kalau tidak, airnya tumpah lewat dinding yang belum ada. */
 	private final Map<BlockPos, BlockState> water = new HashMap<>();
 
-	/** @param built banyaknya lantai yang sudah selesai dipasang sebelum world ditutup */
+	/** Sambungan antar lantai sudah benar. false hanya untuk permainan yang disimpan versi lama, yang lerengnya tersumbat dan berlubang. */
+	private boolean joined;
+
 	DungeonFloors(BlockPos origin, long seed, int built) {
+		this(origin, seed, built, true);
+	}
+
+	/** @param built banyaknya lantai yang sudah selesai dipasang sebelum world ditutup */
+	DungeonFloors(BlockPos origin, long seed, int built, boolean joined) {
 		this.seed = seed;
+		this.joined = joined;
 		this.built = built;
 		corner = origin.offset(-WIDTH, 0, -FloorPlan.DOOR_Z);
 		first = plan(0, null);
@@ -139,6 +147,10 @@ final class DungeonFloors {
 
 	int built() {
 		return built;
+	}
+
+	boolean joined() {
+		return joined;
 	}
 
 	List<FloorPlan> await() {
@@ -207,8 +219,29 @@ final class DungeonFloors {
 		}
 	}
 
+	/** Pasang ulang hanya beberapa baris di batas dua lantai (sampai ujung lumut yang tadinya menggantung di sumbatannya), supaya barang pemain di tempat lain aman. */
+	private void join(ServerLevel level) {
+		for (int floor = 1; floor < built; floor++) {
+			FloorPlan plan = plan(floor);
+			FloorPlan.Path slope = plan(floor - 1).exit;
+			int seam = FloorPlan.BOTTOM + plan.height - 1;
+			for (int i = 0; i <= slope.last() && slope.y()[i] > -12; i++) {
+				BlockPos on = new BlockPos((int) slope.x()[i], seam, (int) slope.z()[i]);
+				for (BlockPos p : BlockPos.betweenClosed(on.offset(-9, -6, -9), on.offset(9, 0, 9))) {
+					if (p.getX() >= 0 && p.getZ() >= 0 && p.getX() < WIDTH && p.getZ() < WIDTH) {
+						set(level, world(floor, p), plan.blockAt(p.getX(), p.getY(), p.getZ()));
+					}
+				}
+			}
+		}
+		joined = true;
+	}
+
 	/** Pasang sampai jatah waktunya habis. @return semua lantai sudah jadi */
 	boolean build(ServerLevel level, long millis) {
+		if (!joined && plan(1) != null) {
+			join(level);
+		}
 		if (built == COUNT) {
 			return true;
 		}

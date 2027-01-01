@@ -37,7 +37,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Menuruni semua lantai gua di game asli dan memotretnya: models/alat/gua.sh. Aktif hanya dengan -Dmineadd.autopilot=gua. */
+/** Menuruni semua lantai gua di game asli dan memotretnya: models/alat/gua.sh (LERENG=1: berjalan kaki turun ke lantai 2). Aktif hanya dengan -Dmineadd.autopilot=gua. */
 public class CaveTour implements ClientModInitializer {
 	private final Deque<Runnable> steps = new ArrayDeque<>();
 	private int wait = 40, total;
@@ -81,6 +81,10 @@ public class CaveTour implements ClientModInitializer {
 		}));
 		add(0, () -> shot(mc, "gua-1-00-masuk"));
 		steps.add(() -> waitBuilt(mc));
+		if (System.getenv("LERENG") != null) {
+			planSlope(mc);
+			return;
+		}
 		String only = System.getenv("GUA");
 		if (System.getenv("MOB") != null) {
 			planMobs(mc, only);
@@ -119,6 +123,50 @@ public class CaveTour implements ClientModInitializer {
 			Mineadd.LOG.info("[gua] SEMUA LANGKAH LULUS");
 			mc.stop();
 		});
+	}
+
+	/** LERENG=1: turun berjalan kaki dari ujung lantai 1 sampai lantai 2, dengan tombol yang sama seperti pemain. */
+	private void planSlope(Minecraft mc) {
+		add(100, () -> server(mc, p -> {
+			p.getAbilities().flying = false;
+			p.onUpdateAbilities();
+			Vec3 at = slope(p, 0).add(0, 1, 0);
+			p.teleportTo(p.serverLevel(), at.x, at.y, at.z, 0, 20);
+		}));
+		steps.add(() -> walkDown(mc, 1, 0));
+	}
+
+	private static Vec3 slope(ServerPlayer p, int step) {
+		DungeonFloors floors = Prologue.get(p.server).run().floors();
+		FloorPlan.Path path = floors.await().getFirst().exit;
+		int i = Math.min(step, path.last());
+		return Vec3.atLowerCornerOf(floors.world(0, BlockPos.ZERO)).add(path.x()[i], path.y()[i], path.z()[i]);
+	}
+
+	private void walkDown(Minecraft mc, int step, int ticks) {
+		ServerPlayer p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+		int last = Prologue.get(p.server).run().floors().await().getFirst().exit.last();
+		Vec3 way = slope(p, step + 1).subtract(mc.player.position());
+		boolean near = way.horizontalDistance() < 1.2;
+		if (ticks > 60 || mc.player.position().y < slope(p, step).y - 6 || step >= last) {
+			mc.options.keyUp.setDown(false);
+			mc.options.keyJump.setDown(false);
+			boolean arrived = step >= last;
+			add(20, () -> shot(mc, arrived ? "lereng-9-sampai" : "lereng-9-gagal"));
+			add(20, () -> {
+				Mineadd.LOG.info(arrived ? "[gua] SEMUA LANGKAH LULUS: sampai di lantai 2 dengan berjalan kaki" : "[gua] GAGAL di langkah {} dari {}, {} blok di bawah lereng", step, last, slope(p, step).y - mc.player.getY());
+				mc.stop();
+			});
+			return;
+		}
+		mc.player.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+		mc.player.setXRot(20);
+		mc.options.keyUp.setDown(true);
+		mc.options.keyJump.setDown(mc.player.horizontalCollision && mc.player.onGround());
+		if (near && step % 8 == 0) {
+			shot(mc, "lereng-" + (step < 10 ? "0" : "") + step);
+		}
+		steps.addFirst(() -> walkDown(mc, near ? step + 1 : step, near ? 0 : ticks + 1));
 	}
 
 	/** Tiap monster di lantainya sendiri. MOB=hydra: monster khusus dungeon Hydra, dipotret di lantai 1 dengan nama lantai 9. */

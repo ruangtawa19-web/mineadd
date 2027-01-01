@@ -1,6 +1,6 @@
 #!/bin/bash
 # Turuni semua lantai gua di game asli, lalu susun fotonya: /tmp/gua-<lantai>.jpg dan /tmp/lahir.jpg.
-# GUA=13 hanya memotret lantai 1 dan 3.
+# GUA=13 hanya memotret lantai 1 dan 3. LERENG=1 hanya berjalan kaki dari lantai 1 ke lantai 2.
 cd "$(dirname "$0")/../.."; rm -rf build/autopilot-gua; mkdir -p build/autopilot-gua
 printf 'lang:id_id\nonboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nguiScale:2\n' > build/autopilot-gua/options.txt
 JAVA_HOME=${JDK25:-/usr/lib/jvm/java-25-openjdk-amd64} LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
