@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"K": {
+			"item": "minecraft:stick"
+		},
+		"S": {
+			"item": "minecraft:stone"
+		}
+	},
+	"pattern": [
+		" K ",
+		"S S",
+		" S "
+	],
+	"result": {
+		"id": "mineadd:mortar"
+	}
+}

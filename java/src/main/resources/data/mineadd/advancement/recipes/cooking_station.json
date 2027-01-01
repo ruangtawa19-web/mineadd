@@ -1,0 +1,32 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"tungku": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:furnace",
+							"mineadd:orc_meat",
+							"mineadd:chili",
+							"mineadd:garlic",
+							"mineadd:rice"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:cooking_station",
+			"mineadd:cooking_knife",
+			"mineadd:cutting_board",
+			"mineadd:wok",
+			"mineadd:steamer",
+			"mineadd:mortar",
+			"mineadd:salt"
+		]
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "minecraft:chicken"
+			},
+			{
+				"item": "minecraft:cooked_chicken"
+			}
+		],
+		{
+			"item": "minecraft:stick"
+		},
+		{
+			"item": "mineadd:garlic"
+		}
+	],
+	"tools": [
+		"knife"
+	],
+	"result": {
+		"id": "mineadd:chicken_satay",
+		"count": 2
+	},
+	"heat": 6,
+	"time": 180
+}

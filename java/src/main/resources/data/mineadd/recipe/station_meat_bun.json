@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "minecraft:wheat"
+		},
+		{
+			"item": "minecraft:wheat"
+		},
+		[
+			{
+				"item": "minecraft:porkchop"
+			},
+			{
+				"item": "minecraft:cooked_porkchop"
+			}
+		],
+		{
+			"item": "minecraft:sugar"
+		}
+	],
+	"tools": [
+		"board",
+		"steamer"
+	],
+	"result": {
+		"id": "mineadd:meat_bun",
+		"count": 2
+	},
+	"heat": 5,
+	"time": 240
+}

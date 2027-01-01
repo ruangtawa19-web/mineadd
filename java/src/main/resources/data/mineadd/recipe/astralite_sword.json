@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"I": {
+			"item": "mineadd:astralite_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		}
+	},
+	"pattern": [
+		"I",
+		"I",
+		"S"
+	],
+	"result": {
+		"id": "mineadd:astralite_sword"
+	}
+}

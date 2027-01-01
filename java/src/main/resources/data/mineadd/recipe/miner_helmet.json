@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"C": {
+			"item": "minecraft:copper_ingot"
+		},
+		"h": {
+			"item": "mineadd:glow_horn"
+		}
+	},
+	"pattern": [
+		"CCC",
+		"ChC"
+	],
+	"result": {
+		"id": "mineadd:miner_helmet",
+		"count": 1
+	}
+}

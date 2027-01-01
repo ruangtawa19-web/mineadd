@@ -1,0 +1,24 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"bahan": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"mineadd:raw_astralite",
+							"mineadd:astralite_ingot"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:astralite_pickaxe",
+			"mineadd:astralite_sword"
+		]
+	}
+}

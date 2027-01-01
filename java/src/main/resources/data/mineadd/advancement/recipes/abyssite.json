@@ -1,0 +1,24 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"bahan": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"mineadd:raw_abyssite",
+							"mineadd:abyssite_ingot"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:abyssite_pickaxe",
+			"mineadd:abyssite_sword"
+		]
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"bahan": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"mineadd:raw_mythril",
+							"mineadd:mythril_ingot"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:mythril_pickaxe",
+			"mineadd:mythril_sword"
+		]
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"type": "mineadd:horizon",
+	"generator": {
+		"type": "mineadd:horizon",
+		"biome": "mineadd:horizon"
+	}
+}

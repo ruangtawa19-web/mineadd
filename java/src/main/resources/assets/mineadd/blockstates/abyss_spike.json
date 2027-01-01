@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/abyss_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/abyss_spike_hanging"
+		}
+	}
+}

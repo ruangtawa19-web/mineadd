@@ -1,0 +1,7 @@
+{
+	"type": "mineadd:abyss",
+	"generator": {
+		"type": "mineadd:abyss",
+		"biome": "minecraft:the_void"
+	}
+}

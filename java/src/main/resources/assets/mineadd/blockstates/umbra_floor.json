@@ -1,0 +1,22 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "mineadd:block/umbra_floor",
+				"y": 0
+			},
+			{
+				"model": "mineadd:block/umbra_floor",
+				"y": 90
+			},
+			{
+				"model": "mineadd:block/umbra_floor",
+				"y": 180
+			},
+			{
+				"model": "mineadd:block/umbra_floor",
+				"y": 270
+			}
+		]
+	}
+}

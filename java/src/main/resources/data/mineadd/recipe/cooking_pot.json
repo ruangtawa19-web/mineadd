@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"I": {
+			"item": "minecraft:iron_ingot"
+		},
+		"c": {
+			"item": "minecraft:chain"
+		}
+	},
+	"pattern": [
+		" c ",
+		"I I",
+		"III"
+	],
+	"result": {
+		"id": "mineadd:cooking_pot"
+	}
+}

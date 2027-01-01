@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/azure_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/azure_spike_hanging"
+		}
+	}
+}

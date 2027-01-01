@@ -1,0 +1,36 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "minecraft:mutton"
+			},
+			{
+				"item": "minecraft:cooked_mutton"
+			}
+		],
+		{
+			"item": "mineadd:chili"
+		},
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "minecraft:carrot"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"knife",
+		"pot",
+		"mortar"
+	],
+	"result": {
+		"id": "mineadd:lamb_gulai",
+		"count": 1
+	},
+	"heat": 4,
+	"time": 300
+}

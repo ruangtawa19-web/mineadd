@@ -1,0 +1,8 @@
+{
+	"type": "minecraft:entity",
+	"random_sequence": "mineadd:entities/hydra",
+	"pools": [
+		{ "rolls": 10, "entries": [{ "type": "minecraft:loot_table", "value": "mineadd:chests/cave_upper" }] },
+		{ "rolls": 5, "entries": [{ "type": "minecraft:loot_table", "value": "mineadd:chests/gear_upper" }] }
+	]
+}

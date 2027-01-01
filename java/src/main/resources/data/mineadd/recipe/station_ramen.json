@@ -1,0 +1,39 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "minecraft:wheat"
+		},
+		{
+			"item": "minecraft:wheat"
+		},
+		[
+			{
+				"item": "minecraft:porkchop"
+			},
+			{
+				"item": "minecraft:cooked_porkchop"
+			}
+		],
+		{
+			"item": "minecraft:egg"
+		},
+		{
+			"item": "minecraft:dried_kelp"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"tools": [
+		"knife",
+		"board",
+		"pot"
+	],
+	"result": {
+		"id": "mineadd:ramen",
+		"count": 1
+	},
+	"heat": 6,
+	"time": 280
+}

@@ -1,0 +1,30 @@
+{
+	"parent": "minecraft:story/form_obsidian",
+	"criteria": {
+		"entered_nether": {
+			"trigger": "minecraft:changed_dimension",
+			"conditions": {
+				"to": "minecraft:the_nether"
+			}
+		}
+	},
+	"display": {
+		"icon": {
+			"id": "minecraft:flint_and_steel",
+			"count": 1
+		},
+		"title": {
+			"translate": "advancements.story.enter_the_nether.title"
+		},
+		"description": {
+			"translate": "advancements.story.enter_the_nether.description"
+		},
+		"hidden": true
+	},
+	"requirements": [
+		[
+			"entered_nether"
+		]
+	],
+	"sends_telemetry_event": true
+}

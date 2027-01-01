@@ -1,0 +1,22 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "minecraft:glass_bottle"
+		},
+		{
+			"item": "minecraft:glass_bottle"
+		},
+		{
+			"item": "mineadd:azure_shard"
+		},
+		{
+			"item": "minecraft:lapis_lazuli"
+		}
+	],
+	"result": {
+		"id": "mineadd:potion_mana",
+		"count": 2
+	}
+}

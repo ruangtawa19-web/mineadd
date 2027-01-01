@@ -1,0 +1,19 @@
+{
+	"providers": [
+		{
+			"type": "ttf",
+			"file": "mineadd:name.ttf",
+			"size": 18.666666666666668,
+			"oversample": 1.0,
+			"shift": [
+				0.0,
+				0.0
+			],
+			"skip": ""
+		},
+		{
+			"type": "reference",
+			"id": "minecraft:default"
+		}
+	]
+}

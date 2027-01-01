@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:smelting",
+	"category": "misc",
+	"group": "iron_ingot",
+	"ingredient": {
+		"item": "minecraft:iron_ore"
+	},
+	"result": {
+		"id": "mineadd:iron_bloom"
+	},
+	"experience": 0.7,
+	"cookingtime": 200
+}

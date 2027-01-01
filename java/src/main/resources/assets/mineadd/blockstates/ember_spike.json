@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/ember_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/ember_spike_hanging"
+		}
+	}
+}

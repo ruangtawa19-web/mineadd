@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"P": {
+			"item": "minecraft:dark_oak_planks"
+		},
+		"g": {
+			"item": "mineadd:gargoyle_core"
+		},
+		"k": {
+			"item": "mineadd:grave_iron"
+		}
+	},
+	"pattern": [
+		"kPk",
+		"PgP",
+		" P "
+	],
+	"result": {
+		"id": "mineadd:grave_shield",
+		"count": 1
+	}
+}

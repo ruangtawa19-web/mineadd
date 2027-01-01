@@ -1,0 +1,8 @@
+{
+	"parent": "mineadd:block/mythril_ore",
+	"textures": {
+		"side": "mineadd:block/abyss_rock",
+		"top": "mineadd:block/abyss_rock",
+		"particle": "mineadd:block/abyss_rock"
+	}
+}

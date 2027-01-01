@@ -1,0 +1,46 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "mineadd:rice"
+		},
+		{
+			"item": "mineadd:rice"
+		},
+		[
+			{
+				"item": "minecraft:chicken"
+			},
+			{
+				"item": "minecraft:cooked_chicken"
+			}
+		],
+		{
+			"item": "minecraft:egg"
+		},
+		{
+			"item": "mineadd:chili"
+		},
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "minecraft:carrot"
+		},
+		{
+			"item": "minecraft:golden_carrot"
+		}
+	],
+	"tools": [
+		"knife",
+		"board",
+		"wok",
+		"steamer"
+	],
+	"result": {
+		"id": "mineadd:tumpeng",
+		"count": 1
+	},
+	"heat": 5,
+	"time": 480
+}

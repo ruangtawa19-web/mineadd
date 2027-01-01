@@ -1,0 +1,27 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"s": {
+			"item": "mineadd:soul_flame"
+		},
+		"u": {
+			"item": "mineadd:umbra_essence"
+		}
+	},
+	"pattern": [
+		" us",
+		" Au",
+		"S  "
+	],
+	"result": {
+		"id": "mineadd:staff_umbra",
+		"count": 1
+	}
+}

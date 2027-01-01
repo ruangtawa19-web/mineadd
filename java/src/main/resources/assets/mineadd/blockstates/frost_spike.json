@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/frost_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/frost_spike_hanging"
+		}
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "mineadd:rice"
+		},
+		{
+			"item": "minecraft:sugar"
+		},
+		{
+			"item": "minecraft:cocoa_beans"
+		}
+	],
+	"tools": [
+		"steamer",
+		"mortar"
+	],
+	"result": {
+		"id": "mineadd:layer_cake",
+		"count": 2
+	},
+	"heat": 4,
+	"time": 240
+}

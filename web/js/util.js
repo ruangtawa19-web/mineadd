@@ -13,6 +13,14 @@ export function slug(text) {
     .replace(/^_+|_+$/g, "");
 }
 
+/** Nama dan ID saat contoh lain dipilih: yang diketik sendiri tetap, yang berasal dari contoh sebelumnya ikut berganti. */
+export function presetIdentity(entry, before, next) {
+  const own = entry.name && entry.name !== before?.name;
+  const name = own ? entry.name : next.name;
+  const id = entry.id && (own || entry.id !== slug(before?.name ?? "")) ? entry.id : slug(name);
+  return { name, id };
+}
+
 export function json(obj) {
   return JSON.stringify(obj, null, 2) + "\n";
 }

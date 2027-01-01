@@ -1,0 +1,34 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"bahan": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": [
+							"minecraft:raw_iron",
+							"minecraft:raw_copper",
+							"minecraft:raw_gold",
+							"mineadd:iron_bloom",
+							"mineadd:gold_bloom",
+							"mineadd:copper_bloom",
+							"mineadd:raw_glacium",
+							"mineadd:raw_solarite",
+							"mineadd:raw_viridium",
+							"mineadd:raw_abyssite",
+							"mineadd:raw_infernite",
+							"mineadd:raw_astralite",
+							"mineadd:raw_mythril"
+						]
+					}
+				]
+			}
+		}
+	},
+	"rewards": {
+		"recipes": [
+			"mineadd:smelter"
+		]
+	}
+}

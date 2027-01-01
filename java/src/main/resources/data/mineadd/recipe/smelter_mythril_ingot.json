@@ -1,0 +1,15 @@
+{
+	"type": "mineadd:smelter",
+	"metal": {
+		"item": "mineadd:raw_mythril"
+	},
+	"metal_count": 3,
+	"mix": {
+		"item": "mineadd:arcane_ingot"
+	},
+	"mix_count": 1,
+	"result": {
+		"id": "mineadd:mythril_ingot"
+	},
+	"time": 600
+}

@@ -1,0 +1,25 @@
+{
+	"variants": {
+		"rock=umbra": {
+			"model": "mineadd:block/mythril_ore"
+		},
+		"rock=tide": {
+			"model": "mineadd:block/mythril_ore_tide"
+		},
+		"rock=venom": {
+			"model": "mineadd:block/mythril_ore_venom"
+		},
+		"rock=frost": {
+			"model": "mineadd:block/mythril_ore_frost"
+		},
+		"rock=storm": {
+			"model": "mineadd:block/mythril_ore_storm"
+		},
+		"rock=ember": {
+			"model": "mineadd:block/mythril_ore_ember"
+		},
+		"rock=abyss": {
+			"model": "mineadd:block/mythril_ore_abyss"
+		}
+	}
+}

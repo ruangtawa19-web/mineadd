@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"key": {
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"P": {
+			"tag": "minecraft:planks"
+		}
+	},
+	"pattern": [
+		"SPP"
+	],
+	"result": {
+		"id": "mineadd:cutting_board"
+	}
+}

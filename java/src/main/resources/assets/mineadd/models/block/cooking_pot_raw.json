@@ -1,0 +1,33 @@
+{
+	"parent": "minecraft:block/block",
+	"ambientocclusion": false,
+	"textures": {
+		"particle": "mineadd:block/pot_iron",
+		"s": "mineadd:block/pot_raw"
+	},
+	"elements": [
+		{
+			"from": [
+				4,
+				8,
+				4
+			],
+			"to": [
+				12,
+				8.01,
+				12
+			],
+			"faces": {
+				"up": {
+					"uv": [
+						4,
+						4,
+						12,
+						12
+					],
+					"texture": "#s"
+				}
+			}
+		}
+	]
+}

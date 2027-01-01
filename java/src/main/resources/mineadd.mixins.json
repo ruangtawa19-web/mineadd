@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.mineadd.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": ["BaseFireBlockMixin", "BiomeParametersMixin", "EnderEyeItemMixin", "ExplosionMixin", "LivingEntityMixin", "MobMixin", "NetherPortalBlockMixin", "PackRepositoryMixin", "RangedAttributeAccessor", "SealedPortalMixin", "SealedTravelMixin", "SurfaceRuleMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

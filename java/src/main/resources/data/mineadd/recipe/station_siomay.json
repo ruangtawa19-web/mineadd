@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		{
+			"item": "minecraft:wheat"
+		},
+		[
+			{
+				"item": "minecraft:cod"
+			},
+			{
+				"item": "minecraft:cooked_cod"
+			}
+		],
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "minecraft:egg"
+		}
+	],
+	"tools": [
+		"knife",
+		"steamer"
+	],
+	"result": {
+		"id": "mineadd:siomay",
+		"count": 2
+	},
+	"heat": 4,
+	"time": 220
+}

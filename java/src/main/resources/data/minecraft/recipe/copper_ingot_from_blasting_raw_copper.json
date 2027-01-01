@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:blasting",
+	"category": "misc",
+	"group": "copper_ingot",
+	"ingredient": {
+		"item": "minecraft:raw_copper"
+	},
+	"result": {
+		"id": "mineadd:copper_bloom"
+	},
+	"experience": 0.7,
+	"cookingtime": 100
+}

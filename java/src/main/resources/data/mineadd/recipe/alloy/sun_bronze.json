@@ -1,0 +1,33 @@
+{
+	"type": "mineadd:alloy",
+	"element": "holy",
+	"heat": 1200,
+	"time": 200,
+	"pressure": 25,
+	"pollution": 15,
+	"known": true,
+	"ingredients": [
+		{
+			"ingredient": {
+				"item": "minecraft:copper_ingot"
+			},
+			"count": 3
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:gold_ingot"
+			},
+			"count": 1
+		},
+		{
+			"ingredient": {
+				"item": "minecraft:glowstone_dust"
+			},
+			"count": 2
+		}
+	],
+	"result": {
+		"id": "mineadd:sun_bronze_ingot",
+		"count": 3
+	}
+}

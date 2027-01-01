@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###",
+		"#o#",
+		"###"
+	],
+	"key": {
+		"#": {
+			"item": "minecraft:cobblestone"
+		},
+		"o": {
+			"item": "minecraft:black_dye"
+		}
+	},
+	"result": {
+		"id": "minecraft:blackstone",
+		"count": 8
+	}
+}

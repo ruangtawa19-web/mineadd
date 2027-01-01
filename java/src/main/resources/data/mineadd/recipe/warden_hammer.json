@@ -1,0 +1,27 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"N": {
+			"item": "minecraft:bone_block"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"w": {
+			"item": "mineadd:warden_bone"
+		}
+	},
+	"pattern": [
+		"wNw",
+		"wAw",
+		" S "
+	],
+	"result": {
+		"id": "mineadd:warden_hammer",
+		"count": 1
+	}
+}

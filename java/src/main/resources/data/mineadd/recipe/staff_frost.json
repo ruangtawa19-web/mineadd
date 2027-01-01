@@ -1,0 +1,27 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"D": {
+			"item": "minecraft:diamond"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"z": {
+			"item": "mineadd:azure_shard"
+		}
+	},
+	"pattern": [
+		" zD",
+		" Az",
+		"S  "
+	],
+	"result": {
+		"id": "mineadd:staff_frost",
+		"count": 1
+	}
+}

@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:block/crop",
+	"textures": {
+		"crop": "mineadd:block/chili_crop_0"
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###",
+		"#o#",
+		"###"
+	],
+	"key": {
+		"#": {
+			"item": "minecraft:netherrack"
+		},
+		"o": {
+			"item": "minecraft:warped_fungus"
+		}
+	},
+	"result": {
+		"id": "minecraft:warped_nylium",
+		"count": 8
+	}
+}

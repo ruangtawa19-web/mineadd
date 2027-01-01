@@ -1,0 +1,36 @@
+{
+	"type": "mineadd:cooking_pot",
+	"ingredients": [
+		[
+			{
+				"item": "mineadd:orc_meat"
+			},
+			{
+				"item": "mineadd:orc_steak"
+			}
+		],
+		[
+			{
+				"item": "minecraft:rabbit"
+			},
+			{
+				"item": "minecraft:cooked_rabbit"
+			}
+		],
+		{
+			"item": "minecraft:golden_carrot"
+		},
+		[
+			{
+				"item": "minecraft:potato"
+			},
+			{
+				"item": "minecraft:baked_potato"
+			}
+		]
+	],
+	"result": {
+		"id": "mineadd:hero_feast",
+		"count": 2
+	}
+}

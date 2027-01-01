@@ -1,0 +1,32 @@
+{
+	"type": "mineadd:cooking_station",
+	"ingredients": [
+		[
+			{
+				"item": "minecraft:porkchop"
+			},
+			{
+				"item": "minecraft:cooked_porkchop"
+			}
+		],
+		{
+			"item": "minecraft:honey_bottle"
+		},
+		{
+			"item": "mineadd:garlic"
+		},
+		{
+			"item": "mineadd:salt"
+		}
+	],
+	"tools": [
+		"knife",
+		"wok"
+	],
+	"result": {
+		"id": "mineadd:honey_roast",
+		"count": 1
+	},
+	"heat": 4,
+	"time": 280
+}

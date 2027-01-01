@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_column",
+	"textures": {
+		"side": "mineadd:block/crypt_pillar",
+		"end": "mineadd:block/crypt_pillar_top"
+	}
+}

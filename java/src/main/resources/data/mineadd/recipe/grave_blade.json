@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"k": {
+			"item": "mineadd:grave_iron"
+		}
+	},
+	"pattern": [
+		"  k",
+		" k ",
+		"S  "
+	],
+	"result": {
+		"id": "mineadd:grave_blade",
+		"count": 1
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "mineadd:block/gravestone"
+		},
+		"facing=east": {
+			"model": "mineadd:block/gravestone",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "mineadd:block/gravestone",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "mineadd:block/gravestone",
+			"y": 270
+		}
+	}
+}

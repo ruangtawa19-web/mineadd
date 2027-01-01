@@ -1,0 +1,20 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"I": {
+			"item": "minecraft:iron_ingot"
+		},
+		"k": {
+			"item": "mineadd:grave_iron"
+		}
+	},
+	"pattern": [
+		"I I",
+		"IkI"
+	],
+	"result": {
+		"id": "mineadd:grave_boots",
+		"count": 1
+	}
+}

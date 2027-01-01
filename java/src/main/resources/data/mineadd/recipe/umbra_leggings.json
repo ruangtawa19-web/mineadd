@@ -1,0 +1,21 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"L": {
+			"item": "minecraft:leather"
+		},
+		"u": {
+			"item": "mineadd:umbra_essence"
+		}
+	},
+	"pattern": [
+		"LLL",
+		"LuL",
+		"L L"
+	],
+	"result": {
+		"id": "mineadd:umbra_leggings",
+		"count": 1
+	}
+}

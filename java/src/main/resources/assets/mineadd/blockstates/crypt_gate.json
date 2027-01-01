@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "mineadd:block/crypt_gate"
+		},
+		"facing=east": {
+			"model": "mineadd:block/crypt_gate",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "mineadd:block/crypt_gate",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "mineadd:block/crypt_gate",
+			"y": 270
+		}
+	}
+}

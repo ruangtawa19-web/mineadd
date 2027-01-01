@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"hanging=false": {
+			"model": "mineadd:block/tide_spike"
+		},
+		"hanging=true": {
+			"model": "mineadd:block/tide_spike_hanging"
+		}
+	}
+}

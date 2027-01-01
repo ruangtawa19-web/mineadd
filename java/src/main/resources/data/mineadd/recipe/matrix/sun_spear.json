@@ -1,0 +1,29 @@
+{
+	"type": "mineadd:matrix",
+	"size": 5,
+	"element": "holy",
+	"stability": 100,
+	"energy": 10,
+	"known": true,
+	"pattern": [
+		"   UU",
+		"  GUU",
+		"  SG ",
+		" S   ",
+		"S    "
+	],
+	"key": {
+		"U": {
+			"item": "mineadd:sun_bronze_ingot"
+		},
+		"G": {
+			"item": "minecraft:glowstone_dust"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		}
+	},
+	"result": {
+		"id": "mineadd:sun_spear"
+	}
+}

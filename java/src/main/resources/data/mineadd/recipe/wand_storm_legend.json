@@ -1,0 +1,32 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"M": {
+			"item": "mineadd:mythril_ingot"
+		},
+		"b": {
+			"item": "mineadd:warden_bone"
+		},
+		"h": {
+			"item": "mineadd:crystal_heart"
+		},
+		"m": {
+			"tag": "mineadd:racik/storm"
+		},
+		"w": {
+			"item": "mineadd:staff_storm"
+		}
+	},
+	"pattern": [
+		"MhM",
+		"bwb",
+		"mAm"
+	],
+	"result": {
+		"id": "mineadd:wand_storm_legend"
+	}
+}

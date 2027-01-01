@@ -1,0 +1,25 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		{
+			"item": "mineadd:orc_steak"
+		},
+		{
+			"item": "minecraft:cooked_rabbit"
+		},
+		{
+			"item": "minecraft:golden_carrot"
+		},
+		{
+			"item": "minecraft:baked_potato"
+		},
+		{
+			"item": "minecraft:bowl"
+		}
+	],
+	"result": {
+		"id": "mineadd:hero_feast",
+		"count": 1
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"e": {
+			"item": "mineadd:ember_core"
+		}
+	},
+	"pattern": [
+		" eA",
+		"eAe",
+		"Se "
+	],
+	"result": {
+		"id": "mineadd:ember_greatsword",
+		"count": 1
+	}
+}

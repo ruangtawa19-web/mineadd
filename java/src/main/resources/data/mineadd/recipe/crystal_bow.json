@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"A": {
+			"item": "mineadd:arcane_ingot"
+		},
+		"T": {
+			"item": "minecraft:string"
+		},
+		"c": {
+			"item": "mineadd:crystal_heart"
+		}
+	},
+	"pattern": [
+		" cT",
+		"A T",
+		" cT"
+	],
+	"result": {
+		"id": "mineadd:crystal_bow",
+		"count": 1
+	}
+}

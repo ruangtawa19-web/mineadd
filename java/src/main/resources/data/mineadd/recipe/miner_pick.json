@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"key": {
+		"I": {
+			"item": "minecraft:iron_ingot"
+		},
+		"S": {
+			"item": "minecraft:stick"
+		},
+		"z": {
+			"item": "mineadd:azure_shard"
+		}
+	},
+	"pattern": [
+		"zII",
+		" SI",
+		"S z"
+	],
+	"result": {
+		"id": "mineadd:miner_pick",
+		"count": 1
+	}
+}
